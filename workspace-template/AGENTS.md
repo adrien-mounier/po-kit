@@ -1,6 +1,6 @@
 # PO workspace
 
-This folder is the workspace of a Product Owner (PO): one register of the PO's subjects, and the views generated from it. The PO Kit owns this file, `CLAUDE.md` and `tools/`, and replaces them at every update: a change made there is lost.
+This folder is the workspace of a Product Owner (PO): one register of the PO's subjects, and the views generated from it. The PO Kit owns this file, `CLAUDE.md`, `.gitignore` and `tools/`, and replaces them at every update: a change made there is lost.
 
 ## Local context
 
@@ -19,11 +19,11 @@ Before any task, read `workspace-context.md` when there is one, and what it says
 
 ## The register tool
 
-It works on the workspace it sits in. From this folder:
+It works on the workspace it sits in. **Start every command through the launcher**, by its full path, from whatever folder you are in:
 
-    powershell -NoProfile -File tools/register.ps1 <command>
+    powershell -NoProfile -File <workspace>/tools/po.ps1 <command>
 
-Written with a forward slash, the command runs the same in every shell.
+`<workspace>` is the full path of this folder. Written with a forward slash, the command runs the same in every shell. The launcher runs the register tool on this workspace and gives back what it prints and its exit code. It holds the operation lock for as long as the command runs, so that two sessions never write at once: when it says an operation is running, nothing was done; run the command again once that operation has ended. A crash leaves nothing that blocks: never delete `state/operation.lock`.
 
 - `preview` shows the pending proposal as a numbered table and writes nothing.
 - `apply` validates the pending proposal again, writes it to the register, settles its collect and regenerates the portfolio view, `views/portfolio.md`. `apply 1 3` keeps lines 1 and 3 of the preview and drops the others. `apply none` drops every line. `apply plain` records the plain facts only: the lines that wait for the PO stay pending, and it shows them. A line that adds to a watch list always waits: it widens what the collects read.
@@ -174,6 +174,8 @@ When the PO names a gate, an objective, a client bank or a kind of task that is 
 `briefing_minutes`: as `30`, the length the morning briefing aims at. When it holds more questions than fit, the most important are asked and the rest wait for the next one.
 
 `validation_mode` says what a collect records without asking the PO: `all`, nothing; `interpreted`, the plain facts, while the interpreted lines wait for the PO.
+
+`project_folders`: the PO's project folders, each tied to one subject, as `[{ "folder": "C:/projects/mobile-onboarding", "subject": "mobile-onboarding" }]`, empty by default. A folder is a full path or one from this folder. A session opened in a project folder, or in a folder under it, writes to that folder's subject only: see the workspace resolution beside the routines. The register tool refuses a folder tied to two subjects, listed twice or under the folder of another subject.
 
 Two settings shape the weekly synthesis:
 

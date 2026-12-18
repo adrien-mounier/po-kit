@@ -29,5 +29,6 @@
   "sponsor": {
     "name": "The sponsor",
     "email": "sponsor@example.com"
-  }
+  },
+  "project_folders": []
 }

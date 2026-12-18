@@ -1471,6 +1471,22 @@ $Connections = Read-PoFile 'connections.json'
 if ('all', 'interpreted' -cnotcontains $Settings.validation_mode) {
     Stop-Run "The validation mode must be 'all' or 'interpreted', not '$($Settings.validation_mode)'. Nothing was done. It is validation_mode in settings.json."
 }
+# The project folders tied to a subject, none by default: a session opened in one, or in a folder
+# under it, writes to that subject only. So each is tied to exactly one subject, and a folder tied
+# to two, listed twice or under the folder of another subject, is refused.
+$projectFolders = @($Settings.project_folders | Where-Object { $null -ne $_ } | ForEach-Object {
+        if ($_.folder -isnot [string] -or -not $_.folder -or $_.subject -isnot [string] -or -not $_.subject) {
+            Stop-Run "Each project folder gives its folder and the one subject it is tied to, as { `"folder`": `"C:/projects/mobile-onboarding`", `"subject`": `"mobile-onboarding`" }. Nothing was done. It is project_folders in settings.json."
+        }
+        @{ Folder = $_.folder; Subject = $_.subject; Path = [IO.Path]::GetFullPath([IO.Path]::Combine($Workspace, $_.folder)).TrimEnd('\', '/') + '\' }
+    })
+foreach ($inner in $projectFolders) {
+    foreach ($outer in $projectFolders) {
+        if ($inner.Subject -cne $outer.Subject -and $inner.Path.StartsWith($outer.Path, [StringComparison]::OrdinalIgnoreCase)) {
+            Stop-Run "The project folder '$($inner.Folder)' is tied to two subjects, $($outer.Subject) and $($inner.Subject). Nothing was done. It is project_folders in settings.json."
+        }
+    }
+}
 # An exit inside a command file only leaves that file, so the exit code is carried over here.
 $ExitCode = 0
 . $commandFile
