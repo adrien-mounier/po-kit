@@ -1,0 +1,26 @@
+# Runs the kit's tests on a cloud Windows machine and on a cloud Mac at every push.
+# The Windows job is the kit as it runs today, under Windows PowerShell 5.1: it must pass.
+# The Mac job is expected to fail until the kit is made portable; it shows how far that is.
+name: tests
+on:
+  push:
+    paths-ignore: ['docs/**']
+  workflow_dispatch:
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - shell: cmd
+        run: powershell -NoProfile -File tests\run.ps1
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 120
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - run: pwsh -NoProfile -File tests/run.ps1
