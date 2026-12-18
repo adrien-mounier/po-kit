@@ -1,0 +1,60 @@
+"""The comparison of the work machine's export with an install from the repository, on a tiny fake
+export: each of its four statuses, and the failure code."""
+import tempfile
+import unittest
+from pathlib import Path
+
+from compare_export import compare, read_rows
+
+
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(text.encode('utf-8'))
+
+
+class CompareExportTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix='po-kit-tests-')
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+
+    def test_each_file_of_the_export_is_same_differs_for_a_listed_reason_differs_for_none_or_missing(self):
+        export, install = self.root / 'export' / 'installed', self.root / 'install'
+        write(export / 'skills/po-kit-workspace-resolution.md', 'Find the workspace.\r\n')
+        write(install / 'skills/po-kit-workspace-resolution.md', 'Find the workspace.\n')
+        write(export / 'skills/example-bank-daily-review/SKILL.md', 'The daily of Example Bank.\nPrepare.\nAsk.\n')
+        write(install / 'skills/daily/SKILL.md', 'The daily.\nPrepare.\nAsk one question.\n')
+        write(export / 'workspace/tools/register.ps1', 'Write the register.\n')
+        write(install / 'workspace/tools/register.ps1', 'Write the register again.\n')
+        write(export / 'workspace/tools/gone.ps1', 'Gone.\n')
+        # Written by the installer at every install, with the version: never compared.
+        write(export / 'skills/daily/installed-by-po-kit.txt', 'PO Kit 989d222 installed this folder.\n')
+        write(export / 'workspace/tools/kit-version.txt', '989d222\n')
+        rows = self.root / 'rows.tsv'
+        write(rows, '# A comment.\n\n'
+                    'rename\tskills/example-bank-daily-review/\tskills/daily/\n'
+                    'reason\tskills/example-bank-daily-review/SKILL.md\ta name made generic\tthe bank is fictional\n')
+
+        lines, failed = compare(export, install, read_rows(rows))
+
+        self.assertEqual([
+            'differs, a name made generic (4 lines)\tskills/example-bank-daily-review/SKILL.md -> skills/daily/SKILL.md',
+            'same\tskills/po-kit-workspace-resolution.md',
+            'missing\tworkspace/tools/gone.ps1',
+            'differs for no listed reason (2 lines)\tworkspace/tools/register.ps1',
+        ], lines)
+        self.assertTrue(failed)
+
+        write(install / 'workspace/tools/gone.ps1', 'Gone.\n')
+        write(install / 'workspace/tools/register.ps1', 'Write the register.\n')
+        self.assertFalse(compare(export, install, read_rows(rows))[1])
+
+    def test_a_reason_that_is_not_one_of_the_four_is_refused(self):
+        rows = self.root / 'rows.tsv'
+        write(rows, 'reason\tskills/daily/SKILL.md\tit looked better\n')
+        with self.assertRaisesRegex(ValueError, 'it looked better'):
+            read_rows(rows)
+
+
+if __name__ == '__main__':
+    unittest.main()

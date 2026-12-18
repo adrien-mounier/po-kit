@@ -1,0 +1,24 @@
+# The rows of the comparison of the work machine's export with an install from this repository:
+#   uv run --no-project python tests/compare_export.py <export folder>
+#
+# One row per line, its columns separated by one tab; a line that starts with # is a comment.
+# A path is in the export's installed/ tree; one that ends with / stands for every file under it.
+#
+#   rename  <path in the export>  <path in the install>   the name the kit gives it
+#   reason  <path in the export>  <reason>  [what differs]
+#
+# The reason is one of four: redaction repaired, public work merged, a name made generic, the
+# parent folder removed. Each ticket that brings a file in adds its reason here, beside its path.
+
+rename	skills/example-bank-capture-updates/	skills/capture/
+rename	skills/example-bank-daily-review/	skills/daily/
+rename	skills/example-bank-day-preparation.md	skills/po-kit-day-preparation.md
+rename	skills/example-bank-initialize-subject/	skills/subject/
+rename	skills/example-bank-morning-report/	skills/morning/
+rename	skills/example-bank-retrieve-context/	skills/context/
+rename	skills/example-bank-workflow.md	skills/po-kit-workflow.md
+rename	skills/po-day-plan.md	skills/po-kit-day-plan.md
+rename	skills/po-mail-retrieval.md	skills/po-kit-mail-retrieval.md
+rename	skills/po-meeting-context.md	skills/po-kit-meeting-context.md
+rename	skills/po-source-readiness.md	skills/po-kit-source-readiness.md
+rename	skills/po-teams-retrieval.md	skills/po-kit-chat-retrieval.md

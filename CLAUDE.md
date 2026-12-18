@@ -17,6 +17,16 @@ The kit is built and tested here with Claude Code. It runs on the owner's work m
 - Routines name no agent-specific and no connector-specific tool, so they run unchanged on both machines.
 - A routine is proven by its scenario passing, here and again on the work machine.
 
+## Two languages until step 3 of #45
+
+The kit holds PowerShell and Python side by side until step 3 of #45 moves it to Python.
+
+- New code is Python, standard library only, started through `uv`: `uv run --no-project python <file>`. Its tests use the standard library's runner: `uv run --no-project python -m unittest discover -s tests`.
+- Existing PowerShell stays valid under Windows PowerShell 5.1.
+- Every file the kit writes, in either language, is UTF-8 without a byte order mark.
+- A reference file the routines share lies beside them in `routines/`, named `po-kit-<name>.md`; the installer copies every such file into the skills folder.
+- The work machine's export (`.scratch/po-kit-work-export/`) is read, never run from and never committed. Copy what is needed into the repository, then run it there. `tests/compare_export.py` compares it with an install from the repository.
+
 ## Agent skills
 
 ### Issue tracker
