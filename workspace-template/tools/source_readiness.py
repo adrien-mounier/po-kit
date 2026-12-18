@@ -72,10 +72,18 @@ class Readiness:
     def documentation(self):
         """Check declared working folders only; never scan document contents."""
         root = self.workspace
+        projects = read(self.workspace / "settings.json", {}).get("project_folders") or []
         result = {}
         for subject, record in self.subjects.items():
             candidates = []
             unverified = []
+            paths = []
+            # A project folder the PO tied to the subject in the settings is trusted where it lies.
+            for project in projects:
+                if project.get("subject") == subject and project.get("folder"):
+                    path = str((self.workspace / project["folder"] / "documentation").resolve())
+                    if path not in paths:
+                        paths.append(path)
             for link in record.get("links") or []:
                 if not isinstance(link, str):
                     continue
@@ -85,7 +93,6 @@ class Readiness:
                 path = self.workspace / link
                 if not path.suffix:
                     candidates.append(path)
-            paths = []
             for candidate in candidates:
                 path = candidate.resolve()
                 if path == root or not path.is_relative_to(root):

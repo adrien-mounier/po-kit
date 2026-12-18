@@ -134,6 +134,15 @@ class SourceReadiness(unittest.TestCase):
         m.write(self.path, self.subject)
         self.assertEqual(self.service().plan()["documentation"]["loan"]["status"], "unverified")
 
+    def test_the_project_folder_of_a_subject_is_checked_for_its_documentation_without_scanning(self):
+        project = Path(self.temp.name) / "projects/sample-credit"
+        m.write(self.ws / "settings.json", {"project_folders": [{"folder": str(project), "subject": "loan"}]})
+        folder = project / "documentation"
+        folder.mkdir(parents=True)
+        self.assertEqual(self.service().plan()["documentation"]["loan"]["status"], "ready")
+        folder.rmdir()
+        self.assertEqual(self.service().plan()["documentation"]["loan"]["status"], "missing")
+
     def test_a_folder_source_needs_no_proof_its_scopes_are_ready_at_once(self):
         # The kit's folder mode searches exported files itself: the search returns the matched
         # files only, within the interval, so there is no connection to probe.
