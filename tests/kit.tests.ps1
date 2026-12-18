@@ -48,7 +48,7 @@ Test 'the default connections read notes from a folder, which is always the inbo
     Assert-Equal 'off' $connections.chat.mode 'chat mode'
 }
 
-Test 'every routine is a folder that an agent loads as a skill: its SKILL.md opens with its name and a description, and names no agent and no connector' {
+Test 'every routine is a folder that an agent loads as a skill: its SKILL.md opens with its name and a description' {
     $routines = @(Get-ChildItem (Join-Path $KitRoot 'routines') -Directory)
     Assert-True ($routines.Count -gt 0) 'the kit ships no routine'
     foreach ($routine in $routines) {
@@ -57,11 +57,64 @@ Test 'every routine is a folder that an agent loads as a skill: its SKILL.md ope
         $opening = $Matches[1]
         Assert-Match $opening "(?m)^name: $([regex]::Escape($routine.Name))\s*$" "name of the routine $($routine.Name)"
         Assert-Match $opening '(?m)^description: \S' "description of the routine $($routine.Name)"
-        foreach ($file in Get-ChildItem -LiteralPath $routine.FullName -Recurse -File) {
-            $named = [regex]::Matches((Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8), '(?i)\b(Claude|Codex|Copilot|Gemini|MCP|Outlook|Gmail|Exchange|Jira|Azure DevOps|Slack|Microsoft Teams|Mattermost|Webex|Google Chat|WhatsApp)\b') | ForEach-Object { $_.Value }
-            Assert-Equal '' "$named" "agents and connectors named in routines\$($routine.Name)\$($file.Name)"
-        }
     }
+}
+
+Test 'every file beside the routines is a reference they share, named with the kit''s prefix: po-kit-<name>.md' {
+    $references = @(Get-ChildItem (Join-Path $KitRoot 'routines') -File | ForEach-Object { $_.Name })
+    Assert-True ($references -contains 'po-kit-workspace-resolution.md') "the workspace resolution is not beside the routines: $references"
+    Assert-Equal '' "$($references -cnotmatch '^po-kit-[a-z0-9]+(-[a-z0-9]+)*\.md$')" 'files beside the routines without the prefix'
+}
+
+# Two checks over every file of the kit. The products are named by their role (the mail, the chat,
+# the calendar, the tracker) everywhere; the agents are named nowhere a routine or a tool of the
+# workspace can say it, since both run unchanged on every machine. The redaction of the work
+# machine's export left its placeholders in angle brackets; none may remain.
+# A name that is also a common word (an exchange, the outlook) is caught with its capital only.
+$Products = '\b((?i:Gmail|Jira|Azure DevOps|Microsoft Teams|Mattermost|Webex|Google Chat|WhatsApp|Google Calendar|Microsoft Graph)|Outlook|Exchange|Slack|Teams|Graph)\b'
+$Agents = '(?i)\b(Claude|Codex|Copilot|Gemini|MCP)\b'
+# CSS writes a value of type URL as type(<url>): that one is no placeholder.
+$Placeholders = '(?<!type\()<(HOME|KIT|WORKSPACE|account-id|host|internal-tool|mail-connector|port|tracker-connector|url)>'
+
+function Find-Named([string]$Root, [string[]]$Files, [string]$Pattern) {
+    # Each match of the pattern in the files under a root, as "file: match".
+    foreach ($file in $Files) {
+        foreach ($match in [regex]::Matches([IO.File]::ReadAllText((Join-Path $Root $file), $Utf8), $Pattern)) { "${file}: $($match.Value)" }
+    }
+}
+
+function Get-KitFiles {
+    # Every file of the kit, tracked or new, but this one, which holds the lists.
+    @(git -C $KitRoot ls-files --cached --others --exclude-standard) -ne 'tests/kit.tests.ps1'
+}
+
+Test 'no file of the kit names a mail, chat, calendar or tracker product, and no routine and no tool of the workspace names an agent' {
+    $files = Get-KitFiles
+    Assert-True ($files -contains 'routines/collect/SKILL.md' -and $files -contains 'workspace-template/tools/register.ps1') 'the files of the kit were not found'
+    Assert-Equal '' "$(Find-Named $KitRoot $files $Products)" 'products named'
+    Assert-Equal '' "$(Find-Named $KitRoot @($files -match '^(routines|workspace-template/tools)/') $Agents)" 'agents named'
+}
+
+Test 'no file of the kit holds a placeholder the redaction of the work machine left' {
+    Assert-Equal '' "$(Find-Named $KitRoot (Get-KitFiles) $Placeholders)" 'placeholders left'
+}
+
+Test 'the two checks catch every product, agent and placeholder of a fixture built to break them, and no ordinary word, tag or usage text' {
+    $fixture = Join-Path $TestRoot ('names-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+    New-Item -ItemType Directory -Path $fixture -Force | Out-Null
+    [IO.File]::WriteAllText((Join-Path $fixture 'products.md'), (
+            'Read the mail in Outlook, the tickets in jira and the chat in Teams, through the Microsoft Graph; a thread on Slack; an Exchange mailbox. Ask Claude or the MCP server.',
+            'Not products: three teams, the outlook for March, an exchange with the sponsor, some slack in the plan, a graph of the week, po-teams-retrieval.md.') -join "`n", $Utf8)
+    [IO.File]::WriteAllText((Join-Path $fixture 'placeholders.md'), (
+            'Read <WORKSPACE>/projects/<subject>/documentation/<source>.md through the <tracker-connector> and the <mail-connector>, or <internal-tool>/Codex,',
+            'at https://<host>:<port>/<url> with <account-id>, under <HOME> and <KIT>.',
+            'Not placeholders: <workspace>/tools/register.ps1, install.ps1 -Workspace <folder>, <div class="day">, <a href="#">, <url-list>, <Host>, attr(data-u type(<url>)).') -join "`n", $Utf8)
+
+    Assert-Equal 'products.md: Outlook | products.md: jira | products.md: Teams | products.md: Microsoft Graph | products.md: Slack | products.md: Exchange' ((Find-Named $fixture 'products.md', 'placeholders.md' $Products) -join ' | ') 'products found'
+    Assert-Equal 'products.md: Claude | products.md: MCP | placeholders.md: Codex' ((Find-Named $fixture 'products.md', 'placeholders.md' $Agents) -join ' | ') 'agents found'
+    $found = @(Find-Named $fixture 'products.md', 'placeholders.md' $Placeholders)
+    Assert-Equal '' "$($found -notlike 'placeholders.md: *')" 'placeholders found in the file of products'
+    Assert-Equal '<WORKSPACE> <tracker-connector> <mail-connector> <internal-tool> <host> <port> <url> <account-id> <HOME> <KIT>' (($found -replace '^placeholders\.md: ') -join ' ') 'placeholders found'
 }
 
 Test 'the default settings give the briefing a target length of 30 minutes, and the workspace rules say so' {
