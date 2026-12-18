@@ -7,7 +7,8 @@
 #   -SkillsFolder  the folder where the agent of this machine looks for its skills.
 #
 # Run again, it replaces what the kit owns with the kit's current version, and nothing else:
-#   in the workspace       tools\, AGENTS.md, CLAUDE.md and .gitattributes, committed together
+#   in the workspace       tools\, AGENTS.md, CLAUDE.md, .gitignore and .gitattributes, committed
+#                          together
 #   in the skills folder   one folder per routine of the kit, named after it, and the reference
 #                          files the routines share, named po-kit-<name>.md
 # The register, the inbox, the views, the state, the settings and the connections are the PO's:
@@ -26,7 +27,7 @@ param([string]$Workspace, [string]$SkillsFolder)
 $ErrorActionPreference = 'Stop'
 $Kit = $PSScriptRoot
 $Template = Join-Path $Kit 'workspace-template'
-$KitOwned = 'tools', 'AGENTS.md', 'CLAUDE.md'
+$KitOwned = 'tools', 'AGENTS.md', 'CLAUDE.md', '.gitignore'
 # The mark the installer leaves in each routine folder it installs.
 $Mark = 'installed-by-po-kit.txt'
 $Utf8 = New-Object System.Text.UTF8Encoding $false
