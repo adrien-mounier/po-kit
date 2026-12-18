@@ -8,7 +8,8 @@
 #
 # Run again, it replaces what the kit owns with the kit's current version, and nothing else:
 #   in the workspace       tools\, AGENTS.md, CLAUDE.md and .gitattributes, committed together
-#   in the skills folder   one folder per routine of the kit, named after it
+#   in the skills folder   one folder per routine of the kit, named after it, and the reference
+#                          files the routines share, named po-kit-<name>.md
 # The register, the inbox, the views, the state, the settings and the connections are the PO's:
 # an update never touches them. The workspace records the kit version in tools\kit-version.txt.
 # A folder of the skills folder is the kit's when the installer left its mark in it: one that
@@ -136,7 +137,9 @@ foreach ($routine in $routines) {
     Copy-Replacing $routine.FullName $installed
     [IO.File]::WriteAllText((Join-Path $installed $Mark), "PO Kit $version installed this folder, and replaces it whole at every update.`r`n", $Utf8)
 }
-Copy-Item -LiteralPath (Join-Path $Kit 'routines\po-kit-workspace-resolution.md') -Destination (Join-Path $SkillsFolder 'po-kit-workspace-resolution.md') -Force
+# A file beside the routines is a reference they share; it goes beside them, under its own name,
+# which carries the kit's prefix.
+Get-ChildItem -LiteralPath (Join-Path $Kit 'routines') -File | Copy-Item -Destination $SkillsFolder -Force
 
 # --- The register tool must run here ------------------------------------------------------------
 

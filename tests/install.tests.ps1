@@ -208,7 +208,24 @@ Test 'every routine of the kit is copied into the skills folder given, beside th
         Assert-True (Test-Path (Join-Path $to.Skills "$routine\installed-by-po-kit.txt")) "the routine $routine does not carry the mark of the installer"
     }
     Assert-Equal $before (Get-WorkspaceSnapshot $own) "the PO's own skill"
-    Assert-Equal ((@('a-skill-of-the-po', 'po-kit-workspace-resolution.md') + $routines | Sort-Object) -join ' ') ((Get-ChildItem $to.Skills -Force | Sort-Object Name | ForEach-Object { $_.Name }) -join ' ') 'content of the skills folder'
+    $references = @(Get-ChildItem (Join-Path $kit 'routines') -File | ForEach-Object { $_.Name })
+    Assert-Equal ((@('a-skill-of-the-po') + $references + $routines | Sort-Object) -join ' ') ((Get-ChildItem $to.Skills -Force | Sort-Object Name | ForEach-Object { $_.Name }) -join ' ') 'content of the skills folder'
+}
+
+Test 'a reference file added beside the routines is installed in the skills folder, with no change to the installer' {
+    $kit = New-TestKit
+    Set-TestFile (Join-Path $kit 'routines\po-kit-day-plan.md') "# The day plan, shared by the routines`n"
+    Save-TestKit $kit 'v1'
+    $to = New-InstallTarget
+
+    $run = Invoke-Install $kit -Workspace $to.Workspace -SkillsFolder $to.Skills
+
+    Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
+    foreach ($reference in 'po-kit-day-plan.md', 'po-kit-workspace-resolution.md') {
+        $installed = Join-Path $to.Skills $reference
+        Assert-True (Test-Path -LiteralPath $installed -PathType Leaf) "the reference $reference was not installed"
+        Assert-Equal (Get-FileHash (Join-Path $kit "routines\$reference")).Hash (Get-FileHash $installed).Hash "the reference $reference against the kit's"
+    }
 }
 
 Test 'a folder of the skills folder that carries the name of a routine and was not installed by the kit is left as it is: the installer names it and changes nothing' {
