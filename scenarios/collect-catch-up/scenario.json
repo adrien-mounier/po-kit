@@ -13,8 +13,8 @@
     { "record": "C-{year}-002", "field": "subject", "is": "payments-api-contribution" },
     { "record": "C-{year}-002", "field": "source.where", "is": "exports/mail/received/rate limits.txt" },
     { "records": "commitments", "count": 2 },
-    { "file": "state/last-collect.json", "field": "sources.mail.items", "is": 1 },
-    { "file": "state/last-collect.json", "line": "catch_up", "absent": true },
+    { "file": "state/last-collect.json", "field": "sources.mail.cutoff", "is": "{workday-1}T18:00:00+01:00" },
+    { "file": "state/source-readiness.json", "line": "processed_ids" },
     { "file": "state/proposal.json", "absent": true }
   ]
 }

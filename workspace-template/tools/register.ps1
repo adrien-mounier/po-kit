@@ -330,7 +330,7 @@ function Test-Subject([string]$Subject, [int]$Line, $Operations) {
 }
 
 # The fields of a watch list, each with the sources it is searched in.
-$WatchSources = [ordered]@{ people = 'mail', 'chat'; keywords = 'mail', 'chat'; chat_channels = 'chat'; tracker_projects = 'tracker'; tracker_tickets = 'tracker' }
+$WatchSources = [ordered]@{ people = 'mail', 'chat'; keywords = 'mail', 'chat'; chat_channels = 'chat'; tracker_projects = 'tracker'; tracker_tickets = 'tracker'; tracker_queues = 'tracker' }
 
 function Get-WatchAdded($Operation, $Operations) {
     # The entries a line of a proposal adds to the watch list of a subject, as "people: the tech
@@ -587,12 +587,17 @@ $CollectDefinition = @'
         "cutoff": { "type": "timestamp", "required": true },
         "items": { "type": "integer", "required": true },
         "cap_reached": { "type": "boolean", "default": false },
-        "cursor_ids": { "type": "list", "items": { "type": "text" } },
-        "caught_up": { "type": "list", "items": { "type": "text" } },
-        "catch_up": { "type": "list", "items": { "type": "object", "fields": {
-            "entry": { "type": "text", "required": true },
-            "from": { "type": "timestamp", "required": true } } } } } } },
+        "cursor_ids": { "type": "list", "items": { "type": "text" } } } } },
     "sources_not_covered": { "type": "list", "items": { "type": "text" } },
+    "scope_reads": { "type": "list", "items": { "type": "object", "fields": {
+        "source": { "type": "text", "required": true },
+        "scope": { "type": "text", "required": true },
+        "generation": { "type": "text", "required": true },
+        "cutoff": { "type": "timestamp", "required": true },
+        "items": { "type": "integer", "required": true },
+        "cap_reached": { "type": "boolean", "default": false },
+        "cursor_ids": { "type": "list", "items": { "type": "text" } },
+        "processed_ids": { "type": "list", "required": true, "items": { "type": "text" } } } } },
     "notes_processed": { "type": "list", "items": { "type": "text" } },
     "unclassified": { "type": "list", "items": { "type": "object", "fields": {
         "source": { "type": "text", "required": true },
@@ -626,11 +631,12 @@ function Test-PendingCollect {
     if ($parts -and -not "$($collect.collected_at)".Trim()) { "missing required field 'collected_at'" }
     # The collect state is kept per source: a source under another name would lose its cutoff.
     $declared = @($Connections.PSObject.Properties | ForEach-Object { $_.Name })
-    $named = @($collect.sources_read | ForEach-Object { $_.source }) + @($collect.sources_not_covered)
+    $named = @($collect.sources_read | ForEach-Object { $_.source }) + @($collect.scope_reads | ForEach-Object { $_.source }) + @($collect.sources_not_covered)
     foreach ($source in $named | Where-Object { $_ -is [string] -and $declared -cnotcontains $_ }) {
         "source '$source' is not declared in connections.json, which declares: $($declared -join ', ')"
     }
     foreach ($group in @($collect.sources_read | Group-Object source | Where-Object Count -gt 1)) { "source '$($group.Name)' occurs more than once in sources_read" }
+    Test-ScopeCollect $collect
     if ($collect.notes_processed -is [array]) {
         # A note is a file of the inbox itself: a name that is a path would reach outside it.
         foreach ($note in $collect.notes_processed | Where-Object { $_ -is [string] }) {
@@ -684,17 +690,10 @@ function Save-Collect {
         $cursor = @($read.cursor_ids)
         if ($prior -and (Read-Timestamp $prior.cutoff) -eq (Read-Timestamp $read.cutoff)) { $cursor = @($prior.cursor_ids) + $cursor }
         $state.sources[$read.source] = [ordered]@{ cutoff = $read.cutoff; items = $read.items; collected_at = $collect.collected_at; cap_reached = $read.cap_reached; cursor_ids = @($cursor | Where-Object { $_ } | Select-Object -Unique) }
-        # A catch-up select read whole leaves; one it stopped at the cap goes on from where it stopped;
-        # one added since that select stays as it is.
-        $catchUp = @(foreach ($entry in @($prior.catch_up | Where-Object { $_ })) {
-                if (@($read.caught_up) -ccontains $entry.entry) { continue }
-                $moved = @($read.catch_up | Where-Object { $_.entry -ceq $entry.entry }) | Select-Object -First 1
-                if ($moved) { [ordered]@{ entry = $entry.entry; from = $moved.from } } else { $entry }
-            })
-        if ($catchUp) { $state.sources[$read.source].catch_up = $catchUp }
         "read $($read.source) up to $($read.cutoff): $($read.items) item(s)$(Format-CapReached $read)"
     }
     Write-JsonFile $statePath $state
+    Save-ScopeCollect $collect
     if ($state.not_covered) { "not covered: $($state.not_covered -join ', ')" }
 
     if ($collect.unclassified) {
@@ -725,6 +724,8 @@ function Get-Coverage {
     $collectPath = Join-Path $Workspace 'state\last-collect.json'
     $collect = if (Test-Path -LiteralPath $collectPath) { Read-JsonFile $collectPath }
     foreach ($source in $Connections.PSObject.Properties | Where-Object { $_.Name -cne 'calendar' }) {
+        $scoped = Get-ScopedCoverage $source.Name $collect
+        if ($scoped) { $scoped; continue }
         $read = $collect.sources.($source.Name)
         @{
             source = $source.Name; mode = $source.Value.mode; read = $read
@@ -1029,7 +1030,6 @@ function Read-MorningNotes {
 # agent has asked, which are the agent's alone.
 #   { "last_briefing": "2026-03-02", "meetings_asked": [ { "start": "...", "title": "..." } ],
 #     "questions": [ { "about": "C-2026-004", "question": "...", "recommended": "...", "added": "2026-03-02" } ] }
-# A question may wait for a day, ask_on: it is not asked, nor shown, before it.
 
 function Read-OpenQuestions {
     # The open questions (questions, nothing without the file) and what is wrong with the file
@@ -1047,7 +1047,6 @@ function Read-OpenQuestions {
             $number++
             $lacks = @('question', 'recommended' | Where-Object { -not "$($question.$_)".Trim() }) + @(if (-not (Test-IsoDate "$($question.added)")) { 'added' })
             if ($lacks) { "Question $number lacks: $($lacks -join ', ')." }
-            if ($null -ne $question.ask_on -and -not (Test-IsoDate "$($question.ask_on)")) { "Question $number gives ask_on '$($question.ask_on)', which is not a date (yyyy-mm-dd)." }
         })
     if ($problems) { return @{ questions = @(); problems = $problems } }
     @{ questions = $questions; problems = @() }
@@ -1162,12 +1161,8 @@ $CheckRules = @{
         'cleared_without_name_and_date', 'missing_gate_not_out_of_frame', 'taken_decision_without_author', 'effort_of_another_person', 'score_without_reason',
         'value_without_date', 'invalid_stage_progress'
     warning = 'commitment_without_owner', 'commitment_without_due_date', 'commitment_overdue', 'decision_past_its_date', 'subject_stale',
-        'inbox_note_old', 'source_stale', 'unclassified_old', 'intake_incomplete', 'benefit_stale', 'watch_list_gap', 'source_search_missing'
+        'inbox_note_old', 'source_stale', 'unclassified_old', 'intake_incomplete', 'benefit_stale'
 }
-
-# The searches a collect makes in each source, as the collect's sources.md says: a connector
-# records in verified.searches which of them it can make.
-$SourceSearches = [ordered]@{ mail = 'person', 'keyword'; tracker = 'project', 'ticket'; chat = 'channel', 'person', 'keyword' }
 
 # The five parts of the intake card of a subject, in the order the card and the check name them.
 # The client bank is the field banks: a subject that names no bank has not given it.
@@ -1308,48 +1303,12 @@ function Get-RecordFiles {
     }
 }
 
-function Get-WatchGaps($Subject) {
-    # The sources that are on in which the watch list of a subject gives nothing to follow: mail
-    # without a person or a keyword, chat without a channel either, the tracker without a project
-    # or a ticket.
-    $watch = $Subject.watch_list
-    $has = { param($Fields) @($Fields | Where-Object { @($watch.$_ | Where-Object { "$_".Trim() }).Count }).Count -gt 0 }
-    foreach ($source in 'mail', 'chat', 'tracker') {
-        $fields = @($WatchSources.Keys | Where-Object { $WatchSources[$_] -ccontains $source })
-        if ($Connections.$source -and $Connections.$source.mode -cne 'off' -and -not (& $has $fields)) { $source }
-    }
-}
-
-function Add-CatchUp([string[]]$Entries) {
-    # An entry added to a watch list once a source was read is searched back seven days there, by
-    # the next collect, until select has taken its matches: the cutoff of the source does not cover
-    # what it matched before. Says what it did, one line per entry and source.
-    $statePath = Join-Path $Workspace 'state\last-collect.json'
-    if (-not $Entries -or -not (Test-Path -LiteralPath $statePath)) { return }
-    $state = Read-JsonFile $statePath
-    $from = Format-Timestamp ((Read-Timestamp $Now).AddDays(-7))
-    $added = @(foreach ($entry in $Entries) {
-            foreach ($source in $WatchSources[$entry.Substring(0, $entry.IndexOf(':'))]) {
-                $read = $state.sources.$source
-                # A source never read is read seven days back at its first collect anyway.
-                if (-not $read -or -not $Connections.$source -or $Connections.$source.mode -ceq 'off') { continue }
-                if (@($read.catch_up | ForEach-Object { $_.entry }) -ccontains $entry) { continue }
-                $read | Add-Member -NotePropertyName catch_up -NotePropertyValue (@($read.catch_up | Where-Object { $_ }) + [ordered]@{ entry = $entry; from = $from }) -Force
-                "read $source back to $($from.Substring(0, 10)) at the next collect for $entry"
-            }
-        })
-    if ($added) { Write-JsonFile $statePath $state }
-    $added
-}
-
 function Get-CheckFindings($Labels) {
     # Every finding of the check on the register as it is on disk.
     $details = $Labels.check.details
     $stageError = Get-WeeklyStageError
     if ($stageError) { @{ rule = 'invalid_stage_progress'; about = 'settings.json'; detail = $stageError } }
     $delays = Get-CheckDelays
-    # ponytail: any question about a subject that waits for a later day silences its watch gap.
-    $askedLater = @((Read-OpenQuestions).questions | Where-Object { "$($_.ask_on)".Trim() -gt $Today } | ForEach-Object { "$($_.about)" })
     $files = @(Get-RecordFiles)
     # The type of every record the register holds, by identifier: identifiers differ by their case.
     $held = New-Object Collections.Hashtable ([StringComparer]::Ordinal)
@@ -1422,12 +1381,6 @@ function Get-CheckFindings($Labels) {
                 @{ rule = 'benefit_stale'; about = $about; detail = $(if ($record.measured_on) { $details.measured } else { $details.never_measured }) -f $last }
             }
         }
-        # A subject under Now or Next needs something to follow in each source that is on, unless the
-        # PO was asked and a question about it waits for a later day.
-        if ($file.type -eq 'subject' -and $record.status -ceq 'active' -and 'now', 'next' -ccontains $record.horizon -and $askedLater -cnotcontains $file.id) {
-            $gaps = @(Get-WatchGaps $record | ForEach-Object { $_ })
-            if ($gaps) { @{ rule = 'watch_list_gap'; about = $about; detail = $details.nothing_to_follow -f ($gaps -join ', '); id = $file.id; title = (Format-Value $record.title); sources = $gaps } }
-        }
         if ($record.subject -and $record.date_updated -gt $touched[$record.subject]) { $touched[$record.subject] = $record.date_updated }
         if ($file.type -eq 'subject' -and $record.status -ceq 'active' -and $record.horizon -ceq 'now') {
             $underNow += @{ id = $file.id; title = (Format-Value $record.title); about = $about; updated = $record.date_updated }
@@ -1453,18 +1406,6 @@ function Get-CheckFindings($Labels) {
         $read = $source.read.collected_at
         if (-not $read) { @{ rule = 'source_stale'; about = $source.source; detail = $details.never_read } }
         elseif ((Get-DaysSince $read) -gt $delays.source_stale) { @{ rule = 'source_stale'; about = $source.source; detail = $details.read -f $read } }
-    }
-
-    # A connector verified says which searches it can make: one it cannot make, or never tested,
-    # leaves unread what only that search would find.
-    foreach ($source in $SourceSearches.Keys) {
-        $entry = $Connections.$source
-        if (-not $entry -or $entry.mode -cne 'connector' -or $entry.verified.result -cne 'ok') { continue }
-        $words = $Labels.check.searches.$source
-        $cannot = @($SourceSearches[$source] | Where-Object { $entry.verified.searches.$_ -is [bool] -and -not $entry.verified.searches.$_ } | ForEach-Object { $words.$_ })
-        $untested = @($SourceSearches[$source] | Where-Object { $entry.verified.searches.$_ -isnot [bool] } | ForEach-Object { $words.$_ })
-        $said = @(if ($cannot) { $details.cannot_search -f ($cannot -join ', ') }) + @(if ($untested) { $details.not_tested -f ($untested -join ', ') })
-        if ($said) { @{ rule = 'source_search_missing'; about = $source; detail = $said -join '; ' } }
     }
 
     # An unclassified item is a line of the list that opens with the date it was collected, as
@@ -1509,6 +1450,7 @@ function Write-CheckReport($Labels) {
 # --- Run the command ----------------------------------------------------------------------------
 
 . (Join-Path $Tools 'workspace-reliability.ps1')
+. (Join-Path $Tools 'source-scopes.ps1')
 . (Join-Path $Tools 'weekly/shared.ps1')
 . (Join-Path $Tools 'meeting-context.ps1')
 # The settings are read first: their time zone is the one of the run.

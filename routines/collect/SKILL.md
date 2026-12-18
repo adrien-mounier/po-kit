@@ -7,7 +7,9 @@ Before this routine, read [workspace resolution](../po-kit-workspace-resolution.
 
 # Collect
 
-You read the PO's notes, and the mail, the tickets and the chat messages within the watch lists, and say what they change in the register, the PO decides, and the register tool writes. Your only writes are a pasted text saved as a note in `inbox/`, the verification of a connector in `connections.json`, the matches of a source in `state/<source>-matches.json`, and `state/proposal.json`.
+You read the PO's notes, and the mail, the tickets and the chat messages within the watch lists, and say what they change in the register, the PO decides, and the register tool writes. Your only writes are a pasted text saved as a note in `inbox/`, the matches of a source in `state/<source>-matches.json`, and `state/proposal.json`; the register tool's `readiness` command keeps the source set-up and its questions.
+
+Before each collect, use [automatic source setup](../po-kit-source-readiness.md): refresh capabilities/questions, retain discoveries as suggestions, and select/settle approved scopes. The PO confirms watch additions in the interactive daily review.
 
 Work in the PO's workspace, under its rules: read `AGENTS.md` there first when it is not already in your context. It says how to call the register tool.
 
@@ -99,7 +101,7 @@ In doubt, `true`.
 
 **A next step that no longer holds.** When a note cancels, suspends or completes what a subject gives as its `next_step`, update the subject too: `next_step` becomes what the note says comes next, or an empty text when it says nothing.
 
-**A new way to follow a subject.** When what you read ties to a subject something its watch list does not hold, propose to add it: a ticket's key or number (`tracker_tickets`), a tracker project or a queue (`tracker_projects`), a person who writes about the subject, attends its meetings or owns one of its actions (`people`), a channel or a group chat where it is discussed (`chat_channels`), a name it goes by, as a code name (`keywords`). Propose it as one update of the subject that gives `watch_list` whole, with the entries added, `"interpreted": true`, with the note or the item as its source. Take it only from what you read: a note, a mail, a ticket or a message the watch lists matched, the calendar, what the PO says; never from what no search returned. Such a line waits for the PO even when the plain facts are recorded at once: following a person reads their one-to-one chat with the PO in full, and preview says so. Say it in one line with the table: `Line 4 follows ticket PAY-31 for the payments API contribution: the mail of the head of payments of 18 March names it.` Once applied, the next collect reads the new entry back seven days.
+**A new way to follow a subject.** When what you read ties to a subject something its watch list does not hold, keep it as a suggestion, never as a line of the proposal: a ticket's key or number (`tracker_tickets`), a queue (`tracker_queues`), a tracker project (`tracker_projects`), a person who writes about the subject, attends its meetings or owns one of its actions (`people`), a channel or a group chat where it is discussed (`chat_channels`), a name it goes by, as a code name (`keywords`). Save them and run `readiness suggest`, as [automatic source setup](../po-kit-source-readiness.md) says, with the note or the item as the source of each. Take it only from what you read: a note, a mail, a ticket or a message the watch lists matched, the calendar, what the PO says; never from what no search returned. A suggestion waits for the PO's yes in the daily review, whatever the PO said of the proposal: following a person reads their exchanged mail and their one-to-one chat with the PO in full. Say it in one line with the table: `Suggested for the daily review: follow ticket PAY-31 for the payments API contribution, named in the mail of the head of payments of 18 March.`
 
 **A gate that did not take place.** When a note says that a gate of a subject never took place, update the subject: `gates` given whole, with that gate `missing`, and `clearance` `out of frame`.
 
@@ -207,6 +209,7 @@ Write `state/proposal.json` as UTF-8 without a byte order mark:
 
 - `collected_at` is the time read from the clock.
 - `sources_read` holds one entry per source read, in the order of `connections.json`. For `notes`, `cutoff` is the time read from the clock and `items` the number of notes read, 0 included. For `mail`, `tracker` and `chat`, `sources.md` says what the entry holds.
+- `scope_reads` holds the unchanged `scope_read` receipts for scoped mail/tracker/chat watches. It does not advance a global cursor. Use the shared source setup plan and preserve incomplete/capped scopes.
 - `sources_not_covered` names every source of `connections.json` but the calendar that was not read, in the same order.
 - `notes_processed` holds the file name of every note read, without `inbox/`. The register tool files them under `inbox/done/` when the proposal is applied.
 - `fields` of an update holds only the fields that change, each with its whole new value, and the update carries its own `source`.

@@ -96,8 +96,7 @@ function Get-ReviewHeader {
 function Get-SourceHeader {
     $state = Get-SourceReadiness
     if (-not $state) { return '<p class="sources">Source readiness: not prepared.</p>' }
-    $questions = @((Read-OpenQuestions).questions | Where-Object { $_.readiness_id })
-    "<p class=`"sources`">Source setup: $($questions.Count) question(s) waiting for the daily review conversation.</p>"
+    # The count of the set-up questions is the morning's own line, in the PO's language.
     foreach ($source in 'mail', 'tracker', 'chat') {
         $scopes = @($state.scopes.PSObject.Properties | Where-Object { $_.Value.active -and $_.Value.source -ceq $source })
         $proofs = $state.connections.$source.capabilities.PSObject.Properties

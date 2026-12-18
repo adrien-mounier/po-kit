@@ -7,6 +7,15 @@
 #                     records the verification of a connector
 #   -Proposal <file>  leaves this proposal pending, then has the register tool apply it
 #   -Pending          leaves the proposal pending: nothing is applied
+#   -Scoped           with -Proposal, reads the sources as source readiness says: runs readiness
+#                     refresh, selects each ready scope, puts the receipts in scope_reads and drops
+#                     the sources read by scope from sources_read
+#   -Found <file>     with -Scoped, the matches of the searches: each names the source and the value
+#                     of the watch-list entry that found it, with its id, when and where, dated as
+#                     the notes on the meetings below; without it, no search matches anything
+#   -Unavailable <source>
+#                     with -Scoped, records each search of that source the plan asks to prove as
+#                     unavailable, as when its connector is not on this machine
 #   -Plain            has the register tool apply the plain facts only: the other lines stay pending
 #   -Snapshot <file>  leaves this calendar snapshot, as the morning routine writes it from the calendar
 #   -MeetingNotes <file>
@@ -48,10 +57,51 @@
 #                     Claude Code does with --output-format stream-json --verbose: last, the line
 #                     of the result, which gives the text of -Say as its final answer
 #   -Read <file>      with -Stream, shows this file in the transcript, as a file the agent opened
-param([string]$Note, [string]$Connections, [string]$Proposal, [switch]$Pending, [switch]$Plain, [switch]$Check, [switch]$Morning, [string]$Weekly, [string]$Snapshot, [string]$MeetingNotes, [string]$Questions, [switch]$ByHand,
+param([string]$Note, [string]$Connections, [string]$Proposal, [switch]$Pending, [switch]$Scoped, [string]$Found, [string]$Unavailable, [switch]$Plain, [switch]$Check, [switch]$Morning, [string]$Weekly, [string]$Snapshot, [string]$MeetingNotes, [string]$Questions, [switch]$ByHand,
     [string]$Report, [string]$Say, [int]$ExitCode, [switch]$Stream, [string]$Intake, [switch]$Ranking, [string]$SteeringNotes, [switch]$Steering, [string]$Read, [string]$Changes, [string]$BacklogShow, [string]$BacklogApply, [string]$Order, [string]$Alerts, [string]$Now, [string]$Since, [string]$Presentation, [string]$DayPlan)
 
 $prompt = [Console]::In.ReadToEnd()
+
+function Set-Dated([string]$Text) {
+    # The text with {today} and {year} of the day, and {workday+N} and {workday-N}.
+    $day = Get-Date
+    $Text = $Text.Replace('{today}', $day.ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)).Replace('{year}', $day.ToString('yyyy', [Globalization.CultureInfo]::InvariantCulture))
+    [regex]::Replace($Text, '\{workday([+-])(\d+)\}', {
+            param($Match)
+            $at = (Get-Date).Date
+            $step = if ($Match.Groups[1].Value -eq '-') { -1 } else { 1 }
+            for ($left = [int]$Match.Groups[2].Value; $left -gt 0) { $at = $at.AddDays($step); if ('Saturday', 'Sunday' -notcontains $at.DayOfWeek) { $left-- } }
+            $at.ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+        })
+}
+
+function Add-ScopeReads {
+    # The proposal of state\proposal.json read scope by scope, as source readiness says, as of now:
+    # a receipt never runs past the collect that holds it.
+    $now = (Get-Date).ToString('yyyy-MM-ddTHH:mm:sszzz')
+    $register = { & powershell.exe -NoProfile -File tools\register.ps1 @args -Now $now | Out-String }
+    $plan = (& $register readiness refresh) | ConvertFrom-Json
+    if ($Unavailable) {
+        foreach ($probe in @($plan.probes_needed | Where-Object { $_.source -ceq $Unavailable })) {
+            [IO.File]::WriteAllText('state\fake-proof.json', (ConvertTo-Json -Compress -InputObject @{ source = $probe.source; capability = $probe.capability; identity = $probe.identity
+                        status = 'unavailable'; tested_at = $now; evidence = 'No connector of that name on this machine.' }))
+            $plan = (& $register readiness capability state\fake-proof.json) | ConvertFrom-Json
+        }
+    }
+    # Windows PowerShell 5.1 gives a JSON array as one object: ForEach-Object unrolls it.
+    $matched = @(if ($Found) { Set-Dated ([IO.File]::ReadAllText($Found)) | ConvertFrom-Json | ForEach-Object { $_ } })
+    $receipts = @(foreach ($scope in @($plan.scopes | Where-Object { $_.status -ceq 'ready' })) {
+            $mine = @($matched | Where-Object { $_.source -ceq $scope.source -and $_.value -ceq $scope.value } | ForEach-Object { @{ id = $_.id; when = $_.when; where = $_.where; scope = $scope.id } })
+            [IO.File]::WriteAllText('state\fake-matches.json', (ConvertTo-Json -InputObject $mine -Depth 5))
+            ((& $register select $scope.source state\fake-matches.json $scope.id) | ConvertFrom-Json).scope_read
+        })
+    $proposal = [IO.File]::ReadAllText('state\proposal.json') | ConvertFrom-Json
+    $scopedSources = @($receipts | ForEach-Object { $_.source })
+    $proposal.sources_read = @($proposal.sources_read | Where-Object { $scopedSources -cnotcontains $_.source } | ForEach-Object { $_.cutoff = $now; $_ })
+    $proposal.collected_at = $now
+    $proposal | Add-Member -NotePropertyName scope_reads -NotePropertyValue $receipts -Force
+    [IO.File]::WriteAllText('state\proposal.json', (ConvertTo-Json -InputObject $proposal -Depth 20))
+}
 $steps = {
 if ($Say) { $Say }
 if ($Report) { [IO.File]::WriteAllText($Report, (Get-Location).Path + "`n" + $prompt) }
@@ -60,6 +110,7 @@ if ($Note) { [IO.File]::WriteAllText("inbox\$Note", $prompt) }
 if ($Connections) { Copy-Item -LiteralPath $Connections -Destination 'connections.json' }
 if ($Proposal) {
     Copy-Item -LiteralPath $Proposal -Destination 'state\proposal.json'
+    if ($Scoped) { Add-ScopeReads }
     if (-not $Pending) { & powershell.exe -NoProfile -File tools\register.ps1 apply $(if ($Plain) { 'plain' }) }
 }
 foreach ($given in @(@($Snapshot, 'state\calendar.json'), @($MeetingNotes, 'state\morning.json'), @($Questions, 'state\questions.json'), @($SteeringNotes, 'state\steering.json'), @($Order, 'state\backlog-order.json'), @($Alerts, 'state\backlog-alerts.json'), @($DayPlan, 'day-plan.working.json')) | Where-Object { $_[0] }) {

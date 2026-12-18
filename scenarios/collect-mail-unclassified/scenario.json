@@ -7,7 +7,7 @@
     { "records": "commitments", "count": 1 },
     { "records": "decisions", "count": 0 },
     { "records": "risks", "count": 0 },
-    { "file": "state/last-collect.json", "field": "sources.mail.items", "is": 1 },
+    { "printed": "export {today}", "line": "- mail | mode: folder | covered: yes" },
     { "file": "state/proposal.json", "absent": true }
   ]
 }

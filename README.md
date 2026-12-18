@@ -56,10 +56,10 @@ The rule lives in `routines/collect/sources.md` and is proven by the `collect-ch
 
 The PO never has to remember to set up a source:
 
-- **Each connection says what it can search.** The first collect through a connector tests each search the rules need, as "the mail of a person" or "the other one-to-one messages that hold a keyword", and records the answers. A search it cannot make is never replaced by a wider read: what only it would find stays unread, and `check` says so.
-- **A subject with nothing to follow becomes a question.** A subject under Now or Next whose watch list gives nothing to follow in a source that is on, as no ticket while the tracker is read, becomes an open question for the next briefing or daily review, with a recommended answer drawn from what the agent already read. With nothing to recommend, it is asked again a week later, not every day.
-- **What the agent reads suggests new ways to follow a subject**: a ticket key in a mail, a person who keeps writing about it, a channel where it is discussed. Each suggestion waits for the PO's yes, even when plain facts are recorded at once, and says when following a person reads their one-to-one chat with the PO in full.
-- **A new entry is read back seven days** by the next collect, so that what it matched before is not missed. The register tool keeps track of it, not the agent.
+- **Each entry of a watch list is read on its own**, from where it was last read. A new entry is read seven days back, and how far a source was read never moves backwards.
+- **Each search a connection makes has its own dated proof.** A connection that answers proves no search: a search never proven, or proven unsupported, is not made, never replaced by a wider read, and the source is said not covered. A folder of exported files needs no proof.
+- **What the agent reads suggests new ways to follow a subject**: a person, a keyword, a ticket, a queue, a channel. Each suggestion waits for the PO's yes in the daily review, and says when following a person opens their one-to-one chat with the PO. One refused is not offered again.
+- **A subject with nothing to follow becomes a set-up question** for the daily review, and the morning page counts them. A question nobody can answer yet is asked again a week later.
 
 The agent can only spot what it may already read: the PO's notes, what the PO says, the calendar, and what the watch lists match. Start each subject with its name and code name as keywords and the people already known.
 
