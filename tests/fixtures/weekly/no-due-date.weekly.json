@@ -1,0 +1,9 @@
+{
+  "run": "{run}",
+  "subjects": {},
+  "decisions": {},
+  "proposed": [],
+  "plan_results": {},
+  "capacity": { "none": true },
+  "other_points": []
+}

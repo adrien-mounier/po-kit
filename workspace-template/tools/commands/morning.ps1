@@ -367,6 +367,7 @@ function Get-MeetingsBlock {
         }
         '</dl>'
         '</details>'
+        Get-WeeklyMeetingLinks $meeting $language
         "<button class=`"ask`" type=`"button`" data-ask=`"$(Html ($said.ask -f $time, (Format-Value $meeting.title)))`">$(Icon copy)<span class=`"lbl`">$(Html $said.button)</span></button>"
         '</li>'
     }
