@@ -1,0 +1,21 @@
+{
+  "title": "Example Bank — fictional weekly",
+  "subtitle": "Fictional demonstration for export review",
+  "cards": [
+    {
+      "title": "Mobile onboarding",
+      "paragraphs": [
+        "The fictional pilot evidence is ready for the sponsor's review.",
+        "The delivery date remains unknown; no new commitment has been approved."
+      ]
+    },
+    {
+      "title": "Branch pilot",
+      "paragraphs": [
+        "The fictional team has two scope options to discuss.",
+        "The sponsor owns the decision."
+      ]
+    }
+  ],
+  "footer": "Fictional data only. No message was sent."
+}

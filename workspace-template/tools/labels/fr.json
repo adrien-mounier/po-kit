@@ -26,6 +26,7 @@
       "effort_of_another_person": "Effort ou démarrage noté sur un engagement dont le PO n'est pas responsable",
       "score_without_reason": "Note sans sa justification",
       "value_without_date": "Valeur mesurée sans sa date",
+      "invalid_stage_progress": "Configuration des étapes ou progression du sujet invalide",
       "commitment_without_owner": "Engagement ouvert sans responsable",
       "commitment_without_due_date": "Engagement ouvert sans échéance",
       "commitment_overdue": "Engagement en retard",

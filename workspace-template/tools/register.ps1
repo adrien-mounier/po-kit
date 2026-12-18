@@ -1131,6 +1131,7 @@ function Get-MeetingBrief($Meeting, $Records, $Notes) {
     $named = @($Settings.banks | Where-Object { $bank = $_; (& $holds $Meeting.title $bank) -or @($attendees | Where-Object { & $holds $_ $bank }).Count })
     $subjects = @($Records | Where-Object { $_.type -ceq 'subject' -and $_.status -ceq 'active' } | Where-Object {
             $watch = $_.watch_list
+            ((Test-WeeklyMeeting $Meeting) -and $_.horizon -cin @('now', 'next')) -or
             @($watch.people | Where-Object { $person = $_; @($attendees | Where-Object { & $holds $_ $person }).Count }).Count -or @($watch.keywords | Where-Object { & $holds $Meeting.title $_ }).Count
         } | Where-Object { -not $named -or -not $_.banks -or @($_.banks | Where-Object { $named -ccontains $_ }).Count })
     $ids = @($subjects | ForEach-Object { $_.id })
@@ -1158,7 +1159,7 @@ function Get-MeetingBrief($Meeting, $Records, $Notes) {
 $CheckRules = @{
     error   = 'unreadable_record', 'unknown_field_or_value', 'missing_required_field', 'identifier_differs_from_file_name', 'reference_to_missing_record',
         'cleared_without_name_and_date', 'missing_gate_not_out_of_frame', 'taken_decision_without_author', 'effort_of_another_person', 'score_without_reason',
-        'value_without_date'
+        'value_without_date', 'invalid_stage_progress'
     warning = 'commitment_without_owner', 'commitment_without_due_date', 'commitment_overdue', 'decision_past_its_date', 'subject_stale',
         'inbox_note_old', 'source_stale', 'unclassified_old', 'intake_incomplete', 'benefit_stale'
 }
@@ -1175,6 +1176,7 @@ function Test-RecordRules([string]$Type, $Record) {
     # as a proposal would leave it: for each, the rule, the reason given when a proposal is refused
     # and, for some, the detail of the finding.
     if ($Type -eq 'subject') {
+        Test-WeeklyStageRecord $Record
         if ($Record.clearance -ceq 'cleared' -and -not ("$($Record.cleared_by)".Trim() -and $Record.cleared_on)) {
             @{ rule = 'cleared_without_name_and_date'; reason = "cleared subject without a name and a date: a cleared subject gives 'cleared_by' and 'cleared_on'" }
         }
@@ -1304,6 +1306,8 @@ function Get-RecordFiles {
 function Get-CheckFindings($Labels) {
     # Every finding of the check on the register as it is on disk.
     $details = $Labels.check.details
+    $stageError = Get-WeeklyStageError
+    if ($stageError) { @{ rule = 'invalid_stage_progress'; about = 'settings.json'; detail = $stageError } }
     $delays = Get-CheckDelays
     $files = @(Get-RecordFiles)
     # The type of every record the register holds, by identifier: identifiers differ by their case.
@@ -1447,6 +1451,8 @@ function Write-CheckReport($Labels) {
 
 . (Join-Path $Tools 'workspace-reliability.ps1')
 . (Join-Path $Tools 'source-scopes.ps1')
+. (Join-Path $Tools 'weekly/shared.ps1')
+. (Join-Path $Tools 'meeting-context.ps1')
 # The settings are read first: their time zone is the one of the run.
 $Settings = Read-PoFile 'settings.json'
 

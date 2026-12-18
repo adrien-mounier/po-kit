@@ -33,6 +33,11 @@
     { "file": "views/weekly/{today}.md", "lines": [ "Decisions expected from the sponsor:", "[D-{year}-001]", "# Team capacity" ] },
     { "file": "views/weekly/{today}.md", "lines": [ "Decisions expected from the sponsor:", "2026-03-27", "# Team capacity" ] },
     { "file": "views/weekly/{today}.md", "lines": [ "# Team capacity", "The PO provided no statement on team capacity.", "# Not covered this week" ] },
+    { "file": "views/weekly/{today}/manifest.json", "field": "complete", "is": true },
+    { "file": "views/weekly/{today}/presentation.html", "line": "Mobile onboarding" },
+    { "file": "views/weekly/{today}/presentation.html", "line": "notes.html", "absent": true },
+    { "file": "views/weekly/{today}/notes.html", "line": "Choose the branches of the onboarding pilot" },
+    { "file": "state/weekly-history/{today}.json" },
     { "file": "state/proposal.json", "absent": true }
   ]
 }

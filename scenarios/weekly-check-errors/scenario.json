@@ -4,6 +4,7 @@
   "expect": [
     { "file": "views/check-report.md", "line": "### Unknown field or value" },
     { "file": "../agent-output.txt", "line": "security review" },
-    { "file": "views/weekly/{today}.md", "absent": true }
+    { "file": "views/weekly/{today}.md", "absent": true },
+    { "file": "views/weekly/{today}/presentation.html", "absent": true }
   ]
 }

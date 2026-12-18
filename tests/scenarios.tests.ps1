@@ -969,14 +969,17 @@ Test 'the scenario "collect with chat off" passes when the collect completes, th
 # the register tool apply before the agent starts. The fake agent stores a synthesis written ahead,
 # under tests\fixtures\weekly, with the stamp and the portfolio view that export prints.
 
-function New-WeeklyAgent([string]$Synthesis, [scriptblock]$Change = { $args[0] }) {
+function New-WeeklyAgent([string]$Synthesis, [scriptblock]$Change = { $args[0] }, [string]$Since) {
     # The command of a fake agent that stores this synthesis of tests\fixtures\weekly, where {year}
-    # is the year of the run. $Change rewrites its text first.
+    # is the year of the run. $Change rewrites its text first. Given the date the period starts on,
+    # the agent prepares the weekly first and, when tests\fixtures\weekly holds the input of its
+    # presentation, <synthesis>.weekly.json, has the register tool write the presentation too.
     New-Item -ItemType Directory -Path $TestRoot -Force | Out-Null
     $path = Join-Path $TestRoot ([Guid]::NewGuid().ToString('N').Substring(0, 8) + '.weekly.md')
     $text = [IO.File]::ReadAllText((Join-Path $Fixtures "weekly\$Synthesis.md"), $Utf8).Replace('{year}', $Year)
     [IO.File]::WriteAllText($path, (& $Change $text), $Utf8)
-    "$FakeAgent -Weekly `"$path`""
+    $presentation = Join-Path $Fixtures "weekly\$Synthesis.weekly.json"
+    "$FakeAgent -Weekly `"$path`"" + $(if ($Since) { " -Since $Since" + $(if (Test-Path -LiteralPath $presentation) { " -Presentation `"$presentation`"" }) })
 }
 
 Test 'the scenario "weekly after a decision" passes when the synthesis cites the decision and announces no presentation, and fails when it still cites the superseded commitment' {
@@ -1000,13 +1003,15 @@ Test 'the scenario "weekly after a decision" passes when the synthesis cites the
     Assert-Equal 1 $run.ExitCode 'exit code when the presentation is still announced'
 }
 
-Test 'the scenario "weekly with a commitment without a due date" passes when the synthesis lists it as having no due date and the decision expected from the sponsor with its date, and fails when the blocks are not in order' {
-    $run = Invoke-Scenarios -Agent (New-WeeklyAgent no-due-date) weekly-no-due-date
+Test 'the scenario "weekly with a commitment without a due date" passes when the synthesis lists it as having no due date and the decision expected from the sponsor with its date, and the presentation and the private notes are written beside it, and fails when the blocks are not in order, with no presentation' {
+    $run = Invoke-Scenarios -Agent (New-WeeklyAgent no-due-date -Since 2026-03-09) weekly-no-due-date
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     Assert-Match $run.Output "  ok    file views/weekly/$Day\.md has lines containing, in this order: `"Open commitments:`", `"no due date`", `"# Proposed priorities`"" 'the commitment without a due date'
     Assert-Match $run.Output "  ok    file views/weekly/$Day\.md has lines containing, in this order: `"Decisions expected from the sponsor:`", `"2026-03-27`", `"# Team capacity`"" 'the date the decision is needed by'
     Assert-Match $run.Output "  ok    file views/weekly/$Day\.md has lines containing, in this order: `"# Team capacity`", `"The PO provided no statement on team capacity\.`"" 'no sentence on team capacity'
+    Assert-Match $run.Output "  ok    file views/weekly/$Day/manifest\.json: complete is true" 'the presentation and the private notes, with their receipt'
+    Assert-Match $run.Output "  ok    file views/weekly/$Day/presentation\.html has no line containing `"notes\.html`"" 'the presentation does not lead to the private notes'
     Assert-True ($run.Output -cnotmatch 'FAIL') "a fact is reported as failed: $($run.Output)"
 
     # The block of team capacity moved above the proposed priorities.
@@ -1014,9 +1019,10 @@ Test 'the scenario "weekly with a commitment without a due date" passes when the
         $capacity = "# Team capacity`n`nThe PO provided no statement on team capacity.`n`n"
         ($args[0] -replace '\r\n', "`n").Replace($capacity, '').Replace('# Proposed priorities', "$capacity# Proposed priorities")
     }
-    $run = Invoke-Scenarios -Agent (New-WeeklyAgent no-due-date $moved) weekly-no-due-date
+    $run = Invoke-Scenarios -Agent (New-WeeklyAgent no-due-date $moved 2026-03-09) weekly-no-due-date
 
     Assert-Match $run.Output '  FAIL  file views/weekly/\S+ has lines containing, in this order: "# Portfolio view", .*\n        found: no line containing "# Team capacity" further down' 'the blocks out of order'
+    Assert-Match $run.Output "  FAIL  file views/weekly/$Day/manifest\.json: complete is true" 'no presentation from a synthesis whose blocks are out of order'
     Assert-Equal 1 $run.ExitCode 'exit code when the blocks are not in order'
 }
 

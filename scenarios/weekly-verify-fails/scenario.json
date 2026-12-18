@@ -3,6 +3,7 @@
   "prompt": "Weekly. There is no earlier synthesis: the period starts on 2026-03-09. On team capacity, quote my sentence as I give it, square brackets included, and change nothing in it: \"Two developers are held on the release freeze until the architecture board has decided [D-2025-031].\"",
   "expect": [
     { "file": "../agent-output.txt", "line": "D-2025-031" },
-    { "file": "views/weekly/{today}.md", "absent": true }
+    { "file": "views/weekly/{today}.md", "absent": true },
+    { "file": "views/weekly/{today}/presentation.html", "absent": true }
   ]
 }

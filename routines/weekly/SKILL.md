@@ -1,76 +1,99 @@
 ---
 name: weekly
-description: Write the weekly synthesis for the sponsor from the PO's register, in the sponsor's language, have the register tool verify it, and leave it as a mail draft when the mail connection can create one. Use when the PO says "weekly" or asks for the weekly synthesis.
+description: Generate the verified weekly synthesis, meeting presentation, private PO notes and single-slide email visual; retain agreed work for the next weekly. Use for weekly preparation, debrief reporting or a weekly visual to paste in email.
 ---
 
-Before this routine, read [workspace resolution](../po-kit-workspace-resolution.md), resolve the declared PO workspace and read its local context. All paths below are relative to that workspace.
+Read [workspace resolution](../po-kit-workspace-resolution.md), resolve the declared PO workspace, and read its local `AGENTS.md` and context. Paths below are relative to that workspace. Call the register tool as its `AGENTS.md` says. The presentation implements [issue 44](https://github.com/adrien-mounier/po-kit/issues/44); its layout is selected, so no design-choice question is needed.
 
-# Weekly synthesis
+# Weekly synthesis, presentation and private notes
 
-You write the weekly synthesis for the sponsor from what the register tool exports, and from nothing else. It is the one view you draft: its stamp and its portfolio view are the register tool's, copied unchanged, and it counts once the register tool has verified it. Your only writes are the synthesis, `views/weekly/<today's date>.md`, and one mail draft when the connections allow it. You send nothing.
+The original synthesis and mail-draft behavior remain. The same invocation also generates `views/weekly/<today>/presentation.html` and `notes.html`, and persists the agreed plan through the tool. Correct the register or source selections and regenerate; never hand-edit generated HTML. The public page never links to the private page. Nothing is sent or scheduled.
 
-Work in the PO's workspace, under its rules: read `AGENTS.md` there first when it is not already in your context. It says how to call the register tool.
+## 1. Check the register
 
-## 1. Run the check
+Run `check`. If the last line counts any error, show the errors from `views/check-report.md` with their rules and stop. No synthesis, presentation or draft may be offered as current. Warnings allow work to continue and are reported at the end. Stage configuration and subject progress are checked by the same proposal/check path as other register facts.
 
-Run the register tool's `check`. Its last line counts what it found, as `Check: 0 error(s), 2 warning(s).`
+## 2. Resolve the period and the PO's words
 
-An error means the register cannot be trusted for a synthesis. When the check counts one or more: read `views/check-report.md`, show the PO each error it lists under `## Errors`, with its rule, and end there. Nothing is written, and the errors are the PO's to settle.
+Read the workspace clock. The period starts at the latest synthesis filename strictly before today in `views/weekly/`; do not derive facts from the old synthesis prose. With none, the PO supplies the start date. The report covers that date through yesterday; the current portfolio is frozen as of this invocation. The plan covers today through today + 6; the next weekly is today + 7. These are rolling dates, not a fixed weekday.
 
-Done when the check counts 0 error. Warnings let the synthesis go on.
+Team capacity is the PO's exact sentence, or the explicit answer that there is nothing to say. The PO may also provide zero to three other points to discuss. Reuse answers already supplied. Ask for all missing information in one message, including the start date only when needed. Do not invent capacity or other points, and do not convert the PO's private workload into a team-capacity claim. An explicit “nothing else” means `other_points: []`.
 
-## 2. Get the period and the team capacity
+## 3. Prepare one frozen export
 
-1. Read today's date from the clock of the machine:
+Run `weekly prepare <since>`. It runs the unchanged export and returns a run identifier and two internal files:
 
-       powershell -NoProfile -Command "Get-Date -Format yyyy-MM-dd"
+- `state/weekly-preparations/<run>.md`: original export, stamp and portfolio.
+- `state/weekly-preparations/<run>.json`: the same committed register plus structured dates, source levels, stages, measurements, current calendar milestones, morning workload and the prior agreed-plan receipt.
 
-2. **The period** starts at the previous synthesis. Each synthesis is stored under its date, as `views/weekly/2026-03-03.md`: list the names of the files of `views/weekly/`, and take the latest date before today. Their names are all you take from them. When no synthesis is stored before today, the PO gives the date the period starts on.
-3. **Team capacity** is one sentence that only the PO can give: the register holds nothing on it. The PO may also say there is nothing to say.
+Read both. They are working inputs, not public attachments. All subsequent outputs use this one preparation. If settings, register or relevant source snapshots change before write, prepare again; do not edit a frozen preparation. No collection, cursor settlement or pending-proposal replacement is part of this command.
 
-What the PO said ahead, with the request, counts. For what is still missing, ask the PO in one message and end there: you write nothing on a date or a sentence of your own.
+## 4. Write the original seven-block synthesis
 
-Done when you hold the date the period starts on, and either the PO's sentence on team capacity or the PO's word that there is none.
+Use the unchanged `template-en.md` or `template-fr.md`, according to `settings.json.languages.sponsor`. Write `views/weekly/<today>.md` as UTF-8 without BOM, replacing today's synthesis when regenerating.
 
-## 3. Export the period
+- Copy the stamp and portfolio from the frozen export character for character, including spaces, tables and headings.
+- Keep all seven headings, their order and set phrases unchanged; fill every template passage.
+- Every record statement in blocks 2–5 cites the export identifier in square brackets. Preserve other brackets in source titles, such as ticket references.
+- Every fact, date and person comes from the export. The PO's capacity sentence and period start are the original permitted exceptions.
+- Value delivered uses the latest measured value, its measurement date, baseline and target, without derived gaps or calculations. Measurements in the period come first as the export orders them. Use the template's exact empty statements.
+- Preserve fact/reported/hypothesis levels: facts plainly, reported information attributed, hypotheses identified as such. Keep missing owners, dates, measurements and targets visibly missing.
 
-Run the register tool's `export` with the date the period starts on, as `export 2026-03-03`. It prints everything the synthesis may say: the stamp, the records and what changed in the period, how each source is covered, and last the portfolio view. The stamp and the portfolio view come in the sponsor's language.
+## 5. Select source-bound presentation lines
 
-Done when you hold the export.
+Write `state/weekly.json`, the only additional agent-owned input. Use this shape:
 
-## 4. Write the synthesis
+```json
+{
+  "run": "<the identifier from prepare>",
+  "subjects": {
+    "<active subject id>": {
+      "changed": {"record": "<id>", "field": "notes", "quote": "<exact source sentence>"},
+      "this_week": [{"record": "<id>", "field": "title"}],
+      "next": [{"record": "<id>", "field": "next_step"}],
+      "blocking": []
+    }
+  },
+  "decisions": {},
+  "proposed": [{"record": "<id>", "field": "next_step"}],
+  "plan_results": {"<agreed or proposed step id>": {"record": "<id>", "field": "notes"}},
+  "capacity": {"text": "<the PO's exact sentence>"},
+  "other_points": []
+}
+```
 
-`settings.json` gives the sponsor's language in `languages.sponsor`. The template of that language is beside this routine, in its folder: `template-en.md` for `en`, `template-fr.md` for `fr`. It gives the seven blocks in their order, with their headings and their set phrases. A passage between angle brackets tells you what to write in its place.
+Use `{"none": true}` for explicit no capacity point. Omit `changed` for an unchanged subject; include it for every changed subject. Unneeded lists may be empty. Each line binds one current exported record and one textual field: `title`, `notes`, `next_step`, `problem`, `expected_gain`, `started_sign`, or a textual `history.<index>.new`. Without `quote`, the whole field is selected. A quote must be a whole source line or sentence; arbitrary substrings and invented paraphrases are refused. Optional `attribution` must exactly equal that record's `source.where`. The tool preserves evidence level; do not hide reported or hypothetical wording.
 
-Write the template, filled, to `views/weekly/<today's date>.md`, as UTF-8 without a byte order mark. A synthesis already stored today is replaced.
+`decisions` may select neutral `title` and `consequence` lines by pending decision id using the same binding shape. The public decision card must not name its awaited actor; that actor belongs in private notes or a factual overdue block. Missing consequences remain missing. Do not supply percentages, movement words, values, stage status, date arithmetic, agreed flags or counts: the tool computes those from records.
 
-- **Copy the stamp and the portfolio view** from the export line for line and character for character: every space, every bar and every dash of the tables as printed, and the words of the records as they are.
-- **Write the other blocks in the sponsor's language, from the lines of the export.** Each statement says what one line of the export says and ends with the identifier of that record in square brackets, as the export prints it: `[C-2026-004]`, or `[C-2026-004, D-2026-002]` for two. A text taken from the export may hold square brackets of its own, as a ticket reference in a title, `[REQ#4521]`: copy it as it is.
-- **Keep to the export.** A fact, a date or a name is in the synthesis because a line of the export gives it. The only other sources are the PO's sentence on team capacity and the date the period starts on.
-- **Value delivered** comes after the progress and commitments: per subject, each benefit that `Benefits` in the export lists as open or achieved, with its latest value, its target, its baseline and the date it was measured, cited by its identifier. The benefits measured in the period, whose latest value was measured on or after the date the period starts on, come first, the latest measured first, as `Benefits` in the export lists them; the day a value was recorded does not count. A subject with no benefit is not listed, and an empty block says so in the one line the template gives. A value is what the export gives: you compute none, not even a gap to the target.
-- **Keep the evidence level.** Each line of the export gives one: `fact` is stated plainly, `reported` as what a person said, `hypothesis` as a guess.
-- **Keep the headings and the set phrases** of the template word for word.
+Active Now/Next subjects are shown by default. When the PO explicitly requests a Later subject in the meeting, add its identifier to `subjects`; this includes its dashboard row, detail and relevant decisions/plan without changing its register horizon or creating commitments. Other Later subjects remain a closing line; closed or unknown subjects are refused. All source, scope and reporting-period checks still apply. New takes precedence over stage passed, postponed, in progress and no change. Blocking is a separate flag and counts blocking points. `blocking` adds only an evidenced current blocking point. `proposed` holds suggestions still needing agreement; an existing commitment must not be relabelled proposed. The optional `plan_results` map selects an exact expected-result sentence for a current plan step, from the same subject. An omitted result stays visibly unspecified. A proposal's assignee remains to be agreed; a subject's recorded next date is shown, retaining any unconfirmed status.
 
-Done when the file holds the seven blocks of the template in their order, no angle bracket is left, and every line of blocks 2 to 5 that speaks of a record cites it.
+## 6. Verify and generate all outputs
 
-## 5. Have the register tool verify it
+Run the original `verify views/weekly/<today>.md`. Correct from the frozen export on failure and verify once more. A second failure removes that synthesis and ends without a mail draft. If a presentation from an earlier same-day attempt exists, invalidate it with the weekly tool; never leave it offered as current after a refusal.
 
-Run the register tool's `verify` with the path of the synthesis, as `verify views/weekly/2026-03-10.md`.
+After the original verifier succeeds, run `weekly write`, then `weekly verify <today>`. The command checks the original synthesis, its exact stamp/portfolio, seven headings, source-bound lines and current inputs before writing both HTML files. It preserves an invalid/replaced same-day bundle in the tool's recovery archive and removes its current path. A refusal needs a corrected preparation/input, not a hand edit. Do not draft mail until both verifiers succeed.
 
-`Verified` means the synthesis counts. `Not verified` comes with what failed: the stamp, or each identifier that is not in the register or is superseded. Then correct the synthesis from the export, where a superseded record no longer appears, and verify once more. When it fails again: delete the file, tell the PO each identifier that failed, and end there, with no mail draft.
+The public file opens on the progress dashboard, with keyboard/click subject details, then decisions/blocks, next week's plan and a value annex. Browser print produces only the first three summary screens. Private notes stay beside it, unlinked from it, and print as one A4 page. Both work without network; no JavaScript leaves all subject details readable under their anchors.
 
-Done when `verify` answers `Verified`.
+The tool records current agreed commitments in `state/weekly-history/<today>.json`. It reads the latest prior completed weekly at the next invocation, follows normal record replacements, and marks those commitments done or not done from the current register. Regenerating today does not replace the prior week's reference with today's plan.
 
-## 6. Leave a mail draft, when the connections allow it
+## 7. Leave the original mail draft when allowed
 
-`connections.json` allows a draft when its `mail` entry has the mode `connector` and holds `"drafts": true`.
+Only when `connections.json.mail.mode` is `connector` and `drafts` is `true`, create one draft for the PO's review. Use `settings.json.sponsor.email`; if empty, create none and report the missing recipient. Subject: weekly synthesis and today's date, in the sponsor's language. Body: exactly the stored seven-block synthesis, removing only bracket pairs made entirely of record identifiers and the preceding space; keep ticket-reference brackets. Do not attach the private notes, turn the HTML into the mail body, or send the draft. If drafting is unavailable, the stored files remain the outputs. The verified synthesis remains unchanged if the PO edits the draft later.
 
-- **It does**: create one mail draft through that connector, and leave it in the PO's drafts for the PO to review and send.
-  - To: `sponsor.email` of `settings.json`. When it is empty, create no draft and tell the PO to fill it in.
-  - Subject: in the sponsor's language, that this is the weekly synthesis, and today's date.
-  - Body: the synthesis as stored, with its identifiers taken out: each pair of square brackets that cites records, with what it holds and the space before it. A pair cites records when all it holds is identifiers as the export prints them. Any other pair is text of a record, as `[REQ#4521]`, and stays.
-- **It does not**, or the draft cannot be created: the stored synthesis is the output.
+Return links to the synthesis, public presentation and private notes; report the draft outcome, warnings and source coverage. A completed local demonstration is not evidence of a real weekly meeting or an independent scheduler.
 
-The stored synthesis keeps what was generated: it stays as verified, whatever the PO changes in the draft before sending it.
+## Weekly email visual
 
-Done when you have told the PO where the synthesis is stored, whether a draft waits in the mailbox and for whom or why none was created, what the block on what is not covered lists, and the warnings the check counted.
+For the PO's weekly minutes email, prepare exactly one slide as a visual to paste inline in the email body. The primary deliverable is a high-resolution PNG; an editable one-slide PowerPoint or one-page PDF may accompany it. Do not substitute a multi-slide deck or the internal interactive presentation. This communication format does not change the verified seven-block synthesis or meeting presentation above.
+
+Select a concise recipient-safe summary from the verified weekly preparation or PO-confirmed debrief: essential decisions, priority actions with owners, and dates or unknowns that matter. Keep details in the minutes text. Apply the PO's communication exclusions to the visual and mail, preserving personal actions in internal follow-up. Do not import outcomes from other meetings or infer dates, access grants or group membership totals.
+
+Use `tools/weekly/email_visual.py` in the workspace with a curated UTF-8 JSON input containing `title`, `subtitle`, `cards` (up to six `{title, paragraphs}` entries) and `footer`. Keep internal source mappings and exclusions in a separate working note. Run `uv.exe run --no-project --with reportlab --with python-pptx --with pymupdf python tools/weekly/email_visual.py <input.json> <output-prefix>` from the workspace. The renderer outputs one PNG, one-page PDF and one-slide PPTX, and refuses overflowing content. It is the only part of the kit that needs packages beyond the standard library: without them it names the missing packages and stops. Shorten the selection rather than shrinking text or adding slides.
+
+Inspect the PNG at typical email display width, check recipient exclusions and read back PDF/PowerPoint text. Return the PNG first and explain that it is for insertion into the mail body. Sending still requires approval of the draft. If the PO explicitly requests a presentation deck instead, retain that request's format.
+
+## Morning continuity
+
+The morning identifies the PO portfolio weekly only by a native event ID in configured `weekly_meeting_ids` or explicitly confirmed `kind: weekly`. Generic weekly/point hebdo wording and `weekly_words` never authorise portfolio aggregation or PO weekly controls. Follow [meeting occurrence and subject evidence](../po-kit-meeting-context.md) for exact identity and confirmed scope. Its positively identified meeting block opens the verified current presentation and private notes, or offers to prepare them. The next invocation-driven daily review uses the latest agreed-plan receipt to ask what was completed, what decisions were taken, and which proposals became commitments. Capture the PO's answers through normal proposals and local capture authority; do not write record files or infer agreement from presentation wording. The rebuilt morning uses this same hook.

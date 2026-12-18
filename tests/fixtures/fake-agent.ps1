@@ -41,6 +41,12 @@
 #                     meetings, then has the register tool write it as a view
 #   -Weekly <file>    stores this text as the weekly synthesis of the day, with the stamp and the
 #                     portfolio view that export prints in place of {stamp} and {portfolio}
+#   -Since <date>     with -Weekly, has the register tool prepare the weekly of the period since
+#                     this date first, and takes the stamp and the portfolio view of that preparation
+#   -Presentation <file>
+#                     with -Since, leaves this input of the presentation, where {run} stands for the
+#                     run of the preparation and {year} for the year, then has the register tool
+#                     write the presentation and the private notes
 #   -ByHand           writes a record itself, which no routine may do
 #   -Report <file>    writes down the folder it was started in, then the prompt it received
 #   -Say <text>       prints this text, as an agent prints its answer
@@ -50,7 +56,7 @@
 #                     of the result, which gives the text of -Say as its final answer
 #   -Read <file>      with -Stream, shows this file in the transcript, as a file the agent opened
 param([string]$Note, [string]$Connections, [string]$Proposal, [switch]$Pending, [switch]$Scoped, [string]$Found, [string]$Unavailable, [switch]$Plain, [switch]$Check, [switch]$Morning, [string]$Weekly, [string]$Snapshot, [string]$MeetingNotes, [string]$Questions, [switch]$ByHand,
-    [string]$Report, [string]$Say, [int]$ExitCode, [switch]$Stream, [string]$Intake, [switch]$Ranking, [string]$SteeringNotes, [switch]$Steering, [string]$Read, [string]$Changes, [string]$BacklogShow, [string]$BacklogApply, [string]$Order, [string]$Alerts, [string]$Now)
+    [string]$Report, [string]$Say, [int]$ExitCode, [switch]$Stream, [string]$Intake, [switch]$Ranking, [string]$SteeringNotes, [switch]$Steering, [string]$Read, [string]$Changes, [string]$BacklogShow, [string]$BacklogApply, [string]$Order, [string]$Alerts, [string]$Now, [string]$Since, [string]$Presentation)
 
 $prompt = [Console]::In.ReadToEnd()
 
@@ -133,10 +139,21 @@ if ($Weekly) {
     # The register tool prints UTF-8; read it as such.
     try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
     $today = (Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
-    $export = @(& powershell.exe -NoProfile -File tools\register.ps1 export $today)
-    $stamp = @($export | Where-Object { $_ -like '> *' }) -join "`n"
-    $portfolio = (@($export | Select-Object -Skip ([Array]::IndexOf($export, '## Portfolio view') + 1)) -join "`n").Trim()
+    if ($Since) {
+        $run = (@(& powershell.exe -NoProfile -File tools\register.ps1 weekly prepare $Since) -join "`n" | ConvertFrom-Json).run
+        $prepared = [IO.File]::ReadAllText("state\weekly-preparations\$run.json") | ConvertFrom-Json
+        $stamp, $portfolio = $prepared.stamp, $prepared.portfolio
+    }
+    else {
+        $export = @(& powershell.exe -NoProfile -File tools\register.ps1 export $today)
+        $stamp = @($export | Where-Object { $_ -like '> *' }) -join "`n"
+        $portfolio = (@($export | Select-Object -Skip ([Array]::IndexOf($export, '## Portfolio view') + 1)) -join "`n").Trim()
+    }
     [IO.File]::WriteAllText("views\weekly\$today.md", [IO.File]::ReadAllText($Weekly).Replace('{stamp}', $stamp).Replace('{portfolio}', $portfolio))
+    if ($Presentation) {
+        [IO.File]::WriteAllText('state\weekly.json', [IO.File]::ReadAllText($Presentation).Replace('{run}', $run).Replace('{year}', $today.Substring(0, 4)))
+        & powershell.exe -NoProfile -File tools\register.ps1 weekly write
+    }
 }
 }
 if ($Stream) {
