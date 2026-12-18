@@ -19,6 +19,7 @@ function Publish-MorningBrief([string]$Page, [string[]]$Blocks, [string]$Languag
         timezone = $Settings.timezone; legacy_page = $Page; blocks_html = $Blocks -join "`n"
         meetings = $meetings
         meeting_briefs = $briefs
+        day_off = [bool]($calendar -and @($calendar.absences | Where-Object { $_.date -eq $Today }).Count)
     }
     $temporary = Join-Path ([IO.Path]::GetTempPath()) ('po-morning-' + [guid]::NewGuid().ToString('N') + '.json')
     try {

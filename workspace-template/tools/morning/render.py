@@ -262,6 +262,10 @@ def compose(workspace: Path, context):
         cursor = max(cursor, block["end"])
     if cursor < end:
         all_blocks.extend(gap_blocks(cursor, end))
+    # A day off, with no plan agreed for it: one sentence takes the place of the thread (#43).
+    day_off = bool(context.get("day_off")) and not active
+    if day_off:
+        all_blocks = []
     thread, details = [], []
     base = model.minutes(start)
     for index, block in enumerate(all_blocks):
@@ -330,7 +334,8 @@ def compose(workspace: Path, context):
             content.append(f'<p class="next-block">{h(labels["next"])}: <button class="btn plain" type="button" data-select="{h(nxt["id"])}">{h(nxt["start"])} · {h(nxt["title"])}</button></p>')
         content.append('</article>')
         details.append("".join(content))
-    thread.append(f'<li class="stop end-stop" style="grid-row:{model.minutes(end) - base + 1}"><time class="s-time">{h(end)}</time><span class="s-dot" aria-hidden="true"></span><span class="gap">{h(labels["day_end"])}</span></li>')
+    thread.append(f'<li class="nottoday"><h2>{h(labels["day_off"])}</h2><p>{h(labels["day_off_detail"])}</p></li>' if day_off else
+                  f'<li class="stop end-stop" style="grid-row:{model.minutes(end) - base + 1}"><time class="s-time">{h(end)}</time><span class="s-dot" aria-hidden="true"></span><span class="gap">{h(labels["day_end"])}</span></li>')
     pending_ids = ["owe", "owed", "decisions", "messages", "backlog", "start", "sort"]
     pending_count = sum(len(re.findall(r'<li\b[^>]*class="row(?:\s|\")', sections.sections[key]))
                         for key in pending_ids if key != "start")

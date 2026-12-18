@@ -117,6 +117,9 @@ h1 { font: 600 1.875rem/1.1 var(--display); font-stretch: 75%; text-transform: u
 .nottoday li { padding: .4375rem 0; border-bottom: 1px solid var(--line); }
 .nottoday .t { display: block; font-weight: 600; color: var(--heading); }
 .nottoday .why { display: block; font-size: .875rem; color: var(--muted); }
+/* A day off: its sentence alone, in place of the thread. */
+.thread > .nottoday { grid-column: 1 / -1; grid-row: 1 / -1; margin-top: 0; }
+.thread:has(> .nottoday)::before, .thread:has(> .nottoday) > .travel, .panel:empty { display: none; }
 
 /* ---------- The second plan: what is pending ---------- */
 .pend { container-type: inline-size; }

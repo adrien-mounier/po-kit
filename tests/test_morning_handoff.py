@@ -11,13 +11,17 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 from helpers import KIT_ROOT
 from morning_fixture import NOW, Fixture, event, operation, plan, write
 import model
 import render
+import runtime
 
 
 class PlanModel(unittest.TestCase):
@@ -287,6 +291,26 @@ class KitIntegration(unittest.TestCase):
         self.assertIn("previous day's plan", page)
         self.assertEqual((self.ws / "state/proposal.json").read_bytes(), proposal)
 
+    def test_a_day_off_says_so_in_place_of_the_thread(self):
+        # The design handoff of #43, user story 39: one sentence takes the place of the thread.
+        f = self.fixture
+        calendar = deepcopy(f.calendar)
+        calendar["absences"] = [{"date": "2026-11-25", "title": "Leave"}]
+        write(self.ws / "state/calendar.json", calendar)
+        def thread():
+            return unescape(re.search(r'<ol class="thread[^>]*id="day-thread".*?</ol>', self.page(), re.S)[0])
+        for language, heading, sentence in (
+                ("en", "Day off", "Your calendar says you are away today. What is pending is in the second view."),
+                ("fr", "Jour d’absence", "Votre calendrier indique une absence aujourd’hui. Ce qui est en attente est dans la seconde vue.")):
+            with self.subTest(language=language):
+                f.reg("morning", language)
+                self.assertIn(f'<li class="nottoday"><h2>{heading}</h2><p>{sentence}</p></li>', thread())
+                self.assertNotIn("data-block=", thread())
+                self.assertNotIn("Architecture review", thread())
+        f.reg("morning", now="2026-11-26T10:00:00+07:00")
+        self.assertNotIn("Day off", thread())
+        self.assertIn("data-block=", thread())
+
     def test_a_save_outside_the_launcher_is_refused(self):
         f = self.fixture
         shown = json.loads(f.launch("dayplan", "preview", f.plan_file).stdout)
@@ -294,6 +318,182 @@ class KitIntegration(unittest.TestCase):
                        "--expected-plan", shown["expected_plan"], "--source", "Fixture", success=False)
         self.assertIn("launcher", result)
         self.assertFalse((self.ws / model.PLAN).exists())
+
+
+class SaveReceipts(unittest.TestCase):
+    """A save started through the launcher is verified first, then the day page is written again:
+    two results, told apart in the save receipt, state/morning-update.json."""
+
+    def setUp(self):
+        self.fixture = Fixture(self)
+        self.ws = self.fixture.ws
+
+    def page(self):
+        return (self.ws / "views/morning.html").read_text(encoding="utf-8")
+
+    def receipt(self):
+        return model.read(self.ws / model.RECEIPT)
+
+    def test_a_save_leaves_a_receipt_of_what_was_saved_and_the_page_written_again(self):
+        f = self.fixture
+        f.agree()
+        self.assertEqual(("dayplan", "saved"), (self.receipt()["operation"], self.receipt()["phase"]))
+        self.assertIn('data-block="scope"', self.page())
+        f.complete("C-2026-002")
+        receipt = self.receipt()
+        self.assertEqual(("apply", "saved"), (receipt["operation"], receipt["phase"]))
+        self.assertEqual(f.git("rev-parse", "HEAD:register"), receipt["after"]["record_revision"])
+        status = model.current_status(self.ws)
+        self.assertEqual((False, False, False), (status["saved_view_behind"], status["render_failed"], status["render_deferred"]))
+        self.assertIn('class="stop k-task is-done" data-block="scope"', self.page())
+        # The receipt is the launcher's, never a part of what the register saves.
+        self.assertEqual("", f.git("ls-files", "state/morning-update.json"))
+
+    def test_a_save_deferred_is_verified_now_and_the_page_waits_for_the_next_morning(self):
+        f = self.fixture
+        f.agree()
+        before = self.page()
+        run = f.complete("C-2026-002", "-DeferMorning")
+        self.assertIn("Saved and verified. The day page is not written again yet: run morning", run.stdout)
+        self.assertEqual("saved", self.receipt()["phase"])
+        self.assertEqual("done", model.records(self.ws)["C-2026-002"]["status"])
+        status = model.current_status(self.ws)
+        self.assertEqual((True, True), (status["render_deferred"], status["saved_view_behind"]))
+        self.assertEqual(before, self.page())
+        f.launch("morning")
+        self.assertIn('class="stop k-task is-done" data-block="scope"', self.page())
+        status = model.current_status(self.ws)
+        self.assertEqual((False, False), (status["render_deferred"], status["saved_view_behind"]))
+
+    def test_a_page_that_cannot_be_written_leaves_the_save_held_and_morning_again_writes_it_without_saving_twice(self):
+        f = self.fixture
+        f.agree()
+        before = self.page()
+        # The page's template made unreadable for the render only, after a real save.
+        template = self.ws / "tools/morning/brief.html"
+        original = template.read_text(encoding="utf-8")
+        template.write_text(original + "{{injected_failure}}", encoding="utf-8")
+        commits = int(f.git("rev-list", "--count", "HEAD"))
+        run = f.complete("C-2026-002")
+        self.assertIn("The save holds, but the day page could not be written. Correct the cause above and run morning again; do not run the save again.", run.stdout)
+        self.assertEqual(commits + 1, int(f.git("rev-list", "--count", "HEAD")))
+        self.assertEqual("done", model.records(self.ws)["C-2026-002"]["status"])
+        status = model.current_status(self.ws)
+        self.assertEqual(("saved", True, True), (status["phase"], status["render_failed"], status["saved_view_behind"]))
+        self.assertEqual(before, self.page())
+        template.write_text(original, encoding="utf-8")
+        f.launch("morning")
+        self.assertEqual(commits + 1, int(f.git("rev-list", "--count", "HEAD")))
+        status = model.current_status(self.ws)
+        self.assertEqual((False, False), (status["render_failed"], status["saved_view_behind"]))
+        self.assertIn('class="stop k-task is-done" data-block="scope"', self.page())
+
+    def test_a_save_that_fails_leaves_no_receipt_that_says_it_succeeded(self):
+        f = self.fixture
+        f.agree()
+        before = self.page()
+        f.proposal(operations=[dict(op="update", id="missing", interpreted=False,
+                                    source={"where": "Fixture", "read_on": "2026-11-25"}, fields={"status": "done"})])
+        f.launch("apply", success=False)
+        self.assertEqual("failed", self.receipt()["phase"])
+        status = model.current_status(self.ws)
+        self.assertEqual(("failed", None), (status["phase"], status["saved_at"]))
+        self.assertEqual(before, self.page())
+
+    def test_morningview_starts_the_local_view_of_the_page_gives_its_address_and_stops_it(self):
+        f = self.fixture
+        f.agree()
+        meta = self.ws / runtime.META
+
+        def kill_left_over():
+            # A view a failed test left running would hold its folder.
+            pid = (model.read(meta, {}) or {}).get("pid")
+            if pid:
+                try:
+                    os.kill(pid, 9)
+                except OSError:
+                    pass
+        self.addCleanup(kill_left_over)
+        started = json.loads(f.launch("morningview", "start").stdout)
+        self.assertTrue(started["started"])
+        self.assertRegex(started["url"], r"^http://127\.0\.0\.1:\d+/morning\.html$")
+        with urlopen(started["url"], timeout=5) as response:
+            self.assertEqual((self.ws / "views/morning.html").read_bytes(), response.read())
+        self.assertEqual({"running": True, "url": started["url"]}, json.loads(f.launch("morningview", "status").stdout))
+        self.assertEqual({"url": started["url"], "started": False}, json.loads(f.launch("morningview", "start").stdout))
+        self.assertTrue(json.loads(f.launch("morningview", "stop").stdout)["stopping"])
+        deadline = datetime.now() + timedelta(seconds=10)
+        while meta.exists() and datetime.now() < deadline:
+            threading.Event().wait(0.1)
+        self.assertEqual({"running": False}, json.loads(f.launch("morningview", "status").stdout))
+        # The view's own log stays out of what the register saves.
+        self.assertTrue((self.ws / "state/morning-runtime.log").exists())
+        self.assertEqual("", f.git("status", "--porcelain", "state/morning-runtime.log"))
+
+    def test_defer_morning_is_refused_with_anything_but_a_save_and_nothing_is_done(self):
+        f = self.fixture
+        for args in (("morning",), ("check",), ("dayplan", "preview", f.plan_file), ("morningview", "status")):
+            with self.subTest(args=args):
+                run = f.launch(*args, "-DeferMorning", success=False)
+                self.assertIn("-DeferMorning goes with a save only", run.stdout)
+                self.assertIn("Nothing was done.", run.stdout)
+                self.assertEqual("", f.git("status", "--porcelain"))
+                self.assertFalse((self.ws / "views/morning.html").exists())
+
+
+class LocalView(unittest.TestCase):
+    """morningview shows the page through a small server on the PO's own machine. It answers that
+    machine only, and only the page's own requests."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix="morning-view-")
+        self.addCleanup(temp.cleanup)
+        self.ws = Path(temp.name)
+        (self.ws / "views").mkdir()
+        (self.ws / "state").mkdir()
+        (self.ws / "views/morning.html").write_text("<h1>Fixture</h1>", encoding="utf-8")
+        self.server = runtime.MorningServer(self.ws, "fixture-runtime")
+        self.addCleanup(self.server.server_close)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.shutdown)
+        self.base = f"http://127.0.0.1:{self.server.server_port}"
+
+    def get(self, path, **headers):
+        try:
+            with urlopen(Request(self.base + path, headers=headers), timeout=5) as response:
+                return response.status, response.read()
+        except HTTPError as error:
+            return error.code, error.read()
+
+    def test_the_page_is_served_to_the_pos_own_browser(self):
+        self.assertEqual((200, b"<h1>Fixture</h1>"), self.get("/morning.html"))
+        status, body = self.get("/status.json", Origin=self.base, **{"Sec-Fetch-Site": "same-origin"})
+        self.assertEqual(200, status)
+        self.assertEqual("ready", json.loads(body)["phase"])
+
+    def test_a_caller_from_another_machine_is_refused(self):
+        # The server listens on this machine's loopback only, so another machine cannot reach it;
+        # and a request that arrives from another machine's address all the same is refused.
+        self.assertEqual("127.0.0.1", self.server.server_address[0])
+        accept = self.server.get_request
+        self.server.get_request = lambda: (accept()[0], ("192.0.2.10", 50000))
+        self.assertEqual(403, self.get("/morning.html")[0])
+
+    def test_a_request_from_another_origin_is_refused(self):
+        self.assertEqual(403, self.get("/status.json", Origin="http://example.invalid")[0])
+        self.assertEqual(403, self.get("/morning.html", Origin=f"http://localhost:{self.server.server_port}")[0])
+        # A name that points to this machine is another origin too: the page answers its own address only.
+        self.assertEqual(403, self.get("/morning.html", Host="example.invalid")[0])
+
+    def test_a_cross_site_request_is_refused(self):
+        self.assertEqual(403, self.get("/status.json", **{"Sec-Fetch-Site": "cross-site"})[0])
+
+    def test_only_the_views_are_served_and_the_server_stops_on_its_own_token_only(self):
+        for path in ("/state/proposal.json", "/../settings.json", "/weekly/2026-11-25/../../../settings.json"):
+            with self.subTest(path=path):
+                self.assertIn(self.get(path)[0], (403, 404))
+        with self.assertRaises(HTTPError):
+            urlopen(Request(self.base + "/stop", data=b"", method="POST"), timeout=5)
 
 
 class ReportHeader(unittest.TestCase):

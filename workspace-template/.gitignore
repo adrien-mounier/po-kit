@@ -1,6 +1,9 @@
 state/operation.lock
 tools/weekly/__pycache__/
+/state/morning-update.json
 /state/morning-view.json
+/state/morning-runtime.json
+/state/morning-runtime.log
 /state/.morning-*.tmp
 /views/.morning.html.*.tmp
 /tools/morning/__pycache__/

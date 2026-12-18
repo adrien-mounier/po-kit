@@ -117,13 +117,13 @@ class Fixture:
         return self.launch("dayplan", "progress", path, "--expected-plan", given["plan_hash"],
                            "--expected-progress", given["progress_hash"], success=success)
 
-    def complete(self, record_id, success=True):
-        """The PO says a commitment is done: a proposal, applied, then the page written again."""
+    def complete(self, record_id, *options, success=True):
+        """The PO says a commitment is done: a proposal, applied through the launcher, which writes
+        the page again once the save is verified."""
         self.proposal(operations=[dict(op="update", id=record_id, interpreted=False,
                                        source={"where": "Explicit fixture outcome", "read_on": "2026-11-25"},
                                        fields={"status": "done", "notes": "The complete fixture deliverable was provided."})])
-        self.launch("apply", success=success)
-        return self.launch("morning", success=success)
+        return self.launch("apply", *options, success=success)
 
 
 def event(block="chase", status="done", identifier="fixture-chase-1"):

@@ -53,6 +53,9 @@ Test 'the workspace rules tell the agent to start every command through the laun
     Assert-Match $rules 'Start every command through the launcher' 'the rule'
     Assert-Match $rules 'powershell -NoProfile -File <workspace>/tools/po\.ps1 <command>' 'how to call the launcher, in any shell'
     Assert-Match $rules 'when it says an operation is running, nothing was done' 'an operation refused'
+    Assert-Match $rules 'During a daily review, `-DeferMorning` at the end of a save saves and verifies now and leaves the page to the next `morning`' 'a save whose page waits'
+    Assert-Match $rules 'the save holds but the day page could not be written, correct the cause it gives and run `morning` again; never run the save again' 'a page that could not be written'
+    Assert-Match $rules '`morningview start` shows the day page through a small server on this machine' 'the local view'
     Assert-Match $rules '`project_folders`: .*\[\{ "folder": "[^"]+", "subject": "[^"]+" \}\]`, empty by default' 'how the settings list the project folders'
 }
 

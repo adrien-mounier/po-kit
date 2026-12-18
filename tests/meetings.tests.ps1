@@ -156,6 +156,22 @@ Test 'a day without meetings is a day without a meeting block, and morning print
     Assert-Match $run.Output "(?m)^Today's meetings none$" 'what morning prints'
 }
 
+Test 'on a day of absence the page says so in one sentence in place of the day, in the PO''s language' {
+    $ws = New-TestWorkspaceWithMeetings
+    Set-Calendar $ws $TodaysMeetings @(@{ date = '2026-03-02'; title = 'Leave' })
+    $q = [char]0x2019
+
+    foreach ($case in @(
+            @{ Language = 'en'; Says = '<li class="nottoday"><h2>Day off</h2><p>Your calendar says you are away today. What is pending is in the second view.</p></li>' },
+            @{ Language = 'fr'; Says = "<li class=`"nottoday`"><h2>Jour d${q}absence</h2><p>Votre calendrier indique une absence aujourd${q}hui. Ce qui est en attente est dans la seconde vue.</p></li>" })) {
+        Invoke-Register $ws morning $case.Language -Now $Morning | Out-Null
+
+        $day = if ((Read-MorningPage $ws) -match '(?s)<ol class="thread[^>]*id="day-thread".*?</ol>') { $Matches[0] }
+        Assert-True $day.Contains($case.Says) "the sentence in $($case.Language), in: $day"
+        Assert-True ($day -notmatch 'class="stop') "a block on the day in $($case.Language)"
+    }
+}
+
 Test 'a calendar snapshot read on an earlier day is not read today, for the day and for the bar' {
     $ws = New-TestWorkspaceWithMeetings
     Set-Calendar $ws $TodaysMeetings -ReadAt '2026-02-27T07:05:00+01:00'
