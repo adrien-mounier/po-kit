@@ -182,6 +182,27 @@ Test 'the hour of a message and of the last collect are shown in the time zone o
     Assert-True ($page -notmatch '01:15|00:40') "an hour in UTC is shown: $([regex]::Matches($page, '.{0,60}(01:15|00:40).{0,60}') | ForEach-Object { $_.Value -replace '[\r\n]', ' ' })"
 }
 
+Test 'the cutoff of a source and the time of the last collect are shown in the time zone of the PO, to the second' {
+    $ws = New-TestWorkspace
+    $settings = Read-Json (Join-Path $ws 'settings.json')
+    $settings | Add-Member NoteProperty timezone 'Tokyo Standard Time' -Force
+    Write-Json (Join-Path $ws 'settings.json') $settings
+    $connections = Read-Json (Join-Path $ws 'connections.json')
+    $connections.mail = @{ mode = 'folder'; folder = 'exports\mail' }
+    Write-Json (Join-Path $ws 'connections.json') $connections
+    Set-Proposal $ws @{ collected_at = '2026-03-10T00:40:00.1234567Z'; sources_read = @(@{ source = 'notes'; cutoff = '2026-03-10T00:40:00.1234567Z'; items = 0 }, @{ source = 'mail'; cutoff = '2026-03-10T00:35:00.5Z'; items = 0 }); sources_not_covered = @('tracker'); notes_processed = @(); operations = @() }
+    $run = Invoke-Register $ws apply -Now '2026-03-10T09:41:00+09:00'
+    Assert-Equal 0 $run.ExitCode "collect, $($run.Output)"
+
+    $stamp = [IO.File]::ReadAllText((Join-Path $ws 'views\portfolio.md'))
+    $export = Invoke-Register $ws export 2026-03-01 -Now '2026-03-10T09:45:00+09:00'
+
+    Assert-Match $stamp '> Last collect: 2026-03-10T09:40:00\+09:00\.' 'last collect in the stamp'
+    Assert-Equal 0 $export.ExitCode "export, $($export.Output)"
+    Assert-Match $export.Output '- mail \| mode: folder \| covered: yes \| read up to 2026-03-10T09:35:00\+09:00 by the collect of 2026-03-10T09:40:00\+09:00: 0 item\(s\)' 'cutoff and collect in the export'
+    Assert-True ("$stamp$($export.Output)" -notmatch 'T00:4\d|T00:35|:00\.\d')'a time in UTC or a fraction of a second is shown'
+}
+
 Test 'a time zone with summer time uses its summer offset, and an unknown time zone stops the run before it writes' {
     $ws = New-TestWorkspace
     Set-ReliabilityCalendar $ws 'GMT Standard Time' '2026-03-30T07:00:00Z' '2026-03-30T10:00:00Z' '2026-03-30T11:00:00Z'

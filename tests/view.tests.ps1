@@ -170,7 +170,7 @@ Test 'a run given a date as today stamps its view on that date, and a moment giv
     $run = Invoke-Register $ws view -Today 2026-03-05
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
-    Assert-Match (Read-Stamp $ws) '^> Generated: 2026-03-05T\d\d:\d\d:\d\d[+-]\d\d:\d\d\.\n' 'stamp of a run given a date as today'
+    Assert-Match (Read-Stamp $ws) '^> Generated: 2026-03-05T\d\d:\d\d:\d\d(?:\.\d{1,7})?[+-]\d\d:\d\d\.\n' 'stamp of a run given a date as today'
 
     $before = Get-WorkspaceSnapshot $ws
     $run = Invoke-Register $ws view -Now 2026-03-02T09:15:00

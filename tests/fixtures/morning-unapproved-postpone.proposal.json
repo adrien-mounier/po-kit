@@ -1,0 +1,16 @@
+{
+  "operations": [
+    {
+      "op": "update",
+      "id": "branch-opening-hours-page",
+      "interpreted": true,
+      "fields": {
+        "next_date": "{workday+5}"
+      },
+      "source": {
+        "where": "the assistant without PO agreement",
+        "read_on": "{today}"
+      }
+    }
+  ]
+}

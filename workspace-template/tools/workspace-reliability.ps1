@@ -55,7 +55,15 @@ function Test-HistoricalCited([string[]]$Ids, [string]$Revision) {
 function Test-UsableSteeringDeck([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
     $text = [IO.File]::ReadAllText($Path)
-    @((Test-View $text -Html -RequireCurrent)).Count -eq 0
+    # Offer a new deck once per committee. A stale existing draft is a separate
+    # refresh concern, not another offer to build the same pack every morning.
+    @((Test-View $text -Html -Historical)).Count -eq 0
+}
+
+function Format-DisplayTimestamp([string]$Text) {
+    $moment = Read-Timestamp $Text
+    if ($moment) { (Convert-WorkspaceMoment $moment).ToString("yyyy-MM-dd'T'HH:mm:sszzz", [Globalization.CultureInfo]::InvariantCulture) }
+    else { $Text }
 }
 
 function Resolve-ArchivedSourcePath([string]$Where) {

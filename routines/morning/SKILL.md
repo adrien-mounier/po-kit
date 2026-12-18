@@ -93,6 +93,8 @@ When the PO says yes, you walk the page with them, block after block, to get fro
 - sorting unclassified material, in To sort;
 - your recommendations: a reminder or a nudge to draft, a way out of a day that does not fit, an objective to attach.
 
+**Subjects without follow-up.** Ask today about each active subject with nothing to follow: no usable next step and no open commitment or pending decision. Ask what, if anything, the PO wants to follow for that subject. Set a later date only after the PO agrees to that date; preserve the question as due today while unanswered. A subject's `later` horizon alone does not authorise postponing this question. Page-only preparation retains the question for today's briefing; the interactive briefing asks it before reporting completion.
+
 Each open question that `morning` printed is asked in the block of the record or subject it concerns, or in To sort when it concerns none, with its age: `(open 3 working days)`. When `morning` prints `Ask once whether to drop it.`, ask it as a question of its own, `Drop it?`, recommended answer `Drop it`, and set `"drop_asked": true` on it whatever the answer.
 
 **What fits.** Aim at `briefing_minutes`, about two minutes a question. When there is more than fits, ask the most important first (late or due today, then what blocks a decision or a commitment of another person, then the rest) and leave the rest for the next briefing: a question that is not in your open questions goes into it.
@@ -121,7 +123,7 @@ Each open question that `morning` printed is asked in the block of the record or
 
 The PO answers the round in one reply. `ok` accepts every recommendation. `2: ...` answers question 2 in the PO's words, and the others keep their recommended answer when the reply ends with `ok`, as `2: they now come on Monday, ok`; without it, ask once for those left. A reply that says neither is an answer to the round: read it against the questions, and ask again only what it leaves open.
 
-A recommended answer holds no fact that no source and no PO stated. When the answer is a fact you do not have, the outcome of a meeting, a choice, a date, an owner, progress, recommend keeping things as they are and ask for the fact, as Q1 does: `ok` then keeps them as they are, and never confirms a fact you guessed. A meeting's title or invitation is not its outcome. A fact the PO states, or corrects, is recorded as they said it, with the PO as its source; the history of the record keeps what it said before.
+An explicit factual answer or correction from the PO is recorded with the PO as its source, retaining any relevant earlier conflicting report. When a fact is unknown, recommend leaving it pending and ask for the missing fact; do not invent meeting outcomes, chosen branches, dates, owners or progress in a recommended answer. A grouped `ok` accepts proposed actions and clearly labelled hypotheses, not an unstated factual outcome. Q1 above is appropriate only when its named branches are already evidenced or the PO explicitly supplies them. A meeting title or invitation is not its outcome.
 
 **One proposal.** The answers build one proposal: the pending one when there is one, `state/proposal.json`, with its lines kept or dropped as the PO said, and each answer that changes the register added to it as an operation, as the collect writes them, with the source `{ "where": "the PO, at the morning briefing", "read_on": "<today's date>" }`. An answer that changes nothing (still due, no change) adds no line. Write the proposal as you go, and apply nothing before the end.
 

@@ -767,12 +767,12 @@ function Get-Stamp($Labels, [string]$Bank) {
     # the register calls Assert-RegisterCommitted first, and apply stages what it wrote.
     $stamp = $Labels.stamp
     $said = @(
-        $stamp.generated -f $Now
+        $stamp.generated -f (Format-DisplayTimestamp $Now)
         $stamp.register_state -f "$(Invoke-Git write-tree --prefix=register/)".Substring(0, 12)
         $collectPath = Join-Path $Workspace 'state\last-collect.json'
         if (Test-Path -LiteralPath $collectPath) {
             $notCovered = @(Get-Coverage | Where-Object { -not $_.covered } | ForEach-Object { $_.source })
-            $stamp.last_collect -f (Read-JsonFile $collectPath).collected_at
+            $stamp.last_collect -f (Format-DisplayTimestamp (Read-JsonFile $collectPath).collected_at)
             $stamp.not_covered -f $(if ($notCovered) { $notCovered -join ', ' } else { $stamp.none })
         }
         else { $stamp.no_collect }

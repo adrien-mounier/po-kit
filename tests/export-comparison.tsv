@@ -22,3 +22,4 @@ rename	skills/po-mail-retrieval.md	skills/po-kit-mail-retrieval.md
 rename	skills/po-meeting-context.md	skills/po-kit-meeting-context.md
 rename	skills/po-source-readiness.md	skills/po-kit-source-readiness.md
 rename	skills/po-teams-retrieval.md	skills/po-kit-chat-retrieval.md
+reason	workspace/tools/register.ps1	public work merged	the repository's own work on the register tool (#41 part 1, the clock of a run kept to the second) beside the work machine's hardening; its source readiness, weekly and meeting-context hooks come with #49, #51 and #52

@@ -170,7 +170,7 @@ Write-Section 'Benefits' @($records | Where-Object { $_.type -ceq 'benefit' -and
 
 # "covered" is whether the last collect read the source, as the stamp counts it.
 Write-Section 'Coverage per source' @(Get-Coverage | ForEach-Object {
-        $read = if ($_.read) { "read up to $($_.read.cutoff) by the collect of $($_.read.collected_at): $($_.read.items) item(s)$(Format-CapReached $_.read)" } else { 'never read' }
+        $read = if ($_.read) { "read up to $(Format-DisplayTimestamp $_.read.cutoff) by the collect of $(Format-DisplayTimestamp $_.read.collected_at): $($_.read.items) item(s)$(Format-CapReached $_.read)" } else { 'never read' }
         "- $($_.source) | mode: $($_.mode) | covered: $(if ($_.covered) { 'yes' } else { 'no' }) | $read"
     })
 

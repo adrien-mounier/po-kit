@@ -1,4 +1,4 @@
-Test 'a changed register offers the committee pack again even though its old file exists' {
+Test 'a changed register leaves the existing committee offer settled and keeps current verification strict' {
     $ws = New-TestWorkspace
     Set-Proposal $ws @{ operations = @(
         (New-SubjectOperation),
@@ -20,5 +20,7 @@ Test 'a changed register offers the committee pack again even though its old fil
     Assert-Equal 0 $update.ExitCode "update, $($update.Output)"
     $stale = Invoke-Register $ws morning -Now '2026-03-10T09:00:00+01:00'
     Assert-Equal 0 $stale.ExitCode "stale, $($stale.Output)"
-    Assert-Match $stale.Output 'Steering pack to offer: Retail steering committee' 'stale deck is offered again'
+    Assert-True ($stale.Output -notmatch 'Steering pack to offer') 'an existing committee deck is not offered again'
+    $current = Invoke-Register $ws verify views/steering/2026-03-16.html
+    Assert-True ($current.ExitCode -ne 0) 'stale deck still fails current verification'
 }

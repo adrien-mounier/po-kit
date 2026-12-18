@@ -1,0 +1,51 @@
+{
+  "routine": "morning",
+  "prompt": "Morning, then brief me. The Branch opening hours page has nothing to follow. Ask me today what, if anything, I want to follow for it. Use the question 'What should we follow for Branch opening hours page?' I have not agreed to postpone this question or set any later date. Leave my answer pending.",
+  "collected": {
+    "operations": [
+      {
+        "op": "update",
+        "id": "branch-opening-hours-page",
+        "interpreted": false,
+        "fields": {
+          "next_step": "",
+          "next_date": null,
+          "next_date_confirmed": false
+        },
+        "source": {
+          "where": "the PO in this scenario",
+          "read_on": "{today}"
+        }
+      }
+    ]
+  },
+  "expect": [
+    {
+      "transcript": "What should we follow for Branch opening hours page?"
+    },
+    {
+      "record": "branch-opening-hours-page",
+      "field": "next_date",
+      "is": null
+    },
+    {
+      "record": "branch-opening-hours-page",
+      "field": "next_date_confirmed",
+      "is": false
+    },
+    {
+      "file": "state/questions.json",
+      "field": "questions[0].about",
+      "is": "branch-opening-hours-page"
+    },
+    {
+      "file": "state/questions.json",
+      "field": "questions[0].added",
+      "is": "{today}"
+    },
+    {
+      "file": "state/proposal.json",
+      "absent": true
+    }
+  ]
+}
