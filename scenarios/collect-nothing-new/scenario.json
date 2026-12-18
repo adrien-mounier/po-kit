@@ -7,11 +7,10 @@
     { "records": "decisions", "count": 0 },
     { "records": "risks", "count": 0 },
     { "file": "state/unclassified.md", "absent": true },
-    { "file": "state/last-collect.json", "line": "2026-03-12T08:30:00+01:00", "absent": true },
     { "file": "state/last-collect.json", "line": "{today}T" },
     { "file": "state/last-collect.json", "field": "sources.notes.items", "is": 0 },
-    { "file": "state/last-collect.json", "field": "sources.mail.items", "is": 0 },
-    { "file": "state/last-collect.json", "field": "sources.tracker.items", "is": 0 },
+    { "printed": "export {today}", "line": "- mail | mode: folder | covered: yes" },
+    { "printed": "export {today}", "line": "- tracker | mode: folder | covered: yes" },
     { "file": "state/last-collect.json", "field": "not_covered", "is": [] }
   ]
 }

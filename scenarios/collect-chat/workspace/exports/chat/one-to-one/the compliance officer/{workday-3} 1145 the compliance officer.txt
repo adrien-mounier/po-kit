@@ -1,0 +1,5 @@
+One-to-one chat: the PO and the compliance officer
+From: the compliance officer
+Date: {workday-3}T11:45:00+01:00
+
+The onboarding pilot needs my sign-off: I will send it to you by {workday+7}.

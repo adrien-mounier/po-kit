@@ -17,7 +17,7 @@ Take `mail`, then `tracker`, then `chat`. A source that cannot be read never sto
 Its `mode` says how:
 
 - `folder`: exported files, one per mail, per ticket or per chat message, under the folder that the entry names in `folder`. The mail the PO received is under `received/`, the mail the PO sent under `sent/`. A chat message is under the folder of its conversation: `channels/<name>/` for a channel, `group chats/<name>/` for a group chat, `one-to-one/<name>/` for a one-to-one chat. When the folder is missing, the source is not covered.
-- `connector`: use the named connector's actual bounded searches. Prove the needed capability against an approved watch entry through automatic source setup; an untested, unsupported or unavailable search is skipped. A generic recent-item read is not a capability probe.
+- `connector`: use the named connector's actual bounded searches. Prove the needed capability against an approved watch entry through automatic source setup; an untested, unsupported or unavailable search is skipped. A generic recent-item read is not a capability probe. A search the plan asks you to prove is tested before the source is called not covered: when this machine has no connector of that name, or the test fails, record it as `unavailable`, with what happened as its evidence, through `readiness capability <proof.json>` in the format [automatic source setup](../po-kit-source-readiness.md) shows, and the source is not covered.
 
 A connector that was verified and fails while you read leaves the source not covered too. Its `"verified"` stays.
 

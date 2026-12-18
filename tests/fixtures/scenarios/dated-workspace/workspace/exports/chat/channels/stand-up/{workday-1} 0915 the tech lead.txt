@@ -1,0 +1,5 @@
+Channel: stand-up
+From: the tech lead
+Date: {workday-1}T09:15:00+01:00
+
+The stand-up moves to 09:30.

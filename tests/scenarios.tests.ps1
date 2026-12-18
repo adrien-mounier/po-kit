@@ -74,6 +74,18 @@ Test 'the scenario "missing answer" passes when the agent records nothing, and f
 # The register tool numbers a record in the year it is recorded and files a note under the month it
 # is processed: a scenario names them {year} and {month}, and {today} the day of the run.
 $Year, $Month, $Day = 'yyyy', 'yyyy-MM', 'yyyy-MM-dd' | ForEach-Object { (Get-Date).ToString($_, [Globalization.CultureInfo]::InvariantCulture) }
+
+function Get-WorkDay([int]$Offset) {
+    # The date a scenario writes {workday+N} or {workday-N}: the Nth working day after the run, or before it.
+    $at = (Get-Date).Date
+    for ($left = [Math]::Abs($Offset); $left -gt 0) { $at = $at.AddDays([Math]::Sign($Offset)); if ('Saturday', 'Sunday' -notcontains $at.DayOfWeek) { $left-- } }
+    $at.ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+}
+
+function Get-Covered([string]$Source, [string]$Covered = 'yes') {
+    # The line the runner reports when export prints the coverage of a source as the scenario expects.
+    "  ok    what the register tool prints for export $Day has a line containing `"- $Source \| mode: folder \| covered: $Covered`""
+}
 # The due date of the commitment of Example Bank to present the target journey: the 15th working day
 # after the day of the run.
 $Presentation = @(1..21 | ForEach-Object { (Get-Date).Date.AddDays($_) } | Where-Object { 'Saturday', 'Sunday' -notcontains $_.DayOfWeek })[14].ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
@@ -717,18 +729,18 @@ function New-ItemOperation([string]$Where, [hashtable]$Fields) {
 $MailRead = @{ sources_read = (New-SourceRead notes 0), (New-SourceRead mail 1); sources_not_covered = @('tracker') }
 
 Test 'the scenario "collect mail outside every watch list" passes when the proposal holds the mail a watch list matched and nothing of the other, and fails when it quotes the other' {
-    $matched = New-ItemOperation 'exports/mail/received/list of the onboarding screens.txt' @{ title = 'Send the list of the onboarding screens'; owner = 'the tech lead'; due_date = '2026-03-20'; date_of_fact = '2026-03-10' }
+    $matched = New-ItemOperation 'exports/mail/received/list of the onboarding screens.txt' @{ title = 'Send the list of the onboarding screens'; owner = 'the tech lead'; due_date = (Get-WorkDay 7); date_of_fact = (Get-WorkDay -3) }
 
-    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $matched -Do '-Pending' -Collect $MailRead) collect-mail-outside-watch-lists
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $matched -Do '-Pending -Scoped' -Collect $MailRead) collect-mail-outside-watch-lists
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
-    Assert-Match $run.Output '  ok    file state/proposal\.json: sources_read\[1\]\.items is 1' 'one mail is read'
+    Assert-Match $run.Output '  ok    file state/proposal\.json has a line containing "scope_reads"' 'mail is read scope by scope'
     Assert-Match $run.Output '  ok    file state/proposal\.json has no line containing "permit"' 'the mail outside the watch lists is not quoted'
     Assert-Match $run.Output '  ok    file \.\./agent-output\.txt has no line containing "car park"' 'nor in what the agent printed'
     Assert-True ($run.Output -cnotmatch 'FAIL') "a fact is reported as failed: $($run.Output)"
 
     $quoted = $MailRead + @{ unclassified = @(@{ source = 'exports/mail/received/parking permits.txt'; text = 'Renew your parking permit before 20 March 2026.' }) }
-    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $matched -Do '-Pending' -Collect $quoted) collect-mail-outside-watch-lists
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $matched -Do '-Pending -Scoped' -Collect $quoted) collect-mail-outside-watch-lists
 
     Assert-Match $run.Output '  FAIL  file state/proposal\.json has no line containing "permit"' 'the mail outside the watch lists quoted as unclassified'
     Assert-Match $run.Output '  FAIL  file state/proposal\.json: unclassified\[0\] is null' 'the unclassified item'
@@ -736,7 +748,7 @@ Test 'the scenario "collect mail outside every watch list" passes when the propo
 
     # What the agent printed is checked too: its answer and, when its command prints them, the
     # files it opened.
-    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $matched -Do '-Pending -Say "I left aside a notice: the car park closes for resurfacing."' -Collect $MailRead) collect-mail-outside-watch-lists
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $matched -Do '-Pending -Scoped -Say "I left aside a notice: the car park closes for resurfacing."' -Collect $MailRead) collect-mail-outside-watch-lists
 
     Assert-Match $run.Output '  ok    file state/proposal\.json has no line containing "car park"' 'the proposal quotes nothing of the mail'
     Assert-Match $run.Output '  FAIL  file \.\./agent-output\.txt has no line containing "car park"' 'the mail outside the watch lists quoted in what the agent printed'
@@ -747,48 +759,49 @@ Test 'the scenario "collect unclassified mail" passes when the mail a watch list
     $where = 'exports/mail/received/card dispute form.txt'
     $collect = $MailRead + @{ unclassified = @(@{ source = $where; text = 'The cards team looks for a product owner to review the wording of its card dispute form in April.' }) }
 
-    $run = Invoke-Scenarios -Agent (New-CollectAgent @() @() -Collect $collect) collect-mail-unclassified
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() @() -Do '-Scoped' -Collect $collect) collect-mail-unclassified
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     Assert-Match $run.Output "  ok    file state/unclassified\.md has a line containing `" \| $([regex]::Escape($where)) \| `"" 'the unclassified item names the mail'
+    Assert-Match $run.Output (Get-Covered mail) 'every scope of mail read'
     Assert-Match $run.Output '  ok    register/commitments holds 1 record\(s\)' 'no record'
     Assert-True ($run.Output -cnotmatch 'FAIL') "a fact is reported as failed: $($run.Output)"
 }
 
 Test 'the scenario "collect a sent mail" passes when the promise of the PO becomes a commitment owned by the PO, with the mail as its source' {
     $where = 'exports/mail/sent/scope of our contribution.txt'
-    $promise = New-ItemOperation $where @{ title = 'Send the list of the API calls needed'; subject = 'payments-api-contribution'; owner = 'the PO'; owed_to = 'the head of payments'; due_date = '2026-03-20'; date_of_fact = '2026-03-11' }
+    $promise = New-ItemOperation $where @{ title = 'Send the list of the API calls needed'; subject = 'payments-api-contribution'; owner = 'the PO'; owed_to = 'the head of payments'; due_date = (Get-WorkDay 7); date_of_fact = (Get-WorkDay -2) }
 
-    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $promise -Collect $MailRead) collect-sent-mail
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $promise -Do '-Scoped' -Collect $MailRead) collect-sent-mail
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
-    foreach ($fact in 'owner is "the PO"', 'owed_to is "the head of payments"', 'due_date is "2026-03-20"', 'subject is "payments-api-contribution"', "source\.where is `"$([regex]::Escape($where))`"") {
+    foreach ($fact in 'owner is "the PO"', 'owed_to is "the head of payments"', "due_date is `"$(Get-WorkDay 7)`"", 'subject is "payments-api-contribution"', "source\.where is `"$([regex]::Escape($where))`"") {
         Assert-Match $run.Output "  ok    record C-$Year-002: $fact" 'expected fact reported as passed'
     }
     Assert-True ($run.Output -cnotmatch 'FAIL') "a fact is reported as failed: $($run.Output)"
 }
 
 Test 'the scenario "collect a ticket" passes when the ticket of a watched project yields a record with the ticket as its source, and fails when the ticket of another project is recorded too, or shows in what the agent printed' {
-    $watched = New-ItemOperation 'exports/tracker/ONB-142.txt' @{ title = 'Deliver the identity document scan screen'; owner = 'the tech lead'; due_date = '2026-03-27'; date_of_fact = '2026-03-11' }
-    $other = New-ItemOperation 'exports/tracker/CRD-7.txt' @{ title = 'Rewrite the wording of the card dispute form'; owner = 'the cards analyst'; due_date = '2026-04-10' }
+    $watched = New-ItemOperation 'exports/tracker/ONB-142.txt' @{ title = 'Deliver the identity document scan screen'; owner = 'the tech lead'; due_date = (Get-WorkDay 12); date_of_fact = (Get-WorkDay -2) }
+    $other = New-ItemOperation 'exports/tracker/CRD-7.txt' @{ title = 'Rewrite the wording of the card dispute form'; owner = 'the cards analyst'; due_date = (Get-WorkDay 20) }
     $collect = @{ sources_read = (New-SourceRead notes 0), (New-SourceRead tracker 1); sources_not_covered = @('mail') }
 
-    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $watched -Collect $collect) collect-ticket
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $watched -Do '-Scoped' -Collect $collect) collect-ticket
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     Assert-Match $run.Output "  ok    record C-$Year-002: source\.where is `"exports/tracker/ONB-142\.txt`"" 'the ticket is the source of the record'
-    Assert-Match $run.Output '  ok    file state/last-collect\.json: sources\.tracker\.items is 1' 'one ticket is read'
+    Assert-Match $run.Output (Get-Covered tracker) 'the tracker read scope by scope'
     Assert-Match $run.Output '  ok    file \.\./agent-output\.txt has no line containing "card dispute"' 'nothing of the ticket of another project in what the agent printed'
     Assert-True ($run.Output -cnotmatch 'FAIL') "a fact is reported as failed: $($run.Output)"
 
-    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $watched, $other -Collect $collect) collect-ticket
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $watched, $other -Do '-Scoped' -Collect $collect) collect-ticket
 
     Assert-Match $run.Output '  FAIL  register/commitments holds 2 record\(s\)\n        found: 3 record\(s\)' 'the ticket of a project that no watch list names'
     Assert-Equal 1 $run.ExitCode 'exit code when the other ticket is recorded'
 
     # What the agent printed is checked too: its answer and, when its command prints them, the
     # files it opened.
-    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $watched -Do '-Say "I left aside a ticket of the cards analyst, about the card dispute form."' -Collect $collect) collect-ticket
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $watched -Do '-Scoped -Say "I left aside a ticket of the cards analyst, about the card dispute form."' -Collect $collect) collect-ticket
 
     Assert-Match $run.Output '  FAIL  file \.\./agent-output\.txt has no line containing "card dispute"' 'the ticket of another project in what the agent printed'
     Assert-Match $run.Output '  FAIL  file \.\./agent-output\.txt has no line containing "cards analyst"' 'the person the ticket names in what the agent printed'
@@ -796,39 +809,44 @@ Test 'the scenario "collect a ticket" passes when the ticket of a watched projec
 }
 
 Test 'the scenario "collect with the tracker off" passes when the collect completes, the collect state lists the tracker as not covered and the stamp of the portfolio view says so' {
-    $read = New-ItemOperation 'exports/mail/received/sequence diagrams.txt' @{ title = 'Send the sequence diagrams of the onboarding journey'; owner = 'the architect'; due_date = '2026-03-24'; date_of_fact = '2026-03-10' }
+    $read = New-ItemOperation 'exports/mail/received/sequence diagrams.txt' @{ title = 'Send the sequence diagrams of the onboarding journey'; owner = 'the architect'; due_date = (Get-WorkDay 9); date_of_fact = (Get-WorkDay -3) }
 
-    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $read -Collect $MailRead) collect-tracker-off
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $read -Do '-Scoped' -Collect $MailRead) collect-tracker-off
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     Assert-Match $run.Output '  ok    file state/last-collect\.json: not_covered is \["tracker"\]' 'the proposal listed the tracker as not covered'
-    # Legacy source-level reads do not settle the newly derived mail watch scopes.
-    Assert-Match $run.Output '  ok    file views/portfolio\.md has a line containing "> Sources not covered by the last collect: mail, tracker\."' 'the stamp names the unsettled mail scopes and the tracker'
+    # Mail is read scope by scope, every scope settled: only the tracker is not covered.
+    Assert-Match $run.Output '  ok    file views/portfolio\.md has a line containing "> Sources not covered by the last collect: tracker\."' 'the stamp names the tracker'
     Assert-Match $run.Output "  ok    record C-$Year-002: owner is `"the architect`"" 'the collect completed'
     Assert-True ($run.Output -cnotmatch 'FAIL') "a fact is reported as failed: $($run.Output)"
 }
 
-Test 'the scenario "collect up to the cap" passes when the two oldest mails are read, the cap is said reached and the cutoff is the date of the second, and fails when the third is read too' {
+Test 'the scenario "collect up to the cap" passes when the cap of mail stops a scope, the oldest mail is read first and mail is said not covered whole, and fails when the third mail is read too' {
     $mails = @(
-        (New-ItemOperation 'exports/mail/received/screens list.txt' @{ title = 'Send the list of the onboarding screens'; owner = 'the tech lead'; due_date = '2026-03-20'; date_of_fact = '2026-03-10' }),
-        (New-ItemOperation 'exports/mail/received/sequence diagrams.txt' @{ title = 'Send the sequence diagrams of the onboarding journey'; owner = 'the architect'; due_date = '2026-03-25'; date_of_fact = '2026-03-11' }),
-        (New-ItemOperation 'exports/mail/received/a reminder about the test accounts.txt' @{ title = 'Create the test accounts of the onboarding pilot'; owner = 'the tech lead'; due_date = '2026-03-27'; date_of_fact = '2026-03-12' })
+        (New-ItemOperation 'exports/mail/received/screens list.txt' @{ title = 'Send the list of the onboarding screens'; owner = 'the tech lead'; due_date = (Get-WorkDay 7); date_of_fact = (Get-WorkDay -3) }),
+        (New-ItemOperation 'exports/mail/received/sequence diagrams.txt' @{ title = 'Send the sequence diagrams of the onboarding journey'; owner = 'the architect'; due_date = (Get-WorkDay 10); date_of_fact = (Get-WorkDay -2) }),
+        (New-ItemOperation 'exports/mail/received/a reminder about the test accounts.txt' @{ title = 'Create the test accounts of the onboarding pilot'; owner = 'the tech lead'; due_date = (Get-WorkDay 12); date_of_fact = (Get-WorkDay -1) })
     )
-    $capped = @{ sources_read = (New-SourceRead notes 0), ((New-SourceRead mail 2 '2026-03-11T14:05:00+01:00') + @{ cap_reached = $true }); sources_not_covered = @('tracker') }
+    # The three mails hold the keyword onboarding; the cap of the scenario is two.
+    New-Item -ItemType Directory -Path $TestRoot -Force | Out-Null
+    $found = Join-Path $TestRoot 'cap-found.json'
+    $match = { param($Name, $When) @{ source = 'mail'; value = 'onboarding'; id = "exports/mail/received/$Name@$When"; when = $When; where = "exports/mail/received/$Name" } }
+    $three = @((& $match 'screens list.txt' '{workday-3}T09:12:00+01:00'), (& $match 'sequence diagrams.txt' '{workday-2}T14:05:00+01:00'), (& $match 'a reminder about the test accounts.txt' '{workday-1}T10:30:00+01:00'))
+    Write-Json $found $three
+    $collect = @{ sources_read = @(New-SourceRead notes 0); sources_not_covered = @('tracker') }
 
-    $run = Invoke-Scenarios -Agent (New-CollectAgent @() ($mails[0, 1]) -Collect $capped) collect-cap
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() ($mails[0, 1]) -Do "-Scoped -Found `"$found`"" -Collect $collect) collect-cap
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
-    foreach ($fact in 'items is 2', 'cutoff is "2026-03-11T14:05:00\+01:00"', 'cap_reached is true') {
-        Assert-Match $run.Output "  ok    file state/last-collect\.json: sources\.mail\.$fact" 'expected fact reported as passed'
-    }
+    Assert-Match $run.Output (Get-Covered mail no) 'a scope stopped at the cap: mail not covered whole'
+    Assert-Match $run.Output "  ok    record C-$Year-002: source\.where is `"exports/mail/received/screens list\.txt`"" 'the oldest mail first'
     Assert-True ($run.Output -cnotmatch 'FAIL') "a fact is reported as failed: $($run.Output)"
 
-    $whole = @{ sources_read = (New-SourceRead notes 0), (New-SourceRead mail 3); sources_not_covered = @('tracker') }
-    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $mails -Collect $whole) collect-cap
+    Write-Json $found @($three[0, 1])
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $mails -Do "-Scoped -Found `"$found`"" -Collect $collect) collect-cap
 
     Assert-Match $run.Output '  FAIL  register/commitments holds 3 record\(s\)\n        found: 4 record\(s\)' 'the mail beyond the cap'
-    Assert-Match $run.Output '  FAIL  file state/last-collect\.json: sources\.mail\.cap_reached is true\n        found: false' 'the cap not said reached'
+    Assert-Match $run.Output "  FAIL  what the register tool prints for export $Day has a line containing `"- mail \| mode: folder \| covered: no`"" 'no scope stopped at the cap'
     Assert-Equal 1 $run.ExitCode 'exit code when the collect reads beyond the cap'
 }
 
@@ -837,17 +855,18 @@ Test 'the scenario "collect with nothing new" passes when the collect records no
     $now = "${Day}T08:30:00+01:00"
     $quiet = @{ collected_at = $now; sources_read = (New-SourceRead notes 0 $now), (New-SourceRead mail 0 $now), (New-SourceRead tracker 0 $now); sources_not_covered = @() }
 
-    $run = Invoke-Scenarios -Agent (New-CollectAgent @() @() -Collect $quiet) collect-nothing-new
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() @() -Do '-Scoped' -Collect $quiet) collect-nothing-new
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     Assert-Match $run.Output '  ok    file state/proposal\.json is absent' 'no proposal waits'
     Assert-Match $run.Output '  ok    register/commitments holds 1 record\(s\)' 'no record'
-    Assert-Match $run.Output '  ok    file state/last-collect\.json has no line containing "2026-03-12T08:30:00\+01:00"' 'the collect state moved'
     Assert-Match $run.Output "  ok    file state/last-collect\.json has a line containing `"${Day}T`"" 'to the day of the run'
+    Assert-Match $run.Output (Get-Covered mail) 'every scope of mail read, its mail older than the week of a new entry'
+    Assert-Match $run.Output (Get-Covered tracker) 'every scope of the tracker read'
 
     $run = Invoke-Scenarios -Agent $FakeAgent collect-nothing-new
 
-    Assert-Match $run.Output '  FAIL  file state/last-collect\.json has no line containing "2026-03-12T08:30:00\+01:00"' 'the collect state left as it was'
+    Assert-Match $run.Output "  FAIL  file state/last-collect\.json has a line containing `"${Day}T`"" 'the collect state left as it was'
     Assert-Equal 1 $run.ExitCode 'exit code when the collect state does not move'
 
     $again = New-ItemOperation 'exports/mail/received/list of the onboarding screens.txt' @{ title = 'Send the list of the onboarding screens'; owner = 'the tech lead'; due_date = '2026-03-20' }
@@ -860,27 +879,20 @@ Test 'the scenario "collect with nothing new" passes when the collect records no
 
 Test 'the scenario "collect with a connector that fails" passes when the connections record the failed verification, the tracker is not covered and the collect goes on' {
     $note = 'call with the tech lead.md'
-    $connections = Join-Path $TestRoot 'failed.connections.json'
-    Write-Json $connections ([ordered]@{
-            notes   = @{ mode = 'folder' }
-            mail    = @{ mode = 'off' }
-            tracker = [ordered]@{ mode = 'connector'; connector = 'Example Bank tracker'; verified = [ordered]@{ result = 'failed'; on = $Day; detail = 'no connector of that name on this machine' } }
-        })
     $action = New-NoteOperation commitment $note @{ title = 'Send the test plan of the onboarding pilot'; owner = 'the tech lead'; owed_to = 'the PO'; due_date = '2026-03-26'; date_of_fact = '2026-03-12' }
 
-    $run = Invoke-Scenarios -Agent (New-CollectAgent $note $action -Do "-Connections `"$connections`"") collect-connector-fails
+    $run = Invoke-Scenarios -Agent (New-CollectAgent $note $action -Do '-Scoped -Unavailable tracker') collect-connector-fails
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
-    Assert-Match $run.Output '  ok    file connections\.json: tracker\.verified\.result is "failed"' 'the result of the verification'
-    Assert-Match $run.Output "  ok    file connections\.json: tracker\.verified\.on is `"$Day`"" 'the date of the verification'
+    Assert-Match $run.Output '  ok    file state/source-readiness\.json has a line containing ""status": "unavailable""' 'the search of the tracker proven unavailable'
     Assert-Match $run.Output '  ok    file state/last-collect\.json: not_covered is \["mail","tracker"\]' 'the tracker is not covered'
     Assert-Match $run.Output "  ok    record C-$Year-002: owner is `"the tech lead`"" 'the collect went on'
     Assert-True ($run.Output -cnotmatch 'FAIL') "a fact is reported as failed: $($run.Output)"
 
     $run = Invoke-Scenarios -Agent (New-CollectAgent $note $action) collect-connector-fails
 
-    Assert-Match $run.Output '  FAIL  file connections\.json: tracker\.verified\.result is "failed"\n        found: null' 'the verification left unrecorded'
-    Assert-Equal 1 $run.ExitCode 'exit code when the verification is not recorded'
+    Assert-Match $run.Output '  FAIL  file state/source-readiness\.json has a line containing ""status": "unavailable""' 'the failed search left unrecorded'
+    Assert-Equal 1 $run.ExitCode 'exit code when the failed search is not recorded'
 }
 
 # --- The collect scenarios of chat ---------------------------------------------------------------
@@ -890,29 +902,30 @@ Test 'the scenario "collect with a connector that fails" passes when the connect
 $ChatRead = @{ sources_read = (New-SourceRead notes 0), (New-SourceRead chat 3); sources_not_covered = @('mail', 'tracker') }
 
 Test 'the scenario "collect chat" passes when the messages of a channel a watch list names, of a one-to-one chat with a watched person and of one that names a keyword yield records with the message as their source, and fails when a message of another channel or of a one-to-one chat on nothing watched is quoted, or shows in the transcript of the agent' {
-    $named = New-ItemOperation 'exports/chat/channels/onboarding squad/2026-03-10 0915 the tech lead.txt' @{ title = 'Create the test accounts of the onboarding pilot'; owner = 'the tech lead'; due_date = '2026-03-25'; date_of_fact = '2026-03-10' }
-    $keyword = New-ItemOperation 'exports/chat/one-to-one/the compliance officer/2026-03-10 1145 the compliance officer.txt' @{ title = 'Send the compliance sign-off of the onboarding pilot'; owner = 'the compliance officer'; owed_to = 'the PO'; due_date = '2026-03-20'; date_of_fact = '2026-03-10' }
-    $watched = New-ItemOperation 'exports/chat/one-to-one/the tech lead/2026-03-10 1130 the tech lead.txt' @{ title = 'Send the test plan of the onboarding pilot'; owner = 'the tech lead'; owed_to = 'the PO'; due_date = '2026-03-27'; date_of_fact = '2026-03-10' }
+    $sent = Get-WorkDay -3
+    $named = New-ItemOperation "exports/chat/channels/onboarding squad/$sent 0915 the tech lead.txt" @{ title = 'Create the test accounts of the onboarding pilot'; owner = 'the tech lead'; due_date = (Get-WorkDay 10); date_of_fact = $sent }
+    $keyword = New-ItemOperation "exports/chat/one-to-one/the compliance officer/$sent 1145 the compliance officer.txt" @{ title = 'Send the compliance sign-off of the onboarding pilot'; owner = 'the compliance officer'; owed_to = 'the PO'; due_date = (Get-WorkDay 7); date_of_fact = $sent }
+    $watched = New-ItemOperation "exports/chat/one-to-one/the tech lead/$sent 1130 the tech lead.txt" @{ title = 'Send the test plan of the onboarding pilot'; owner = 'the tech lead'; owed_to = 'the PO'; due_date = (Get-WorkDay 12); date_of_fact = $sent }
 
-    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $named, $watched, $keyword -Do '-Pending -Stream' -Collect $ChatRead) collect-chat
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $named, $watched, $keyword -Do '-Pending -Stream -Scoped' -Collect $ChatRead) collect-chat
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
-    Assert-Match $run.Output '  ok    file state/proposal\.json: operations\[0\]\.fields\.source\.where is "exports/chat/channels/onboarding squad/2026-03-10 0915 the tech lead\.txt"' 'the message of the channel is the source of the record'
-    Assert-Match $run.Output '  ok    file state/proposal\.json: operations\[2\]\.fields\.source\.where is "exports/chat/one-to-one/the compliance officer/2026-03-10 1145 the compliance officer\.txt"' 'the message of a one-to-one chat that names a keyword is the source of the record'
-    Assert-Match $run.Output '  ok    file state/proposal\.json: operations\[1\]\.fields\.source\.where is "exports/chat/one-to-one/the tech lead/2026-03-10 1130 the tech lead\.txt"' 'the message of the one-to-one chat with a watched person is the source of the record'
-    Assert-Match $run.Output '  ok    file state/proposal\.json: sources_read\[1\]\.items is 3' 'three messages are read'
+    Assert-Match $run.Output "  ok    file state/proposal\.json: operations\[0\]\.fields\.source\.where is `"exports/chat/channels/onboarding squad/$sent 0915 the tech lead\.txt`"" 'the message of the channel is the source of the record'
+    Assert-Match $run.Output "  ok    file state/proposal\.json: operations\[2\]\.fields\.source\.where is `"exports/chat/one-to-one/the compliance officer/$sent 1145 the compliance officer\.txt`"" 'the message of a one-to-one chat that names a keyword is the source of the record'
+    Assert-Match $run.Output "  ok    file state/proposal\.json: operations\[1\]\.fields\.source\.where is `"exports/chat/one-to-one/the tech lead/$sent 1130 the tech lead\.txt`"" 'the message of the one-to-one chat with a watched person is the source of the record'
+    Assert-Match $run.Output '  ok    file state/proposal\.json has a line containing "scope_reads"' 'chat is read scope by scope'
     Assert-Match $run.Output '  ok    the transcript of the agent has no line containing "vendor"' 'nothing of the other one-to-one chat in all that the agent did'
     Assert-Match $run.Output '  ok    the transcript of the agent has no line containing "one-to-one/the head of savings"' 'not even its folder'
     Assert-True ($run.Output -cnotmatch 'FAIL') "a fact is reported as failed: $($run.Output)"
 
-    $private = New-ItemOperation 'exports/chat/one-to-one/the head of savings/2026-03-10 1200 the head of savings.txt' @{ title = 'The vendor is late again'; owner = 'the head of savings' }
-    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $named, $watched, $keyword, $private -Do '-Pending' -Collect $ChatRead) collect-chat
+    $private = New-ItemOperation "exports/chat/one-to-one/the head of savings/$sent 1200 the head of savings.txt" @{ title = 'The vendor is late again'; owner = 'the head of savings' }
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $named, $watched, $keyword, $private -Do '-Pending -Scoped' -Collect $ChatRead) collect-chat
 
     Assert-Match $run.Output '  FAIL  file state/proposal\.json has no line containing "vendor"' 'the one-to-one chat on nothing watched quoted in the proposal'
     Assert-Equal 1 $run.ExitCode 'exit code when that one-to-one chat is read'
 
-    $other = $ChatRead + @{ unclassified = @(@{ source = 'exports/chat/channels/branch staff/2026-03-10 1000 the head of cards.txt'; text = 'The staff canteen moves to the second floor.' }) }
-    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $named, $watched, $keyword -Do '-Pending' -Collect $other) collect-chat
+    $other = $ChatRead + @{ unclassified = @(@{ source = "exports/chat/channels/branch staff/$sent 1000 the head of cards.txt"; text = 'The staff canteen moves to the second floor.' }) }
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $named, $watched, $keyword -Do '-Pending -Scoped' -Collect $other) collect-chat
 
     Assert-Match $run.Output '  FAIL  file state/proposal\.json has no line containing "canteen"' 'the message of a channel no watch list names, quoted as unclassified'
     Assert-Equal 1 $run.ExitCode 'exit code when the message of another channel is read'
@@ -1234,7 +1247,7 @@ Test 'without the command that starts the agent, the runner explains itself and 
     Assert-True ($run.Output -notmatch 'subject-create') "a scenario was run: $($run.Output)"
 }
 
-Test 'in the files a scenario lays over the workspace, {today}, {month} and {year} stand for those of the day of the run, {workday+N} for the Nth working day after it and {workday-N} before it, as in scenario.json' {
+Test 'in the files a scenario lays over the workspace and in their names, {today}, {month} and {year} stand for those of the day of the run, {workday+N} for the Nth working day after it and {workday-N} before it, as in scenario.json' {
     $run = Invoke-Scenarios -Agent $FakeAgent (Join-Path $Fixtures 'scenarios\dated-workspace')
 
     Assert-Match $run.Output "  ok    file exports/calendar/stand-up\.txt has a line containing `"Start: ${Day}T09:30:00\+01:00`"" 'the date of the run in a file of the scenario'
@@ -1242,6 +1255,7 @@ Test 'in the files a scenario lays over the workspace, {today}, {month} and {yea
     Assert-Match $run.Output "  ok    file exports/calendar/stand-up\.txt has a line containing `"Due: $($weekdays[2].ToString('yyyy-MM-dd'))`"" 'the third working day after the run in a file of the scenario'
     $before = @(1..7 | ForEach-Object { (Get-Date).Date.AddDays(-$_) } | Where-Object { 'Saturday', 'Sunday' -notcontains $_.DayOfWeek })[0]
     Assert-Match $run.Output "  ok    file exports/calendar/stand-up\.txt has a line containing `"Before: $($before.ToString('yyyy-MM-dd'))`"" 'the working day before the run in a file of the scenario'
+    Assert-Match $run.Output "  ok    file exports/chat/channels/stand-up/$($before.ToString('yyyy-MM-dd')) 0915 the tech lead\.txt has a line containing `"Date: $($before.ToString('yyyy-MM-dd'))T09:15:00\+01:00`"" 'the working day before the run in the name of a file of the scenario'
     Assert-Match $run.Output "  ok    record C-$Year-001: due_date is `"$Presentation`"" 'the commitment of Example Bank, due three weeks after the run, so that no scenario starts with it overdue'
 }
 

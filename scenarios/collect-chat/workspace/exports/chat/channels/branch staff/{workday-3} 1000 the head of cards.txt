@@ -1,0 +1,5 @@
+Channel: branch staff
+From: the head of cards
+Date: {workday-3}T10:00:00+01:00
+
+The staff canteen moves to the second floor from {workday+3}.

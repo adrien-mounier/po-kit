@@ -69,7 +69,7 @@
 #
 # The register tool numbers a commitment, a decision or a risk in the year it is recorded, and
 # files a note under the month it is processed. Anywhere in scenario.json, in the files of the
-# scenario's workspace folder and in example-bank\register.proposal.json, {year}, {month} and
+# scenario's workspace folder, in their names and in example-bank\register.proposal.json, {year}, {month} and
 # {today} stand for those of the day of the run,
 # as 2026, 2026-03 and 2026-03-02: the record C-{year}-002, the file inbox/done/{month}/workshop.md,
 # a meeting of the calendar that starts at {today}T14:00:00+01:00. {workday+N} stands for the Nth
@@ -159,6 +159,9 @@ function New-ExampleBankWorkspace([string]$Folder, [string]$Scenario, $Collected
             $text = [IO.File]::ReadAllText($copy)
             $dated = Set-RunDate $text
             if ($dated -cne $text) { [IO.File]::WriteAllText($copy, $dated, $Utf8) }
+            # A name may be dated too, as a chat message's "{workday-1} 0915 the tech lead.txt".
+            $named = Join-Path (Split-Path -Parent $copy) (Set-RunDate (Split-Path -Leaf $copy))
+            if ($named -cne $copy) { Move-Item -LiteralPath $copy -Destination $named -Force }
         }
     }
     if ($Collected) {

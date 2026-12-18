@@ -1,0 +1,5 @@
+One-to-one chat: the PO and the tech lead
+From: the tech lead
+Date: {workday-3}T11:30:00+01:00
+
+I will send you the test plan of the onboarding pilot by {workday+12}.
