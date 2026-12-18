@@ -108,10 +108,8 @@ if ($left.Count -eq $lines.Count -and -not (Get-PendingCollect)) {
 # no note is lost, and the last commit is the recovery point. The register is as its last commit
 # when the run starts (Assert-RegisterCommitted). What the run rewrites outside the register is
 # kept here as it is before the first write, a file that is absent as nothing.
-# What each line applied adds to a watch list, read before any record is rewritten.
-$watchAdded = @(for ($line = 1; $line -le $operations.Count; $line++) { if ($left -notcontains $line) { Get-WatchAdded $operations[$line - 1] $operations } })
 $rewritten = @{}
-foreach ($file in 'state\last-collect.json', 'state\unclassified.md', 'views\portfolio.md', 'views\check-report.md') {
+foreach ($file in 'state\last-collect.json', 'state\source-readiness.json', 'state\questions.json', 'state\unclassified.md', 'views\portfolio.md', 'views\check-report.md') {
     $path = Join-Path $Workspace $file
     $rewritten[$path] = $null
     if (Test-Path -LiteralPath $path) { $rewritten[$path] = [IO.File]::ReadAllBytes($path) }
@@ -123,6 +121,7 @@ try {
     $settled = @(Save-Collect)
     # The same evidence now lives at its actual archived path, including pending lines.
     Set-ArchivedSourcePaths $operations
+    Set-ArchivedSuggestionPaths
 
     # A line keeps the number preview gave it, whatever the selection.
     $line = 0
@@ -161,8 +160,10 @@ try {
             }
             $said
         }) + $settled
-    # An entry added to a watch list is read back seven days by the next collect.
-    $applied += @(Add-CatchUp $watchAdded)
+
+    # Derive added watch scopes after approved records change, inside this transaction.
+    & uv run --no-project python (Join-Path $Tools 'source_readiness.py') --workspace $Workspace --now $Now refresh | Out-Null
+    if ($LASTEXITCODE -ne 0) { Stop-Run 'The approved watch scope could not be reconciled; the application must be retried.' }
 
     # The proposal stays pending until the commit is made, so that a failed run can be applied again
     # from the last commit. The commit holds all that the run wrote: the records, the notes filed, the

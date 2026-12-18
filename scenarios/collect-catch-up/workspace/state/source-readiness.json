@@ -1,0 +1,178 @@
+{
+  "format_version": 1,
+  "connections": {
+    "notes": {
+      "identity": "ac35644d16fbf9499ae654f4",
+      "configuration": {
+        "mode": "folder"
+      },
+      "capabilities": {}
+    },
+    "mail": {
+      "identity": "cf6e7e7c5db5f46513f9dcea",
+      "configuration": {
+        "mode": "folder",
+        "folder": "exports/mail"
+      },
+      "capabilities": {}
+    },
+    "tracker": {
+      "identity": "e7f6d8e483a87b6a37b36822",
+      "configuration": {
+        "mode": "off"
+      },
+      "capabilities": {}
+    },
+    "chat": {
+      "identity": "e7f6d8e483a87b6a37b36822",
+      "configuration": {
+        "mode": "off"
+      },
+      "capabilities": {}
+    },
+    "calendar": {
+      "identity": "e7f6d8e483a87b6a37b36822",
+      "configuration": {
+        "mode": "off"
+      },
+      "capabilities": {}
+    }
+  },
+  "scopes": {
+    "b43bea84037b30585aa7e654": {
+      "added_at": "{workday-8}T09:00:00+01:00",
+      "generation": "settled-people-0",
+      "from": "{workday-13}T09:00:00+01:00",
+      "cutoff": "{workday-1}T18:00:00+01:00",
+      "cursor_ids": [],
+      "complete": true,
+      "items": 0,
+      "source": "mail",
+      "identity": "cf6e7e7c5db5f46513f9dcea",
+      "field": "people",
+      "value": "the tech lead",
+      "capability": "mail_person",
+      "subjects": [
+        "mobile-onboarding"
+      ],
+      "active": true,
+      "collected_at": "{workday-1}T18:00:00+01:00"
+    },
+    "04b15f7c56728ea3ca5905aa": {
+      "added_at": "{workday-8}T09:00:00+01:00",
+      "generation": "settled-people-1",
+      "from": "{workday-13}T09:00:00+01:00",
+      "cutoff": "{workday-1}T18:00:00+01:00",
+      "cursor_ids": [],
+      "complete": true,
+      "items": 0,
+      "source": "mail",
+      "identity": "cf6e7e7c5db5f46513f9dcea",
+      "field": "people",
+      "value": "the architect",
+      "capability": "mail_person",
+      "subjects": [
+        "mobile-onboarding"
+      ],
+      "active": true,
+      "collected_at": "{workday-1}T18:00:00+01:00"
+    },
+    "c4278dd4543e19ff88a5b653": {
+      "added_at": "{workday-8}T09:00:00+01:00",
+      "generation": "settled-people-2",
+      "from": "{workday-13}T09:00:00+01:00",
+      "cutoff": "{workday-1}T18:00:00+01:00",
+      "cursor_ids": [],
+      "complete": true,
+      "items": 0,
+      "source": "mail",
+      "identity": "cf6e7e7c5db5f46513f9dcea",
+      "field": "people",
+      "value": "the head of payments",
+      "capability": "mail_person",
+      "subjects": [
+        "payments-api-contribution"
+      ],
+      "active": true,
+      "collected_at": "{workday-1}T18:00:00+01:00"
+    },
+    "5babb45615b5c85bc65e80f6": {
+      "added_at": "{workday-8}T09:00:00+01:00",
+      "generation": "settled-people-3",
+      "from": "{workday-13}T09:00:00+01:00",
+      "cutoff": "{workday-1}T18:00:00+01:00",
+      "cursor_ids": [],
+      "complete": true,
+      "items": 0,
+      "source": "mail",
+      "identity": "cf6e7e7c5db5f46513f9dcea",
+      "field": "people",
+      "value": "the branch network manager",
+      "capability": "mail_person",
+      "subjects": [
+        "branch-opening-hours-page"
+      ],
+      "active": true,
+      "collected_at": "{workday-1}T18:00:00+01:00"
+    },
+    "277b8ca0cfd2b4e7c10789e3": {
+      "added_at": "{workday-8}T09:00:00+01:00",
+      "generation": "settled-keywords-0",
+      "from": "{workday-13}T09:00:00+01:00",
+      "cutoff": "{workday-1}T18:00:00+01:00",
+      "cursor_ids": [],
+      "complete": true,
+      "items": 0,
+      "source": "mail",
+      "identity": "cf6e7e7c5db5f46513f9dcea",
+      "field": "keywords",
+      "value": "onboarding",
+      "capability": "mail_keyword",
+      "subjects": [
+        "mobile-onboarding"
+      ],
+      "active": true,
+      "collected_at": "{workday-1}T18:00:00+01:00"
+    },
+    "08609f132e135b255d25f003": {
+      "added_at": "{workday-8}T09:00:00+01:00",
+      "generation": "settled-keywords-1",
+      "from": "{workday-13}T09:00:00+01:00",
+      "cutoff": "{workday-1}T18:00:00+01:00",
+      "cursor_ids": [],
+      "complete": true,
+      "items": 0,
+      "source": "mail",
+      "identity": "cf6e7e7c5db5f46513f9dcea",
+      "field": "keywords",
+      "value": "payments API",
+      "capability": "mail_keyword",
+      "subjects": [
+        "payments-api-contribution"
+      ],
+      "active": true,
+      "collected_at": "{workday-1}T18:00:00+01:00"
+    },
+    "431ba41af99466fed1984055": {
+      "added_at": "{workday-8}T09:00:00+01:00",
+      "generation": "settled-keywords-2",
+      "from": "{workday-13}T09:00:00+01:00",
+      "cutoff": "{workday-1}T18:00:00+01:00",
+      "cursor_ids": [],
+      "complete": true,
+      "items": 0,
+      "source": "mail",
+      "identity": "cf6e7e7c5db5f46513f9dcea",
+      "field": "keywords",
+      "value": "opening hours",
+      "capability": "mail_keyword",
+      "subjects": [
+        "branch-opening-hours-page"
+      ],
+      "active": true,
+      "collected_at": "{workday-1}T18:00:00+01:00"
+    }
+  },
+  "gaps": {},
+  "suggestions": {}
+}

@@ -194,8 +194,9 @@ $notes = Read-MorningNotes
 $items = $notes.items
 # The agent's open questions, state\questions.json: none when there is none or it is refused.
 $asked = Read-OpenQuestions
-# A question that waits for a day is neither shown nor asked before it.
-$asked.questions = @($asked.questions | Where-Object { -not "$($_.ask_on)".Trim() -or "$($_.ask_on)" -le $Today })
+# The questions of the source set-up are the daily review's: the page counts them only.
+$setup = @($asked.questions | Where-Object { $_.readiness_id }).Count
+$asked.questions = @($asked.questions | Where-Object { -not $_.readiness_id })
 # The agent's backlog alerts, state\backlog-alerts.json: none when there is none or it is refused.
 $Backlog = Read-BacklogAlerts
 # A commitment of the PO enters Start soon when its latest start falls within the lead; one owed
@@ -874,6 +875,8 @@ function Get-Header {
     '<div class="wrap">'
     "<h1>$(Html $day.ToString($words.long_date, $culture)) <span class=`"sub`">$written</span></h1>"
     "<p class=`"sources`">$($sources -join ' ')</p>"
+    # The questions of the source set-up wait for the daily review: the page counts them.
+    if ($setup) { "<p class=`"sources`"><span class=`"src`">$(Html ($words.setup_questions -f $setup))</span></p>" }
     '</div>'
     '</header>'
 }
@@ -906,15 +909,7 @@ foreach ($question in @($asked.questions | Sort-Object { "$($_.added)" })) {
     $drop = if ($age -ge 5 -and $question.drop_asked -ne $true) { ' Ask once whether to drop it.' }
     "Open question$on, $(if ($age) { "open $age working day(s)" } else { 'new today' }): $(Format-Value $question.question) Recommended: $(Format-Value $question.recommended)$drop"
 }
-# Each subject under Now or Next with nothing to follow in a source that is on, for the routine to
-# ask how to follow it; then each search a connection cannot make, or never tested.
-$findings = @(Get-CheckFindings $labels)
-foreach ($gap in @($findings | Where-Object { $_.rule -eq 'watch_list_gap' })) {
-    "Nothing to follow: $($gap.title) [$($gap.id)] in $($gap.sources -join ', ')."
-}
-foreach ($limit in @($findings | Where-Object { $_.rule -eq 'source_search_missing' })) {
-    "Search limit of $($limit.about): $($limit.detail)."
-}
+if ($setup) { $words.setup_questions -f $setup }
 if ($asked.problems) { @('Not verified: state\questions.json. Your open questions are left off the page; correct them, then run morning again.') + @($asked.problems | ForEach-Object { "- $_" }) }
 if ($notes.problems) { @('Not verified: state\morning.json. Your notes are left off the page; correct them, then run morning again.') + @($notes.problems | ForEach-Object { "- $_" }) }
 if ($Backlog.problems) { @('Not verified: state\backlog-alerts.json. Your backlog alerts are left off the page; correct them, then run morning again.') + @($Backlog.problems | ForEach-Object { "- $_" }) }

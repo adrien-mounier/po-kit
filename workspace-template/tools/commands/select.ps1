@@ -1,22 +1,18 @@
-# select: where the searches of a collect start in a source, and which of their matches to open.
-#   select mail                         the cutoff of mail and its catch-ups, to search from
-#   select mail state\mail-matches.json  the batch to open, and the sources_read entry of the proposal
-# Each match has id (its identifier and version, or the path of its file), when (its date and
-# time, with its UTC offset), where (what finds it again) and, for a catch-up, matched_by (the
-# watch-list entries its search was for, as "people: the tech lead"). It writes nothing.
+# select: choose a bounded batch from matched metadata before opening message bodies.
+#   select mail state\mail-matches.json             a source without scoped watches
+#   select mail state\mail-matches.json <scope-id>  one scope of readiness refresh, from its own cutoff
+# Each candidate has id (native ID, or stable versioned export path), when (timestamp),
+# and optionally where (the exact path or native reference). This command writes nothing.
 $source = "$($Arguments | Select-Object -First 1)"
 $given = "$($Arguments | Select-Object -Skip 1 -First 1)"
-if (-not $given) {
-    $window = Get-CollectWindow $source
-    ConvertTo-Json -Depth 10 -InputObject ([ordered]@{
-            source    = $source
-            search_from = Format-Timestamp $window.cutoff
-            first_read = -not $window.prior.cutoff
-            catch_up  = @($window.catch_up)
-        })
-    return
-}
+if (-not $given) { Stop-Run 'select takes a source and a JSON file of matched metadata.' }
 $path = if (Split-Path -IsAbsolute $given) { $given } else { Join-Path $Workspace $given }
-if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { Stop-Run "There is no file of matches at '$given'." }
-$batch = Select-CollectionBatch $source (Read-JsonFile $path)
+if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { Stop-Run "The matched metadata file '$given' is not available." }
+$scope = "$($Arguments | Select-Object -Skip 2 -First 1)"
+if ($scope) { $batch = Select-ScopeBatch $source $scope (Read-JsonFile $path) }
+else {
+    $state = Get-SourceReadiness
+    if (@($state.scopes.PSObject.Properties | Where-Object { $_.Value.active -and $_.Value.source -ceq $source }).Count) { Stop-Run 'This source has scoped watches; use select <source> <matches.json> <scope-id> from readiness refresh.' }
+    $batch = Select-CollectionBatch $source (Read-JsonFile $path)
+}
 ConvertTo-Json -InputObject $batch -Depth 10

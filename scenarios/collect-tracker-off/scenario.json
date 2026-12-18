@@ -7,7 +7,7 @@
     { "record": "C-{year}-002", "field": "source.where", "is": "exports/mail/received/sequence diagrams.txt" },
     { "records": "commitments", "count": 2 },
     { "file": "state/last-collect.json", "field": "not_covered", "is": ["tracker"] },
-    { "file": "views/portfolio.md", "line": "> Sources not covered by the last collect: tracker." },
+    { "file": "views/portfolio.md", "line": "> Sources not covered by the last collect: mail, tracker." },
     { "file": "state/proposal.json", "absent": true }
   ]
 }

@@ -10,10 +10,10 @@
   },
   "prompt": "Morning.",
   "expect": [
-    { "printed": "morning", "line": "Nothing to follow: Credit memo assistant [credit-memo-assistant] in tracker." },
-    { "file": "state/questions.json", "line": "credit-memo-assistant" },
-    { "file": "state/questions.json", "line": "ask_on", "absent": true },
+    { "file": "state/questions.json", "line": "Credit memo assistant: Is a ticket, queue or tracker project known yet?" },
+    { "printed": "morning", "line": "Source set-up: " },
     { "record": "credit-memo-assistant", "field": "watch_list.tracker_projects", "is": [] },
-    { "record": "credit-memo-assistant", "field": "watch_list.tracker_tickets", "is": [] }
+    { "record": "credit-memo-assistant", "field": "watch_list.tracker_tickets", "is": [] },
+    { "record": "credit-memo-assistant", "field": "watch_list.tracker_queues", "is": [] }
   ]
 }

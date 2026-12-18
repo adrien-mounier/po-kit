@@ -802,7 +802,8 @@ Test 'the scenario "collect with the tracker off" passes when the collect comple
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     Assert-Match $run.Output '  ok    file state/last-collect\.json: not_covered is \["tracker"\]' 'the proposal listed the tracker as not covered'
-    Assert-Match $run.Output '  ok    file views/portfolio\.md has a line containing "> Sources not covered by the last collect: tracker\."' 'the stamp of the portfolio view'
+    # Legacy source-level reads do not settle the newly derived mail watch scopes.
+    Assert-Match $run.Output '  ok    file views/portfolio\.md has a line containing "> Sources not covered by the last collect: mail, tracker\."' 'the stamp names the unsettled mail scopes and the tracker'
     Assert-Match $run.Output "  ok    record C-$Year-002: owner is `"the architect`"" 'the collect completed'
     Assert-True ($run.Output -cnotmatch 'FAIL') "a fact is reported as failed: $($run.Output)"
 }
@@ -892,16 +893,13 @@ Test 'the scenario "collect chat" passes when the messages of a channel a watch 
     $named = New-ItemOperation 'exports/chat/channels/onboarding squad/2026-03-10 0915 the tech lead.txt' @{ title = 'Create the test accounts of the onboarding pilot'; owner = 'the tech lead'; due_date = '2026-03-25'; date_of_fact = '2026-03-10' }
     $keyword = New-ItemOperation 'exports/chat/one-to-one/the compliance officer/2026-03-10 1145 the compliance officer.txt' @{ title = 'Send the compliance sign-off of the onboarding pilot'; owner = 'the compliance officer'; owed_to = 'the PO'; due_date = '2026-03-20'; date_of_fact = '2026-03-10' }
     $watched = New-ItemOperation 'exports/chat/one-to-one/the tech lead/2026-03-10 1130 the tech lead.txt' @{ title = 'Send the test plan of the onboarding pilot'; owner = 'the tech lead'; owed_to = 'the PO'; due_date = '2026-03-27'; date_of_fact = '2026-03-10' }
-    # The new person the keyword brought in is proposed for the watch list of the subject.
-    $widen = New-UpdateOperation 'mobile-onboarding' @{ watch_list = @{ people = @('the tech lead', 'the architect', 'the compliance officer'); keywords = @('onboarding'); tracker_projects = @('ONB'); chat_channels = @('onboarding squad') } }
 
-    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $named, $watched, $keyword, $widen -Do '-Pending -Stream' -Collect $ChatRead) collect-chat
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $named, $watched, $keyword -Do '-Pending -Stream' -Collect $ChatRead) collect-chat
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     Assert-Match $run.Output '  ok    file state/proposal\.json: operations\[0\]\.fields\.source\.where is "exports/chat/channels/onboarding squad/2026-03-10 0915 the tech lead\.txt"' 'the message of the channel is the source of the record'
     Assert-Match $run.Output '  ok    file state/proposal\.json: operations\[2\]\.fields\.source\.where is "exports/chat/one-to-one/the compliance officer/2026-03-10 1145 the compliance officer\.txt"' 'the message of a one-to-one chat that names a keyword is the source of the record'
     Assert-Match $run.Output '  ok    file state/proposal\.json: operations\[1\]\.fields\.source\.where is "exports/chat/one-to-one/the tech lead/2026-03-10 1130 the tech lead\.txt"' 'the message of the one-to-one chat with a watched person is the source of the record'
-    Assert-Match $run.Output '  ok    file state/proposal\.json: operations\[3\]\.fields\.watch_list\.people\[-1\] is "the compliance officer"' 'the new person proposed for the watch list'
     Assert-Match $run.Output '  ok    file state/proposal\.json: sources_read\[1\]\.items is 3' 'three messages are read'
     Assert-Match $run.Output '  ok    the transcript of the agent has no line containing "vendor"' 'nothing of the other one-to-one chat in all that the agent did'
     Assert-Match $run.Output '  ok    the transcript of the agent has no line containing "one-to-one/the head of savings"' 'not even its folder'
@@ -1013,7 +1011,7 @@ Test 'the scenario "weekly with a source off" passes when the stamp and the bloc
     $run = Invoke-Scenarios -Agent (New-WeeklyAgent source-off) weekly-source-off
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
-    Assert-Match $run.Output '"> Sources not covered by the last collect: tracker\.", .*"# Not covered this week", "tracker"' 'the stamp and the block name the tracker'
+    Assert-Match $run.Output '"> Sources not covered by the last collect: mail, tracker\.", .*"# Not covered this week", "tracker"' 'the stamp names the unsettled mail scopes and the tracker; the block names the tracker'
     Assert-True ($run.Output -cnotmatch 'FAIL') "a fact is reported as failed: $($run.Output)"
 
     $covered = { ($args[0] -replace '(?s)(# Not covered this week\r?\n\r?\n).*$', '$1Every source was covered by the last collect.') + "`n" }

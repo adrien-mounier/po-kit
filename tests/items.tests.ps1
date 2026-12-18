@@ -225,8 +225,33 @@ function Set-ItemsSources([string]$Workspace, [string[]]$Read) {
     $connections = Read-Json (Join-Path $Workspace 'connections.json')
     foreach ($source in 'mail', 'tracker', 'chat') { $connections.$source = @{ mode = 'folder'; folder = "exports\$source" } }
     Write-Json (Join-Path $Workspace 'connections.json') $connections
-    Set-CollectProposal $Workspace '2026-03-02T06:50:00+01:00' (@('notes') + $Read)
-    $run = Invoke-Register $Workspace apply -Today 2026-03-02
+    Set-ItemsScopedCollect $Workspace $Read '2026-03-02T06:50:00+01:00'
+}
+
+function Set-ItemsScopedCollect([string]$Workspace, [string[]]$Read, [string]$At) {
+    # Synthetic settled scope evidence for renderer tests. A global legacy cursor
+    # cannot certify newly mapped watches.
+    $run = Invoke-Register $Workspace readiness refresh -Now $At
+    Assert-Equal 0 $run.ExitCode "readiness, $($run.Output)"
+    $plan = $run.Output | ConvertFrom-Json
+    $proofPath = Join-Path $Workspace 'state/test-proof.json'
+    foreach ($probe in $plan.probes_needed | Where-Object { $Read -contains $_.source }) {
+        Write-Json $proofPath @{ source = $probe.source; capability = $probe.capability; identity = $probe.identity;
+            status = 'supported'; evidence = 'Synthetic bounded renderer fixture'; tested_at = $At; bounded = $true; matched_only = $true }
+        $proof = Invoke-Register $Workspace readiness capability $proofPath -Now $At
+        Assert-Equal 0 $proof.ExitCode "capability, $($proof.Output)"
+    }
+    $matchesPath = Join-Path $Workspace 'state/test-empty-matches.json'
+    Write-Json $matchesPath @()
+    $receipts = @(foreach ($scope in $plan.scopes | Where-Object { $Read -contains $_.source }) {
+        $selection = Invoke-Register $Workspace select $scope.source $matchesPath $scope.id -Now $At
+        Assert-Equal 0 $selection.ExitCode "scope selection, $($selection.Output)"
+        ($selection.Output | ConvertFrom-Json).scope_read
+    })
+    Set-Proposal $Workspace @{ operations = @(); collected_at = $At; scope_reads = $receipts;
+        sources_read = @(@{ source = 'notes'; cutoff = $At; items = 0 });
+        sources_not_covered = @('mail', 'tracker', 'chat' | Where-Object { $Read -notcontains $_ }) }
+    $run = Invoke-Register $Workspace apply -Now $At
     Assert-Equal 0 $run.ExitCode "exit code of the collect, with output: $($run.Output)"
 }
 
@@ -251,8 +276,7 @@ Test 'the messages awaiting the PO''s reply are a line each, the oldest first, w
     $connections.chat = @{ mode = 'off' }
     Write-Json (Join-Path $ws 'connections.json') $connections
     Set-Items $ws @{ messages = @() }
-    Set-CollectProposal $ws '2026-03-02T07:00:00+01:00' 'notes', 'mail', 'tracker'
-    Invoke-Register $ws apply -Today 2026-03-02 | Out-Null
+    Set-ItemsScopedCollect $ws @('mail', 'tracker') '2026-03-02T07:00:00+01:00'
     Invoke-Register $ws morning -Now $ItemsMorning | Out-Null
     Assert-Equal 'none, not read: chat' (Get-ItemsCount (Get-ItemsBlock (Read-ItemsPage $ws) 'messages')) 'counts with chat off'
 }

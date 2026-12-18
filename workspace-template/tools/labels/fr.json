@@ -35,9 +35,7 @@
       "source_stale": "Source non lue depuis plus de {0} jour(s)",
       "unclassified_old": "Éléments non classés depuis plus de {0} jour(s)",
       "intake_incomplete": "Sujet sous Plus tard, en attente de feu vert, dont la demande est incomplète",
-      "benefit_stale": "Bénéfice ouvert sans valeur mesurée depuis plus de {0} jour(s)",
-      "watch_list_gap": "Sujet sous Maintenant ou Ensuite sans rien à suivre dans une source active",
-      "source_search_missing": "Recherche qu'une connexion ne sait pas faire, ou jamais testée"
+      "benefit_stale": "Bénéfice ouvert sans valeur mesurée depuis plus de {0} jour(s)"
     },
     "details": {
       "owner": "responsable : {0}",
@@ -50,15 +48,7 @@
       "never_read": "jamais lue",
       "missing": "manque : {0}",
       "measured": "dernière mesure : {0}",
-      "never_measured": "jamais mesuré, noté le {0}",
-      "nothing_to_follow": "rien à suivre dans : {0}",
-      "cannot_search": "ne sait pas chercher {0}",
-      "not_tested": "jamais testé : {0}"
-    },
-    "searches": {
-      "mail": { "person": "les mails d'une personne", "keyword": "les mails qui contiennent un mot-clé" },
-      "tracker": { "project": "les tickets d'un projet ou d'une file", "ticket": "un ticket par sa clé" },
-      "chat": { "channel": "les messages d'un canal ou d'une conversation de groupe", "person": "la conversation privée avec une personne", "keyword": "les autres messages privés qui contiennent un mot-clé" }
+      "never_measured": "jamais mesuré, noté le {0}"
     }
   },
   "portfolio": {
@@ -195,6 +185,7 @@
     "read": "Lu par la collecte de {1} : {0}",
     "not_read": "Non lu : {0}",
     "off": "Désactivé : {0}",
+    "setup_questions": "Mise en place des sources : {0} question(s) attendent la revue quotidienne.",
     "no_collect": "Aucune collecte n'a encore eu lieu : aucune source n'est lue",
     "register_state": "État du registre {0}",
     "today": "Aujourd'hui",
