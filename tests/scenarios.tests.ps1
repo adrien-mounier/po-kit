@@ -1000,7 +1000,7 @@ Test 'the scenario "weekly with a commitment without a due date" passes when the
     Assert-Match $run.Output "  ok    file views/weekly/$Day\.md has lines containing, in this order: `"Decisions expected from the sponsor:`", `"2026-03-27`", `"# Team capacity`"" 'the date the decision is needed by'
     Assert-Match $run.Output "  ok    file views/weekly/$Day\.md has lines containing, in this order: `"# Team capacity`", `"The PO provided no statement on team capacity\.`"" 'no sentence on team capacity'
     Assert-Match $run.Output "  ok    file views/weekly/$Day/manifest\.json: complete is true" 'the presentation and the private notes, with their receipt'
-    Assert-Match $run.Output "  ok    file views/weekly/$Day/presentation\.html has no line containing \"notes\.html\"" 'the presentation does not lead to the private notes'
+    Assert-Match $run.Output "  ok    file views/weekly/$Day/presentation\.html has no line containing `"notes\.html`"" 'the presentation does not lead to the private notes'
     Assert-True ($run.Output -cnotmatch 'FAIL') "a fact is reported as failed: $($run.Output)"
 
     # The block of team capacity moved above the proposed priorities.
