@@ -58,7 +58,7 @@ function Get-RoutineSnapshot([string]$Folder) {
 
 function Get-DataSnapshot([string]$Workspace) {
     # Every file of the workspace that the kit does not own, with its content hash.
-    (@((Get-WorkspaceSnapshot $Workspace) -split "`n") -notmatch '^\\(tools\\|AGENTS\.md |CLAUDE\.md )') -join "`n"
+    (@((Get-WorkspaceSnapshot $Workspace) -split "`n") -notmatch '^\\(tools\\|AGENTS\.md |CLAUDE\.md |\.gitignore )') -join "`n"
 }
 
 function New-UpdatedWorkspace {
@@ -105,6 +105,7 @@ function New-UpdatedWorkspace {
     Set-TestFile (Join-Path $template 'tools\commands\added.ps1') "# added: a command that version 2 brings.`n"
     Remove-Item (Join-Path $template 'tools\commands\retired.ps1')
     [IO.File]::AppendAllText((Join-Path $template 'AGENTS.md'), "`nA rule added by version 2.`n")
+    [IO.File]::AppendAllText((Join-Path $template '.gitignore'), "state/added-by-version-2.tmp`n")
     $defaults = Read-Json (Join-Path $template 'settings.json')
     $defaults.per_source_cap = 80
     Write-Json (Join-Path $template 'settings.json') $defaults
@@ -156,7 +157,7 @@ Test 'the workspace rules come from the kit and state the five rules and how to 
     Assert-Match $rules '`reported`' 'rule: a stated position is reported'
     Assert-Match $rules '`hypothesis`' 'rule: a reading of motives is a hypothesis'
     # With a forward slash, the command runs the same in a Unix-style shell, which eats a backslash.
-    Assert-Match $rules 'powershell -NoProfile -File tools/register\.ps1 <command>' 'how to call the register tool, in any shell'
+    Assert-Match $rules 'powershell -NoProfile -File <workspace>/tools/po\.ps1 <command>' 'how to call the register tool, through the launcher, in any shell'
 
     $companion = Get-Content -LiteralPath (Join-Path $to.Workspace 'CLAUDE.md') -Raw -Encoding UTF8
     Assert-Equal '@AGENTS.md' $companion.Trim() 'companion file'
@@ -282,7 +283,7 @@ Test 'an update leaves records, inbox notes, views, state, settings, connections
 
     $template = Join-Path $story.Kit 'workspace-template'
     Assert-Equal (Get-ToolsSnapshot (Join-Path $template 'tools')) (Get-ToolsSnapshot (Join-Path $story.Workspace 'tools')) 'files under tools'
-    foreach ($file in 'AGENTS.md', 'CLAUDE.md') {
+    foreach ($file in 'AGENTS.md', 'CLAUDE.md', '.gitignore') {
         Assert-Equal (Get-FileHash (Join-Path $template $file)).Hash (Get-FileHash (Join-Path $story.Workspace $file)).Hash "$file against the kit's"
     }
     Assert-Equal 'v2' (Get-Content -LiteralPath (Join-Path $story.Workspace 'tools\kit-version.txt') -Raw).Trim() 'kit version recorded'
@@ -296,10 +297,10 @@ Test 'an update commits the kit-owned files it replaced, and nothing else' {
 
     Assert-Equal 'Install PO Kit v1 | Apply proposal: 2 operation(s) | Update PO Kit to v2' ((git -C $ws log --reverse --format=%s) -join ' | ') 'history of the workspace'
     $committed = @(git -C $ws show --name-only --format= HEAD | Where-Object { $_ })
-    foreach ($file in 'AGENTS.md', 'tools/register.ps1', 'tools/commands/added.ps1', 'tools/commands/retired.ps1', 'tools/kit-version.txt') {
+    foreach ($file in 'AGENTS.md', '.gitignore', 'tools/register.ps1', 'tools/commands/added.ps1', 'tools/commands/retired.ps1', 'tools/kit-version.txt') {
         Assert-True ($committed -contains $file) "the commit of the update lacks $file; it holds: $($committed -join ', ')"
     }
-    Assert-Equal '' "$($committed -notmatch '^(tools/|AGENTS\.md$|CLAUDE\.md$)')" 'files the kit does not own in the commit of the update'
+    Assert-Equal '' "$($committed -notmatch '^(tools/|AGENTS\.md$|CLAUDE\.md$|\.gitignore$)')" 'files the kit does not own in the commit of the update'
     Assert-Equal $story.StatusBefore "$(git -C $ws status --porcelain)" 'changes the PO has not saved yet'
 }
 
