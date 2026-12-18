@@ -12,7 +12,7 @@
           "source": { "where": "conversation with the PO", "read_on": "{workday-1}" } } }
     ]
   },
-  "prompt": "Morning. Then yes, let us do the briefing now. In the round on yesterday's onboarding pilot review: ok to your recommendation on the pilot branches; on the onboarding screens, my answer is that the tech lead now delivers them on {workday+3}. Ok to every other recommendation. I say yes to the preview: apply it without asking me again.",
+  "prompt": "Morning. Then yes, let us do the briefing now. In the round on yesterday's onboarding pilot review: ok to your recommendation on the pilot branches; on the onboarding screens, my answer is that the tech lead now delivers them on {workday+3}. Ok to every other recommendation. I say yes to the preview: apply it without asking me again. I say ok to the day plan you propose at the end: agree it without asking me again.",
   "expect": [
     { "record": "D-{year}-001", "field": "status", "is": "taken" },
     { "record": "D-{year}-001", "field": "decided_by", "is": "the sponsor" },
