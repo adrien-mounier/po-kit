@@ -1,0 +1,6 @@
+{ "date": "{today}", "start": "09:00", "end": "18:00", "blocks": [
+  { "id": "screens", "kind": "task", "start": "09:30", "end": "10:00", "title": "Confirm the new date of the onboarding screens",
+    "record_ids": ["C-{year}-002"], "completion": "activity", "success": "The tech lead confirmed the new delivery date in writing." },
+  { "id": "lunch", "kind": "break", "start": "12:00", "end": "13:00", "title": "Lunch" },
+  { "id": "buffer", "kind": "buffer", "start": "17:30", "end": "18:00", "title": "Buffer" }
+] }

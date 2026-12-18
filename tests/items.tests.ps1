@@ -10,11 +10,11 @@ function Read-ItemsPage([string]$Workspace) {
 }
 
 function Get-ItemsBlock([string]$Page, [string]$Id) {
-    if ($Page -match "(?s)<section class=`"block`" id=`"$Id`".*?</section>") { $Matches[0] }
+    if ($Page -match "(?s)<section class=`"block pg`" id=`"$Id`".*?</section>") { $Matches[0] }
 }
 
 function Get-ItemsCount([string]$Block) {
-    if ($Block -match '(?s)<span class="count">(.*?)</span></h2>') { [Net.WebUtility]::HtmlDecode(($Matches[1] -replace '<[^>]+>', '' -replace '\s+', ' ').Trim()) }
+    if ($Block -match '(?s)<span class="count">(.*?)</span></h2>') { [Net.WebUtility]::HtmlDecode(($Matches[1] -replace '(?: \u00B7 |, )?<a class="coverage-link".*?</a>', '' -replace '<[^>]+>', '' -replace '\s+', ' ').Trim()) }
 }
 
 function Get-ItemsText([string]$Html) {
@@ -77,9 +77,9 @@ Test 'Do first opens the white sheet, left of the meetings, and the blocks follo
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     $page = Read-ItemsPage $ws
-    $order = @([regex]::Matches($page, '<section class="block" id="([a-z]+)"') | ForEach-Object { $_.Groups[1].Value }) -join ' '
-    Assert-Equal 'first meetings start owe owed decisions messages backlog sort' $order 'blocks of the page, in order'
-    Assert-Match $page '(?s)<div class="sheet">\s*<section class="block" id="first"[^>]*>.*?</section>\s*<section class="block" id="meetings"[^>]*>.*?</section>\s*</div>' 'Do first and the meetings in the white sheet'
+    $order = @([regex]::Matches($page, '<section class="block pg" id="([a-z]+)"') | ForEach-Object { $_.Groups[1].Value }) -join ' '
+    Assert-Equal 'first owe owed decisions messages backlog start sort' $order 'blocks of the page, in order'
+    Assert-Match $page '(?s)<details class="review-suggestions" open><summary>Suggestions for the review</summary><section class="block pg" id="first"' 'Do first among the suggestions for the review, under the day'
 }
 
 Test 'Do first shows the actions the agent wrote, numbered, each with one line of why and a filled button: a record''s own button, or the one an action gives' {
@@ -95,10 +95,10 @@ Test 'Do first shows the actions the agent wrote, numbered, each with one line o
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     $block = Get-ItemsBlock (Read-ItemsPage $ws) 'first'
-    Assert-Equal '3 action(s), not read: notes' (Get-ItemsCount $block) 'counts of Do first'
+    Assert-Equal '3 action(s)' (Get-ItemsCount $block) 'counts of Do first'
     Assert-Match (Get-Action $block 1) '(?s)<span class="pick" aria-hidden="true">1</span>\s*<div><p class="a-title"><span class="sr">1\. </span>Start the target journey review</p><p class="a-why">Due Thursday, two days of work \(<span class="id">C-2026-002</span>\)\.</p></div>' 'the first action, its record shown discreetly'
     Assert-Equal 'What it needs | Tell me what C-2026-002 needs: Review the target journey' (Get-ItemsButton (Get-Action $block 1)) 'the button of a commitment to start'
-    Assert-Match (Get-Action $block 1) '<button class="ask strong"' 'a filled button'
+    Assert-Match (Get-Action $block 1) '<button class="ask btn strong"' 'a filled button'
     Assert-Equal 'Draft reminder | Draft the reminder for C-2026-003' (Get-ItemsButton (Get-Action $block 2)) 'the button of a commitment owed late, whatever the action gives'
     Assert-Equal 'Brief me | Brief me for the 14:00 with Harbour Bank' (Get-ItemsButton (Get-Action $block 3)) 'the button an action without a record gives'
 }
@@ -126,8 +126,6 @@ Test 'the reference of a line shows its subject and its identifier apart, so tha
     Invoke-Register $ws morning -Now $ItemsMorning | Out-Null
 
     Assert-Match (Get-ItemsRow (Get-ItemsBlock (Read-ItemsPage $ws) 'owe') 'C-2026-001') '<span class="ref"><span class="subj">mobile-onboarding</span> &middot; <span class="ref-id">C-2026-001</span></span>' 'the reference of a line'
-    Assert-Match (Read-ItemsPage $ws) '\.ref:has\(> \.subj\) \{ display: flex;' 'the reference laid out so that only the subject shrinks'
-    Assert-Match (Read-ItemsPage $ws) '\.ref \.subj \{ min-width: 0; overflow: hidden; text-overflow: ellipsis; \}' 'the subject cut with an ellipsis'
 }
 
 Test 'a commitment of the PO to start today or late to start, not started, is always among the actions: first, in the page''s words, when the agent left it out' {
@@ -168,7 +166,7 @@ Test 'an item has its button once, in its highest block: elsewhere its line keep
     $start = Get-ItemsRow (Get-ItemsBlock $page 'start') 'C-2026-002'
     Assert-Match $start '<a class="up" href="#first-1">' 'Start soon points to Do first'
     Assert-Match (Get-ItemsRow (Get-ItemsBlock $page 'owe') 'C-2026-002') '<a class="up" href="#first-1">' 'What you owe points to Do first'
-    Assert-Match (Get-ItemsRow (Get-ItemsBlock $page 'decisions') 'D-2026-001') '<button class="ask"' 'a decision in no higher block keeps its button'
+    Assert-Match (Get-ItemsRow (Get-ItemsBlock $page 'decisions') 'D-2026-001') '<button class="ask btn"' 'a decision in no higher block keeps its button'
 }
 
 Test 'a commitment under Start soon and not in Do first keeps its button there, and What you owe points to it' {
@@ -179,7 +177,7 @@ Test 'a commitment under Start soon and not in Do first keeps its button there, 
     Invoke-Register $ws morning -Now $ItemsMorning | Out-Null
 
     $page = Read-ItemsPage $ws
-    Assert-Match (Get-ItemsRow (Get-ItemsBlock $page 'start') 'C-2026-002') '<li class="row start is-soon" id="start-C-2026-002">(?s:.*)<button class="ask"' 'Start soon keeps the button, in amber for this week'
+    Assert-Match (Get-ItemsRow (Get-ItemsBlock $page 'start') 'C-2026-002') '<li class="row prow start is-soon" id="start-C-2026-002">(?s:.*)<button class="ask btn"' 'Start soon keeps the button, in amber for this week'
     Assert-Match (Get-ItemsRow (Get-ItemsBlock $page 'owe') 'C-2026-002') '<a class="up" href="#start-C-2026-002"><span>In Start soon</span>' 'What you owe points to Start soon'
 }
 
@@ -192,12 +190,13 @@ Test 'a file of items that cites a missing or superseded record is refused: Do f
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     $page = Read-ItemsPage $ws
     $first = Get-ItemsBlock $page 'first'
-    Assert-Equal '1 action(s), could not be written, not read: notes' (Get-ItemsCount $first) 'counts of Do first'
+    # A warning of a block's count moves to the block's source limits, which the count leads to.
+    Assert-Equal '1 action(s)' (Get-ItemsCount $first) 'counts of Do first'
     Assert-Match $first 'Review the target journey' 'the action to start today stays'
     Assert-Match $first '<p class="refused warn"><svg class="i" aria-hidden="true"><use href="#i-warn"/></svg> The agent&#39;s notes are not shown: C-2026-099 is not in the register\.</p>' 'why, as a warning, not in red'
-    Assert-Match $first '<span class="warn"><svg class="i" aria-hidden="true"><use href="#i-warn"/></svg> could not be written</span>' 'the count says it could not be written, as a warning, not in red'
+    Assert-Match $page '(?s)id="source-limits-first">.*?<span class="warn"><svg class="i" aria-hidden="true"><use href="#i-warn"/></svg> could not be written</span>' 'Do first says it could not be written, as a warning, not in red'
     Assert-True ($page -notmatch 'class="late">[^<]*(<svg[^>]*><use[^>]*/></svg>)? ?(could not be written|not read)') 'a block not written or a source not read is said in red'
-    Assert-Equal 'could not be written, not read: mail, chat' (Get-ItemsCount (Get-ItemsBlock $page 'messages')) 'counts of the messages'
+    Assert-Match $page '(?s)id="source-limits-messages">.*?<span class="warn"><svg class="i" aria-hidden="true"><use href="#i-warn"/></svg> could not be written</span>' 'what the messages say'
     Assert-Match $run.Output '(?m)^Not verified: state\\morning\.json\..*\n- C-2026-099 is not in the register\.$' 'what morning prints'
 }
 
@@ -216,8 +215,8 @@ Test 'without the agent''s file, the blocks of the agent say it wrote nothing fo
     Invoke-Register $ws morning -Now $ItemsMorning | Out-Null
 
     $page = Read-ItemsPage $ws
-    Assert-Equal '1 action(s), the agent wrote nothing for it, not read: notes' (Get-ItemsCount (Get-ItemsBlock $page 'first')) 'counts of Do first'
-    Assert-Equal 'the agent wrote nothing for it, not read: tracker' (Get-ItemsCount (Get-ItemsBlock $page 'backlog')) 'counts of the backlog alerts'
+    Assert-Equal '1 action(s), the agent wrote nothing for it' (Get-ItemsCount (Get-ItemsBlock $page 'first')) 'counts of Do first'
+    Assert-Equal 'the agent wrote nothing for it' (Get-ItemsCount (Get-ItemsBlock $page 'backlog')) 'counts of the backlog alerts'
 }
 
 function Set-ItemsSources([string]$Workspace, [string[]]$Read) {
@@ -254,7 +253,7 @@ Test 'the messages awaiting the PO''s reply are a line each, the oldest first, w
     Set-CollectProposal $ws '2026-03-02T07:00:00+01:00' 'notes', 'mail', 'tracker'
     Invoke-Register $ws apply -Today 2026-03-02 | Out-Null
     Invoke-Register $ws morning -Now $ItemsMorning | Out-Null
-    Assert-Equal 'none, not read: chat' (Get-ItemsCount (Get-ItemsBlock (Read-ItemsPage $ws) 'messages')) 'counts with chat off'
+    Assert-Equal 'none' (Get-ItemsCount (Get-ItemsBlock (Read-ItemsPage $ws) 'messages')) 'counts with chat off'
 }
 
 Test 'a reminder is offered for what is owed late, a nudge for what is due within three working days with no sign of progress; morning prints them' {

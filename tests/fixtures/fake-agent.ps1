@@ -16,6 +16,8 @@
 #   -Questions <file> leaves these open questions, dated the same way
 #   -Alerts <file>    leaves these backlog alerts, dated the same way
 #   -Check            has the register tool run the check
+#   -DayPlan <file>   has the PO agree this day plan, dated the same way: dayplan preview, then
+#                     dayplan agree with the hashes it gave, through the workspace's launcher
 #   -Morning          has the register tool write the morning page
 #   -Now <moment>     with -Morning, as of this moment rather than the clock's
 #   -Intake <subject> has the register tool write the intake card of this subject
@@ -47,7 +49,7 @@
 #                     of the result, which gives the text of -Say as its final answer
 #   -Read <file>      with -Stream, shows this file in the transcript, as a file the agent opened
 param([string]$Note, [string]$Connections, [string]$Proposal, [switch]$Pending, [switch]$Plain, [switch]$Check, [switch]$Morning, [string]$Weekly, [string]$Snapshot, [string]$MeetingNotes, [string]$Questions, [switch]$ByHand,
-    [string]$Report, [string]$Say, [int]$ExitCode, [switch]$Stream, [string]$Intake, [switch]$Ranking, [string]$SteeringNotes, [switch]$Steering, [string]$Read, [string]$Changes, [string]$BacklogShow, [string]$BacklogApply, [string]$Order, [string]$Alerts, [string]$Now, [string]$Since, [string]$Presentation)
+    [string]$Report, [string]$Say, [int]$ExitCode, [switch]$Stream, [string]$Intake, [switch]$Ranking, [string]$SteeringNotes, [switch]$Steering, [string]$Read, [string]$Changes, [string]$BacklogShow, [string]$BacklogApply, [string]$Order, [string]$Alerts, [string]$Now, [string]$Since, [string]$Presentation, [string]$DayPlan)
 
 $prompt = [Console]::In.ReadToEnd()
 $steps = {
@@ -60,7 +62,7 @@ if ($Proposal) {
     Copy-Item -LiteralPath $Proposal -Destination 'state\proposal.json'
     if (-not $Pending) { & powershell.exe -NoProfile -File tools\register.ps1 apply $(if ($Plain) { 'plain' }) }
 }
-foreach ($given in @(@($Snapshot, 'state\calendar.json'), @($MeetingNotes, 'state\morning.json'), @($Questions, 'state\questions.json'), @($SteeringNotes, 'state\steering.json'), @($Order, 'state\backlog-order.json'), @($Alerts, 'state\backlog-alerts.json')) | Where-Object { $_[0] }) {
+foreach ($given in @(@($Snapshot, 'state\calendar.json'), @($MeetingNotes, 'state\morning.json'), @($Questions, 'state\questions.json'), @($SteeringNotes, 'state\steering.json'), @($Order, 'state\backlog-order.json'), @($Alerts, 'state\backlog-alerts.json'), @($DayPlan, 'day-plan.working.json')) | Where-Object { $_[0] }) {
     $day = Get-Date
     $text = [IO.File]::ReadAllText($given[0]).Replace('{today}', $day.ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)).Replace('{year}', $day.ToString('yyyy', [Globalization.CultureInfo]::InvariantCulture))
     $text = [regex]::Replace($text, '\{workday([+-])(\d+)\}', {
@@ -77,6 +79,11 @@ if ($BacklogShow) { & powershell.exe -NoProfile -File tools\register.ps1 backlog
 if ($BacklogApply) { & powershell.exe -NoProfile -File tools\register.ps1 backlog apply @($BacklogApply -split ' ') }
 if ($Order) { & powershell.exe -NoProfile -File tools\register.ps1 backlog order }
 if ($Check) { & powershell.exe -NoProfile -File tools\register.ps1 check }
+if ($DayPlan) {
+    $shown = (@(& powershell.exe -NoProfile -File tools\po.ps1 dayplan preview day-plan.working.json) -join "`n") | ConvertFrom-Json
+    & powershell.exe -NoProfile -File tools\po.ps1 dayplan agree day-plan.working.json --candidate $shown.candidate_hash --expected-plan $shown.expected_plan --source 'the PO, at the morning briefing'
+    Remove-Item -LiteralPath day-plan.working.json
+}
 if ($Morning) { & powershell.exe -NoProfile -File tools\register.ps1 morning $(if ($Now) { '-Now'; $Now }) }
 if ($Intake) { & powershell.exe -NoProfile -File tools\register.ps1 view intake $Intake }
 if ($Ranking) { & powershell.exe -NoProfile -File tools\register.ps1 view ranking }

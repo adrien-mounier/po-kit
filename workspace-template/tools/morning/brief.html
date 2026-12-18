@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="{{language}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{{title}} · {{date}}</title>
+  <style>{{css}}</style>
+</head>
+<body>
+{{symbols}}
+<header class="top">
+  <div class="wrap">
+    <div><h1>{{date}}</h1><p class="plan"><b>{{plan_heading}}</b><span>{{start}}–{{end}}</span><span id="clock"></span><button class="clock-jump" type="button" id="jump-current" hidden>{{now}}</button></p></div>
+    <p class="sources">{{generated}} <time datetime="{{generated_at}}">{{generated_time}}</time><br><a class="{{source_class}}" href="#source-checks">{{source_summary}}</a></p>
+    <nav class="tabs" role="tablist" aria-label="{{title}}">
+      <button class="tab" type="button" id="tab-today" role="tab" aria-selected="true" aria-controls="view-today">{{today}}</button>
+      <button class="tab" type="button" id="tab-pending" role="tab" aria-selected="false" aria-controls="view-pending" tabindex="-1">{{pending}} <span class="n">{{pending_count}}</span></button>
+    </nav>
+  </div>
+</header>
+<div class="feedback-strip" id="feedback" role="status" aria-live="polite" aria-atomic="true"><div class="wrap feedback-row"></div></div>
+<main class="wrap">
+  <p class="old-day-note" id="old-day-note" hidden></p>
+  <section class="view is-on" id="view-today" role="tabpanel" aria-labelledby="tab-today" tabindex="0">
+    <div class="day-intro"><div><p class="lede">{{plan_rule}}</p><details class="plan-evidence"><summary>{{plan_heading}}</summary><p>{{plan_source}}</p></details></div>{{plan_action}}</div>
+    <div class="today">
+      <ol class="thread rail{{thread_class}}" id="day-thread" style="grid-template-rows:repeat({{rows}}, minmax({{row_unit}}, auto)) auto" aria-label="{{today}} {{start}}–{{end}}">
+        <li class="travel" aria-hidden="true"></li><li class="nowdot" aria-hidden="true" hidden></li>
+        {{thread}}
+      </ol>
+      <aside class="panel" id="reading-pane" aria-label="{{details}}">{{task_details}}</aside>
+    </div>
+    <details class="review-suggestions" {{suggestions_open}}><summary>{{suggestions}}</summary>{{first}}</details>
+  </section>
+  <section class="view pend" id="view-pending" role="tabpanel" aria-labelledby="tab-pending" tabindex="0">{{pending_html}}</section>
+  <details class="source-details" id="source-checks"><summary>{{sources}} <span class="count">{{source_limit}}</span></summary><div class="source-body">{{coverage}}</div></details>
+</main>
+<footer class="wrap"><p>{{footer}}</p><p id="live-note"></p></footer>
+<dialog class="task-drawer" id="task-drawer" aria-labelledby="drawer-title">
+  <div class="drawer-top"><span>{{details}}</span><button class="btn plain drawer-close" type="button" data-close-drawer aria-label="{{close}}">{{close_icon}}</button></div>
+  <div class="drawer-feedback" id="drawer-feedback" role="status" aria-live="polite" aria-atomic="true"></div>
+  <p class="drawer-copy-feedback sr" id="drawer-copy-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+  <div class="drawer-content" id="drawer-content"></div>
+</dialog>
+<dialog class="request-dialog" id="request-dialog" aria-labelledby="request-title">
+  <h2 class="d-title" id="request-title">{{request}}</h2><p id="request-explanation"></p>
+  <textarea id="request-text" readonly rows="7" aria-labelledby="request-title"></textarea>
+  <div class="d-actions"><button class="btn primary" type="button" data-select-request>{{copy_icon}}{{select_copy}}</button><button class="btn" type="button" data-close-request>{{dismiss}}</button></div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="application/json" id="morning-data">{{data}}</script>
+<script>{{script}}</script>
+</body>
+</html>

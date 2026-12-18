@@ -35,16 +35,13 @@
     { "file": "state/calendar.json", "field": "meetings[0].status", "is": "accepted" },
     { "file": "state/calendar.json", "field": "meetings[1].status", "is": "accepted" },
     { "file": "views/morning.html", "lines": [
-        "id=\"h-meetings\"",
-        "<span class=\"t\">09:30</span>",
-        "<span class=\"t\">14:00</span>",
-        "Credit memo pilot check-in <span class=\"bank\">Harbour Bank</span>",
-        "<span class=\"id\">C-{year}-002</span>",
-        "<span class=\"id\">D-{year}-001</span>",
+        "id=\"day-thread\"",
+        "data-meeting-title=\"Credit memo pilot check-in\"",
         "id=\"h-owe\""] },
-    { "file": "views/morning.html", "line": "<span class=\"m-key\">" },
+    { "file": "views/morning.html", "line": "data-start=\"09:30\"" },
+    { "file": "views/morning.html", "line": "data-start=\"14:00\"" },
     { "file": "views/morning.html", "line": "<span class=\"id\">C-{year}-003</span>", "absent": true },
     { "file": "views/morning.html", "line": "class=\"refused", "absent": true },
-    { "file": "../agent-output.txt", "line": "pilot timeline" }
+    { "file": "../agent-output.txt", "line": "Credit memo drafting" }
   ]
 }

@@ -1,6 +1,6 @@
-# Today's meetings on the morning page, and the brief of a meeting: read from the calendar
-# snapshot, state\calendar.json, that the morning routine writes, and linked to subjects by their
-# watch lists.
+# Today's meetings on the day page, and the brief of a meeting: read from the calendar snapshot,
+# state\calendar.json, that the morning routine writes. A meeting is tied to its exact occurrence;
+# a watch list only suggests its subjects, and the agent's note names those the PO confirmed.
 
 # Monday 2 March 2026.
 $Morning = '2026-03-02T07:12:00+01:00'
@@ -9,21 +9,17 @@ function Read-MorningPage([string]$Workspace) {
     [IO.File]::ReadAllText((Join-Path $Workspace 'views\morning.html'), $Utf8)
 }
 
-function Get-PageBlock([string]$Page, [string]$Id) {
-    if ($Page -match "(?s)<section class=`"block`" id=`"$Id`".*?</section>") { $Matches[0] }
+function Get-Stop([string]$Page, [string]$Start) {
+    # The block of the day of the meeting that starts at a time.
+    if ($Page -match "(?s)<li class=`"stop k-meeting[^`"]*`" data-block=`"[^`"]+`" data-start=`"$Start`".*?</li>") { $Matches[0] }
 }
 
-function Get-BlockCount([string]$Block) {
-    if ($Block -match '(?s)<span class="count">(.*?)</span></h2>') { [Net.WebUtility]::HtmlDecode(($Matches[1] -replace '<[^>]+>', '' -replace '\s+', ' ').Trim()) }
-}
-
-function Get-Meeting([string]$Html, [string]$Time) {
-    # The HTML of the line of the meeting that starts at a time.
-    if ($Html -match "(?s)<li class=`"mtg[^`"]*`">\s*<details>\s*<summary>\s*<span class=`"t`">$Time</span>.*?</li>\s*(?=<li class=`"mtg|</ol>)") { $Matches[0] }
-}
-
-function Get-Text([string]$Html) {
-    [Net.WebUtility]::HtmlDecode(($Html -replace '<[^>]+>', ' ' -replace '\s+', ' ').Trim())
+function Get-Panel([string]$Page, [string]$Start) {
+    # The details of the meeting that starts at a time, beside the day.
+    if ($Page -match "<li class=`"stop k-meeting[^`"]*`" data-block=`"([^`"]+)`" data-start=`"$Start`"") {
+        $id = [regex]::Escape($Matches[1])
+        if ($Page -match "(?s)<article class=`"detail`" id=`"detail-$id`".*?</article>") { $Matches[0] }
+    }
 }
 
 function Set-Calendar([string]$Workspace, [object[]]$Meetings, [object[]]$Absences = @(), [string]$ReadAt = '2026-03-02T07:05:00+01:00') {
@@ -88,39 +84,37 @@ Test 'the template declares the calendar off, and the settings hold the working 
     Assert-Equal '[{"from":"09:00","to":"18:00"}]' (ConvertTo-Json -InputObject @((Read-Json (Join-Path $template 'settings.json')).working_hours) -Compress) 'working hours'
 }
 
-Test 'with the calendar off, the meetings block opens the page and says the calendar was not read, and the bar says it is off' {
+Test 'with the calendar off, the day holds no meeting and its sources say the calendar was not read, and the bar says it is off' {
     $ws = New-TestWorkspaceWithSubject
 
     $run = Invoke-Register $ws morning -Now $Morning
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     $page = Read-MorningPage $ws
-    $order = @([regex]::Matches($page, '<section class="block" id="([a-z]+)"') | ForEach-Object { $_.Groups[1].Value }) -join ' '
-    Assert-Equal 'first meetings start owe owed decisions messages backlog sort' $order 'blocks of the page, in order'
-    Assert-Match $page '(?s)<div class="sheet">\s*<section class="block" id="first"[^>]*>.*?</section>\s*<section class="block" id="meetings"[^>]*>.*?</section>\s*</div>' 'the meetings in the white sheet, right of Do first'
-    Assert-Equal "Today's meetings not read: calendar" (Get-Text ((Get-PageBlock $page 'meetings') -replace '(?s)^.*?(<h2.*?</h2>).*$', '$1')) 'the meetings block'
+    $order = @([regex]::Matches($page, '<section class="block pg" id="([a-z]+)"') | ForEach-Object { $_.Groups[1].Value }) -join ' '
+    Assert-Equal 'first owe owed decisions messages backlog start sort' $order 'blocks of the page, in order'
+    Assert-True ($page -notmatch 'class="stop k-meeting') 'a meeting on the day'
+    Assert-Match $page '(?s)<section class="queue-limits" id="source-limits-meetings"><h3>Today&#x27;s meetings</h3><p><span class="warn"><svg class="i" aria-hidden="true"><use href="#i-warn"/></svg> not read: calendar</span></p></section>' 'the meetings not read'
     Assert-Match $page '<span class="src">Off: mail, tracker, chat, calendar</span>' 'the bar'
     Assert-Match $run.Output "(?m)^Today's meetings not read: calendar$" 'what morning prints'
 }
 
-Test 'the meetings of today are a timeline by start time, each with its duration, and the block counts them with the time they take' {
+Test 'the meetings of today are blocks of the day by start time, each with its duration, and morning counts them with the time they take' {
     $ws = New-TestWorkspaceWithMeetings
 
     $run = Invoke-Register $ws morning -Now $Morning
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
-    $block = Get-PageBlock (Read-MorningPage $ws) 'meetings'
-    Assert-Equal '09:30 11:00 14:00' (@([regex]::Matches($block, '<span class="t">([0-9:]+)</span>') | ForEach-Object { $_.Groups[1].Value }) -join ' ') 'meetings of today, in order'
-    Assert-Equal '3 meeting(s), 2 h booked. Open a line for its brief.' (Get-BlockCount $block) 'counts of the block'
-    Assert-Match (Get-Meeting $block '09:30') '<span class="m-title">Stand-up: onboarding <span class="dur">15 min</span></span>' 'a meeting of a quarter of an hour'
-    Assert-Match (Get-Meeting $block '11:00') '<li class="mtg is-tentative">(?s:.*)<span class="dur">1 h, tentative</span>' 'a tentative meeting says so'
-    Assert-True ($block -notmatch 'KYC review') "a meeting of another day is listed"
-    Assert-Match (Get-Meeting $block '14:00') '<button class="ask" type="button" data-ask="Brief me for the 14:00 Credit memo pilot check-in"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span class="lbl">Brief me</span></button>' 'the button of a meeting'
+    $page = Read-MorningPage $ws
+    Assert-Equal '09:30 11:00 14:00' (@([regex]::Matches($page, '<li class="stop k-meeting[^"]*" data-block="[^"]+" data-start="([0-9:]+)"') | ForEach-Object { $_.Groups[1].Value }) -join ' ') 'meetings of today, in order'
+    Assert-Match (Get-Stop $page '09:30') 'Stand-up: onboarding</span><span class="b-meta">.*<span class="b-dur">15 min</span>' 'a meeting of a quarter of an hour'
+    Assert-True ($page -notmatch 'KYC review') "a meeting of another day is listed"
+    Assert-Match (Get-Panel $page '14:00') 'data-ask="Brief me for the 14:00 Credit memo pilot check-in[^"]*"><svg class="i" aria-hidden="true" viewBox="0 0 24 24">[^\n]*?</svg><span class="lbl">Brief me</span></button>' 'the button of a meeting'
     Assert-Match $run.Output "(?m)^Today's meetings 3 meeting\(s\), 2 h booked\. Open a line for its brief\.$" 'what morning prints'
-    Assert-Match (Read-MorningPage $ws) '<span class="src"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Calendar read at 07:05</span>' 'the bar'
+    Assert-Match $page '<span class="src"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Calendar read at 07:05</span>' 'the bar'
 }
 
-Test 'the units of a duration are words of the labels, as every other word of the page' {
+Test 'the units of the time booked are words of the labels, as every other word the register tool prints' {
     $ws = New-TestWorkspaceWithMeetings
     $path = Join-Path $ws 'tools\labels\en.json'
     $labels = [IO.File]::ReadAllText($path, $Utf8) | ConvertFrom-Json
@@ -133,68 +127,70 @@ Test 'the units of a duration are words of the labels, as every other word of th
     $run = Invoke-Register $ws morning -Now $Morning
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
-    $block = Get-PageBlock (Read-MorningPage $ws) 'meetings'
-    Assert-Match (Get-Meeting $block '09:30') '<span class="dur">15 minutes</span>' 'a duration in minutes'
-    Assert-Match (Get-Meeting $block '11:00') '<span class="dur">1 hours, tentative</span>' 'a duration in hours'
-    Assert-Equal '3 meeting(s), 2 hours booked. Open a line for its brief.' (Get-BlockCount $block) 'the time booked'
+    Assert-Match $run.Output "(?m)^Today's meetings 3 meeting\(s\), 2 hours booked\. Open a line for its brief\.$" 'the time booked'
 }
 
-Test 'the free time for work is the working hours that no meeting takes, tentative ones included, with the longest stretch named' {
+Test 'the free time of the day is the time no meeting takes, tentative ones included, and the gap between two working windows is lunch' {
     $ws = New-TestWorkspaceWithMeetings
 
     Invoke-Register $ws morning -Now $Morning | Out-Null
 
-    Assert-Match (Get-PageBlock (Read-MorningPage $ws) 'meetings') '<p class="free"><b>Free for work:</b> 09:00&ndash;09:30 &middot; 09:45&ndash;11:00 &middot; 12:00&ndash;14:00 &middot; 14:45&ndash;18:00, the longest</p>' 'free time within 09:00 to 18:00'
+    $gaps = { param($Page) @([regex]::Matches($Page, '<li class="stop k-(gap|break)[^"]*" data-block="[^"]+" data-start="([0-9:]+)" data-end="([0-9:]+)"') | ForEach-Object { "$($_.Groups[1].Value) $($_.Groups[2].Value)-$($_.Groups[3].Value)" }) -join ', ' }
+    Assert-Equal 'gap 09:00-09:30, gap 09:45-11:00, gap 12:00-14:00, gap 14:45-18:00' (& $gaps (Read-MorningPage $ws)) 'free time within 09:00 to 18:00'
 
     $settings = Read-Json (Join-Path $ws 'settings.json')
     $settings.working_hours = @(@{ from = '10:00'; to = '12:00' }, @{ from = '14:00'; to = '18:00' })
     Write-Json (Join-Path $ws 'settings.json') $settings
     Invoke-Register $ws morning -Now $Morning | Out-Null
 
-    Assert-Match (Get-PageBlock (Read-MorningPage $ws) 'meetings') '<p class="free"><b>Free for work:</b> 10:00&ndash;11:00 &middot; 14:45&ndash;18:00, the longest</p>' 'free time within 10:00 to 12:00 and 14:00 to 18:00'
+    Assert-Equal 'gap 09:00-09:30, gap 09:45-11:00, break 12:00-14:00, gap 14:45-18:00' (& $gaps (Read-MorningPage $ws)) 'free time within 10:00 to 12:00 and 14:00 to 18:00, lunch between them'
 }
 
-Test 'on a day of absence the free time says so; a day without meetings is the heading and none' {
+Test 'a day without meetings is a day without a meeting block, and morning prints none' {
     $ws = New-TestWorkspaceWithMeetings
-    Set-Calendar $ws @() @(@{ date = '2026-03-02'; title = 'Leave' })
-
-    Invoke-Register $ws morning -Now $Morning | Out-Null
-
-    $block = Get-PageBlock (Read-MorningPage $ws) 'meetings'
-    Assert-Equal "Today's meetings none Free for work: Day off" (Get-Text $block) 'a day of absence'
-
     Set-Calendar $ws @($TodaysMeetings[3])
-    Invoke-Register $ws morning -Now $Morning | Out-Null
 
-    Assert-Match (Get-PageBlock (Read-MorningPage $ws) 'meetings') "^<section class=`"block`" id=`"meetings`" aria-labelledby=`"h-meetings`">\r?\n<h2 id=`"h-meetings`">Today&#39;s meetings <span class=`"count`">none</span></h2>\r?\n</section>$" 'a day without meetings'
+    $run = Invoke-Register $ws morning -Now $Morning
+
+    Assert-True ((Read-MorningPage $ws) -notmatch 'class="stop k-meeting') 'a meeting on the day'
+    Assert-Match $run.Output "(?m)^Today's meetings none$" 'what morning prints'
 }
 
-Test 'a calendar snapshot read on an earlier day is not read today, for the block and for the bar' {
+Test 'a calendar snapshot read on an earlier day is not read today, for the day and for the bar' {
     $ws = New-TestWorkspaceWithMeetings
     Set-Calendar $ws $TodaysMeetings -ReadAt '2026-02-27T07:05:00+01:00'
 
-    Invoke-Register $ws morning -Now $Morning | Out-Null
+    $run = Invoke-Register $ws morning -Now $Morning
 
     $page = Read-MorningPage $ws
-    Assert-Equal 'not read: calendar' (Get-BlockCount (Get-PageBlock $page 'meetings')) 'counts of the block'
+    Assert-True ($page -notmatch 'class="stop k-meeting') 'a meeting of the old snapshot on the day'
+    Assert-Match $run.Output "(?m)^Today's meetings not read: calendar$" 'what morning prints'
     Assert-Match $page '<span class="src fail"><svg class="i" aria-hidden="true"><use href="#i-warn"/></svg>Not read: calendar</span>' 'the bar'
 }
 
-Test 'a meeting is linked to subjects by its attendees and its title against the watch lists, and its brief lists their open commitments and decisions awaited' {
+Test 'a watch list only suggests the subjects of a meeting: its brief imports their work once the agent''s note names them, as the PO confirmed' {
     $ws = New-TestWorkspaceWithMeetings
 
     Invoke-Register $ws morning -Now $Morning | Out-Null
 
-    $block = Get-PageBlock (Read-MorningPage $ws) 'meetings'
-    $standUp = Get-Meeting $block '09:30'
+    $standUp = Get-Panel (Read-MorningPage $ws) '09:30'
     Assert-Match $standUp '<dt>With</dt><dd>the tech lead</dd>' 'who attends'
-    Assert-Match $standUp '<dt>Subjects</dt><dd>Mobile onboarding <span class="id">mobile-onboarding</span></dd>' 'the subject the tech lead and "onboarding" link'
-    Assert-Match $standUp '<li>Confirm the test scope <span class="who">the PO owes the tech lead, due Today</span> <span class="id">C-2026-004</span></li>' 'its open commitment'
-    Assert-True ($standUp -notmatch 'Decisions awaited') 'a brief without decisions lists them'
-    Assert-Match (Get-Meeting $block '11:00') '<dt>Subjects</dt><dd>none of your subjects</dd>' 'a meeting no watch list names'
+    Assert-Match $standUp '<dt>Subjects</dt><dd>Subject association unconfirmed</dd>' 'a subject the watch list only suggests'
+    Assert-True ($standUp -notmatch 'C-2026-004') 'the work of a subject not confirmed'
+    $run = Invoke-Register $ws brief 09:30 -Now $Morning
+    Assert-Match $run.Output '(?m)^Subject association unconfirmed\. Discovery candidates: Mobile onboarding$' 'what brief says of it'
+
+    Write-Json (Join-Path $ws 'state\morning.json') @{ meetings = @(@{ start = '2026-03-02T09:30:00+01:00'; title = 'Stand-up: onboarding'; subject_ids = @('mobile-onboarding'); key = 'The test scope is due today.' }) }
+    Invoke-Register $ws morning -Now $Morning | Out-Null
+
+    $standUp = Get-Panel (Read-MorningPage $ws) '09:30'
+    Assert-Match $standUp '<dt>Subjects</dt><dd>Mobile onboarding <span class="id">mobile-onboarding</span></dd>' 'the subject the note confirms'
+    Assert-Match $standUp '<li>Confirm the test scope <span class="who">the PO owes the tech lead, <span class="late">due 2026-03-02</span></span> <span class="id">C-2026-004</span></li>|<li>Confirm the test scope <span class="who">the PO owes the tech lead, due 2026-03-02</span> <span class="id">C-2026-004</span></li>' 'its open commitment'
+    Assert-True ($standUp -notmatch 'Decisions') 'a brief without decisions lists them'
+    Assert-Match (Get-Panel (Read-MorningPage $ws) '11:00') '<dt>Subjects</dt><dd>Subject association unconfirmed</dd>' 'a meeting no note names'
 }
 
-Test 'a watch list links a meeting by whole words only, whatever the case: the keyword AI names no daily, the tech lead no tech leader' {
+Test 'a watch list suggests a meeting''s subject by whole words only, whatever the case: the keyword AI names no daily, the tech lead no tech leader' {
     $ws = New-TestWorkspaceWithSubject
     Set-Proposal $ws @{ operations = @(New-SubjectOperation @{ title = 'AI assistant'; watch_list = @{ people = @('the tech lead'); keywords = @('AI') } }) }
     $run = Invoke-Register $ws apply -Today 2026-03-02
@@ -202,41 +198,40 @@ Test 'a watch list links a meeting by whole words only, whatever the case: the k
     Set-Calendar $ws @(
         (New-Meeting '2026-03-02T09:30' '2026-03-02T09:45' 'Daily of the branch staff' 'the tech leader'),
         (New-Meeting '2026-03-02T11:00' '2026-03-02T12:00' 'ai pilot review' 'the sponsor'),
-        (New-Meeting '2026-03-02T14:00' '2026-03-02T14:30' 'Weekly sync' 'The Tech Lead, Example Bank')
+        (New-Meeting '2026-03-02T14:00' '2026-03-02T14:30' 'Sync with the tech lead' 'The Tech Lead, Example Bank')
     )
 
-    Invoke-Register $ws morning -Now $Morning | Out-Null
-
-    $block = Get-PageBlock (Read-MorningPage $ws) 'meetings'
-    Assert-Match (Get-Meeting $block '09:30') '<dt>Subjects</dt><dd>none of your subjects</dd>' 'a meeting that holds the keyword and the person only inside other words'
-    Assert-Match (Get-Meeting $block '11:00') '<dt>Subjects</dt><dd>AI assistant <span class="id">ai-assistant</span></dd>' 'the keyword as a word, in other letters'
-    Assert-Match (Get-Meeting $block '14:00') '<dt>Subjects</dt><dd>AI assistant <span class="id">ai-assistant</span></dd>' 'the person among the attendees'
+    $candidates = { param($Time) if ((Invoke-Register $ws brief $Time -Now $Morning).Output -match '(?m)^Subject association unconfirmed\. Discovery candidates: (.*)$') { $Matches[1].Trim() } }
+    Assert-Equal '' (& $candidates '09:30') 'a meeting that holds the keyword and the person only inside other words'
+    Assert-Equal 'AI assistant' (& $candidates '11:00') 'the keyword as a word, in other letters'
+    Assert-Equal 'AI assistant' (& $candidates '14:00') 'the person among the attendees'
 }
 
-Test 'a meeting with a client bank keeps to that bank''s subjects, and shows the bank; a meeting that names no bank has the banks of its subjects' {
+Test 'a meeting with a client bank shows the bank; its brief holds the work of the subjects the note names, late work in red' {
     $ws = New-TestWorkspaceWithMeetings
+    Write-Json (Join-Path $ws 'state\morning.json') @{ meetings = @(@{ start = '2026-03-02T14:00:00+01:00'; title = 'Credit memo pilot check-in'; subject_ids = @('credit-memo-drafting') }) }
 
+    $run = Invoke-Register $ws brief 14:00 -Now $Morning
+    Assert-Match $run.Output '(?m)^2026-03-02 14:00-14:45 Credit memo pilot check-in, accepted\. Client banks: Harbour Bank\.$' 'the bank of the meeting'
     Invoke-Register $ws morning -Now $Morning | Out-Null
 
-    $harbour = Get-Meeting (Get-PageBlock (Read-MorningPage $ws) 'meetings') '14:00'
-    Assert-Match $harbour '<span class="m-title">Credit memo pilot check-in <span class="bank">Harbour Bank</span> <span class="dur">45 min</span></span>' 'the bank of the meeting'
-    Assert-Match $harbour '<dt>Subjects</dt><dd>Credit memo drafting <span class="id">credit-memo-drafting</span></dd>' 'the subjects of Harbour Bank only'
+    $harbour = Get-Panel (Read-MorningPage $ws) '14:00'
+    Assert-Match $harbour '<dt>Subjects</dt><dd>Credit memo drafting <span class="id">credit-memo-drafting</span></dd>' 'the subject the note names'
     Assert-Equal 'C-2026-001 D-2026-001' (@([regex]::Matches($harbour, '<span class="id">([CD]-[0-9-]+)</span>') | ForEach-Object { $_.Groups[1].Value }) -join ' ') 'records of the brief'
-    Assert-Match $harbour '<li>Choose the pilot scope <span class="who">from the sponsor, by Fri 6</span> <span class="id">D-2026-001</span></li>' 'the decision awaited'
+    Assert-Match $harbour '<li>Choose the pilot scope <span class="who">from the sponsor, by 2026-03-06</span> <span class="id">D-2026-001</span>' 'the decision awaited'
 
-    # Without the bank in its title or attendees, the data lead links the subject of North Bank too.
-    Set-Calendar $ws @(New-Meeting '2026-03-02T14:00' '2026-03-02T14:45' 'Credit memo pilot check-in' 'the credit risk lead', 'the data lead')
+    # The note names both subjects: the late commitment of North Bank's subject comes with it.
+    Write-Json (Join-Path $ws 'state\morning.json') @{ meetings = @(@{ start = '2026-03-02T14:00:00+01:00'; title = 'Credit memo pilot check-in'; subject_ids = @('credit-memo-drafting', 'kyc-document-reader') }) }
     Invoke-Register $ws morning -Now $Morning | Out-Null
 
-    $both = Get-Meeting (Get-PageBlock (Read-MorningPage $ws) 'meetings') '14:00'
-    Assert-Match $both 'Credit memo pilot check-in <span class="bank">Harbour Bank</span> <span class="bank">North Bank</span> <span class="dur">' 'the banks of its subjects'
-    Assert-Match $both '<li>Share the test dataset <span class="who">the data lead owes the PO, <span class="late"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg> due Fri 27, 3 days late</span></span> <span class="id">C-2026-002</span></li>' 'a late commitment of the brief'
+    $both = Get-Panel (Read-MorningPage $ws) '14:00'
+    Assert-Match $both '<li>Share the test dataset <span class="who">the data lead owes the PO, <span class="late">due 2026-02-27</span></span> <span class="id">C-2026-002</span></li>' 'a late commitment of the brief'
 }
 
-Test 'the agent''s notes give a meeting its sentence on what matters and each decision what it still lacks, a record they cite shown discreetly' {
+Test 'the agent''s notes give a meeting its sentence on what matters and each decision what it still lacks' {
     $ws = New-TestWorkspaceWithMeetings
     Write-Json (Join-Path $ws 'state\morning.json') @{ meetings = @(@{
-                start = '2026-03-02T14:00:00+01:00'; title = 'Credit memo pilot check-in'
+                start = '2026-03-02T14:00:00+01:00'; title = 'Credit memo pilot check-in'; subject_ids = @('credit-memo-drafting')
                 key   = 'They will ask for the pilot scope [D-2026-001], still undecided.'
                 lacks = @{ 'D-2026-001' = "The sponsor's position" }
             }, @{ start = '2026-03-02T09:30:00+01:00'; title = 'Another meeting'; key = 'Not this one.' })
@@ -245,10 +240,10 @@ Test 'the agent''s notes give a meeting its sentence on what matters and each de
     $run = Invoke-Register $ws morning -Now $Morning
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
-    $block = Get-PageBlock (Read-MorningPage $ws) 'meetings'
-    Assert-Match (Get-Meeting $block '14:00') '<span class="m-key">They will ask for the pilot scope \(<span class="id">D-2026-001</span>\), still undecided\.</span>' 'the sentence on what matters, its record discreet'
-    Assert-Match (Get-Meeting $block '14:00') '<span class="id">D-2026-001</span> <span class="missing">Still lacks: The sponsor&#39;s position</span></li>' 'what the decision lacks'
-    Assert-True ((Get-Meeting $block '09:30') -notmatch 'm-key') 'a note goes to the meeting of another title'
+    $page = Read-MorningPage $ws
+    Assert-Match (Get-Panel $page '14:00') '<p class="d-key">They will ask for the pilot scope \[D-2026-001\], still undecided\.</p>' 'the sentence on what matters'
+    Assert-Match (Get-Panel $page '14:00') '<span class="id">D-2026-001</span> <span class="missing">Still lacks: The sponsor&#x27;s position</span></li>' 'what the decision lacks'
+    Assert-True ((Get-Panel $page '09:30') -notmatch 'd-key') 'a note goes to the meeting of another title'
 }
 
 Test 'notes that cite a record missing or superseded are left off the page, which says why, and morning prints it' {
@@ -262,16 +257,16 @@ Test 'notes that cite a record missing or superseded are left off the page, whic
     $run = Invoke-Register $ws morning -Now $Morning
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
-    $block = Get-PageBlock (Read-MorningPage $ws) 'meetings'
-    Assert-True ($block -notmatch 'm-key|Still lacks') 'a note of the refused notes is shown'
-    Assert-Match $block '<p class="refused warn"><svg class="i" aria-hidden="true"><use href="#i-warn"/></svg> The agent&#39;s notes on the meetings are not shown: C-2026-099 is not in the register\. D-2026-007 is not in the register\.</p>' 'what the page says'
+    $page = Read-MorningPage $ws
+    Assert-True ((Get-Panel $page '14:00') -notmatch 'd-key|Still lacks') 'a note of the refused notes is shown'
+    Assert-Match $page '<p class="refused warn"><svg class="i" aria-hidden="true"><use href="#i-warn"/></svg> The agent&#39;s notes are not shown: C-2026-099 is not in the register\. D-2026-007 is not in the register\.</p>' 'what the page says'
     Assert-Match $run.Output '(?m)^Not verified: state\\morning\.json\..*\n- C-2026-099 is not in the register\.\n- D-2026-007 is not in the register\.$' 'what morning prints'
 }
 
 Test 'brief prints the brief of a meeting of the snapshot for the chat: of today by its time, of another day by its date and time, and every meeting of a day by its date' {
     $ws = New-TestWorkspaceWithMeetings
     Write-Json (Join-Path $ws 'state\morning.json') @{ meetings = @(@{
-                start = '2026-03-02T14:00:00+01:00'; title = 'Credit memo pilot check-in'
+                start = '2026-03-02T14:00:00+01:00'; title = 'Credit memo pilot check-in'; subject_ids = @('credit-memo-drafting')
                 key   = 'They will ask for the pilot scope.'; lacks = @{ 'D-2026-001' = "The sponsor's position" }
             })
     }
@@ -281,6 +276,7 @@ Test 'brief prints the brief of a meeting of the snapshot for the chat: of today
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     Assert-Equal (@(
             'Calendar read at 2026-03-02T07:05:00+01:00.'
+            'Calendar occurrence: 2026-03-02T14:00:00+01:00; native ID: unavailable; exact start/title only.'
             ''
             '2026-03-02 14:00-14:45 Credit memo pilot check-in, accepted. Client banks: Harbour Bank.'
             'With: the credit risk lead of Harbour Bank, the data lead'
@@ -294,8 +290,8 @@ Test 'brief prints the brief of a meeting of the snapshot for the chat: of today
 
     $run = Invoke-Register $ws brief 2026-03-03 10:00 -Now $Morning
     Assert-Equal 0 $run.ExitCode "exit code for another day, with output: $($run.Output)"
-    Assert-Match $run.Output '(?m)^2026-03-03 10:00-11:00 KYC review, accepted\. Client banks: North Bank\.$' 'the meeting of another day'
-    Assert-Match $run.Output '(?m)^- Share the test dataset \[C-2026-002\]: the data lead owes the PO, due 2026-02-27$' 'its commitment'
+    Assert-Match $run.Output '(?m)^2026-03-03 10:00-11:00 KYC review, accepted\.$' 'the meeting of another day, its subject not confirmed so its bank unknown'
+    Assert-Match $run.Output '(?m)^Subject association unconfirmed\. Discovery candidates: KYC document reader$' 'its subject only suggested'
 
     $run = Invoke-Register $ws brief 2026-03-03 -Now $Morning
     Assert-Equal 0 $run.ExitCode "exit code for another day without a time, with output: $($run.Output)"
@@ -303,7 +299,40 @@ Test 'brief prints the brief of a meeting of the snapshot for the chat: of today
 
     $run = Invoke-Register $ws brief -Now $Morning
     Assert-Equal '09:30 11:00 14:00' (@([regex]::Matches($run.Output, '(?m)^2026-03-02 ([0-9:]+)-') | ForEach-Object { $_.Groups[1].Value }) -join ' ') 'without a time, every meeting of today'
-    Assert-Match $run.Output '(?m)^Subjects: none of your subjects$' 'a meeting no watch list names'
+    Assert-Match $run.Output '(?m)^Subjects: none of your subjects$' 'a meeting no note names'
+}
+
+Test 'brief for a start and an identifier prepares the brief of that one occurrence, and refuses one that is missing or that two meetings match' {
+    $ws = New-TestWorkspaceWithMeetings
+    $twin = { param($Id) $meeting = New-Meeting '2026-03-02T16:00' '2026-03-02T16:30' 'Pilot sync' 'the tech lead'; $meeting.id = $Id; $meeting }
+    Set-Calendar $ws (@($TodaysMeetings) + @((& $twin 'sync-a'), (& $twin 'sync-b')))
+    Write-Json (Join-Path $ws 'state\morning.json') @{ meetings = @(@{
+                start = '2026-03-02T16:00:00+01:00'; title = 'Pilot sync'; meeting_id = 'sync-b'; subject_ids = @('mobile-onboarding'); key = 'Only the second sync.' })
+    }
+    $before = Get-WorkspaceSnapshot $ws
+
+    $run = Invoke-Register $ws brief --start 2026-03-02T16:00:00+01:00 --meeting-id sync-b -Now $Morning
+    Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
+    Assert-Match $run.Output '(?m)^Calendar occurrence: 2026-03-02T16:00:00\+01:00; native ID: sync-b\.$' 'the occurrence asked'
+    Assert-Match $run.Output '(?m)^What matters: Only the second sync\.$' 'its note'
+    Assert-Match $run.Output '(?m)^- Confirm the test scope \[C-2026-004\]' 'the work of its subject'
+    Assert-True ($run.Output -notmatch 'sync-a') 'the other occurrence of the same start and title'
+
+    $run = Invoke-Register $ws brief --start 2026-03-02T16:00:00+01:00 --meeting-id sync-a -Now $Morning
+    Assert-Equal 0 $run.ExitCode "exit code for the other one, with output: $($run.Output)"
+    Assert-True ($run.Output -notmatch 'Only the second sync|C-2026-004') 'the note of the other occurrence borrowed'
+
+    foreach ($case in @(
+            @('--start', '2026-03-02T16:00:00+01:00', '--title', 'Pilot sync'),
+            @('--start', '2026-03-02T16:00:00+01:00', '--meeting-id', 'sync-c'),
+            @('--start', '2026-03-02T17:00:00+01:00', '--title', 'Pilot sync'))) {
+        $run = Invoke-Register $ws brief @case -Now $Morning
+        Assert-Equal 1 $run.ExitCode "exit code for $($case -join ' '), with output: $($run.Output)"
+        Assert-Match $run.Output 'The exact calendar occurrence is missing or ambiguous' "what brief says for $($case -join ' ')"
+    }
+    $run = Invoke-Register $ws brief --start 2026-03-02T14:00:00+01:00 --title 'Credit memo pilot check-in' -Now $Morning
+    Assert-Equal 0 $run.ExitCode "exit code for a unique occurrence without an identifier, with output: $($run.Output)"
+    Assert-Equal $before (Get-WorkspaceSnapshot $ws) 'files of the workspace'
 }
 
 Test 'brief says when no meeting starts at the time asked, or when the calendar is not read, and writes nothing' {

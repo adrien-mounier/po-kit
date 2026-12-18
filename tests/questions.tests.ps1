@@ -29,7 +29,7 @@ function Set-Questions([string]$Workspace, $Questions) {
 
 function Get-QuestionsSort([string]$Workspace) {
     $page = [IO.File]::ReadAllText((Join-Path $Workspace 'views\morning.html'), $Utf8)
-    if ($page -match '(?s)<section class="block" id="sort".*?</section>') { $Matches[0] }
+    if ($page -match '(?s)<section class="block pg" id="sort".*?</section>') { $Matches[0] }
 }
 
 function Get-QuestionsText([string]$Html) {
@@ -49,13 +49,13 @@ Test 'the open questions are counted under To sort, the oldest first, each a lin
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     $sort = Get-QuestionsSort $ws
     Assert-Match (Get-QuestionsText ($sort -replace '(?s)</h2>.*$', '')) 'To sort 3: 3 open question\(s\)' 'the count of To sort'
-    $rows = @([regex]::Matches($sort, '(?s)<li class="row">.*?</li>') | ForEach-Object { Get-QuestionsText $_.Value })
+    $rows = @([regex]::Matches($sort, '(?s)<li class="row prow">.*?</li>') | ForEach-Object { Get-QuestionsText $_.Value })
     Assert-Equal 3 $rows.Count "lines of To sort: $($rows -join ' / ')"
     Assert-Equal '3 working day(s) Is the selfie check still in the pilot [mobile-onboarding]? recommended: Yes: keep it. mobile-onboarding Answer' $rows[0] 'the oldest question'
     Assert-Equal '1 working day(s) Which subject does the card dispute mail belong to? recommended: None: leave it unclassified. Answer' $rows[1] 'a question about no record'
     Assert-Equal 'New Who writes the security file? recommended: The architect. C-2026-001 Answer' $rows[2] 'a question of today'
     Assert-Match $sort 'data-ask="Ask me your open question: Who writes the security file\?"' 'the request of the button'
-    Assert-Match $run.Output '(?m)^To sort 3: 3 open question\(s\), not read: notes$' 'the count printed'
+    Assert-Match $run.Output '(?m)^To sort 3: 3 open question\(s\), Inbox notes: .*$' 'the count printed'
     Assert-Match $run.Output '(?m)^Open question on \[mobile-onboarding\], open 3 working day\(s\): Is the selfie check still in the pilot \[mobile-onboarding\]\? Recommended: Yes: keep it\.$' 'a question printed for the briefing'
     Assert-Match $run.Output '(?m)^Open question, open 1 working day\(s\): Which subject does the card dispute mail belong to\? Recommended: None: leave it unclassified\.$' 'a question about no record printed'
     Assert-Match $run.Output '(?m)^Open question on \[C-2026-001\], new today: Who writes the security file\? Recommended: The architect\.$' 'a question of today printed'
@@ -88,7 +88,9 @@ Test 'a file of questions that cites a record missing or superseded, or a questi
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     $sort = Get-QuestionsSort $ws
-    Assert-Match $sort '<span class="warn"><svg class="i" aria-hidden="true"><use href="#i-warn"/></svg> open questions could not be read</span>' 'the count of To sort'
+    # The warning moves from the count of To sort to its source limits, which the count leads to.
+    Assert-Match $sort '<a class="coverage-link" href="#source-limits-sort">' 'the count of To sort'
+    Assert-Match ([IO.File]::ReadAllText((Join-Path $ws 'views\morning.html'), $Utf8)) '(?s)id="source-limits-sort">.*?<span class="warn"><svg class="i" aria-hidden="true"><use href="#i-warn"/></svg> open questions could not be read</span>' 'what To sort says'
     Assert-True ($sort -notmatch 'Who writes it') 'a question of the refused file is shown'
     Assert-Match $run.Output '(?m)^Not verified: state\\questions\.json\..*\n- C-2026-099 is not in the register\.\n- C-2026-002 is superseded by D-2026-001\.\n- Question 3 lacks: recommended, added\.$' 'what morning prints'
     Assert-True ($run.Output -notmatch '(?m)^Open question') 'a question of the refused file printed'
@@ -100,5 +102,5 @@ Test 'without open questions, To sort says nothing of them' {
 
     $run = Invoke-Register $ws morning -Now $QuestionsMorning
 
-    Assert-Match $run.Output '(?m)^To sort none, not read: notes$' 'the count printed'
+    Assert-Match $run.Output '(?m)^To sort none, Inbox notes: .*$' 'the count printed'
 }

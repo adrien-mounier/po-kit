@@ -125,11 +125,11 @@ Test 'the delay of a stale ticket is delays_in_days.ticket of the settings, 60 d
 
 function Get-AlertsBlock([string]$Workspace) {
     $page = [IO.File]::ReadAllText((Join-Path $Workspace 'views\morning.html'), $Utf8)
-    if ($page -match '(?s)<section class="block" id="backlog".*?</section>') { $Matches[0] }
+    if ($page -match '(?s)<section class="block pg" id="backlog".*?</section>') { $Matches[0] }
 }
 
 function Get-AlertsCount([string]$Block) {
-    if ($Block -match '(?s)<span class="count">(.*?)</span></h2>') { [Net.WebUtility]::HtmlDecode(($Matches[1] -replace '<[^>]+>', '' -replace '\s+', ' ').Trim()) }
+    if ($Block -match '(?s)<span class="count">(.*?)</span></h2>') { [Net.WebUtility]::HtmlDecode(($Matches[1] -replace '(?: \u00B7 |, )?<a class="coverage-link".*?</a>', '' -replace '<[^>]+>', '' -replace '\s+', ' ').Trim()) }
 }
 
 function Get-AlertsRows([string]$Block) {
@@ -145,7 +145,7 @@ Test 'the morning page counts the backlog alerts: a red line per ticket open for
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     $block = Get-AlertsBlock $ws
-    Assert-Equal '1 contradict(s) a decision, 1 possible duplicate(s), 2 not ready for Onboarding refinement, Wed 4, 1 stale, not read: tracker' (Get-AlertsCount $block) 'counts of the backlog alerts'
+    Assert-Equal '1 contradict(s) a decision, 1 possible duplicate(s), 2 not ready for Onboarding refinement, Wed 4, 1 stale' (Get-AlertsCount $block) 'counts of the backlog alerts'
     Assert-Match $block '<span class="count"><span class="late">1 contradict\(s\) a decision</span>' 'the contradiction counted in red'
     Assert-Equal (@(
         'ONB-150 Build the paper form fallback against D-2026-001: the paper form is dropped mobile-onboarding Show conflict'
@@ -156,7 +156,7 @@ Test 'the morning page counts the backlog alerts: a red line per ticket open for
     ) -join "`n") ((Get-AlertsRows $block) -join "`n") 'the lines, in order'
     Assert-Match $block '(?s)</ul>\s*<details class="more">.*ONB-163' 'the lines after the contradictions folded'
     Assert-Match $block 'data-ask="Compare ONB-163 with ONB-151 and tell me which to keep"' 'the PO decides on a duplicate'
-    Assert-Match $run.Output '(?m)^Backlog alerts 1 contradict\(s\) a decision, 1 possible duplicate\(s\), 2 not ready for Onboarding refinement, Wed 4, 1 stale, not read: tracker$' 'what morning prints'
+    Assert-Match $run.Output '(?m)^Backlog alerts 1 contradict\(s\) a decision, 1 possible duplicate\(s\), 2 not ready for Onboarding refinement, Wed 4, 1 stale, Tracker: .*$' 'what morning prints'
 
     # With two refinement sessions near, the page names each.
     Set-AlertsCalendar $ws @(
@@ -164,13 +164,13 @@ Test 'the morning page counts the backlog alerts: a red line per ticket open for
         @{ start = '2026-03-06T10:00:00+01:00'; end = '2026-03-06T11:00:00+01:00'; title = 'Payments refinement'; attendees = @(); status = 'accepted' }
     )
     Invoke-Register $ws morning -Now $AlertsNow | Out-Null
-    Assert-Equal '1 contradict(s) a decision, 1 possible duplicate(s), 2 not ready for Onboarding refinement, Wed 4; Payments refinement, Fri 6, 1 stale, not read: tracker' (Get-AlertsCount (Get-AlertsBlock $ws)) 'counts with two sessions near'
+    Assert-Equal '1 contradict(s) a decision, 1 possible duplicate(s), 2 not ready for Onboarding refinement, Wed 4; Payments refinement, Fri 6, 1 stale' (Get-AlertsCount (Get-AlertsBlock $ws)) 'counts with two sessions near'
 
     # With no refinement session near, the tickets not ready are left off.
     Set-AlertsCalendar $ws @()
     Invoke-Register $ws morning -Now $AlertsNow | Out-Null
     $block = Get-AlertsBlock $ws
-    Assert-Equal '1 contradict(s) a decision, 1 possible duplicate(s), 1 stale, not read: tracker' (Get-AlertsCount $block) 'counts without a session near'
+    Assert-Equal '1 contradict(s) a decision, 1 possible duplicate(s), 1 stale' (Get-AlertsCount $block) 'counts without a session near'
     Assert-True ($block -notmatch 'ONB-152') "a ticket not ready is shown with no session near: $block"
 }
 
@@ -179,14 +179,14 @@ Test 'without backlog alerts the block says the agent wrote none; alerts refused
 
     Invoke-Register $ws morning -Now $AlertsNow | Out-Null
 
-    Assert-Equal 'the agent wrote nothing for it, not read: tracker' (Get-AlertsCount (Get-AlertsBlock $ws)) 'without the file'
+    Assert-Equal 'the agent wrote nothing for it' (Get-AlertsCount (Get-AlertsBlock $ws)) 'without the file'
 
     Set-Alerts $ws (New-Alerts @{ contradictions = @(@{ ticket = 'ONB-150'; title = 'Paper form'; decision = 'D-2026-002'; why = 'dropped' }) })
     $run = Invoke-Register $ws morning -Now $AlertsNow
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     $block = Get-AlertsBlock $ws
-    Assert-Equal 'could not be written, not read: tracker' (Get-AlertsCount $block) 'refused'
+    Assert-Match ([IO.File]::ReadAllText((Join-Path $ws 'views\morning.html'), $Utf8)) '(?s)id="source-limits-backlog">.*?<span class="warn"><svg class="i" aria-hidden="true"><use href="#i-warn"/></svg> could not be written</span>' 'refused, in the source limits of the block'
     Assert-True ($block -notmatch 'ONB-1') "a line of the refused file is shown: $block"
     Assert-Match $run.Output '(?m)^Not verified: state\\backlog-alerts\.json\..*\n- D-2026-002 is superseded by D-2026-003\.$' 'what morning prints'
 }

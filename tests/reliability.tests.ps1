@@ -178,7 +178,7 @@ Test 'the hour of a message and of the last collect are shown in the time zone o
     Assert-Equal 0 $run.ExitCode "morning, $($run.Output)"
     $page = [IO.File]::ReadAllText((Join-Path $ws 'views\morning.html'))
     Assert-Match $page '<b>10:15</b>' 'hour of the message in Tokyo'
-    Assert-Match $page 'Read by the collect of 09:40' 'hour of the last collect in Tokyo'
+    Assert-Match $page 'Last settled collection: 2026-03-10T09:40:00\+09:00' 'hour of the last collect in Tokyo'
     Assert-True ($page -notmatch '01:15|00:40') "an hour in UTC is shown: $([regex]::Matches($page, '.{0,60}(01:15|00:40).{0,60}') | ForEach-Object { $_.Value -replace '[\r\n]', ' ' })"
 }
 

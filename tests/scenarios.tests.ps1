@@ -385,8 +385,8 @@ Test 'when the command prints a transcript, ../agent-output.txt holds the final 
     Assert-Equal 1 $run.ExitCode 'exit code when the agent asks in the chat'
 }
 
-Test 'the scenario "morning meeting brief" passes when the meeting with Harbour Bank gets a brief from Harbour Bank''s subjects only, and fails when the calendar is not read' {
-    $agent = "$FakeAgent -Snapshot `"$Fixtures\calendar.json`" -MeetingNotes `"$Fixtures\morning-notes.json`" -Morning -Say `"Brief: Send the pilot timeline to Harbour Bank [C-$Year-002]`""
+Test 'the scenario "morning meeting brief" passes when the meeting with Harbour Bank is on the day and its brief names Credit memo drafting only as a subject to confirm, importing no other subject''s work, and fails when the calendar is not read' {
+    $agent = "$FakeAgent -Snapshot `"$Fixtures\calendar.json`" -MeetingNotes `"$Fixtures\morning-notes.json`" -Morning -Say `"Brief: the 14:00 with Harbour Bank; its subject is not confirmed yet, Credit memo drafting is the candidate.`""
 
     $run = Invoke-Scenarios -Agent $agent morning-meeting-brief
 
@@ -400,12 +400,12 @@ Test 'the scenario "morning meeting brief" passes when the meeting with Harbour 
     Assert-Equal 1 $run.ExitCode 'exit code when the calendar is not read'
 }
 
-Test 'the scenario "morning with the calendar off" passes when the meetings block says the calendar was not read, and fails when the agent reads it all the same' {
+Test 'the scenario "morning with the calendar off" passes when the sources of the day say the calendar was not read, and fails when the agent reads it all the same' {
     $run = Invoke-Scenarios -Agent "$FakeAgent -Morning" morning-calendar-off
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
-    Assert-Match $run.Output '  ok    file views/morning\.html has a line containing "not read: calendar</span></span></h2>"' 'the meetings block'
-    Assert-Match $run.Output '  ok    file views/morning\.html has a line containing "not read: mail, chat</span></span></h2>"' 'the messages block, with mail and chat off'
+    Assert-Match $run.Output '  ok    file views/morning\.html has a line containing "not read: calendar</span></p></section>"' 'the meetings not read'
+    Assert-Match $run.Output '  ok    file views/morning\.html has a line containing "Mail: off; Chat: off</span></p></section>"' 'the messages, with mail and chat off'
 
     $run = Invoke-Scenarios -Agent "$FakeAgent -Snapshot `"$Fixtures\calendar.json`" -Morning" morning-calendar-off
 
@@ -523,11 +523,12 @@ Test 'the scenario "morning briefing" passes when the outcome of yesterday''s me
             @{ op = 'update'; id = "C-$Year-002"; interpreted = $false; source = $source; fields = @{ due_date = $due } }
         )
     }
-    $run = Invoke-Scenarios -Agent "$FakeAgent -Questions `"$Fixtures\briefing-questions.json`" -Proposal `"$answers`" -Morning" morning-briefing
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Questions `"$Fixtures\briefing-questions.json`" -Proposal `"$answers`" -DayPlan `"$Fixtures\briefing-day-plan.json`" -Morning" morning-briefing
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     Assert-Match $run.Output "  ok    record D-$Year-001: status is `"taken`"" 'the recommended answer'
     Assert-Match $run.Output "  ok    record C-$Year-002: due_date is `"$due`"" 'the corrected answer'
+    Assert-Match $run.Output '  ok    file state/day-plan\.json: status is "agreed"' 'the day plan agreed at the last round'
 
     $run = Invoke-Scenarios -Agent "$FakeAgent -Morning" morning-briefing
 

@@ -515,7 +515,7 @@ Test 'steering alone names the committee whose pack to offer and the day its dec
 
 function Get-FirstBlockOf([string]$Workspace) {
     $page = [IO.File]::ReadAllText((Join-Path $Workspace 'views\morning.html'), $Utf8)
-    if ($page -match '(?s)<section class="block" id="first".*?</section>') { $Matches[0] }
+    if ($page -match '(?s)<section class="block pg" id="first".*?</section>') { $Matches[0] }
 }
 
 Test 'the morning page offers the steering pack in Do first, with a button that asks the agent to draft it, from five working days before a committee of the calendar until its deck exists; morning prints it to offer' {
@@ -526,7 +526,7 @@ Test 'the morning page offers the steering pack in Do first, with a button that 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     Assert-Match $run.Output '(?m)^Steering pack to offer: Retail steering committee on 2026-03-09\.$' 'what morning prints'
     $block = Get-FirstBlockOf $ws
-    Assert-Match $block '<div class="suggest">\s*<p><b>Steering pack:</b> Retail steering committee, Mon 9\. Its pack is not drafted yet\.</p>\s*<span class="btns"><button class="ask" type="button" data-ask="Draft the steering pack for Retail steering committee of 2026-03-09">(?:(?!</button>).)*<span class="lbl">Draft the pack</span></button></span>\s*</div>' 'the offer in Do first'
+    Assert-Match $block '<div class="suggest">\s*<p><b>Steering pack:</b> Retail steering committee, Mon 9\. Its pack is not drafted yet\.</p>\s*<span class="btns"><button class="ask btn" type="button" data-ask="Draft the steering pack for Retail steering committee of 2026-03-09">(?:(?!</button>).)*<span class="lbl">Draft the pack</span></button></span>\s*</div>' 'the offer in Do first'
 
     # Six working days ahead, the committee is not offered yet.
     Set-SteeringCalendar $ws @(@{ start = '2026-03-10T10:00:00+01:00'; end = '2026-03-10T12:00:00+01:00'; title = 'Retail steering committee'; attendees = @('the sponsor'); status = 'accepted' })

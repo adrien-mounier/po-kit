@@ -1,0 +1,67 @@
+# Agreed day plan and captured progress
+
+Start these commands through the workspace's launcher, `tools/po.ps1`, as `AGENTS.md` says, from any folder. Its operation lock and saved-update receipts govern the workspace. Never edit generated `views/morning.html`, `state/day-plan.json` or `state/day-progress.json` directly.
+
+## Agree the day during the review
+
+Read `settings.json.working_hours` before every initial proposal or replan. The PO's standing lunch break is the gap between two working windows; the configured working windows exclude it. Show the full lunch interval as a separate break and place tasks outside it. If a calendar meeting overlaps lunch, surface the conflict and obtain the PO's attendance or rescheduling choice; retain the invitation unchanged. A shorter lunch requires an explicit PO exception for that day.
+
+Read `settings.json.day_display` for the visible day and `protected_hours` for its margins: an `arrival` margin before the first working window and an `overflow` margin after the last, for optional unfinished work or housekeeping. Routine tasks and meetings start with the first working window and end with the last. These margins contribute no available workload capacity and receive no routine task or meeting proposals. Preserve actual invitations and existing agreements, surface overlaps, and resolve them with the PO. An exceptional agreed block requires `protected_time_exception` containing the PO's dated authorization and reason; planned after-hours work requires an explicit emergency exception. A status update or voluntary housekeeping does not authorize future routine scheduling in a margin.
+
+Keep the PO's personal day separate from team delivery capacity. The renderer can show eligible calendar meetings without an agreed plan; missing or stale calendar evidence is visible, and no previous day's tasks or meetings are carried forward automatically.
+
+Prepare an agent-owned working JSON file with `date`, `start` and `end` from `day_display` and ordered `blocks`. Each block has a stable `id`, `kind` (`task`, `meeting`, `break`, `buffer`), `start`, `end`, `title`, optional `why`/`detail` and existing `record_ids`. Tasks specify `completion` and `success`, the exact condition for that block to be complete. Reserve lunch and explicit buffers; leave genuinely unallocated time visible rather than inventing tasks.
+
+- `completion: activity`: a chase, drafting session or other bounded activity. Its progress is captured separately; completing it never fulfils a linked commitment.
+- `completion: records`: the block fulfils every listed complete commitment owned by the PO. A bundle remains partly done until all are done in the committed register. Dropped, superseded or missing records require review; they do not become Done.
+- Meetings, breaks and buffers use `completion: none`. A meeting's `calendar_key` is the exact snapshot `start` timestamp plus `|` plus `title`; its times must match a calendar snapshot read for this day. Follow [meeting occurrence and subject evidence](po-kit-meeting-context.md) to display confirmed attendance independently of linked fulfilment. Calendar invitations do not establish outcomes.
+
+Run `dayplan preview <working-file>`. It returns the normalised candidate, `candidate_hash`, `expected_plan` and any block IDs whose changed scope would stop reusing their prior progress. Show the exact timed plan in the active daily-review dialogue. The PO's acceptance authorises saving that exact plan; merely starting a review or accepting a layout does not agree operational task times.
+
+After that acceptance, run `dayplan agree <working-file> --candidate <candidate_hash> --expected-plan <expected_plan> --source <dated-agreement-reference>`. If either plan changed, preview again and resolve the precise difference. Use a real linked agreement source from the PO conversation or meeting notes. Plan changes are saved as scoped commits with immutable dated history, without applying the operational proposal or settling collection cursors.
+
+For replanning, retain stable IDs for unchanged activities and preserve completed work, meetings, lunch and buffers. Preview changes and agree them with the PO. Captures never move remaining blocks. Moving the same activity preserves its progress; changing its completion scope does not silently reuse an old Done result.
+
+## Book agreed PO-agent sessions
+
+When the PO accepts the exact date and time of a working session with the agent, book it in the PO's calendar as an appointment with no other attendee. Examples include governance analysis, weekly preparation and end-of-day review/capture. The agreement is the authorization; no second booking approval is required. Suggested times remain proposals until accepted. Book working sessions, rather than every task, lunch or buffer.
+
+Book through the agent's own calendar connection, as `connections.json.calendar` declares it. Before creating, read the bounded date, follow every page and reuse a matching PO-only appointment instead of creating a duplicate. Create it with the exact agreed title, date, time and time zone, then read it back. Keep the accepted title, date/time, timezone, purpose and the calendar's own event reference in a booking receipt. Appointments have no other attendees and no online meeting. When the connection cannot write the calendar, say so and leave the session unbooked. Report saved versus pending bookings independently of saved plan/register status.
+
+After an agreed replan, reconcile its previously booked appointment before creating another. If the connection cannot safely update it or a create result is uncertain, retain the pending reconciliation and check the calendar before retrying. Calendar invitations involving anyone else, unrelated calendar edits and outbound messages retain their normal approval route. Booking proves reserved time, not attendance, task completion or a background trigger that starts the agent.
+
+## Capture during the day
+
+After retrieving affected records and the current `dayplan show`, use the normal proposal → preview → scoped `apply preserve` workflow for actual commitment fulfilment, decisions and source observations. The launcher verifies the save. During a daily review use `-DeferMorning` and reconcile morning notes/page at a coherent checkpoint, explicit page request or closure; state saved versus refresh-pending. Outside a review retain immediate refresh. Rendering reconciles meeting inputs, Pending, notes and coverage with the saved register; a refresh-pending page must not be presented as current.
+
+For explicit progress of an `activity` block, prepare an events-only working file:
+
+```json
+{
+  "events": [{
+    "event_id": "native-event-or-conversation-fact-block-id",
+    "block_id": "existing-block-id",
+    "status": "done",
+    "note": "The actual outcome, including anything still pending.",
+    "source": "A dated source reference verified from the workspace.",
+    "at": "2026-11-25T11:30:00+07:00"
+  }]
+}
+```
+
+Permitted statuses: `open`, `in_progress`, `blocked`, `done`. Capture only explicit actual evidence dated for this day's plan. A reported completed chase or started deck may be captured within the existing PO authority without a redundant save question. Ambiguous completion stays open or becomes an explicit question. Planned duration and elapsed clock time never establish actual effort or task completion.
+
+Retrieve `plan_hash` and `progress_hash` from `dayplan show`, then run `dayplan progress <working-file> --expected-plan <plan_hash> --expected-progress <progress_hash>`. Stable event IDs make repeat capture a no-op; conflicting reused IDs are rejected, and corrections use a new event ID with provenance. This scoped save never edits linked register commitments. Report saved activity IDs alongside applied operational IDs and outstanding capture steps. If one save succeeded and another failed, say so exactly; do not claim the whole capture failed or repeat an already saved record update.
+
+## View and recovery
+
+`morning` atomically regenerates the file. `morningview start` explicitly starts the local loopback view and returns its URL; `morningview status` returns the current URL and `morningview stop` stops only that verified runner. It reads generated views and save receipts only. It neither schedules work nor collects sources. A page opened as a file shows its saved snapshot and explains that live checks need the local view.
+
+While the local page is open, it polls the saved/view receipts. New saved outcomes do not alter the currently read task content until **Refresh view**, which preserves the selected task, tab and agreed times. Source freshness warnings remain separate from saved-update feedback.
+
+- **Saved**: a verified saved state is reflected in the displayed snapshot.
+- **Update failed**: the operation failed and no committed/working plan or register change was detected. **Copy retry request** goes to the agent's normal capture path; it never blindly repeats an apply.
+- **Saved, view behind**: a save succeeded but the open snapshot or renderer is behind. Refresh loads an already generated snapshot. If generation failed, **Copy refresh request** asks the agent to correct and regenerate it without reapplying saved outcomes.
+- **Update needs verification**: partial/dirty state, missing completion receipt or another unfinished step must be inspected before retrying. Never describe it as “nothing saved”.
+
+The copy buttons do not save statuses. Their confirmation explicitly says that. Verify the full capture on genuine eligible evidence before claiming live business acceptance; isolated fixture tests prove implementation behaviour, not current source completeness or completion of a real task.

@@ -158,7 +158,7 @@ function Format-Lines($Lines, [int]$Short = $shortList) {
     }
 }
 
-function Format-Count([string[]]$Counts, $Lines, [string[]]$NotRead = $unread) {
+function Format-Count([string[]]$Counts, $Lines, [string[]]$NotRead = $sourceLimits) {
     # The counts that open a block: those given, then its lines by date, then the sources not read:
     # by default those the collects should read and the last one did not.
     $unread = $NotRead
@@ -168,7 +168,7 @@ function Format-Count([string[]]$Counts, $Lines, [string[]]$NotRead = $unread) {
         if ($count) { $parts += $(if ($kind[2]) { "<span class=`"$($kind[2])`">$(Html ($words.($kind[1]) -f $count))</span>" } else { Html ($words.($kind[1]) -f $count) }) }
     }
     if (-not $parts) { $parts = , (Html $words.none) }
-    if ($unread) { $parts += "<span class=`"warn`">$(Icon warn) $(Html ($words.block_not_read -f ($unread -join ', ')))</span>" }
+    if (Format-SourceLimits $unread) { $parts += "<span class=`"warn`">$(Icon warn) $(Html (Format-SourceLimits $unread))</span>" }
     $parts -join ', '
 }
 
@@ -178,6 +178,12 @@ function Format-Block([string]$Id, [string]$Heading, [string]$Count, [string[]]$
     $Body | Where-Object { $_ }
     '</section>'
 }
+
+# The header on review coverage and sources: what the last daily review prepared and how far each
+# source was read, said in the counts of each block too.
+. (Join-Path $Tools 'report-header.ps1')
+$currentReview = Read-CurrentReview
+$sourceLimits = @((Get-Coverage).source)
 
 # --- The blocks ---------------------------------------------------------------------------------
 
@@ -336,6 +342,7 @@ function Get-MeetingsBlock {
         if ($meeting.attendees) { "<dt>$(Html $said.with)</dt><dd>$(Html $meeting.attendees)</dd>" }
         $subjects = if ($brief.subjects) { @($brief.subjects | ForEach-Object { "$(Html $_.title) <span class=`"id`">$(Html $_.id)</span>" }) -join ', ' } else { Html $said.no_subject }
         "<dt>$(Html $said.subjects)</dt><dd>$subjects</dd>"
+        Get-MeetingScopeHtml $brief $language
         if ($brief.commitments) {
             "<dt>$(Html $said.commitments)</dt><dd><ul>"
             foreach ($commitment in $brief.commitments) {
@@ -759,7 +766,7 @@ function Get-MessagesBlock {
             $count = @($messages | Where-Object { $_.source -ceq $source }).Count
             if ($count) { Html ($said.count -f $count, $source) }
         }) + @(Format-Unwritten 'messages')
-    Format-Block 'messages' $said.heading (Format-Count $counts @() @('mail', 'chat' | Where-Object { -not (Test-Read $_) })) $(if ($lines) { Format-Lines $lines })
+    Format-Block 'messages' $said.heading (Format-Count $counts @() @('mail', 'chat')) $(if ($lines) { Format-Lines $lines })
 }
 
 function Get-BacklogBlock {
@@ -799,7 +806,7 @@ function Get-BacklogBlock {
         if ($Backlog.problems) { "<span class=`"warn`">$(Icon warn) $(Html $words.refused_block)</span>" }
         elseif ($null -eq $alerts) { Html $words.not_written }
     )
-    Format-Block 'backlog' $said.heading (Format-Count $counts @() @('tracker' | Where-Object { -not (Test-Read $_) })) $(if ($lines) { Format-Lines $lines 0 })
+    Format-Block 'backlog' $said.heading (Format-Count $counts @() @('tracker')) $(if ($lines) { Format-Lines $lines 0 })
 }
 
 function Get-SortBlock {
@@ -860,8 +867,8 @@ function Get-Header {
     $sources = @(
         if (Test-Path -LiteralPath $collectPath) {
             $read = @($coverage | Where-Object { $_.covered } | ForEach-Object { $_.source })
-            if ($read) { "<span class=`"src`">$(Icon check)$(Html ($words.read -f ($read -join ', '), (Format-Moment (Read-JsonFile $collectPath).collected_at)))</span>" }
-            if ($unread) { "<span class=`"src fail`">$(Icon warn)$(Html ($words.not_read -f ($unread -join ', ')))</span>" }
+            if ($read) { "<span class=`"src`">$(Icon check)$(Html (Format-LastCollect (Read-JsonFile $collectPath).collected_at $read))</span>" }
+            if (-not $read) { "<span class=`"src`">$(Html (Format-LastCollect (Read-JsonFile $collectPath).collected_at @()))</span>" }
         }
         else { "<span class=`"src fail`">$(Icon warn)$(Html $words.no_collect)</span>" }
         if ($calendar) { "<span class=`"src`">$(Icon check)$(Html ($words.calendar_read -f (Format-Moment $calendar.read_at)))</span>" }
@@ -875,6 +882,8 @@ function Get-Header {
     '<div class="wrap">'
     "<h1>$(Html $day.ToString($words.long_date, $culture)) <span class=`"sub`">$written</span></h1>"
     "<p class=`"sources`">$($sources -join ' ')</p>"
+    Get-ReviewHeader
+    if (Format-SourceLimits $sourceLimits) { "<p class=`"sources`">$(Html (Format-SourceLimits $sourceLimits))</p>" }
     '</div>'
     '</header>'
 }
@@ -889,7 +898,9 @@ $page = [IO.File]::ReadAllText((Join-Path $Tools 'templates\morning.html'), $Utf
 $page = $page.Replace('{{language}}', $language).Replace('{{title}}', (Html ($words.title -f $day.ToString($words.far_date, $culture)))).
     Replace('{{script}}', (ConvertTo-Json -InputObject $words.script -Compress)).Replace('{{footer}}', (Html $words.footer)).
     Replace('{{header}}', (@(Get-Header) -join $newLine)).Replace('{{blocks}}', ($blocks -join $newLine))
-Write-TextFile (Join-Path $Workspace 'views\morning.html') $page
+# The day page: the agreed day plan, or the calendar's meetings, around these blocks.
+. (Join-Path $Tools 'morning/bridge.ps1')
+Publish-MorningBrief $page $blocks $language
 
 "Morning page written in '$language': views\morning.html"
 foreach ($heading in [regex]::Matches(($blocks -join $newLine), '<h2 id="h-[a-z]+">(.*?)</h2>')) {

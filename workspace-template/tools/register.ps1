@@ -1017,6 +1017,7 @@ function Read-MorningNotes {
             $number++
             if (-not "$($action.record)".Trim() -and -not ("$($action.button)".Trim() -and "$($action.ask)".Trim())) { "Action $number of first names no record and gives no button and ask." }
         })
+    $problems += @(Test-MeetingNotes $notes)
     if ($problems) { return @{ notes = @(); problems = $problems } }
     @{ items = $file; notes = $notes; problems = @() }
 }
@@ -1130,11 +1131,8 @@ function Get-MeetingBrief($Meeting, $Records, $Notes) {
     $holds = { param($Text, $Part) "$Part".Trim() -and [regex]::IsMatch("$Text", '(?<![\p{L}\p{N}])' + [regex]::Escape("$Part".Trim()) + '(?![\p{L}\p{N}])', 'IgnoreCase') }
     $attendees = @($Meeting.attendees | Where-Object { $_ })
     $named = @($Settings.banks | Where-Object { $bank = $_; (& $holds $Meeting.title $bank) -or @($attendees | Where-Object { & $holds $_ $bank }).Count })
-    $subjects = @($Records | Where-Object { $_.type -ceq 'subject' -and $_.status -ceq 'active' } | Where-Object {
-            $watch = $_.watch_list
-            ((Test-WeeklyMeeting $Meeting) -and $_.horizon -cin @('now', 'next')) -or
-            @($watch.people | Where-Object { $person = $_; @($attendees | Where-Object { & $holds $_ $person }).Count }).Count -or @($watch.keywords | Where-Object { & $holds $Meeting.title $_ }).Count
-        } | Where-Object { -not $named -or -not $_.banks -or @($_.banks | Where-Object { $named -ccontains $_ }).Count })
+    $scope = Get-MeetingScope $Meeting $Records $Notes
+    $subjects = @($scope.subjects | Where-Object { $scope.basis -ceq 'explicit' -or -not $named -or -not $_.banks -or @($_.banks | Where-Object { $named -ccontains $_ }).Count })
     $ids = @($subjects | ForEach-Object { $_.id })
     $dated = { param($Date) if ($Date) { $Date } else { '9999-99-99' } }
     @{
@@ -1142,7 +1140,9 @@ function Get-MeetingBrief($Meeting, $Records, $Notes) {
         banks       = $(if ($named) { $named } else { @($subjects | ForEach-Object { $_.banks } | Where-Object { $_ } | Select-Object -Unique) })
         commitments = @($Records | Where-Object { $_.type -ceq 'commitment' -and $_.status -ceq 'open' -and $ids -ccontains $_.subject } | Sort-Object { & $dated $_.due_date }, id)
         decisions   = @($Records | Where-Object { $_.type -ceq 'decision' -and $_.status -ceq 'pending' -and $ids -ccontains $_.subject } | Sort-Object { & $dated $_.needed_by }, id)
-        note        = @($Notes | Where-Object { (Read-Timestamp $_.start) -eq (Read-Timestamp $Meeting.start) -and $_.title -ceq $Meeting.title }) | Select-Object -First 1
+        note = $scope.note
+        scope_basis = $scope.basis
+        candidate_subjects = @($scope.candidates)
     }
 }
 

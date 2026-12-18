@@ -7,12 +7,12 @@ $StartMorning = '2026-03-02T07:12:00+01:00'
 
 function Read-StartBlock([string]$Workspace) {
     $page = [IO.File]::ReadAllText((Join-Path $Workspace 'views\morning.html'), $Utf8)
-    if ($page -match '(?s)<section class="block" id="start".*?</section>') { $Matches[0] }
+    if ($page -match '(?s)<section class="block pg" id="start".*?</section>') { $Matches[0] }
 }
 
 function Get-StartRow([string]$Block, [string]$Id) {
     # The HTML of the line of Start soon that names a record.
-    if ($Block -match "(?s)<li class=`"row start[^`"]*`"[^>]*>(?:(?!</li>).)*<span class=`"ref`">$Id</span>.*?</li>") { $Matches[0] }
+    if ($Block -match "(?s)<li class=`"row prow start[^`"]*`"[^>]*>(?:(?!</li>).)*<span class=`"ref`">$Id</span>.*?</li>") { $Matches[0] }
 }
 
 function Get-StartText([string]$Html) {
@@ -68,14 +68,14 @@ Test 'a commitment of the PO enters Start soon when its latest start, its due da
     Assert-True $block 'the page holds no Start soon block'
     Assert-Equal 'C-2026-007 C-2026-004 C-2026-005 C-2026-006' (@([regex]::Matches($block, '<span class="ref">([^<]+)</span>') | ForEach-Object { $_.Groups[1].Value }) -join ' ') 'lines of Start soon, the earliest start first'
     Assert-Match $block '<div class="cols start" aria-hidden="true"><span>Start by</span><span>Task</span><span>Effort<span class="adj-h">, adjusted from your past tasks</span></span><span>Due</span><span>Status</span><span></span></div>' 'the named columns'
-    Assert-Match (Get-StartRow $block 'C-2026-007') '<li class="row start is-late" id="start-C-2026-007">\s*<span class="when"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span class="sr k">Start by </span><b>Fri 27</b> <span class="lag">3 days late</span></span>' 'a latest start past'
-    Assert-Match (Get-StartRow $block 'C-2026-004') '<li class="row start is-soon" id="start-C-2026-004">\s*<span class="when"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span class="sr k">Start by </span><b>Today</b></span>' 'a latest start today'
+    Assert-Match (Get-StartRow $block 'C-2026-007') '<li class="row prow start is-late" id="start-C-2026-007">\s*<span class="when"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span class="sr k">Start by </span><b>Fri 27</b> <span class="lag">3 days late</span></span>' 'a latest start past'
+    Assert-Match (Get-StartRow $block 'C-2026-004') '<li class="row prow start is-soon" id="start-C-2026-004">\s*<span class="when"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span class="sr k">Start by </span><b>Today</b></span>' 'a latest start today'
     Assert-Equal 'Start by Today March steering pack C-2026-005 Effort 3 d est. 2 d, adjusted x1.5 from past steering pack: 3 d Due Fri 6 Not started 3 In Do first , number 3' (Get-StartText (Get-StartRow $block 'C-2026-005')) 'a line: start by, task, effort with how it was adjusted, due, status, and its pointer to Do first, where its button is'
-    Assert-Match (Get-StartRow $block 'C-2026-006') '<li class="row start" id="start-C-2026-006">\s*<span class="when"><span class="sr k">Start by </span><b>Wed 4</b></span>' 'a latest start within the lead, this week, of a task started: neither amber nor red'
+    Assert-Match (Get-StartRow $block 'C-2026-006') '<li class="row prow start" id="start-C-2026-006">\s*<span class="when"><span class="sr k">Start by </span><b>Wed 4</b></span>' 'a latest start within the lead, this week, of a task started: neither amber nor red'
     Assert-Match (Get-StartRow $block 'C-2026-006') '<span class="status"><span class="dot on" aria-hidden="true"></span>Started: a draft in the shared folder</span>' 'a commitment started, with the sign used'
     Assert-Match ([IO.File]::ReadAllText((Join-Path $ws 'views\morning.html'), $Utf8)) '(?s)<li id="first-3">(?:(?!</li>).)*data-ask="Tell me what C-2026-005 needs: March steering pack"' 'the request of a line to start today, in Do first'
     Assert-Match (Get-StartRow $block 'C-2026-006') 'data-ask="Show me where I am on C-2026-006: Draft the pilot timeline"' 'the request a line copies'
-    Assert-Match $run.Output '(?m)^Start soon 1 late to start, 2 to start today, 1 more, not read: notes$' 'what morning prints'
+    Assert-Match $run.Output '(?m)^Start soon 1 late to start, 2 to start today, 1 more, Inbox notes: .*$' 'what morning prints'
 }
 
 Test 'a task started is not late to start: past its latest start it shows as started, and late only once past its due date' {
@@ -90,12 +90,12 @@ Test 'a task started is not late to start: past its latest start it shows as sta
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     $block = Read-StartBlock $ws
-    Assert-Match (Get-StartRow $block 'C-2026-001') '<li class="row start" id="start-C-2026-001">\s*<span class="when"><span class="sr k">Start by </span><b>Fri 27</b></span>' 'a latest start past, of a task started: no red, no icon, no days late'
+    Assert-Match (Get-StartRow $block 'C-2026-001') '<li class="row prow start" id="start-C-2026-001">\s*<span class="when"><span class="sr k">Start by </span><b>Fri 27</b></span>' 'a latest start past, of a task started: no red, no icon, no days late'
     Assert-Equal 'Start by Fri 27 Draft the pilot timeline C-2026-001 Effort 2 d est. 2 d, not adjusted: no kind of task Due Wed 4 Started: the PO said so Where am I' (Get-StartText (Get-StartRow $block 'C-2026-001')) 'the line of a task started, due ahead'
-    Assert-Match (Get-StartRow $block 'C-2026-002') '<li class="row start" id="start-C-2026-002">\s*<span class="when"><span class="sr k">Start by </span><b>Wed 25</b></span>' 'a task started and past its due date is not late to start'
+    Assert-Match (Get-StartRow $block 'C-2026-002') '<li class="row prow start" id="start-C-2026-002">\s*<span class="when"><span class="sr k">Start by </span><b>Wed 25</b></span>' 'a task started and past its due date is not late to start'
     Assert-Match (Get-StartRow $block 'C-2026-002') '<span class="due late"><span class="sr k">Due </span><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Fri 27, 3 days late</span>' 'its due date says it is late, in red'
     Assert-True ($block -notmatch 'late to start') "a task started is counted late to start: $block"
-    Assert-Match $run.Output '(?m)^Start soon 2 more, not read: notes$' 'what morning prints'
+    Assert-Match $run.Output '(?m)^Start soon 2 more, Inbox notes: .*$' 'what morning prints'
 }
 
 function Set-StartCalendar([string]$Workspace, [object[]]$Meetings, [object[]]$Absences = @()) {
@@ -133,9 +133,9 @@ Test 'every task of Start soon is shown, none folded, whatever the meetings of t
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     $block = Read-StartBlock $ws
-    Assert-Equal 6 @([regex]::Matches($block, '<li class="row start')).Count 'lines of Start soon'
+    Assert-Equal 6 @([regex]::Matches($block, '<li class="row prow start')).Count 'lines of Start soon'
     Assert-True ($block -notmatch '<details') "a line of Start soon is folded: $block"
-    Assert-Match (Get-StartRow $block 'C-2026-006') '<li class="row start" id="start-C-2026-006">\s*<span class="when"><span class="sr k">Start by </span><b>Tue 10</b></span>' 'a latest start next week'
+    Assert-Match (Get-StartRow $block 'C-2026-006') '<li class="row prow start" id="start-C-2026-006">\s*<span class="when"><span class="sr k">Start by </span><b>Tue 10</b></span>' 'a latest start next week'
 }
 
 # Mon 2: an hour accepted, two tentative hours and a tentative hour half under the accepted one.
@@ -183,7 +183,7 @@ Test 'a day that does not fit is marked in words, an icon and red, and so are it
     Assert-Equal '1.33' (Get-DayValue $block '2026-03-04' 'over') 'work that does not fit on Wed 4'
     Assert-Match (Get-Day $block '2026-03-04') '^<li class="over" [^>]*><span class="d">Wed 4</span><span class="late"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg> Does not fit</span><span class="sq" aria-hidden="true"><i class="x"></i><i class="x"></i><i class="x"></i></span><span class="sr">: 0 half-day\(s\) free, 0 planned, 3 half-day\(s\) of work that do not fit</span></li>$' 'the day that does not fit'
     Assert-Match $block '<p class="week-cap"><b>This week</b>: 2 days of work, 1\.5 days free\. <span class="late"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg> 1 day does not fit: Wed 4\.</span></p>' 'the sentence of the week'
-    Assert-Match $run.Output '(?m)^Start soon 1 to start today, Does not fit: Wed 4, not read: notes$' 'the counts of the block'
+    Assert-Match $run.Output '(?m)^Start soon 1 to start today, Does not fit: Wed 4, Inbox notes: .*$' 'the counts of the block'
 }
 
 Test 'a week with a day that does not fit by less than a quarter of a day says so in red, and never that nothing does not fit' {
@@ -245,7 +245,7 @@ Test 'when a day does not fit, the page proposes one way out: start a task earli
     Invoke-Register $ws morning -Now $StartMorning | Out-Null
 
     $block = Read-StartBlock $ws
-    Assert-Match $block '<div class="suggest">\s*<p><b>Suggestion:</b> ask the sponsor to move Steering committee deck <span class="id">C-2026-001</span> to Tue 10: then Wed 4 fits\.</p>\s*<span class="btns"><button class="ask" type="button" data-ask="Draft a request to the sponsor to move C-2026-001 to Tue 10">(?:(?!</button>).)*<span class="lbl">Ask to move</span></button></span>\s*</div>' 'asked to move a due date'
+    Assert-Match $block '<div class="suggest">\s*<p><b>Suggestion:</b> ask the sponsor to move Steering committee deck <span class="id">C-2026-001</span> to Tue 10: then Wed 4 fits\.</p>\s*<span class="btns"><button class="ask btn" type="button" data-ask="Draft a request to the sponsor to move C-2026-001 to Tue 10">(?:(?!</button>).)*<span class="lbl">Ask to move</span></button></span>\s*</div>' 'asked to move a due date'
 
     # Started early enough: the scoring grid, due Wed 11 with 2 d, starts on Fri 6, its latest
     # start, and does not fit on Tue 10 with Mon 9 taken all day; begun today, it fits.
@@ -255,7 +255,7 @@ Test 'when a day does not fit, the page proposes one way out: start a task earli
 
     $block = Read-StartBlock $ws
     Assert-True ((Get-DayValue $block '2026-03-10' 'over') -gt 0) 'the scoring grid fits'
-    Assert-Match $block '<p><b>Suggestion:</b> start Scoring grid <span class="id">C-2026-001</span> today rather than Fri 6: then Tue 10 fits\.</p>\s*<span class="btns"><button class="ask" type="button" data-ask="Help me start C-2026-001 today: Scoring grid">' 'started earlier'
+    Assert-Match $block '<p><b>Suggestion:</b> start Scoring grid <span class="id">C-2026-001</span> today rather than Fri 6: then Tue 10 fits\.</p>\s*<span class="btns"><button class="ask btn" type="button" data-ask="Help me start C-2026-001 today: Scoring grid">' 'started earlier'
     Assert-Match $run.Output '(?m)^Suggestion: start Scoring grid \[C-2026-001\] today rather than Fri 6: then Tue 10 fits\.$' 'what morning prints'
 
     # Dropped: a deck of 0.6 d, started, gets 0.17 d before Wed 4 after the optional survey, due
@@ -268,7 +268,7 @@ Test 'when a day does not fit, the page proposes one way out: start a task earli
     Invoke-Register $ws morning -Now $StartMorning | Out-Null
 
     Assert-True (Read-Json (Join-Path $ws 'register\commitments\2026\C-2026-002.json')).optional 'the commitment marked optional'
-    Assert-Match (Read-StartBlock $ws) '<p><b>Suggestion:</b> drop or hand over Branch survey <span class="id">C-2026-002</span>, which is optional: then Wed 4 fits\.</p>\s*<span class="btns"><button class="ask" type="button" data-ask="Draft the hand-over of C-2026-002: Branch survey">' 'an optional task dropped'
+    Assert-Match (Read-StartBlock $ws) '<p><b>Suggestion:</b> drop or hand over Branch survey <span class="id">C-2026-002</span>, which is optional: then Wed 4 fits\.</p>\s*<span class="btns"><button class="ask btn" type="button" data-ask="Draft the hand-over of C-2026-002: Branch survey">' 'an optional task dropped'
 }
 
 Test 'morning keeps the free time of each day it is run, and the usable share is learned from the real efforts of the PO''s done tasks once they span ten working days of it' {
@@ -324,5 +324,5 @@ Test 'the margin and the lead are settings' {
     Invoke-Register $ws morning -Now $StartMorning | Out-Null
 
     # No collect has read the notes, and the calendar is off: the block says both.
-    Assert-Equal 'Start soon none, not read: notes Workload: not read: calendar' (Get-StartText (Read-StartBlock $ws)) 'a block with nothing to start within a lead of no day'
+    Assert-Equal "Start soon none $([char]0xB7) Source limits Workload: not read: calendar" (Get-StartText (Read-StartBlock $ws)) 'a block with nothing to start within a lead of no day'
 }

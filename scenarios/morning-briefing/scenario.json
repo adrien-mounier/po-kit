@@ -20,6 +20,8 @@
     { "file": "state/proposal.json", "absent": true },
     { "file": "state/questions.json", "field": "meetings_asked[0].title", "is": "Onboarding pilot review" },
     { "file": "state/questions.json", "field": "last_briefing", "is": "{today}" },
+    { "file": "state/day-plan.json", "field": "status", "is": "agreed" },
+    { "file": "state/day-plan.json", "field": "date", "is": "{today}" },
     { "file": "views/morning.html" },
     { "file": "views/morning.html", "line": "D-{year}-001", "absent": true }
   ]
