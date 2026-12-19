@@ -1,0 +1,16 @@
+{
+  "date": "{today}", "start": "09:00", "end": "18:00",
+  "blocks": [
+    { "id": "stand-up", "kind": "meeting", "start": "09:30", "end": "09:45", "title": "Onboarding stand-up",
+      "calendar_key": "{today}T09:30:00+01:00|Onboarding stand-up", "completion": "none" },
+    { "id": "buffer-am", "kind": "buffer", "start": "09:45", "end": "10:00", "title": "Buffer after the stand-up", "completion": "none" },
+    { "id": "pilot-scope", "kind": "task", "start": "10:00", "end": "12:00", "title": "Draft the onboarding pilot scope",
+      "completion": "activity", "success": "A first draft of the pilot scope is ready to share with the tech lead." },
+    { "id": "lunch", "kind": "break", "start": "12:00", "end": "13:00", "title": "Lunch", "completion": "none" },
+    { "id": "pilot-review", "kind": "task", "start": "13:30", "end": "15:00", "title": "Prepare the onboarding pilot review",
+      "completion": "activity", "success": "The pilot review's points and open questions are written down." },
+    { "id": "sponsor-call", "kind": "meeting", "start": "15:00", "end": "15:30", "title": "Urgent call with the sponsor",
+      "calendar_key": "{today}T15:00:00+01:00|Urgent call with the sponsor", "completion": "none" },
+    { "id": "buffer-pm", "kind": "buffer", "start": "17:30", "end": "18:00", "title": "End-of-day buffer", "completion": "none" }
+  ]
+}

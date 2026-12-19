@@ -18,14 +18,18 @@ function Publish-MorningBrief([string]$Page, [string[]]$Blocks, [string]$Languag
         version = 2; date = $Today; now = $Now; language = $Language
         timezone = $Settings.timezone; legacy_page = $Page; blocks_html = $Blocks -join "`n"
         meetings = $meetings
+        # Only a snapshot read today can say what changed since the day plan was agreed (#58).
+        calendar_read = [bool]$calendar
         meeting_briefs = $briefs
         day_off = [bool]($calendar -and @($calendar.absences | Where-Object { $_.date -eq $Today }).Count)
     }
     $temporary = Join-Path ([IO.Path]::GetTempPath()) ('po-morning-' + [guid]::NewGuid().ToString('N') + '.json')
     try {
         Write-JsonFile $temporary $context
-        & uv.exe run --no-project python (Join-Path $Tools 'morning/render.py') --workspace $Workspace --context $temporary | Out-Null
+        $view = @(& uv.exe run --no-project python (Join-Path $Tools 'morning/render.py') --workspace $Workspace --context $temporary) -join "`n"
         if ($LASTEXITCODE -ne 0) { Stop-Run 'The morning layout could not be generated. The previous complete page is preserved; correct the reported cause and rerun morning.' }
+        # What changed in the calendar since the day plan was agreed, for morning to print.
+        @(($view | ConvertFrom-Json).changes)
     }
     finally { if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary } }
 }

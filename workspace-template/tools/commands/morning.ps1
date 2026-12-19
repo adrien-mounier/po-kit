@@ -904,12 +904,13 @@ $page = $page.Replace('{{language}}', $language).Replace('{{title}}', (Html ($wo
     Replace('{{header}}', (@(Get-Header) -join $newLine)).Replace('{{blocks}}', ($blocks -join $newLine))
 # The day page: the agreed day plan, or the calendar's meetings, around these blocks.
 . (Join-Path $Tools 'morning/bridge.ps1')
-Publish-MorningBrief $page $blocks $language
+$planChanges = @(Publish-MorningBrief $page $blocks $language)
 
 "Morning page written in '$language': views\morning.html"
 foreach ($heading in [regex]::Matches(($blocks -join $newLine), '<h2 id="h-[a-z]+">(.*?)</h2>')) {
     [Net.WebUtility]::HtmlDecode(($heading.Groups[1].Value -replace '<[^>]+>', '' -replace '\s+', ' ').Trim())
 }
+$planChanges
 if ($script:WayOut) { $script:WayOut }
 foreach ($task in $StartToday) { "Start today: $(Format-Value $task.title) [$($task.id)]" }
 $Offers

@@ -11,7 +11,7 @@ import re
 import sys
 
 import model
-from meetings import MeetingContexts
+from meetings import MeetingContexts, planned_occurrence
 
 HERE = Path(__file__).resolve().parent
 
@@ -219,19 +219,42 @@ def compose(workspace: Path, context):
         raise ValueError("The displayed day must end after it starts.")
     inputs = MeetingContexts(context, known, settings)
     meeting_words = model.read(workspace / f'tools/labels/{language}.json', {}).get("morning", {}).get("meetings", {})
-    overlapping = False
+    agreed = plan["agreed_at"][11:16] if active else ""
+    arrived = []
     if active:
         blocks = json.loads(json.dumps(plan["blocks"]))
+        if context.get("calendar_read"):
+            # What the calendar changed since the plan was agreed (#58): shown, never saved in the plan.
+            planned = [b for b in blocks if b["kind"] == "meeting"]
+            held = [planned_occurrence(meetings, b) for b in planned]
+            for block, source in zip(planned, held):
+                if source is None and not block.get("skipped"):
+                    block["change"] = "cancelled"
+            for index, m in enumerate(meetings):
+                if any(m is source for source in held) or not m["start"][11:16] < m["end"][11:16]:
+                    continue
+                new = {"id": f"new-{index}", "kind": "meeting", "title": m["title"], "start": m["start"][11:16],
+                       "end": m["end"][11:16], "calendar_key": f"{m['start']}|{m['title']}", "calendar_id": m.get("id"),
+                       "record_ids": [], "completion": "none", "change": "new", "over": []}
+                for block in blocks:
+                    if not (block.get("change") or block.get("skipped")) and block["start"] < new["end"] and new["start"] < block["end"]:
+                        block.setdefault("overlapped_by", []).append(new)
+                        new["over"].append(block["title"])
+                arrived.append(new)
+            blocks += arrived
+            start = min([start] + [b["start"] for b in arrived])
+            end = max([end] + [b["end"] for b in arrived])
     else:
         blocks = [{"id": f"calendar-{index}", "kind": "meeting", "title": m["title"],
                    "start": m["start"][11:16], "end": m["end"][11:16],
                    "calendar_key": f"{m['start']}|{m['title']}", "calendar_id": m.get("id"), "record_ids": [], "completion": "none"}
                   for index, m in enumerate(meetings)
                   if start <= m["start"][11:16] < m["end"][11:16] <= end]
-        # Keep every invitation and its own brief when attendance choices overlap.
-        # A chronological list preserves the actual times without inventing agreement.
-        blocks.sort(key=lambda b: (b["start"], b["end"]))
-        overlapping = any(a["end"] > b["start"] for a, b in zip(blocks, blocks[1:]))
+    # Keep every invitation and its own brief when blocks overlap.
+    # A chronological list preserves the actual times without inventing agreement.
+    blocks.sort(key=lambda b: (b["start"], b["end"]))
+    stacked = any(a["end"] > b["start"] for a, b in zip(blocks, blocks[1:]))
+    overlapping = stacked and not active
     # The standing break is independent of daily agreement. Derive it from
     # the configured work windows, without carrying yesterday's plan forward.
     windows = sorted(settings.get("working_hours", []), key=lambda p: p["from"])
@@ -251,7 +274,7 @@ def compose(workspace: Path, context):
             result.append(block)
         return result
 
-    conflicts = [b for b in blocks if b["kind"] in {"task", "meeting"} and
+    conflicts = [b for b in blocks if b["kind"] in {"task", "meeting"} and b.get("change") != "cancelled" and not b.get("skipped") and
                  model.protected_overlap(b, periods) and not b.get("protected_time_exception")]
     lunch_conflicts = [p for p in breaks if any(model.protected_overlap(b, [p]) for b in blocks)]
     all_blocks, cursor = [], start
@@ -266,6 +289,17 @@ def compose(workspace: Path, context):
     day_off = bool(context.get("day_off")) and not active
     if day_off:
         all_blocks = []
+    # The sentence the PO pastes to re-plan, and the lines morning prints for the agent.
+    changes = [b for b in blocks if b.get("change")]
+    phrases = [labels["change_cancelled"].format(title=b["title"], start=b["start"]) if b["change"] == "cancelled" else
+               labels["change_new"].format(title=b["title"], start=b["start"]) +
+               (labels["change_over"].format(blocks=", ".join(b["over"])) if b["over"] else "") for b in changes]
+    replan = button(labels["replan_with_agent"], labels["replan_changes_ask"].format(time=agreed, changes="; ".join(phrases)), True)
+    told = [f'Cancelled since the plan of {agreed}: {b["title"]}, {b["start"]} to {b["end"]}; its time is freed.'
+            if b["change"] == "cancelled" else f'New since the plan of {agreed}: {b["title"]}, {b["start"]} to {b["end"]}' +
+            (f', over {", ".join(b["over"])}.' if b["over"] else '.') for b in changes]
+    if told:
+        told.append("Offer the PO a re-plan in one sentence; the plan stays as it is until the PO agrees a new one.")
     thread, details = [], []
     base = model.minutes(start)
     for index, block in enumerate(all_blocks):
@@ -281,21 +315,35 @@ def compose(workspace: Path, context):
             state['records'] = meeting_brief.agreed_preparation(state['records']) if meeting_brief else []
             status = {"held": "done", "cancelled": "cancelled", "not_attended": "not_attended"}.get(
                 (occurrence or {}).get("status"), "scheduled")
+            if block.get("change") == "cancelled":
+                status = "cancelled"
+            elif block.get("skipped"):
+                status = "skipped"
         status_text = labels[status] if kind != "gap" else labels["gap"]
         flag = '' if kind == "gap" else f'<span class="flag {"done" if status == "done" else ""}">{h(status_text)}</span>'
-        thread.append(f'<li class="stop k-{h(kind)} {"is-done" if status == "done" else ""}" '
+        # One short line for what changed since the plan was agreed (#58).
+        notes = {"new": [labels["new_since"].format(time=agreed)], "cancelled": [labels["time_freed"]]}.get(block.get("change"), [])
+        notes += [labels["overlaps"].format(title=b["title"], start=b["start"]) for b in block.get("overlapped_by", [])]
+        marks = f' is-{block["change"]}' if block.get("change") else ''
+        marks += ' is-overlapped' if block.get("overlapped_by") else ''
+        marks += ' is-skipped' if block.get("skipped") else ''
+        thread.append(f'<li class="stop k-{h(kind)} {"is-done" if status == "done" else ""}{marks}" '
                       f'data-block="{h(identifier)}" data-start="{h(block["start"])}" data-end="{h(block["end"])}" '
                       f'style="grid-row:{model.minutes(block["start"]) - base + 1}/span {duration}">'
                       f'<time class="s-time">{h(block["start"])}</time><span class="s-dot" aria-hidden="true"></span>'
                       f'<button type="button" class="blk" data-select="{h(identifier)}" aria-controls="detail-{h(identifier)}" '
-                      f'aria-pressed="false" aria-label="{h(block["start"])}–{h(block["end"])} · {h(block["title"])} · {h(status_text)}">'
+                      f'aria-pressed="false" aria-label="{h(" · ".join([block["start"] + "–" + block["end"], block["title"], status_text] + notes))}">'
                       f'<span class="b-line"><span class="b-title">{icon(kind)}{h(block["title"])}</span>'
-                      f'<span class="b-meta"><span class="nowpill" data-current-cue hidden>{h(labels["now"])}</span>{flag}<span class="b-dur">{duration} {h(labels["minutes"])}</span></span></span></button></li>')
+                      f'<span class="b-meta"><span class="nowpill" data-current-cue hidden>{h(labels["now"])}</span>{flag}<span class="b-dur">{duration} {h(labels["minutes"])}</span></span></span>' +
+                      ''.join(f'<span class="b-key">{h(note)}</span>' for note in notes) + '</button></li>')
         content = [f'<article class="detail" id="detail-{h(identifier)}" data-detail="{h(identifier)}" aria-labelledby="title-{h(identifier)}">',
                    f'<h2 class="d-title" id="title-{h(identifier)}">{h(block["title"])}</h2>',
                    f'<p class="d-meta"><span class="when">{h(block["start"])}–{h(block["end"])}</span>'
                    f'<span>{duration} {h(labels["minutes"])}</span><span>{h(labels[kind])}</span>' +
                    ('' if kind == "gap" else f'<strong class="state-{h(status)}">{h(status_text)}</strong>') + '</p>']
+        content += [f'<p class="d-key">{h(note)}</p>' for note in notes]
+        if block.get("change"):
+            content.append(f'<div class="d-actions">{replan}</div>')
         if kind in {"buffer", "break"} and not block.get("reserved_margin"):
             reason = f'<p>{h(block["why"])}</p>' if block.get("why") else ''
             content.append(f'<div class="buffer-note">{icon(kind)}<div>{reason}<p>{h(block.get("detail", labels["protected_detail"]))}</p></div></div>')
@@ -309,7 +357,7 @@ def compose(workspace: Path, context):
                 content.append(f'<p class="d-key">{h(block.get("detail") or block["why"])}</p>')
             if block.get("protected_time_exception"):
                 content.append(f'<p class="d-key">{h(block["protected_time_exception"])}</p>')
-            if kind == "meeting":
+            if kind == "meeting" and block.get("change") != "cancelled":
                 content.append(meeting_brief_html(meeting_brief, meeting_words, labels, date) if meeting_brief else
                                f'<p class="d-key warn">{h(labels["meeting_unavailable"])}</p>')
                 if occurrence:
@@ -382,11 +430,12 @@ def compose(workspace: Path, context):
         "plan_heading": h(labels["agreed"] if active else labels["no_plan"]),
         "plan_source": h(f"{plan['agreed_at']} · {plan['source']}") if active else h(labels["previous"] if plan else labels["plan_rule"]),
         "plan_rule": h(labels["plan_rule"]) + (f' <span class="warn">{h(labels["calendar_overlap"])}</span>' if overlapping else '') + (f' <span class="warn">{h(labels["protected_conflict"])}</span>' if conflicts else '') + ''.join(
-            f' <span class="warn">{h(labels["lunch_conflict"].format(start=p["from"], end=p["to"]))}</span>' for p in lunch_conflicts), "plan_action": button(labels["replan"] if active else labels["review"], labels["replan_ask"] if active else labels["review_ask"]),
+            f' <span class="warn">{h(labels["lunch_conflict"].format(start=p["from"], end=p["to"]))}</span>' for p in lunch_conflicts),
+        "plan_action": replan if changes else button(labels["replan"] if active else labels["review"], labels["replan_ask"] if active else labels["review_ask"]),
         "start": h(start), "end": h(end), "rows": str(model.minutes(end) - base),
         "row_unit": ".075rem" if active else ".01rem", "suggestions": h(labels["suggestions"]),
         "suggestions_open": "" if active else "open",
-        "thread_class": " has-overlaps" if overlapping else "", "thread": "".join(thread), "task_details": "".join(details), "pending_html": pending_html,
+        "thread_class": " has-overlaps" if stacked else "", "thread": "".join(thread), "task_details": "".join(details), "pending_html": pending_html,
         "first": first, "coverage": coverage, "sources": h(labels["sources"]),
         "source_class": "has-limits" if limits else "", "source_summary": h(labels["limited_checks"] if limits else labels["sources"]),
         "source_limit": h(labels["limits"] if limits else labels["register"] + " · " + current["record_revision"][:12]),
@@ -398,7 +447,7 @@ def compose(workspace: Path, context):
     result = re.sub(r"\{\{([a-z_]+)\}\}", lambda m: replacements[m[1]], doc)
     return result, {"version": model.VERSION, "view_id": view_id, "generated_at": context["now"],
                     "saved_revision": current["saved_revision"], "record_revision": current["record_revision"],
-                    "plan_revision": plan.get("revision") if active else None, "date": date}
+                    "plan_revision": plan.get("revision") if active else None, "date": date, "changes": told}
 
 
 def publish(workspace, context):

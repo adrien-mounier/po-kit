@@ -46,6 +46,10 @@
     "copy_ok": "Request copied. Give it to the agent with the actual evidence; no status has been saved.", "copy_failed": "Clipboard unavailable. Select and copy the request below.", "request": "Request for the agent", "select_copy": "Select request", "dismiss": "Close",
     "day_end": "End of day", "old_view": "This report is for another day. Prepare today's brief before using it as today's plan.",
     "day_off": "Day off", "day_off_detail": "Your calendar says you are away today. What is pending is in the second view.",
+    "new_since": "New since your plan of {time}", "overlaps": "Overlaps {title} at {start}", "time_freed": "Time freed", "skipped": "Skipped",
+    "replan_with_agent": "Re-plan with the agent",
+    "replan_changes_ask": "Since my plan of {time}: {changes}. Re-plan the rest of my day with me: keep completed work, the block IDs, lunch and buffers, and preview the new plan before I agree it. My calendar stays as it is.",
+    "change_new": "{title} came in at {start}", "change_over": " over {blocks}", "change_cancelled": "{title} at {start} was cancelled",
     "footer": "Planned durations are not actual effort. The agent saves evidenced updates through the capture workflow."
   },
   "fr": {
@@ -95,6 +99,10 @@
     "copy_ok": "Demande copiée. Transmettez-la à l’agent avec les éléments réels ; aucun statut n’a été sauvegardé.", "copy_failed": "Presse-papiers indisponible. Sélectionnez et copiez la demande ci-dessous.", "request": "Demande pour l’agent", "select_copy": "Sélectionner la demande", "dismiss": "Fermer",
     "day_end": "Fin de journée", "old_view": "Ce rapport concerne un autre jour. Préparez le briefing d’aujourd’hui avant de l’utiliser comme planning.",
     "day_off": "Jour d’absence", "day_off_detail": "Votre calendrier indique une absence aujourd’hui. Ce qui est en attente est dans la seconde vue.",
+    "new_since": "Nouvelle depuis votre planning de {time}", "overlaps": "Chevauche {title} à {start}", "time_freed": "Créneau libéré", "skipped": "Absence prévue",
+    "replan_with_agent": "Replanifier avec l’agent",
+    "replan_changes_ask": "Depuis mon planning de {time} : {changes}. Replanifie avec moi la suite de ma journée : conserve le travail terminé, les identifiants des créneaux, la pause déjeuner et les marges, et prévisualise le nouveau planning avant mon accord. Mon calendrier reste tel quel.",
+    "change_new": "{title} est arrivée à {start}", "change_over": " sur {blocks}", "change_cancelled": "{title} à {start} a été annulée",
     "footer": "Les durées prévues ne sont pas du temps réellement passé. L’agent sauvegarde les mises à jour étayées via le processus de capture."
   }
 }

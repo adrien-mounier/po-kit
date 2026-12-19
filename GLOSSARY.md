@@ -201,7 +201,7 @@ What the morning routine or the daily review read of the PO's calendar, the work
 _Avoid_: agenda, schedule, calendar sync
 
 **Day plan**:
-The PO's plan for one day, a table of times and activities: the meetings, the work blocks, the lunch break and the margins. The agent proposes it in the daily review and saves it only once the PO accepts it; once agreed it keeps its blocks and their identifiers when the calendar or the register changes, until the PO agrees a new one, and the progress made on each block is recorded beside it. Only the register tool's `dayplan` writes it.
+The PO's plan for one day, a table of times and activities: the meetings, the work blocks, the lunch break and the margins. The agent proposes it in the daily review and saves it only once the PO accepts it; once agreed it keeps its blocks and their identifiers when the calendar or the register changes, until the PO agrees a new one, and the progress made on each block is recorded beside it. A meeting the PO does not attend stays in it, skipped. A meeting the calendar adds or drops after the agreement is shown on the day page, and the agent offers a re-plan. Only the register tool's `dayplan` writes it.
 _Avoid_: schedule, agenda, timetable
 
 **Occurrence**:

@@ -22,6 +22,16 @@ After that acceptance, run `dayplan agree <working-file> --candidate <candidate_
 
 For replanning, retain stable IDs for unchanged activities and preserve completed work, meetings, lunch and buffers. Preview changes and agree them with the PO. Captures never move remaining blocks. Moving the same activity preserves its progress; changing its completion scope does not silently reuse an old Done result.
 
+## When the calendar changes after the plan is agreed
+
+The agreed plan never follows the calendar by itself. When `morning` writes the page from a calendar snapshot read today, it sets the snapshot against the plan: a meeting the plan does not hold is drawn in its slot with "New since your plan of 09:10", the time the plan was agreed, and the block it overlaps is drawn as overlapping; a meeting the plan holds that the calendar no longer has is drawn as cancelled, its time freed. `morning` then prints one line per change, `New since the plan of 09:10: ...` or `Cancelled since the plan of 09:10: ...`, and last `Offer the PO a re-plan ...`. None of it changes the plan.
+
+- **Offer a re-plan in one sentence.** When `morning` prints these lines, whether you ran it or the launcher did after a save (a morning, a capture, a daily review), say what changed in one sentence and offer to re-plan, as: "A call with the sponsor came in at 15:00 over your block Prepare the onboarding pilot review; shall we re-plan the afternoon?" or "The architecture review at 11:00 was cancelled; shall we re-plan the time it frees?" Then go on with what the PO asked. The page's **Re-plan with the agent** button gives the PO the same request to paste.
+- **No re-plan without the PO.** A PO who says no, or does not answer, keeps the plan; the page shows the change over it until a new plan is agreed. Never preview a re-plan as agreed, and never agree one the PO has not accepted.
+- **A re-plan takes the route above**: stable block IDs, completed work kept, a preview, then the PO's agreement. Move, shorten or drop blocks. A new meeting the PO attends becomes a meeting block with the snapshot's `calendar_key`.
+- **A meeting the PO does not attend stays in the plan, skipped.** Keep its block, its ID and its times, and add `"skipped": true`: the blocks that take its time may overlap it, and the page draws it as skipped. Only a meeting is skipped. Mark it so in a first plan too, when the PO leaves out a meeting of the snapshot, so that the page does not draw it as new.
+- **The calendar stays read-only.** You never move, decline or cancel an event. When the PO skips a meeting, remind them to answer it in their calendar themselves.
+
 ## Book agreed PO-agent sessions
 
 When the PO accepts the exact date and time of a working session with the agent, book it in the PO's calendar as an appointment with no other attendee. Examples include governance analysis, weekly preparation and end-of-day review/capture. The agreement is the authorization; no second booking approval is required. Suggested times remain proposals until accepted. Book working sessions, rather than every task, lunch or buffer.

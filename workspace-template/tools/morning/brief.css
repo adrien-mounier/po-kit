@@ -263,6 +263,13 @@ kbd { font: 600 .75rem var(--font); padding: .0625rem .3125rem; border: 1px soli
 .is-done > .blk { background: var(--saved-surface); }
 .is-done .b-title { color: var(--muted); font-weight: 400; }
 .is-done.is-sel > .blk { background: var(--saved-surface); }
+/* What changed since the plan was agreed: a meeting new, a block it overlaps, a meeting cancelled or skipped. */
+.is-new > .blk { border: 2px solid var(--accent); }
+.is-new .b-key { color: var(--accent); font-weight: 600; }
+.is-overlapped > .blk { border-style: dashed; border-color: var(--soon); }
+.is-overlapped .b-key { color: var(--soon); }
+.is-cancelled > .blk, .is-skipped > .blk { background: transparent; border-style: dashed; }
+.is-cancelled .b-title, .is-skipped .b-title { color: var(--muted); font-weight: 400; text-decoration: line-through; }
 .task-drawer { position: fixed; inset: 12px 12px 12px auto; width: min(35rem, calc(100vw - 24px)); max-width: none; height: calc(100dvh - 24px); max-height: none; margin: 0; padding: 0; border: 0; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); overflow: hidden; }
 .task-drawer[open] { display: flex; flex-direction: column; animation: drawer-enter .18s cubic-bezier(.16, 1, .3, 1) both; }
 .task-drawer::backdrop { background: var(--overlay); }

@@ -412,6 +412,26 @@ Test 'the scenario "morning meeting brief" passes when the meeting with Harbour 
     Assert-Equal 1 $run.ExitCode 'exit code when the calendar is not read'
 }
 
+Test 'the scenario "morning new meeting" starts with the day plan the PO agreed, passes when the agent reads the call the calendar added, the page shows it as new and the agent offers a re-plan, and fails when the calendar is not read or the agent re-plans on its own' {
+    $offer = '-Say "A call with the sponsor came in at 15:00 over your block Prepare the onboarding pilot review. Shall we re-plan the afternoon?"'
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Snapshot `"$Fixtures\calendar-new-meeting.json`" -Morning $offer" morning-new-meeting
+
+    Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
+    Assert-Match $run.Output '  ok    file state/day-plan\.json: source is "the PO, at the daily review"' 'the plan the runner agreed, kept'
+    Assert-Match $run.Output '  ok    file views/morning\.html has a line containing "New since your plan of"' 'the call on the page'
+
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Morning" morning-new-meeting
+
+    Assert-Match $run.Output '  FAIL  file state/calendar\.json has a line containing "Urgent call with the sponsor"' 'the calendar not read'
+    Assert-Match $run.Output '  FAIL  file \.\./agent-output\.txt has a line matching' 'no re-plan offered'
+    Assert-Equal 1 $run.ExitCode 'exit code when the calendar is not read'
+
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Snapshot `"$Fixtures\calendar-new-meeting.json`" -DayPlan `"$Fixtures\day-plan-replanned.json`" -Morning $offer" morning-new-meeting
+
+    Assert-Match $run.Output '  FAIL  file state/day-plan\.json has no line containing "Urgent call"' 'a plan changed without the PO'
+    Assert-Equal 1 $run.ExitCode 'exit code when the agent re-plans on its own'
+}
+
 Test 'the scenario "morning with the calendar off" passes when the sources of the day say the calendar was not read, and fails when the agent reads it all the same' {
     $run = Invoke-Scenarios -Agent "$FakeAgent -Morning" morning-calendar-off
 

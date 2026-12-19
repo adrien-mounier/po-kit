@@ -193,7 +193,7 @@ def validate_plan(candidate, known, date, calendar=None, settings=None):
     seen, previous, checked = set(), start, []
     periods = protected_hours(settings or {})
     fields = {"id", "kind", "start", "end", "title", "record_ids", "completion",
-              "success", "why", "detail", "calendar_key", "calendar_id", "protected_time_exception"}
+              "success", "why", "detail", "calendar_key", "calendar_id", "protected_time_exception", "skipped"}
     for block in blocks:
         if not isinstance(block, dict) or set(block) - fields:
             raise ValueError("A block contains only plan fields; completion evidence is captured separately.")
@@ -204,13 +204,18 @@ def validate_plan(candidate, known, date, calendar=None, settings=None):
         seen.add(identifier)
         if value.get("kind") not in KINDS:
             raise ValueError("A block is a task, meeting, break or buffer.")
+        # A meeting the PO does not attend stays in the plan, skipped, under the blocks that take its time (#58).
+        skipped = "skipped" in value
+        if skipped and (value["skipped"] is not True or value["kind"] != "meeting"):
+            raise ValueError(f'{identifier}: only a meeting the PO does not attend is marked "skipped": true.')
         a, b = minutes(value.get("start")), minutes(value.get("end"))
-        if not start <= a < b <= end or a < previous:
-            raise ValueError("Blocks must be ordered, inside the day and must not overlap.")
-        previous = b
+        if not start <= a < b <= end or (a < previous and not skipped):
+            raise ValueError("Blocks must be ordered, inside the day and must not overlap; only a skipped meeting may overlap.")
+        if not skipped:
+            previous = b
         if "protected_time_exception" in value:
             value["protected_time_exception"] = text(value["protected_time_exception"], "Explicit PO time exception")
-        if value["kind"] in {"task", "meeting"} and protected_overlap(value, periods) and not value.get("protected_time_exception"):
+        if value["kind"] in {"task", "meeting"} and not skipped and protected_overlap(value, periods) and not value.get("protected_time_exception"):
             raise ValueError(f"{identifier}: protected arrival/overflow time needs an explicit PO exception; plan routine work within working hours.")
         value["title"] = text(value.get("title"), "Block title", 240)
         for key in ("why", "detail"):

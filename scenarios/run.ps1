@@ -28,6 +28,9 @@
 #                              collect, which the register tool applies before the agent starts
 #     "pending": { ... },      when the scenario starts with a proposal pending: it is left as
 #                              state\proposal.json once the collected proposal is applied
+#     "plan": { ... },         when the scenario starts with a day plan the PO agreed: the plan,
+#                              previewed then agreed through the workspace's launcher, after the
+#                              scenario's own files (its calendar snapshot among them)
 #     "prompt": "...",         all that the PO says: nobody answers a question of the agent
 #     "expect": [ ... ] }      the expected facts
 # and, when the scenario needs them, a folder workspace: its own files (notes for the inbox, a
@@ -86,7 +89,7 @@
 # 2. lays the Example Bank workspace over it: the files under example-bank\workspace, the register
 #    that example-bank\register.proposal.json describes, applied by the register tool on the day
 #    of the run, then the scenario's own files, then the proposal the scenario gives as collected,
-#    applied the same way;
+#    applied the same way, then the day plan it gives as agreed;
 # 3. starts the agent in the workspace, with a prompt that names the routine and gives what the PO
 #    says. What the agent prints is kept beside the workspace, in agent-transcript.txt, and its
 #    final answer in agent-output.txt;
@@ -176,6 +179,20 @@ function New-ExampleBankWorkspace([string]$Folder, [string]$Scenario, $Collected
         if ($run.ExitCode -ne 0) { throw "the proposal the scenario gives as collected was refused: $($run.Output)" }
     }
     if ($Pending) { [IO.File]::WriteAllText((Join-Path $workspace 'state\proposal.json'), (ConvertTo-Json -InputObject $Pending -Depth 20), $Utf8) }
+}
+
+function Approve-DayPlan([string]$Workspace, $Plan) {
+    # The day plan the PO agreed before the scenario starts, as the daily review agrees one:
+    # dayplan preview, then dayplan agree with the hashes it gave, through the launcher.
+    $file = Join-Path $Workspace 'day-plan.agreed.json'
+    [IO.File]::WriteAllText($file, (ConvertTo-Json -InputObject $Plan -Depth 20), $Utf8)
+    $launcher = Join-Path $Workspace 'tools\po.ps1'
+    $run = Invoke-Script $launcher dayplan preview $file
+    if ($run.ExitCode -ne 0) { throw "the day plan the scenario gives was refused: $($run.Output)" }
+    $shown = $run.Output | ConvertFrom-Json
+    $run = Invoke-Script $launcher dayplan agree $file --candidate $shown.candidate_hash --expected-plan $shown.expected_plan --source 'the PO, at the daily review'
+    Remove-Item -LiteralPath $file
+    if ($run.ExitCode -ne 0) { throw "the day plan the scenario gives was not agreed: $($run.Output)" }
 }
 
 function Start-Agent([string]$Folder, [string]$Prompt) {
@@ -316,6 +333,7 @@ function Invoke-Scenario([string]$Scenario, [string]$Folder) {
     $definition = Set-RunDate ([IO.File]::ReadAllText((Join-Path $Scenario 'scenario.json'))) | ConvertFrom-Json
     New-ExampleBankWorkspace $Folder $Scenario $definition.collected $definition.pending
     $workspace = Join-Path $Folder 'workspace'
+    if ($definition.plan) { Approve-DayPlan $workspace $definition.plan }
     $routine = Join-Path $Folder "skills\$($definition.routine)\SKILL.md"
     if (-not (Test-Path -LiteralPath $routine)) { throw "the kit has no routine '$($definition.routine)'" }
 

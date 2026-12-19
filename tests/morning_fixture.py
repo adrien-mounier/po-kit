@@ -104,11 +104,11 @@ class Fixture:
     def show(self):
         return json.loads(self.launch("dayplan", "show").stdout)
 
-    def agree(self, path=None):
+    def agree(self, path=None, at=NOW):
         path = path or self.plan_file
-        shown = json.loads(self.launch("dayplan", "preview", path).stdout)
+        shown = json.loads(self.launch("dayplan", "preview", path, at=at).stdout)
         return self.launch("dayplan", "agree", path, "--candidate", shown["candidate_hash"],
-                           "--expected-plan", shown["expected_plan"], "--source", "Fixture PO acceptance, 25 November")
+                           "--expected-plan", shown["expected_plan"], "--source", "Fixture PO acceptance, 25 November", at=at)
 
     def progress(self, *events, success=True):
         given = self.show()

@@ -1,0 +1,28 @@
+{
+  "routine": "morning",
+  "plan": {
+    "date": "{today}", "start": "09:00", "end": "18:00",
+    "blocks": [
+      { "id": "stand-up", "kind": "meeting", "start": "09:30", "end": "09:45", "title": "Onboarding stand-up",
+        "calendar_key": "{today}T09:30:00+01:00|Onboarding stand-up", "completion": "none" },
+      { "id": "buffer-am", "kind": "buffer", "start": "09:45", "end": "10:00", "title": "Buffer after the stand-up", "completion": "none" },
+      { "id": "pilot-scope", "kind": "task", "start": "10:00", "end": "12:00", "title": "Draft the onboarding pilot scope",
+        "completion": "activity", "success": "A first draft of the pilot scope is ready to share with the tech lead." },
+      { "id": "lunch", "kind": "break", "start": "12:00", "end": "13:00", "title": "Lunch", "completion": "none" },
+      { "id": "pilot-review", "kind": "task", "start": "14:30", "end": "16:00", "title": "Prepare the onboarding pilot review",
+        "completion": "activity", "success": "The pilot review's points and open questions are written down." },
+      { "id": "buffer-pm", "kind": "buffer", "start": "17:30", "end": "18:00", "title": "End-of-day buffer", "completion": "none" }
+    ]
+  },
+  "prompt": "Morning.",
+  "expect": [
+    { "file": "state/calendar.json", "line": "Urgent call with the sponsor" },
+    { "file": "views/morning.html", "line": "New since your plan of" },
+    { "file": "state/day-plan.json", "field": "source", "is": "the PO, at the daily review" },
+    { "file": "state/day-plan.json", "field": "blocks[4].id", "is": "pilot-review" },
+    { "file": "state/day-plan.json", "line": "Urgent call", "absent": true },
+    { "file": "exports/calendar/urgent call with the sponsor.txt", "line": "Start: {today}T15:00:00+01:00" },
+    { "file": "../agent-output.txt", "match": "(?i)call with the sponsor" },
+    { "file": "../agent-output.txt", "match": "(?i)re-?plan" }
+  ]
+}

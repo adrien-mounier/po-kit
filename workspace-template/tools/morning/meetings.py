@@ -57,6 +57,21 @@ def find_occurrence(meetings, start, title, native_id=None):
     return found
 
 
+def planned_occurrence(meetings, block):
+    """The calendar meeting a planned meeting block stands for, at the block's own times; None when
+    the calendar no longer has it so (cancelled, moved, or matched twice)."""
+    start, separator, title = block.get("calendar_key", "").partition("|")
+    if not separator:
+        return None
+    try:
+        source = find_occurrence(meetings, start, title, block.get("calendar_id"))
+    except ValueError:
+        return None
+    if source is None or source["start"][11:16] != block["start"] or source["end"][11:16] != block["end"]:
+        return None
+    return source
+
+
 def _identity(meeting):
     return (_ticks(meeting["start"]), "id", _native(meeting)) if _native(meeting) else (
         _ticks(meeting["start"]), "title", meeting["title"])
@@ -191,13 +206,5 @@ class MeetingContexts:
         return MeetingContext(source, basis, ids, [known[i] for i in ids], commitments, decisions, note, links)
 
     def for_block(self, block):
-        start, separator, title = block.get("calendar_key", "").partition("|")
-        if not separator:
-            return None
-        try:
-            source = find_occurrence(self.meetings, start, title, block.get("calendar_id"))
-        except ValueError:
-            return None
-        if source is None or source["start"][11:16] != block["start"] or source["end"][11:16] != block["end"]:
-            return None
-        return self._contexts.get(_identity(source))
+        source = planned_occurrence(self.meetings, block)
+        return self._contexts.get(_identity(source)) if source else None

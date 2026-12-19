@@ -81,6 +81,20 @@ class PlanModel(unittest.TestCase):
                 model.preview(self.ws, candidate, NOW)
         self.assertFalse((self.ws / model.PLAN).exists())
 
+    def test_only_a_meeting_is_marked_skipped_and_only_a_skipped_meeting_may_overlap(self):
+        # #58: the PO attends something else in the time of a meeting of the calendar.
+        def variant(block_id, **fields):
+            candidate = deepcopy(self.given)
+            next(b for b in candidate["blocks"] if b["id"] == block_id).update(fields)
+            return candidate
+        skipped = variant("architecture", skipped=True)
+        skipped["blocks"][2].update(end="11:30")  # the buffer runs into the meeting skipped
+        self.assertIs(True, model.preview(self.ws, skipped, NOW)["candidate"]["blocks"][3]["skipped"])
+        for candidate in (variant("chase", skipped=True), variant("lunch", skipped=True), variant("architecture", skipped=False),
+                          variant("buffer-am", end="11:30")):
+            with self.subTest(candidate=candidate), self.assertRaises(ValueError):
+                model.preview(self.ws, candidate, NOW)
+
     def test_preview_does_not_agree_and_optimistic_conflict_does_not_overwrite(self):
         before = model.git(self.ws, "rev-parse", "HEAD")
         shown = model.preview(self.ws, self.given, NOW)
@@ -318,6 +332,136 @@ class KitIntegration(unittest.TestCase):
                        "--expected-plan", shown["expected_plan"], "--source", "Fixture", success=False)
         self.assertIn("launcher", result)
         self.assertFalse((self.ws / model.PLAN).exists())
+
+
+class ChangesSinceThePlan(unittest.TestCase):
+    """#58: once the PO agreed the day plan, a meeting the calendar adds, or one it drops, shows on
+    the day page as a change to deal with, and the plan stays as it is until the PO agrees a new
+    one. The plan of the fixture is agreed at 09:10; the calendar is read again at 10:40."""
+
+    AGREED = "2026-11-25T09:10:00+07:00"
+    CALL = {"start": "2026-11-25T15:00:00+07:00", "end": "2026-11-25T15:30:00+07:00",
+            "title": "Urgent call with the sponsor", "status": "accepted", "attendees": ["The sponsor"]}
+
+    def setUp(self):
+        self.fixture = Fixture(self)
+        self.ws = self.fixture.ws
+        self.fixture.agree(at=self.AGREED)
+        self.plan = (self.ws / model.PLAN).read_bytes()
+
+    def calendar(self, *added, dropped=()):
+        calendar = deepcopy(self.fixture.calendar)
+        calendar["read_at"] = "2026-11-25T10:40:00+07:00"
+        calendar["meetings"] = [m for m in calendar["meetings"] if m["title"] not in dropped] + list(added)
+        write(self.ws / "state/calendar.json", calendar)
+
+    def page(self):
+        return (self.ws / "views/morning.html").read_text(encoding="utf-8")
+
+    def stop(self, start, end):
+        # The block of the thread drawn from start to end.
+        return re.search(rf'<li class="stop[^"]*"[^>]*data-start="{start}" data-end="{end}".*?</li>', self.page(), re.S)[0]
+
+    def test_a_meeting_added_after_the_plan_shows_in_its_slot_and_the_block_it_overlaps_is_drawn_overlapping(self):
+        self.calendar(self.CALL)
+        printed = self.fixture.launch("morning").stdout
+        call = self.stop("15:00", "15:30")
+        self.assertIn("Urgent call with the sponsor", call)
+        self.assertIn("New since your plan of 09:10", call)
+        deck = self.stop("15:00", "16:30")
+        self.assertIn("Start the steering deck", deck)
+        self.assertIn("is-overlapped", deck)
+        self.assertNotIn("is-overlapped", self.stop("10:15", "10:45"))
+        self.assertIn("New since the plan of 09:10: Urgent call with the sponsor, 15:00 to 15:30, over Start the steering deck.", printed)
+        self.assertIn("Offer the PO a re-plan", printed)
+        # The page gives the PO the sentence to paste to the agent.
+        button = re.search(r'<button class="btn primary" type="button" data-ask="([^"]*)"[^>]*>.*?Re-plan with the agent</span></button>', self.page(), re.S)
+        self.assertIsNotNone(button, "no Re-plan with the agent button")
+        self.assertIn("Urgent call with the sponsor came in at 15:00 over Start the steering deck", unescape(button[1]))
+        self.fixture.launch("morning", "fr")
+        self.assertIn("Nouvelle depuis votre planning de 09:10", self.stop("15:00", "15:30"))
+        self.assertIn("Replanifier avec l’agent", self.page())
+        self.assertEqual(self.plan, (self.ws / model.PLAN).read_bytes())
+
+    def test_a_meeting_the_plan_holds_and_the_calendar_no_longer_has_is_drawn_cancelled_with_its_time_freed(self):
+        self.calendar(dropped=["Architecture review"])
+        printed = self.fixture.launch("morning").stdout
+        review = self.stop("11:00", "12:00")
+        self.assertIn('data-block="architecture"', review)
+        self.assertIn("is-cancelled", review)
+        self.assertIn('<span class="flag ">Cancelled</span>', review)
+        self.assertIn("Time freed", review)
+        detail = re.search(r'<article[^>]*id="detail-architecture".*?</article>', self.page(), re.S)[0]
+        self.assertNotIn("cannot be matched", detail)
+        self.assertIn("Cancelled since the plan of 09:10: Architecture review, 11:00 to 12:00; its time is freed.", printed)
+        self.assertIn("Architecture review at 11:00 was cancelled", unescape(self.page()))
+        self.assertNotIn("is-cancelled", self.stop("14:00", "14:45"))
+        self.fixture.launch("morning", "fr")
+        self.assertIn('<span class="flag ">Annulée</span>', self.stop("11:00", "12:00"))
+        self.assertIn("Créneau libéré", self.stop("11:00", "12:00"))
+        self.assertEqual(self.plan, (self.ws / model.PLAN).read_bytes())
+
+    def test_the_plan_its_blocks_and_their_ids_stay_until_the_po_agrees_a_new_one(self):
+        f = self.fixture
+        ids = [b["id"] for b in model.read(self.ws / model.PLAN)["blocks"]]
+        self.calendar(self.CALL, dropped=["Architecture review"])
+        f.launch("morning")
+        f.progress(event())
+        f.complete("C-2026-002")
+        # A re-plan previewed is not agreed.
+        replan = deepcopy(f.plan)
+        replan["blocks"] = [b for b in replan["blocks"] if b["id"] != "architecture"]
+        write(f.plan_file, replan)
+        f.launch("dayplan", "preview", f.plan_file)
+        self.assertEqual(self.plan, (self.ws / model.PLAN).read_bytes())
+        self.assertEqual(ids, [b["id"] for b in f.show()["plan"]["blocks"]])
+        # A PO who does not re-plan keeps the plan, the new meeting still drawn over it.
+        self.assertIn("New since your plan of 09:10", self.stop("15:00", "15:30"))
+        self.assertIn("is-cancelled", self.stop("11:00", "12:00"))
+        self.assertIn('class="stop k-task is-done" data-block="scope"', self.page())
+
+    def test_a_replan_that_attends_the_new_meeting_records_the_other_as_skipped_and_writes_no_calendar(self):
+        f = self.fixture
+        call = dict(self.CALL, start="2026-11-25T14:00:00+07:00", end="2026-11-25T14:30:00+07:00")
+        self.calendar(call)
+        f.launch("morning")
+        self.assertIn("Overlaps Urgent call with the sponsor at 14:00", self.stop("14:00", "14:45"))
+        calendar = (self.ws / "state/calendar.json").read_bytes()
+        replan = deepcopy(f.plan)
+        weekly = next(b for b in replan["blocks"] if b["id"] == "weekly")
+        weekly["skipped"] = True
+        replan["blocks"].insert(replan["blocks"].index(weekly), {
+            "id": "sponsor-call", "kind": "meeting", "start": "14:00", "end": "14:30", "title": "Urgent call with the sponsor",
+            "calendar_key": "2026-11-25T14:00:00+07:00|Urgent call with the sponsor", "completion": "none"})
+        write(f.plan_file, replan)
+        printed = f.agree(at="2026-11-25T10:55:00+07:00").stdout
+        saved = model.read(self.ws / model.PLAN)
+        self.assertEqual("2026-11-25T10:55:00+07:00", saved["agreed_at"])
+        self.assertEqual([b["id"] for b in f.plan["blocks"]], [b["id"] for b in saved["blocks"] if b["id"] != "sponsor-call"])
+        self.assertIs(True, next(b for b in saved["blocks"] if b["id"] == "weekly")["skipped"])
+        # The page the launcher wrote after the save: the weekly skipped, the call held by the plan.
+        weekly_stop = self.stop("14:00", "14:45")
+        self.assertIn("is-skipped", weekly_stop)
+        self.assertIn('<span class="flag ">Skipped</span>', weekly_stop)
+        self.assertNotIn("New since", self.stop("14:00", "14:30"))
+        self.assertNotIn("is-overlapped", weekly_stop)
+        self.assertNotIn("since the plan", printed)
+        f.launch("morning", "fr")
+        self.assertIn('<span class="flag ">Absence prévue</span>', self.stop("14:00", "14:45"))
+        # The calendar is only read: the skipped meeting is still in it, as the PO has to answer it there.
+        self.assertEqual(calendar, (self.ws / "state/calendar.json").read_bytes())
+
+    def test_a_calendar_not_read_today_says_nothing_changed(self):
+        # The snapshot of yesterday cannot say what the calendar holds today: no meeting is cancelled.
+        calendar = deepcopy(self.fixture.calendar)
+        calendar["read_at"] = "2026-11-24T17:00:00+07:00"
+        calendar["meetings"] = []
+        write(self.ws / "state/calendar.json", calendar)
+        printed = self.fixture.launch("morning").stdout
+        thread = re.search(r'<ol class="thread[^>]*id="day-thread".*?</ol>', self.page(), re.S)[0]
+        self.assertIn('data-block="architecture"', thread)
+        self.assertNotIn("is-cancelled", thread)
+        self.assertNotIn("since the plan", printed)
 
 
 class SaveReceipts(unittest.TestCase):
