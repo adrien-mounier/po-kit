@@ -307,7 +307,7 @@ class Workflows(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, refusal):
                 helper.prepared(path)
         self.assertEqual('preparing', review.read(helper.state)['status'])
-        for statuses in (['covered', 'partial', 'unavailable', 'unmapped', 'off'], ['partial', 'pending', 'off', 'unavailable', 'unmapped']):
+        for statuses in (['covered', 'pending', 'unavailable', 'unmapped', 'partial'], ['partial', 'unavailable', 'off', 'pending', 'covered']):
             review.write(path, [c | {'status': s, 'from': NOW, 'through': NOW} for c, s in zip(self.coverage(), statuses)])
             self.assertEqual(statuses, [c['status'] for c in helper.prepared(path)['coverage']])
         self.assertEqual('prepared', review.read(helper.state)['status'])
@@ -331,7 +331,54 @@ class Workflows(unittest.TestCase):
         connections['mail'] = {'mode': 'folder', 'folder': 'exports/mail'}
         review.write(self.ws / 'connections.json', connections)
         review.write(path, covered)
-        self.assertEqual('covered', helper.prepared(path)['coverage'][1]['status'], 'a folder needs no proof: its scope is ready')
+        # A folder needs no proof: its scope is ready, and what stops covered now is the collect not applied.
+        with self.assertRaisesRegex(ValueError, 'mail was not collected in this review'):
+            helper.prepared(path)
+
+    def test_mail_chat_or_the_tracker_is_recorded_as_read_only_once_its_collect_was_applied_in_this_preparation(self):
+        connections = review.read(self.ws / 'connections.json')
+        connections['mail'] = {'mode': 'folder', 'folder': 'exports/mail'}
+        connections['tracker'] = {'mode': 'folder', 'folder': 'exports/tracker'}
+        review.write(self.ws / 'connections.json', connections)
+        # Mail is read scope by scope, for the person watched; the tracker, which no watch list names, as a whole.
+        self.proposal(operations=[update('mobile-onboarding', watch_list={'people': ['the tech lead']})])
+        self.reg('apply')
+        earlier = '2026-11-17T08:00:00+07:00'
+        self.reg('readiness', 'refresh', now=earlier)
+        scope = next(k for k, s in review.read(self.ws / 'state/source-readiness.json')['scopes'].items() if s['source'] == 'mail')
+        review.write(self.ws / 'state/mail-matches.json', [])
+
+        def collect(at, **reads):
+            self.proposal(collected_at=at, operations=[], **reads)
+            self.reg('apply', now=at)
+
+        def scope_read(at):
+            return json.loads(self.reg('select', 'mail', 'state/mail-matches.json', scope, now=at))['scope_read']
+
+        collect(earlier, sources_read=[dict(source='tracker', cutoff=earlier, items=0)], scope_reads=[scope_read(earlier)])
+        helper = review.Review(self.ws)
+        helper.begin(self.ws.parent, [], NOW, False)
+        path = self.ws.parent / 'coverage.json'
+
+        def record(**statuses):
+            review.write(path, [c | ({'status': statuses[c['source']], 'from': earlier, 'through': NOW} if c['source'] in statuses else {})
+                                for c in self.coverage()])
+            return helper.prepared(path)
+
+        # Found and read in this review, nothing collected: neither is read, whatever the earlier collect.
+        for statuses, source in (({'mail': 'covered', 'tracker': 'covered'}, 'mail'), ({'mail': 'pending', 'tracker': 'partial'}, 'tracker')):
+            with self.assertRaisesRegex(ValueError, f'{source} was not collected in this review: run the collect for {source} now, '
+                                                    'or record it pending or unavailable with the reason'):
+                record(**statuses)
+        self.assertEqual('preparing', review.read(helper.state)['status'])
+
+        collect(NOW, sources_read=[dict(source='tracker', cutoff=NOW, items=0)])
+        self.assertEqual('covered', record(mail='pending', tracker='covered')['coverage'][2]['status'])
+        with self.assertRaisesRegex(ValueError, 'mail was not collected in this review'):
+            record(mail='partial', tracker='covered')
+
+        collect(NOW, scope_reads=[scope_read(NOW)])
+        self.assertEqual(['covered', 'covered'], [c['status'] for c in record(mail='covered', tracker='covered')['coverage'][1:3]])
 
     # --- calendar-window --------------------------------------------------------------------------
 

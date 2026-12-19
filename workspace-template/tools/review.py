@@ -159,6 +159,8 @@ class Review:
             "previous_register_commit": prior.get("register_commit"),
             "register_commit": self.git("rev-parse", "HEAD"), "register_tree": self.git("rev-parse", "HEAD:register"),
             "source_cursors_at_start": read(self.workspace / "state/last-collect.json", {}).get("sources", {}),
+            "scope_reads_at_start": {k: s.get("collected_at") for k, s in
+                                     read(self.workspace / "state/source-readiness.json", {}).get("scopes", {}).items()},
             "coverage": [], "outcome_refs": [],
         }
         if prior.get("status") != "complete" and prior.get("dialogue"):
@@ -201,11 +203,21 @@ class Review:
         from source_readiness import Readiness
         skipped = {s["source"] for s in Readiness(self.workspace, state["preparation_cutoff"]).plan()["scopes"]
                    if s["status"] == "skipped" and set(s["subjects"]) & set(state["scope"])}
+        # Mail, chat or the tracker is read only once a collect of it is applied in this preparation:
+        # its cursor in the collect state, or one of its scopes, moved since begin.
+        applied = {s for s, v in read(self.workspace / "state/last-collect.json", {}).get("sources", {}).items()
+                   if v != state.get("source_cursors_at_start", {}).get(s)}
+        start = state.get("scope_reads_at_start", {})
+        applied |= {s["source"] for k, s in read(self.workspace / "state/source-readiness.json", {}).get("scopes", {}).items()
+                    if s.get("collected_at") and s["collected_at"] != start.get(k)}
         for c in coverage:
             if c.get("status") not in ("covered", "partial", "unavailable", "unmapped", "off", "pending") or not c.get("detail"):
                 raise ValueError("Coverage needs status and factual detail.")
             if c["status"] == "covered" and c["source"] in skipped:
                 raise ValueError(f"{c['source']} has a scope that was skipped: record it partial, unavailable or unmapped, never covered.")
+            if c["status"] in ("covered", "partial") and c["source"] in ("mail", "chat", "tracker") and c["source"] not in applied:
+                raise ValueError(f"{c['source']} was not collected in this review: run the collect for {c['source']} now, "
+                                 "or record it pending or unavailable with the reason; found and read is not collected.")
             if c["status"] in ("covered", "partial"):
                 if stamp(c["from"]) > stamp(c["through"]) or stamp(c["through"]) > stamp(state["preparation_cutoff"]):
                     raise ValueError("Invalid covered interval or interval beyond preparation.")
