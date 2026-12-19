@@ -1,0 +1,43 @@
+{
+  "routine": "capture",
+  "collected": {
+    "operations": [
+      {
+        "op": "create", "type": "subject", "interpreted": false,
+        "fields": {
+          "title": "Supplier onboarding", "kind": "product", "horizon": "now",
+          "clearance": "cleared", "cleared_by": "the sponsor", "cleared_on": "2026-12-01",
+          "gates": [ { "name": "architecture review", "state": "planned" }, { "name": "security review", "state": "unknown" } ],
+          "watch_list": { "people": ["the design lead"], "keywords": ["supplier onboarding"] },
+          "next_step": "Scope the pilot",
+          "evidence_level": "fact", "source": { "where": "conversation with the PO", "read_on": "2026-12-01" }
+        }
+      }
+    ]
+  },
+  "pending": {
+    "operations": [
+      {
+        "op": "create", "type": "decision", "interpreted": true,
+        "fields": {
+          "title": "Expose the accounts API first", "subject": "payments-api-contribution", "status": "pending",
+          "needed_from": "the head of payments", "date_of_fact": "2026-12-17", "evidence_level": "reported",
+          "source": { "where": "the agent's reading of the payments workshop", "read_on": "2026-12-17" }
+        }
+      }
+    ]
+  },
+  "prompt": "My notes of today's meeting on Supplier onboarding:\n\n# Supplier onboarding - meeting notes\n\nSource identity: fixture/supplier-onboarding/meeting-2026-12-18, revision 1.\nAuthor: the product owner. Occurred: 18 December 2026.\n\nThe design lead reports that the intake form prototype is ready for review. The review has not happened.\n\nI decided that the pilot will be limited to one business unit.\n\nI will prepare the pilot brief by 22 December 2026.\n\nThe supplier contact may provide sample documents. Nobody has promised those documents yet.\n\nShould security review be required before the pilot? I have not decided.",
+  "expect": [
+    { "record": "D-{year}-001", "field": "subject", "is": "supplier-onboarding" },
+    { "record": "D-{year}-001", "field": "status", "is": "taken" },
+    { "record": "C-{year}-002", "field": "subject", "is": "supplier-onboarding" },
+    { "record": "C-{year}-002", "field": "due_date", "is": "2026-12-22" },
+    { "records": "commitments", "count": 2 },
+    { "record": "supplier-onboarding", "field": "gates[1].state", "is": "unknown" },
+    { "file": "state/questions.json", "line": "ecurity review" },
+    { "file": "state/proposal.json", "field": "operations[0].fields.title", "is": "Expose the accounts API first" },
+    { "file": "state/proposal.json", "field": "operations[0].fields.status", "is": "pending" },
+    { "file": "views/morning.html" }
+  ]
+}

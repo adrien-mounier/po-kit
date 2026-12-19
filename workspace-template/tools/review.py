@@ -1,0 +1,332 @@
+"""The daily's helper: local context and resumable preparation; register writes remain PO Kit operations.
+
+    uv.exe run --no-project python <workspace>/tools/review.py [--from <folder>] [--subject <id>] <command>
+
+It works on the workspace whose tools hold it. context and append are proven by tests/test_workflows.py;
+prepare, begin, dialogue, prepared, finish and calendar-window come with the daily review.
+"""
+import argparse
+from contextlib import contextmanager
+from copy import deepcopy
+from datetime import datetime, timedelta
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import uuid
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from operation_lock import operation_lock
+
+
+def read(path, default=None):
+    return json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else default
+
+
+def write(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(path.name + ".tmp-" + uuid.uuid4().hex)
+    try:
+        temp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def run(*args, env=None):
+    result = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
+    if result.returncode:
+        raise ValueError(result.stdout + result.stderr)
+    return result.stdout.strip()
+
+
+def stamp(value):
+    if not value or not re.search(r"(?:Z|[+-]\d\d:\d\d)$", value):
+        raise ValueError("A precise timestamp with UTC offset is required.")
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else "absent"
+
+
+@contextmanager
+def lock(workspace):
+    with operation_lock(workspace) as env:
+        yield env
+
+
+class Review:
+    def __init__(self, workspace):
+        self.workspace = Path(workspace).resolve()
+        self.state = self.workspace / "state/daily-review.json"
+        self.proposal = self.workspace / "state/proposal.json"
+        self.settings = read(self.workspace / "settings.json")
+        # A project folder is a full path or one from the workspace, tied to one subject.
+        self.projects = [{"folder": (self.workspace / p["folder"]).resolve(), "subject": p["subject"]}
+                         for p in self.settings.get("project_folders") or []]
+
+    def git(self, *args):
+        return run("git", "-C", str(self.workspace), *args)
+
+    def now(self, at):
+        if at:
+            stamp(at)
+        return run("powershell.exe", "-NoProfile", "-File", str(self.workspace / "tools/clock.ps1"),
+                   "-Zone", self.settings["timezone"], *(["-At", at] if at else []))
+
+    def scope(self, origin, selected):
+        ids = [p["subject"] for p in self.projects]
+        registered = [read(p) for p in sorted((self.workspace / "register/subjects").glob("*.json"))]
+        known = ids + [r["id"] for r in registered]
+        ids = list(dict.fromkeys(ids + [r["id"] for r in registered if r.get("status") == "active"]))
+        if selected:
+            if any(s not in known for s in selected):
+                raise ValueError("Unknown configured subject.")
+            return selected
+        # A session started in a project folder, or under one, is that subject's; anywhere else it
+        # covers every subject.
+        location = Path(origin).resolve()
+        matches = [p["subject"] for p in self.projects if location.is_relative_to(p["folder"])]
+        return matches or ids
+
+    def context(self, origin, selected, history):
+        scope = self.scope(origin, selected)
+        records = [read(p) | {"_path": str(p)} for p in sorted((self.workspace / "register").rglob("*.json"))]
+        chosen = [r for r in records if r.get("id") in scope or r.get("subject") in scope]
+        # Explicit citations/supersession links reveal material dependencies, not a guessed portfolio graph.
+        related = set()
+        for r in chosen:
+            related.update(re.findall(r"\[([^\[\]]+)\]", json.dumps(r)))
+            related.update(r.get(k) for k in ("supersedes", "superseded_by") if r.get(k))
+        dependencies = [r for r in records if r["id"] in related and r not in chosen]
+        questions = read(self.workspace / "state/questions.json", {})
+        pending = read(self.proposal, {})
+        targets = {r["id"] for r in chosen + dependencies}
+        ops = []
+        for n, op in enumerate(pending.get("operations", []), 1):
+            if op.get("id") in targets or op.get("fields", {}).get("subject") in scope:
+                ops.append({"line": n, "operation": op})
+        review = read(self.state, {})
+        baseline = review.get("register_commit")
+        changes = None
+        if baseline:
+            changes = self.git("diff", "--name-only", baseline, "HEAD", "--", "register").splitlines()
+        previous_changes = None
+        if review.get("previous_register_commit"):
+            previous_changes = self.git("diff", "--name-only", review["previous_register_commit"], "HEAD", "--", "register").splitlines()
+        if not history:
+            for r in chosen + dependencies:
+                r.pop("history", None)
+        return {
+            "workspace": str(self.workspace), "scope": scope,
+            "authority_paths": [str(self.workspace / "AGENTS.md"), str(self.workspace / "workspace-context.md")],
+            "project_paths": [{"folder": str(p["folder"]), "subject": p["subject"]} for p in self.projects if p["subject"] in scope],
+            "register_commit": self.git("rev-parse", "HEAD"), "register_tree": self.git("rev-parse", "HEAD:register"),
+            "committed_records": chosen, "explicit_dependencies": dependencies,
+            "relevant_questions": [q for q in questions.get("questions", []) if not q.get("about") or q["about"] in targets],
+            "pending_operations": ops, "other_pending_count": len(pending.get("operations", [])) - len(ops),
+            "proposal_sha256": digest(self.proposal), "pending_collection": {k: v for k, v in pending.items() if k != "operations"},
+            "review": review, "changes_since_preparation": changes,
+            "changes_since_previous_preparation": previous_changes,
+            "last_applied_collect": read(self.workspace / "state/last-collect.json", {}),
+            "connections": read(self.workspace / "connections.json", {}),
+            "calendar": read(self.workspace / "state/calendar.json", {}),
+            "source_readiness": read(self.workspace / "state/source-readiness.json", {}),
+        }
+
+    def begin(self, origin, selected, at, new):
+        run("uv.exe", "run", "--no-project", "python", str(self.workspace / "tools/source_readiness.py"),
+            "--workspace", str(self.workspace), "--now", self.now(at), "refresh")
+        prior = read(self.state, {})
+        if prior and prior["status"] != "complete" and not new:
+            if prior.get("scope") != self.scope(origin, selected):
+                raise ValueError("The unfinished preparation has a different scope; use --new explicitly.")
+            return prior | {"resumed": True}
+        cutoff = self.now(at)
+        if prior and stamp(cutoff) < stamp(prior["preparation_cutoff"]):
+            raise ValueError("Preparation cutoff must not move backwards.")
+        if prior:
+            archive = self.workspace / "state/daily-review-history.jsonl"
+            with archive.open("a", encoding="utf-8") as stream:
+                stream.write(json.dumps(prior, ensure_ascii=False) + "\n")
+        state = {
+            "format_version": 1, "id": uuid.uuid4().hex, "status": "preparing",
+            "scope": self.scope(origin, selected), "preparation_cutoff": cutoff,
+            "previous_preparation_cutoff": prior.get("preparation_cutoff"),
+            "previous_register_commit": prior.get("register_commit"),
+            "register_commit": self.git("rev-parse", "HEAD"), "register_tree": self.git("rev-parse", "HEAD:register"),
+            "source_cursors_at_start": read(self.workspace / "state/last-collect.json", {}).get("sources", {}),
+            "coverage": [], "outcome_refs": [],
+        }
+        if prior.get("status") != "complete" and prior.get("dialogue"):
+            state["dialogue"] = deepcopy(prior["dialogue"])
+        write(self.state, state)
+        return state
+
+    def prepare(self, origin, selected, at, new, output, budget):
+        from review_preparation import prepare
+        return prepare(self, origin, selected, at, new, output, budget)
+
+    def dialogue(self, phase, question, question_id, resolution):
+        state = read(self.state)
+        if not state or state.get("status") == "complete":
+            raise ValueError("Begin an unfinished review before recording its discussion checkpoint.")
+        previous = state.get("dialogue", {})
+        if phase == "waiting":
+            if not question or not question.strip() or not question_id or not question_id.strip():
+                raise ValueError("Waiting needs the exact pending question and its interactive tool ID.")
+            if previous.get("phase") == "waiting" and (previous.get("question_id") != question_id or previous.get("question") != question):
+                raise ValueError("Resolve the pending question before replacing it.")
+            state["dialogue"] = {"phase": phase, "question": question, "question_id": question_id}
+        else:
+            if previous.get("phase") == "waiting" and (not resolution or not resolution.strip()):
+                raise ValueError("Retain the pending question until the PO answers or explicitly defers it.")
+            state["dialogue"] = {"phase": phase, "resolution": resolution}
+        write(self.state, state)
+        return {"review_id": state["id"], "review_status": state["status"], **state["dialogue"]}
+
+    def prepared(self, given):
+        state = read(self.state)
+        coverage = read(Path(given))
+        if not isinstance(coverage, list):
+            raise ValueError("Coverage must be an array.")
+        required = set(read(self.workspace / "connections.json", {}))
+        names = [c.get("source") for c in coverage]
+        if set(names) != required or len(names) != len(required):
+            raise ValueError("State every configured source exactly once, calendar included.")
+        for c in coverage:
+            if c.get("status") not in ("covered", "partial", "unavailable", "unmapped", "off", "pending") or not c.get("detail"):
+                raise ValueError("Coverage needs status and factual detail.")
+            if c["status"] in ("covered", "partial"):
+                if stamp(c["from"]) > stamp(c["through"]) or stamp(c["through"]) > stamp(state["preparation_cutoff"]):
+                    raise ValueError("Invalid covered interval or interval beyond preparation.")
+        state.update(status="prepared", coverage=coverage)
+        write(self.state, state)
+        return state
+
+    def finish(self, status, at, refs):
+        state = read(self.state)
+        if status == "complete" and state.get("dialogue", {}).get("phase") == "waiting":
+            raise ValueError("The PO must answer or explicitly defer the pending question before closure.")
+        if status == "complete" and state["status"] == "preparing":
+            raise ValueError("Record source coverage before completing a review.")
+        finished = self.now(at)
+        if stamp(finished) < stamp(state["preparation_cutoff"]):
+            raise ValueError("Completion precedes preparation.")
+        state.update(status=status, completed_at=finished if status == "complete" else None,
+                     interrupted_at=finished if status == "partial" else None,
+                     outcome_refs=list(dict.fromkeys(state["outcome_refs"] + refs)))
+        # Preserve the preparation revision: capture after it is still a change for the next review.
+        write(self.state, state)
+        return state
+
+    def append(self, draft, expected, env):
+        if digest(self.proposal) != expected:
+            raise ValueError("Pending proposal changed. Retrieve it again before merging.")
+        new = read(Path(draft))
+        if set(new) != {"operations"} or not new["operations"]:
+            raise ValueError("Use an operations-only draft; collection envelopes require the collect protocol.")
+        old = self.proposal.read_bytes() if self.proposal.exists() else None
+        proposal = read(self.proposal, {"operations": []})
+        offset = len(proposal["operations"])
+        incoming = deepcopy(new["operations"])
+        for n, op in enumerate(incoming, 1):
+            locations = [(op.get("fields", {}), "subject")]
+            if op.get("op") == "update":
+                locations.append((op, "id"))
+            for obj, key in locations:
+                match = re.fullmatch(r"line ([1-9]\d*)", str(obj.get(key, "")))
+                if match:
+                    ref = int(match[1])
+                    if ref >= n:
+                        raise ValueError("Draft line references must name an earlier draft create.")
+                    obj[key] = f"line {ref + offset}"
+        proposal["operations"].extend(incoming)
+        write(self.proposal, proposal)
+        try:
+            preview = run("powershell.exe", "-NoProfile", "-File", str(self.workspace / "tools/po.ps1"), "preview", env=env)
+        except Exception:
+            if old is None:
+                self.proposal.unlink()
+            else:
+                self.proposal.write_bytes(old)
+            raise
+        return {"new_lines": list(range(offset + 1, offset + len(incoming) + 1)),
+                "proposal_sha256": digest(self.proposal), "preview": preview, "applied": False}
+
+    def calendar_window(self, at):
+        local = stamp(self.now(at))
+        today = local.date()
+        previous = today - timedelta(days=1)
+        while previous.weekday() > 4:
+            previous -= timedelta(days=1)
+        last = today
+        for _ in range(10):
+            last += timedelta(days=1)
+            while last.weekday() > 4:
+                last += timedelta(days=1)
+        return {"from": previous.isoformat(), "to": last.isoformat(), "read_at": local.isoformat(),
+                "query_start": f"{previous}T00:00:00{local.strftime('%z')[:3]}:{local.strftime('%z')[3:]}",
+                "query_end_exclusive": f"{last + timedelta(days=1)}T00:00:00{local.strftime('%z')[:3]}:{local.strftime('%z')[3:]}"}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--from", dest="origin", default=os.getcwd())
+    parser.add_argument("--subject", action="append", default=[])
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("context").add_argument("--history", action="store_true")
+    begin = sub.add_parser("begin")
+    begin.add_argument("--at")
+    begin.add_argument("--new", action="store_true")
+    prepare = sub.add_parser("prepare")
+    prepare.add_argument("--at")
+    prepare.add_argument("--new", action="store_true")
+    prepare.add_argument("--output", type=Path)
+    prepare.add_argument("--budget-seconds", type=int, default=300)
+    dialogue = sub.add_parser("dialogue")
+    dialogue.add_argument("phase", choices=["ready", "discussing", "waiting"])
+    dialogue.add_argument("--question")
+    dialogue.add_argument("--question-id")
+    dialogue.add_argument("--resolution", help="Actual PO answer or explicit deferral; never elapsed time.")
+    sub.add_parser("prepared").add_argument("coverage")
+    finish = sub.add_parser("finish")
+    finish.add_argument("status", choices=["complete", "partial"])
+    finish.add_argument("--at")
+    finish.add_argument("--ref", action="append", default=[])
+    append = sub.add_parser("append")
+    append.add_argument("draft")
+    append.add_argument("--expected-proposal-hash", required=True)
+    sub.add_parser("calendar-window").add_argument("--at")
+    args = parser.parse_args()
+    helper = Review(Path(__file__).resolve().parent.parent)
+    with lock(helper.workspace) as env:
+        if args.command == "context":
+            result = helper.context(args.origin, args.subject, args.history)
+        elif args.command == "begin":
+            result = helper.begin(args.origin, args.subject, args.at, args.new)
+        elif args.command == "prepare":
+            result = helper.prepare(args.origin, args.subject, args.at, args.new, args.output, args.budget_seconds)
+        elif args.command == "dialogue":
+            result = helper.dialogue(args.phase, args.question, args.question_id, args.resolution)
+        elif args.command == "prepared":
+            result = helper.prepared(args.coverage)
+        elif args.command == "finish":
+            result = helper.finish(args.status, args.at, args.ref)
+        elif args.command == "append":
+            result = helper.append(args.draft, args.expected_proposal_hash, env)
+        else:
+            result = helper.calendar_window(args.at)
+    # The plan is printed as UTF-8 whatever the console, as source_readiness.py does.
+    sys.stdout.reconfigure(encoding="utf-8")
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, FileExistsError, KeyError) as error:
+        sys.exit(str(error))

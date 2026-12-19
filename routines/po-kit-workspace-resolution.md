@@ -2,6 +2,8 @@
 
 Read this before any PO Kit routine, whatever folder the session was opened in.
 
+The [shared workflow](po-kit-workflow.md) supplies the confirmed capture authority and pending-operation preservation.
+
 1. Find the PO workspace: the folder that holds `tools/po.ps1`, `tools/register.ps1`, `settings.json` and its own `.git`. Use the first of these that gives one:
    - the path the PO gave you for it in this conversation;
    - the path the instructions of the folder you start in, or of a folder above it, give for it, as the agent instructions a project folder keeps can;

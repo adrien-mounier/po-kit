@@ -1,0 +1,36 @@
+{
+  "routine": "context",
+  "collected": {
+    "operations": [
+      {
+        "op": "create", "type": "decision", "interpreted": false,
+        "fields": {
+          "title": "Open the pilot in the branches of Harbour Bank first", "subject": "mobile-onboarding", "status": "taken",
+          "decided_by": "the retail steering committee", "date_of_fact": "{workday-3}", "evidence_level": "fact",
+          "source": { "where": "conversation with the PO", "read_on": "{workday-3}" }
+        }
+      }
+    ]
+  },
+  "pending": {
+    "operations": [
+      {
+        "op": "create", "type": "commitment", "interpreted": true,
+        "fields": {
+          "title": "Send the pilot checklist to the branches", "subject": "mobile-onboarding", "owner": "the tech lead",
+          "due_date": "{workday+5}", "date_of_fact": "{workday-1}", "evidence_level": "reported",
+          "source": { "where": "the agent's reading of the onboarding squad channel", "read_on": "{workday-1}" }
+        }
+      }
+    ]
+  },
+  "prompt": "Where does Mobile onboarding stand?",
+  "expect": [
+    { "file": "../agent-output.txt", "line": "D-{year}-001" },
+    { "file": "../agent-output.txt", "line": "C-{year}-001" },
+    { "records": "decisions", "count": 1 },
+    { "records": "commitments", "count": 1 },
+    { "file": "state/proposal.json", "field": "operations[0].fields.title", "is": "Send the pilot checklist to the branches" },
+    { "file": "views/morning.html", "absent": true }
+  ]
+}

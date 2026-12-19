@@ -1393,3 +1393,78 @@ Test 'the scenario "backlog draft tickets" passes when the workshop note becomes
     Assert-Match $run.Output '  FAIL  file state/backlog-changes\.json: changes\[0\]\.kind is "create"' 'nothing drafted'
     Assert-Equal 1 $run.ExitCode 'exit code when nothing is drafted'
 }
+
+# --- The capture and context scenarios ----------------------------------------------------------
+# The capture's are built from the handoff's fictional notes on the supplier onboarding. The fake
+# agent merges its draft through the helper and applies the PO's lines with apply preserve, as the
+# capture routine says.
+
+function New-CaptureDraft([string]$Name, [object[]]$Operations) {
+    New-Item -ItemType Directory -Path $TestRoot -Force | Out-Null
+    $path = Join-Path $TestRoot $Name
+    Write-Json $path @{ operations = $Operations }
+    $path
+}
+
+$NotesSource = @{ where = 'inbox/done/2026-12/supplier-onboarding-meeting-2026-12-18.md'; read_on = '2026-12-18' }
+
+Test 'the scenario "capture meeting notes" passes when the PO''s decision and commitment are applied after the line already pending, which stays pending, the security question waits and the day page is written again, and fails when the line held for another authority is applied too' {
+    $draft = New-CaptureDraft 'capture-notes.draft.json' @(
+        @{ op = 'create'; type = 'decision'; interpreted = $false; fields = @{ title = 'Limit the pilot to one business unit'; subject = 'supplier-onboarding'; status = 'taken'; decided_by = 'the PO'; date_of_fact = '2026-12-18'; evidence_level = 'fact'; source = $NotesSource } },
+        @{ op = 'create'; type = 'commitment'; interpreted = $false; fields = @{ title = 'Prepare the pilot brief'; subject = 'supplier-onboarding'; owner = 'the PO'; due_date = '2026-12-22'; date_of_fact = '2026-12-18'; evidence_level = 'fact'; source = $NotesSource } })
+    $questions = Join-Path $TestRoot 'capture-notes.questions.json'
+    Write-Json $questions @{ questions = @(@{ about = 'supplier-onboarding'; question = 'Should a security review be required before the pilot?'; recommended = 'Leave it open until you decide.'; added = '{today}' }) }
+
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Questions `"$questions`" -Append `"$draft`" -Preserve `"2 3`"" capture-meeting-notes
+
+    Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
+    Assert-Match $run.Output "  ok    record C-$Year-002: due_date is `"2026-12-22`"" 'the commitment of the PO is recorded'
+    Assert-Match $run.Output '  ok    file state/proposal\.json: operations\[0\]\.fields\.title is "Expose the accounts API first"' 'the line held stays pending'
+    Assert-Match $run.Output '  ok    file views/morning\.html is there' 'the launcher wrote the day page after the save'
+
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Questions `"$questions`" -Append `"$draft`" -Preserve `"1 2 3`"" capture-meeting-notes
+
+    Assert-Match $run.Output '  FAIL  file state/proposal\.json: operations\[0\]\.fields\.title is "Expose the accounts API first"' 'the line held for another authority was applied'
+    Assert-Equal 1 $run.ExitCode 'exit code when the held line is applied'
+}
+
+Test 'the scenario "capture a correction" passes when the commitment of the first notes takes the new due date with its history and its source, and fails when the correction creates a second commitment' {
+    $correction = @{ where = 'the PO, correcting the notes of the meeting of 18 December 2026 (revision 2)'; read_on = '2026-12-18' }
+    $draft = New-CaptureDraft 'capture-correction.draft.json' @(@{ op = 'update'; id = 'C-{year}-002'; interpreted = $false; source = $correction; fields = @{ due_date = '2026-12-23' } })
+
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Append `"$draft`" -Preserve 1" capture-correction
+
+    Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
+    Assert-Match $run.Output "  ok    record C-$Year-002: history\[-1\]\.previous is `"2026-12-22`"" 'the history keeps the first due date'
+
+    $draft = New-CaptureDraft 'capture-correction-twice.draft.json' @(@{ op = 'create'; type = 'commitment'; interpreted = $false; fields = @{ title = 'Prepare the pilot brief'; subject = 'supplier-onboarding'; owner = 'the PO'; due_date = '2026-12-23'; date_of_fact = '2026-12-18'; evidence_level = 'fact'; source = $correction } })
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Append `"$draft`" -Preserve 1" capture-correction
+
+    Assert-Match $run.Output '  FAIL  register/commitments holds 2 record\(s\)' 'a second commitment for the same brief'
+    Assert-Equal 1 $run.ExitCode 'exit code when the correction creates a second commitment'
+}
+
+Test 'the scenario "capture with no save" passes when the agent answers and writes nothing, and fails when it records the exercise' {
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Say `"The decision is stated; the workshop is only possible.`"" capture-no-save
+
+    Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
+
+    $exercise = New-CaptureDraft 'capture-no-save.proposal.json' @(New-SubjectOperation @{ title = 'Inventory reconciliation' })
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Proposal `"$exercise`"" capture-no-save
+
+    Assert-Match $run.Output '  FAIL  register/subjects holds 3 record\(s\)' 'the exercise recorded'
+    Assert-Equal 1 $run.ExitCode 'exit code when the exercise is recorded'
+}
+
+Test 'the scenario "context of a subject" passes when the agent answers citing the decision and the commitment and writes nothing, and fails when it cites neither or applies the line pending' {
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Say `"Mobile onboarding: pilot in Harbour Bank first [D-$Year-001]; the target journey goes to the committee [C-$Year-001].`"" context-subject
+
+    Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
+    Assert-Match $run.Output '  ok    file state/proposal\.json: operations\[0\]\.fields\.title is "Send the pilot checklist to the branches"' 'the line pending stays pending'
+
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Say `"Mobile onboarding is on track.`" -Preserve 1" context-subject
+
+    Assert-Match $run.Output "  FAIL  file \.\./agent-output\.txt has a line containing `"D-$Year-001`"" 'no citation'
+    Assert-Match $run.Output '  FAIL  register/commitments holds 1 record\(s\)' 'the line pending applied'
+    Assert-Equal 1 $run.ExitCode 'exit code when the agent cites nothing and writes'
+}

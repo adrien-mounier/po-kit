@@ -17,6 +17,10 @@
 #                     with -Scoped, records each search of that source the plan asks to prove as
 #                     unavailable, as when its connector is not on this machine
 #   -Plain            has the register tool apply the plain facts only: the other lines stay pending
+#   -Append <file>    merges this draft of new lines, dated as the notes on the meetings below, after
+#                     the lines pending, through the helper and the hash its context gives, as the
+#                     capture routine does
+#   -Preserve <lines> has the launcher apply these lines with apply preserve: the others stay pending
 #   -Snapshot <file>  leaves this calendar snapshot, as the morning routine writes it from the calendar
 #   -MeetingNotes <file>
 #                     leaves these notes on the meetings; in both files {today} and {year} stand for
@@ -57,7 +61,7 @@
 #                     Claude Code does with --output-format stream-json --verbose: last, the line
 #                     of the result, which gives the text of -Say as its final answer
 #   -Read <file>      with -Stream, shows this file in the transcript, as a file the agent opened
-param([string]$Note, [string]$Connections, [string]$Proposal, [switch]$Pending, [switch]$Scoped, [string]$Found, [string]$Unavailable, [switch]$Plain, [switch]$Check, [switch]$Morning, [string]$Weekly, [string]$Snapshot, [string]$MeetingNotes, [string]$Questions, [switch]$ByHand,
+param([string]$Note, [string]$Connections, [string]$Proposal, [switch]$Pending, [switch]$Scoped, [string]$Found, [string]$Unavailable, [switch]$Plain, [string]$Append, [string]$Preserve, [switch]$Check, [switch]$Morning, [string]$Weekly, [string]$Snapshot, [string]$MeetingNotes, [string]$Questions, [switch]$ByHand,
     [string]$Report, [string]$Say, [int]$ExitCode, [switch]$Stream, [string]$Intake, [switch]$Ranking, [string]$SteeringNotes, [switch]$Steering, [string]$Read, [string]$Changes, [string]$BacklogShow, [string]$BacklogApply, [string]$Order, [string]$Alerts, [string]$Now, [string]$Since, [string]$Presentation, [string]$DayPlan)
 
 $prompt = [Console]::In.ReadToEnd()
@@ -125,6 +129,13 @@ foreach ($given in @(@($Snapshot, 'state\calendar.json'), @($MeetingNotes, 'stat
         })
     [IO.File]::WriteAllText($given[1], $text)
 }
+if ($Append) {
+    [IO.File]::WriteAllText('state\capture-draft.json', (Set-Dated ([IO.File]::ReadAllText($Append))))
+    $hash = ((@(& uv.exe run --no-project python tools\review.py context) -join "`n") | ConvertFrom-Json).proposal_sha256
+    & uv.exe run --no-project python tools\review.py append state\capture-draft.json --expected-proposal-hash $hash | Out-Null
+    Remove-Item -LiteralPath 'state\capture-draft.json'
+}
+if ($Preserve) { & powershell.exe -NoProfile -File tools\po.ps1 apply preserve @($Preserve -split ' ') }
 if ($Changes) { Copy-Item -LiteralPath $Changes -Destination 'state\backlog-changes.json' }
 if ($BacklogShow) { & powershell.exe -NoProfile -File tools\register.ps1 backlog show $BacklogShow }
 if ($BacklogApply) { & powershell.exe -NoProfile -File tools\register.ps1 backlog apply @($BacklogApply -split ' ') }

@@ -5,11 +5,13 @@ description: Create, modify, score or close a subject of the PO's register by as
 
 Before this routine, read [workspace resolution](../po-kit-workspace-resolution.md), resolve the declared PO workspace and read its local context. All paths below are relative to that workspace.
 
-# Create, modify or close a subject
+# Initialize and manage a subject
+
+Use this skill to structure a new subject, including an early idea with unknown details, and to manage existing subjects. It retains creation, modification, scoring, closure, portfolio ranking, governance and objective views, and benefits brainstorming and tracking.
 
 For every subject creation/update, use [automatic source setup](../po-kit-source-readiness.md). Suggest initial names/keywords and known people from permitted evidence; unknown ticket mappings do not block creation. Applied additions automatically receive scoped seven-day catch-up. New identifiers discovered in later conversations remain suggestions for interactive review.
 
-The PO answers in plain words, you turn the answers into a proposal, and the register tool writes the record. Your only write is `state/proposal.json`.
+The PO answers in plain words, you turn the answers into a proposal, and the register tool writes the record. Register changes use `state/proposal.json`; readiness commands own their metadata, and working documents belong in the subject's dedicated workspace.
 
 Work in the PO's workspace, under its rules: read `AGENTS.md` there first when it is not already in your context. It says how to call the register tool and how `settings.json` lists the gates, the objectives and the client banks.
 
@@ -48,7 +50,7 @@ Every answer comes from the PO's own words. "None", "not yet" and "nobody knows"
 
 Record these too when the PO mentions them: `owning_entity`, `sponsor`, `decider`, `links`, `notes`, `objectives` (the numbers of the objectives the subject serves), and in the watch list `chat_channels` (the chat channels and group chats to read; the one-to-one chat with a person of the watch list, and a one-to-one message that holds one of its keywords, are read without being named here).
 
-**A request for an AI use case.** When the PO describes a request for one, the new subject takes it in: `horizon` `later`, `clearance` `pending`, `kind` `product` unless the PO says otherwise; the gates, the watch list and the next step are not asked. Ask instead for its intake parts, in the PO's words: the problem (`problem`), the client bank (`banks`), who asks (`requested_by`), the data needed (`data_needed`) and the expected gain (`expected_gain`). A part the PO does not give does not hold the subject back: record it without that part, and keep a question for it, with your recommended answer.
+**A request for an AI use case.** When the PO describes a request for one, the new subject takes it in: `horizon` `later`, `clearance` `pending`, `kind` `product` unless the PO says otherwise; the gates, the watch list and the next step are not prerequisites for intake. The follow-up configuration checkpoint below still runs. Ask instead for its intake parts, in the PO's words: the problem (`problem`), the client bank (`banks`), who asks (`requested_by`), the data needed (`data_needed`) and the expected gain (`expected_gain`). A part the PO does not give does not hold the subject back: record it without that part, and keep a question for it, with your recommended answer.
 
 **Whether the work changes.** For every subject you create, ask the PO whether the way people work changes or only a tool is added, with your recommended answer and why, as `Yes: the analysts would review a draft instead of writing the memo.`: in the same message as the missing answers, or with the preview table when none is missing. The answer is `work_changes`, `yes`, `no` or `unknown`, with one sentence in `work_changes_reason`. It does not hold the subject back either.
 
@@ -129,6 +131,12 @@ When the PO asks for the ranked portfolio, run the register tool's `view ranking
 When the PO asks which subjects lack an approval, or for the governance checklist, run the register tool's `view governance` (`view governance bank <client bank>` for one client bank) and tell the PO where it is, `views/governance.md`, and which subjects it lists under "Needs attention": first those under "Missing", then those under "To confirm". When the PO asks what shows progress on their objectives, run `view objectives` and tell the PO where it is: `views/objectives.md`. A record shows an objective once it, or its subject, names the objective's number in `objectives`: propose that link, interpreted, when the PO says what a subject serves.
 
 Done when the register tool has answered `Applied and committed`, and you have told the PO which subject was recorded, with its identifier. Once a new subject is recorded, offer in one line to brainstorm its benefits: step 5.
+
+## 4a. Verify follow-up configuration
+
+Before declaring initialization complete, run `readiness refresh` and complete the [initialization checkpoint](../po-kit-source-readiness.md#initialization-checkpoint) with the PO, including exploratory/Later subjects. Identify chat groups/channels and one-to-one chats, mail correspondents and threads, owning-source project/ticket IDs, and the dedicated document workspace. Reuse known answers; retain unknowns without blocking subject creation. Apply only confirmed supported watch scopes, link/check the working document directory, and state configured, absent, unresolved and collection-readiness status. Invocation-driven daily-review collection and independently scheduled monitoring are separate claims.
+
+When a proposal is already pending, preserve unrelated operations through the [shared workflow](../po-kit-workflow.md). Explicit PO facts and adopted actions retain the local capture authority; proposed scores and broader source access retain their own confirmation.
 
 ## 5. Brainstorm the benefits of a subject
 

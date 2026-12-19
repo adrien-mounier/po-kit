@@ -26,6 +26,8 @@
 #   { "routine": "subject",    the routine to follow: the name of a folder under routines
 #     "collected": { ... },    when the scenario starts after a collect: the proposal of that
 #                              collect, which the register tool applies before the agent starts
+#     "pending": { ... },      when the scenario starts with a proposal pending: it is left as
+#                              state\proposal.json once the collected proposal is applied
 #     "prompt": "...",         all that the PO says: nobody answers a question of the agent
 #     "expect": [ ... ] }      the expected facts
 # and, when the scenario needs them, a folder workspace: its own files (notes for the inbox, a
@@ -140,9 +142,10 @@ function Invoke-Script {
     @{ Output = ($lines -join "`n"); ExitCode = $LASTEXITCODE }
 }
 
-function New-ExampleBankWorkspace([string]$Folder, [string]$Scenario, $Collected) {
+function New-ExampleBankWorkspace([string]$Folder, [string]$Scenario, $Collected, $Pending) {
     # Steps 1 and 2: the workspace of the scenario, in $Folder\workspace, and the routines in
-    # $Folder\skills. $Collected is the proposal the scenario gives as collected, if any.
+    # $Folder\skills. $Collected is the proposal the scenario gives as collected, if any, and
+    # $Pending the one it leaves pending.
     $workspace = Join-Path $Folder 'workspace'
     $run = Invoke-Script (Join-Path $Kit 'install.ps1') -Workspace $workspace -SkillsFolder (Join-Path $Folder 'skills')
     if ($run.ExitCode -ne 0) { throw "the kit did not install: $($run.Output)" }
@@ -169,6 +172,7 @@ function New-ExampleBankWorkspace([string]$Folder, [string]$Scenario, $Collected
         $run = Invoke-Script (Join-Path $workspace 'tools\register.ps1') apply
         if ($run.ExitCode -ne 0) { throw "the proposal the scenario gives as collected was refused: $($run.Output)" }
     }
+    if ($Pending) { [IO.File]::WriteAllText((Join-Path $workspace 'state\proposal.json'), (ConvertTo-Json -InputObject $Pending -Depth 20), $Utf8) }
 }
 
 function Start-Agent([string]$Folder, [string]$Prompt) {
@@ -299,7 +303,7 @@ function Invoke-Scenario([string]$Scenario, [string]$Folder) {
     # Runs one scenario in its temporary folder, and returns what Test-Fact returns for each
     # expected fact.
     $definition = Set-RunDate ([IO.File]::ReadAllText((Join-Path $Scenario 'scenario.json'))) | ConvertFrom-Json
-    New-ExampleBankWorkspace $Folder $Scenario $definition.collected
+    New-ExampleBankWorkspace $Folder $Scenario $definition.collected $definition.pending
     $workspace = Join-Path $Folder 'workspace'
     $routine = Join-Path $Folder "skills\$($definition.routine)\SKILL.md"
     if (-not (Test-Path -LiteralPath $routine)) { throw "the kit has no routine '$($definition.routine)'" }

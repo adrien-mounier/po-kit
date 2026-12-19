@@ -7,6 +7,12 @@
 #   apply none     no line: every line is dropped
 #   apply plain    the plain facts only: the lines that wait for the PO (Get-WaitingLines) stay
 #                  pending, as a proposal of their own, and are shown
+#   apply preserve 2 4
+#                  lines 2 and 4 only: the others stay pending, numbered again, with their
+#                  references still right; a collect pending with them stays pending, unsettled
+#   apply preserve settle 2 4
+#                  the same, and the whole collect is settled: only once every part of it was
+#                  processed and the PO authorised it
 
 function New-Identifier([string]$Title, [string]$Folder) {
     # A readable slug of the title, made distinct from the records already filed.
@@ -69,6 +75,13 @@ $labels = Get-Labels $Settings.languages.default
 
 $operations = @(Get-PendingProposal)
 $lines = @(for ($line = 1; $line -le $operations.Count; $line++) { $line })
+# preserve keeps the lines not chosen pending instead of dropping them, and the collect with them
+# unless settle is said: what the PO approved in a conversation is applied, and work held for
+# another authority stays as it was.
+$preserve = $Arguments.Count -gt 0 -and $Arguments[0] -ceq 'preserve'
+$settlePreservedCollect = $preserve -and $Arguments.Count -gt 1 -and $Arguments[1] -ceq 'settle'
+$preservedEnvelope = if ($preserve -and -not $settlePreservedCollect) { Read-JsonFile $ProposalPath }
+if ($preserve) { $Arguments = @($Arguments | Select-Object -Skip $(if ($settlePreservedCollect) { 2 } else { 1 })) }
 $selection = @($Arguments | ForEach-Object { $_ -split '[,\s]+' } | Where-Object { $_ })
 # A selection is the numbers of the lines kept, or one word: none or plain. A line is a number from
 # here on: what was given as a number is read as one, once, and the rest is refused below.
@@ -76,9 +89,30 @@ $word = if ('none', 'plain' -ccontains "$selection") { "$selection" }
 $kept = @(if (-not $word) { $selection | ForEach-Object { $number = 0; if ([int]::TryParse($_, [ref]$number)) { $number } else { $_ } } })
 # The lines this run does not apply: dropped for good, or left pending because they wait for the PO.
 $dropped = @(if ($word -eq 'none') { $lines } elseif ($kept.Count) { $lines | Where-Object { $kept -notcontains $_ } })
-$waiting = @(if ($word -eq 'plain') { Get-WaitingLines $operations })
+$waiting = @(if ($preserve) { $dropped } elseif ($word -eq 'plain') { Get-WaitingLines $operations })
+if ($preserve) {
+    if ($word -or -not $kept.Count) { Stop-Run 'apply preserve requires explicit line numbers; use settle only for an authorised whole collection.' }
+    $dropped = @()
+}
 $left = $dropped + $waiting
 $wrong = @(
+    if ($preserve) {
+        # A line applied cannot need a line left pending, nor touch a record that a line left
+        # pending also changes: that line keeps its own authority.
+        foreach ($line in $kept) {
+            if ($lines -notcontains $line) { continue }
+            $operation = $operations[$line - 1]
+            foreach ($reference in @($operation.fields.subject, $(if ($operation.op -ceq 'update') { $operation.id }))) {
+                $named = Get-LineNamed $reference
+                if ($named -and $waiting -contains $named) { "Line $line needs unapplied line $named; include it only with its own authority" }
+            }
+            $target = if ($operation.op -ceq 'update') { $operation.id } else { $operation.fields.supersedes }
+            if ($target -and @(foreach ($n in $waiting) {
+                        $other = $operations[$n - 1]
+                        if ($other.id -ceq $target -or $other.fields.supersedes -ceq $target) { $n }
+                    }).Count) { "Line $line overlaps pending work on $target; reconcile the authority before applying" }
+        }
+    }
     $kept | Where-Object { $lines -notcontains $_ } |
         ForEach-Object { "'$_' is not a line of the proposal, which has $(if ($lines) { "lines 1 to $($lines.Count)" } else { 'no line' })" }
     # A record kept needs its subject: the line that creates it cannot be dropped.
@@ -117,8 +151,9 @@ foreach ($file in 'state\last-collect.json', 'state\source-readiness.json', 'sta
 $committed = $false
 try {
     # The notes are filed first, all or none, so that a note that cannot be moved stops the run
-    # before anything else is written.
-    $settled = @(Save-Collect)
+    # before anything else is written. A preserve that settles nothing files no note.
+    $script:FiledNotes = @{}
+    $settled = @(if (-not $preserve -or $settlePreservedCollect) { Save-Collect })
     # The same evidence now lives at its actual archived path, including pending lines.
     Set-ArchivedSourcePaths $operations
     Set-ArchivedSuggestionPaths
@@ -195,10 +230,11 @@ finally {
         Write-Host 'Nothing was applied: the register, the notes, the collect state and the views are as they were before this run, and the proposal is still pending. Apply again once the cause is settled.'
     }
 }
-if ($waiting) {
+if ($waiting -or ($preservedEnvelope -and $preservedEnvelope.collected_at)) {
     # The lines that wait become the pending proposal, numbered again from 1. Each one still names
     # its subject, and an update its record: by the identifier it received, or by the new number of
-    # the line that creates it. The collect is settled, so the proposal no longer holds it.
+    # the line that creates it. A settled collect leaves the proposal; one preserve did not settle
+    # stays in it, as it was.
     $renamed = { param($Named) if ($identifiers[$Named]) { $identifiers[$Named] } else { "line $($waiting.IndexOf($Named) + 1)" } }
     foreach ($line in $waiting) {
         $operation = $operations[$line - 1]
@@ -207,7 +243,9 @@ if ($waiting) {
         $named = if ($operation.op -ceq 'update') { Get-LineNamed $operation.id }
         if ($named) { $operation.id = & $renamed $named }
     }
-    Write-JsonFile $ProposalPath @{ operations = @($waiting | ForEach-Object { $operations[$_ - 1] }) }
+    $remaining = @($waiting | ForEach-Object { $operations[$_ - 1] })
+    if ($preservedEnvelope) { $preservedEnvelope.operations = $remaining; Write-JsonFile $ProposalPath $preservedEnvelope }
+    else { Write-JsonFile $ProposalPath @{ operations = $remaining } }
 }
 else { Remove-Item -LiteralPath $ProposalPath }
 

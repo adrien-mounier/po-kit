@@ -1,0 +1,10 @@
+{
+  "questions": [
+    {
+      "about": "supplier-onboarding",
+      "question": "Should a security review be required before the pilot of Supplier onboarding?",
+      "recommended": "Leave it open until you decide: no gate is adopted yet.",
+      "added": "2026-12-18"
+    }
+  ]
+}

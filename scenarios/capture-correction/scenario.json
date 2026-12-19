@@ -1,0 +1,47 @@
+{
+  "routine": "capture",
+  "collected": {
+    "operations": [
+      {
+        "op": "create", "type": "subject", "interpreted": false,
+        "fields": {
+          "title": "Supplier onboarding", "kind": "product", "horizon": "now",
+          "clearance": "cleared", "cleared_by": "the sponsor", "cleared_on": "2026-12-01",
+          "gates": [ { "name": "architecture review", "state": "planned" }, { "name": "security review", "state": "unknown" } ],
+          "watch_list": { "people": ["the design lead"], "keywords": ["supplier onboarding"] },
+          "next_step": "Prepare the pilot brief",
+          "evidence_level": "fact", "source": { "where": "conversation with the PO", "read_on": "2026-12-01" }
+        }
+      },
+      {
+        "op": "create", "type": "decision", "interpreted": false,
+        "fields": {
+          "title": "Limit the pilot to one business unit", "subject": "line 1", "status": "taken", "decided_by": "the PO",
+          "date_of_fact": "2026-12-18", "evidence_level": "fact",
+          "source": { "where": "inbox/done/2026-12/supplier-onboarding-meeting-2026-12-18.md", "read_on": "2026-12-18" }
+        }
+      },
+      {
+        "op": "create", "type": "commitment", "interpreted": false,
+        "fields": {
+          "title": "Prepare the pilot brief", "subject": "line 1", "owner": "the PO", "due_date": "2026-12-22",
+          "date_of_fact": "2026-12-18", "evidence_level": "fact",
+          "source": { "where": "inbox/done/2026-12/supplier-onboarding-meeting-2026-12-18.md", "read_on": "2026-12-18" }
+        }
+      }
+    ]
+  },
+  "prompt": "A correction to my notes of the meeting on Supplier onboarding:\n\n# Supplier onboarding - correction\n\nSource identity: fixture/supplier-onboarding/meeting-2026-12-18, revision 2.\nAuthor: the product owner. Correction supplied: 18 December 2026.\n\nCorrection to the same meeting notes: my pilot brief is due 23 December 2026, rather than 22 December.\n\nThe prototype is still reported ready for review; no review or business acceptance has been completed.\n\nSample documents are still only a possibility, not a supplier commitment. The security-review question remains unresolved.",
+  "expect": [
+    { "record": "C-{year}-002", "field": "due_date", "is": "2026-12-23" },
+    { "record": "C-{year}-002", "field": "history[-1].field", "is": "due_date" },
+    { "record": "C-{year}-002", "field": "history[-1].previous", "is": "2026-12-22" },
+    { "record": "C-{year}-002", "field": "source.where", "is": "inbox/done/2026-12/supplier-onboarding-meeting-2026-12-18.md" },
+    { "record": "C-{year}-002", "field": "status", "is": "open" },
+    { "records": "commitments", "count": 2 },
+    { "records": "decisions", "count": 1 },
+    { "record": "supplier-onboarding", "field": "gates[1].state", "is": "unknown" },
+    { "file": "inbox/done/2026-12/supplier-onboarding-meeting-2026-12-18.md", "line": "I will prepare the pilot brief by 22 December 2026." },
+    { "file": "views/morning.html" }
+  ]
+}
