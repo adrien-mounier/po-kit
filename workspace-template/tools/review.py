@@ -18,7 +18,9 @@ import subprocess
 import sys
 import uuid
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.dont_write_bytecode = True
 from operation_lock import operation_lock
+from time_zone import po_time
 
 
 def read(path, default=None):
@@ -72,10 +74,12 @@ class Review:
         return run("git", "-C", str(self.workspace), *args)
 
     def now(self, at):
-        if at:
-            stamp(at)
-        return run("powershell.exe", "-NoProfile", "-File", str(self.workspace / "tools/clock.ps1"),
-                   "-Zone", self.settings["timezone"], *(["-At", at] if at else []))
+        """The moment given, or now, in the PO's time zone, with its offset: to the ten-millionth of
+        a second as given, without trailing zeros."""
+        moment = po_time(self.settings["timezone"], stamp(at) if at else None)
+        fraction = (re.search(r"\.(\d+)", at)[1][:7] if at and "." in at else f"{moment.microsecond:06d}").rstrip("0")
+        offset = moment.strftime("%z")
+        return f"{moment:%Y-%m-%dT%H:%M:%S}{'.' + fraction if fraction else ''}{offset[:3]}:{offset[3:]}"
 
     def scope(self, origin, selected):
         ids = [p["subject"] for p in self.projects]
@@ -138,7 +142,7 @@ class Review:
         }
 
     def begin(self, origin, selected, at, new):
-        run("uv.exe", "run", "--no-project", "python", str(self.workspace / "tools/source_readiness.py"),
+        run(sys.executable, "-B", str(self.workspace / "tools/source_readiness.py"),
             "--workspace", str(self.workspace), "--now", self.now(at), "refresh")
         prior = read(self.state, {})
         if prior and prior["status"] != "complete" and not new:
@@ -276,7 +280,7 @@ class Review:
         proposal["operations"].extend(incoming)
         write(self.proposal, proposal)
         try:
-            preview = run("powershell.exe", "-NoProfile", "-File", str(self.workspace / "tools/po.ps1"), "preview", env=env)
+            preview = run(sys.executable, "-B", str(self.workspace / "tools/po.py"), "preview", env=env)
         except Exception:
             if old is None:
                 self.proposal.unlink()

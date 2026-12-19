@@ -1,13 +1,18 @@
-# The register tool: the only program allowed to write the register. It runs without any model.
+# The register tool runs in Python, tools\register.py, which says what it does. The lines after the
+# parameters start it with the same arguments, for whoever starts the register tool here:
 #
 #   powershell -NoProfile -File tools\register.ps1 <command> [arguments] [-Today yyyy-mm-dd] [-Now timestamp]
 #
-# It works on the workspace it sits in. -Today sets the date this run treats as today, and -Now
-# the moment it treats as now (as 2026-03-02T08:30:00+01:00), which also gives the date.
+# The arguments go over whole, as JSON: on the command line of a program, Windows PowerShell 5.1
+# would drop an empty one and the quotes inside one.
 #
-# Each command is one file under tools\commands: adding a command means adding a file. A command
-# runs with everything defined here in scope ($Workspace, $Settings, $Connections, $Today, $Now,
-# the functions) and its own arguments in $Arguments. It ends a failed run with Stop-Run.
+# The rest of this file is the register tool in PowerShell, kept until every command has its
+# Python file: register.py starts it for a command that has none yet, after its own checks.
+# -Today sets the date this run treats as today, and -Now the moment it treats as now (as
+# 2026-03-02T08:30:00+01:00), which also gives the date. Each command is one file under
+# tools\commands. A command in PowerShell runs with everything defined here in scope ($Workspace,
+# $Settings, $Connections, $Today, $Now, the functions) and its own arguments in $Arguments. It
+# ends a failed run with Stop-Run.
 #
 # Keep this file and the commands in plain ASCII: Windows PowerShell 5.1 misreads other
 # characters in a script saved without a byte order mark.
@@ -19,6 +24,15 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $env:PO_KIT_LEGACY_REGISTER) {
+    $env:PO_KIT_ARGS = ConvertTo-Json -Compress -InputObject @(@($Command) +
+        @(if ($PSBoundParameters.ContainsKey('Today')) { '-Today', $Today }) +
+        @(if ($PSBoundParameters.ContainsKey('Now')) { '-Now', $Now }) + @($Arguments | Where-Object { $null -ne $_ }))
+    & uv.exe run --no-project --quiet python -B (Join-Path $PSScriptRoot 'register.py')
+    exit $LASTEXITCODE
+}
+# A command this run starts, as the launcher, goes through register.py again.
+$env:PO_KIT_LEGACY_REGISTER = $null
 $Utf8 = New-Object System.Text.UTF8Encoding $false
 # Agents read the output as UTF-8. A run without a console cannot set this, and does not need to.
 try { [Console]::OutputEncoding = $Utf8 } catch { }
