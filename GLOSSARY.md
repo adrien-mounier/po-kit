@@ -145,8 +145,8 @@ The routine that reads the inbox and the connected sources, and produces a propo
 _Avoid_: sync, import, capture (which records what the PO states), refresh
 
 **Daily review**:
-The routine the PO starts each working day by saying "daily", the centre of the kit. It prepares within a time budget from what changed since the last review, reads the approved scopes, picks what deserves attention and says why, asks one question that matters at a time and keeps the exact question that waits for the PO, captures what is settled as it goes, presents and agrees the day plan, raises the next weekly ahead of time, and ends, complete or partial, by writing the day page. The daily, for short.
-_Avoid_: stand-up, morning meeting, briefing (which it now holds)
+The PO's own conversation with the agent, started each working day by saying "daily": the centre of the kit. The agent prepares within a time budget from what changed since the last review and reads the approved scopes; then it picks what deserves attention and says why, asks one question at a time, each with its recommended answer, and keeps the exact question that waits for the PO; it records what is agreed as the conversation goes, agrees the day plan with the PO, raises the next weekly ahead of time, and ends, complete or partial, by writing the day page. The daily, for short. It holds what the briefing offered after the morning page did; the setting `briefing_minutes` and the open questions' `last_briefing` keep that older word.
+_Avoid_: stand-up (the team's daily meeting, which the kit only briefs like any other meeting), briefing, morning meeting
 
 **Capture**:
 The routine that records what the PO states or pastes during a conversation, meeting notes or a correction: the plain facts are saved at once, the rest waits for the PO, and the PO's original words are kept. A correction replaces what was recorded, which its history keeps. "Do not save" saves nothing.
@@ -236,10 +236,6 @@ _Avoid_: audit trail, history (which is a record's), journal
 A question a routine could not settle, kept in the workspace state with the record or subject it concerns, the agent's recommended answer and the day it was added, until the PO answers it. The agent asks it when its moment comes: when the PO talks about its subject, or in the daily review.
 _Avoid_: todo, pending question, query
 
-**Briefing**:
-The questions of the daily review, each with a recommended answer, whose answers become one proposal. It was once a conversation of its own, offered after the morning page; the daily review now holds it, and the setting `briefing_minutes` and the open questions' `last_briefing` keep its name.
-_Avoid_: stand-up, meeting brief (which is about one meeting)
-
 **Plain fact**:
 An operation of a proposal that is quoted from a source, as opposed to an interpreted one: a decision, a status change, a deadline inferred.
 _Avoid_: raw fact, literal, quote
@@ -316,7 +312,7 @@ _Avoid_: board pack, slides, presentation (which is the weekly's)
 
 **Meeting brief**:
 For one occurrence of a meeting of the calendar snapshot: the subjects the PO confirmed it concerns, or every subject under Now and Next for the PO's weekly, their open commitments, the decisions awaited and what each still lacks. A meeting whose subjects are not confirmed lists the subjects whose watch lists its title and attendees match as candidates, and brings none of their work.
-_Avoid_: meeting prep, briefing (which is the daily review's questions to the PO), agenda
+_Avoid_: meeting prep, briefing (which the daily review replaced), agenda
 
 **Do first**:
 The three actions the agent recommends the PO start the day with, at the top of the day page, each with one line of why. A commitment of the PO whose latest start is today or past and that is not started is always among them.
