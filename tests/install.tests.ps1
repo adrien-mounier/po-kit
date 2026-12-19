@@ -95,6 +95,9 @@ function New-UpdatedWorkspace {
         'state\operation.lock') {
         Set-TestFile (Join-Path $ws $file) "Written by the PO's use of $file.`n"
     }
+    # A line the PO added to the workspace's .gitignore, and a file it keeps out of the history.
+    [IO.File]::AppendAllText((Join-Path $ws '.gitignore'), "state/po-scratch/`n")
+    Set-TestFile (Join-Path $ws 'state\po-scratch\draft.txt') "A draft the PO keeps out of the history.`n"
     git -C $ws add -A
     git -C $ws commit -q -m 'Apply proposal: 2 operation(s)'
 
@@ -316,12 +319,33 @@ Test 'an update leaves records, inbox notes, views, state, settings, connections
 
     $template = Join-Path $story.Kit 'workspace-template'
     Assert-Equal (Get-ToolsSnapshot (Join-Path $template 'tools')) (Get-ToolsSnapshot (Join-Path $story.Workspace 'tools')) 'files under tools'
-    foreach ($file in 'AGENTS.md', 'CLAUDE.md', '.gitignore') {
+    foreach ($file in 'AGENTS.md', 'CLAUDE.md') {
         Assert-Equal (Get-FileHash (Join-Path $template $file)).Hash (Get-FileHash (Join-Path $story.Workspace $file)).Hash "$file against the kit's"
     }
     Assert-Equal 'v2' (Get-Content -LiteralPath (Join-Path $story.Workspace 'tools\kit-version.txt') -Raw).Trim() 'kit version recorded'
     Assert-Equal (Get-WorkspaceSnapshot (Join-Path $story.Kit 'routines\collect')) (Get-RoutineSnapshot (Join-Path $story.Skills 'collect')) 'files of the routine collect'
     Assert-True (Test-Path (Join-Path $story.Skills 'weekly-synthesis\SKILL.md')) 'the routine that version 2 brings was not copied'
+}
+
+Test 'an update keeps every line the PO added to the workspace''s .gitignore and adds once each line of the kit''s it lacks; an update that brings nothing new changes nothing' {
+    $story = New-UpdatedWorkspace
+    $ws = $story.Workspace
+    $ignore = Join-Path $ws '.gitignore'
+
+    Assert-Equal 0 $story.Run.ExitCode "exit code, with output: $($story.Run.Output)"
+    $lines = @([IO.File]::ReadAllLines($ignore))
+    Assert-True ($lines -ccontains 'state/po-scratch/') "the PO's line is lost: $($lines -join ' | ')"
+    & git -C $ws check-ignore -q 'state/po-scratch/draft.txt'
+    Assert-Equal 0 $LASTEXITCODE 'git ignores what the PO kept out of the history'
+    foreach ($line in [IO.File]::ReadAllLines((Join-Path $story.Kit 'workspace-template\.gitignore'))) {
+        Assert-Equal 1 @($lines -ceq $line).Count "times the kit's line $line is in the workspace's .gitignore"
+    }
+
+    $hash, $head = (Get-FileHash $ignore).Hash, "$(git -C $ws rev-parse HEAD)"
+    $again = Invoke-Install $story.Kit -Workspace $ws -SkillsFolder $story.Skills
+    Assert-Equal 0 $again.ExitCode "exit code of the second update, with output: $($again.Output)"
+    Assert-Equal $hash (Get-FileHash $ignore).Hash 'the .gitignore after an update that brings nothing new'
+    Assert-Equal $head "$(git -C $ws rev-parse HEAD)" 'commits of an update that brings nothing new'
 }
 
 Test 'an update replaces the layers of the work machine as it replaces the others, their tools, routines and references, and leaves what they wrote as it was' {

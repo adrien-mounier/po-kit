@@ -1,6 +1,6 @@
 # PO workspace
 
-This folder is the workspace of a Product Owner (PO): one register of the PO's subjects, and the views generated from it. The PO Kit owns this file, `CLAUDE.md`, `.gitignore` and `tools/`, and replaces them at every update: a change made there is lost.
+This folder is the workspace of a Product Owner (PO): one register of the PO's subjects, and the views generated from it. The PO Kit owns this file, `CLAUDE.md` and `tools/`, and replaces them at every update: a change made there is lost. In `.gitignore`, an update keeps every line and adds the kit's lines it lacks.
 
 ## Local context
 

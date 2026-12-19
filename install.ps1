@@ -7,8 +7,8 @@
 #   -SkillsFolder  the folder where the agent of this machine looks for its skills.
 #
 # Run again, it replaces what the kit owns with the kit's current version, and nothing else:
-#   in the workspace       tools\, AGENTS.md, CLAUDE.md, .gitignore and .gitattributes, committed
-#                          together
+#   in the workspace       tools\, AGENTS.md, CLAUDE.md and .gitattributes, and in .gitignore the
+#                          kit's lines it lacks, every other line kept; committed together
 #   in the skills folder   one folder per routine of the kit, named after it, and the reference
 #                          files the routines share, named po-kit-<name>.md
 # The register, the inbox, the views, the state, the settings and the connections are the PO's:
@@ -120,7 +120,16 @@ elseif (-not (Test-Path -LiteralPath (Join-Path $Workspace '.git')) -or -not (Te
     Stop-Install "$Workspace holds files and is not a workspace.", 'Give the location of a workspace to update it, or a new or empty folder to create one.'
 }
 
-foreach ($name in $KitOwned) { Copy-Replacing (Join-Path $Template $name) (Join-Path $Workspace $name) }
+foreach ($name in $KitOwned -ne '.gitignore') { Copy-Replacing (Join-Path $Template $name) (Join-Path $Workspace $name) }
+# The PO may add lines to .gitignore: an update keeps every line of the file and adds only the
+# kit's lines it lacks, so that what the PO keeps out of the history stays out of it.
+$ignore = Join-Path $Workspace '.gitignore'
+$kept = @(if (Test-Path -LiteralPath $ignore) { [IO.File]::ReadAllLines($ignore) })
+$missing = @([IO.File]::ReadAllLines((Join-Path $Template '.gitignore')) | Where-Object { $_ -and $kept -cnotcontains $_ })
+if ($missing) {
+    $start = if ($kept.Count -and -not [IO.File]::ReadAllText($ignore).EndsWith("`n")) { [Environment]::NewLine } else { '' }
+    [IO.File]::AppendAllText($ignore, $start + (($missing | ForEach-Object { $_ + [Environment]::NewLine }) -join ''), $Utf8)
+}
 [IO.File]::WriteAllText((Join-Path $Workspace 'tools\kit-version.txt'), $version + [Environment]::NewLine, $Utf8)
 # A clone of the workspace keeps every file exactly as it was written too, whatever the settings
 # of the machine that clones it: the workspace says so itself, in a file the kit owns. The template
