@@ -32,7 +32,8 @@ class ReviewPreparation(unittest.TestCase):
         self.assertEqual((False, False), (receipt['external_reads_performed'], receipt['collection_settled']))
         self.assertNotIn('committed_records', receipt, 'the records are in the context file, not the receipt')
         self.assertLess(len(json.dumps(receipt)), 4000)
-        folder = self.ws / 'state/daily-review' / receipt['review_id']
+        # The helper gives the workspace's full path; a temporary folder may come as a short name (RUNNER~1).
+        folder = self.ws.resolve() / 'state/daily-review' / receipt['review_id']
         self.assertEqual({k: str(folder / f) for k, f in (('context', 'context.json'), ('source_plan', 'source-plan.json'),
                                                          ('calendar_window', 'calendar-window.json'), ('requests', 'requests.json'))},
                          receipt['artifacts'])
