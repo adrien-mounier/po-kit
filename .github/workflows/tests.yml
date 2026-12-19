@@ -1,7 +1,8 @@
 # Runs the kit's tests on a cloud Windows machine and on a cloud Mac at every push.
 # The Windows job is the kit as it runs today, under Windows PowerShell 5.1, then its Python tests
 # under uv: it must pass both.
-# The Mac job is expected to fail until the kit is made portable; it shows how far that is.
+# The Mac job is expected to fail until the kit is made portable; it shows how far that is. The
+# Python tests of what is portable already, the time zone module's, are expected to pass there.
 name: tests
 on:
   push:
@@ -32,4 +33,11 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: '0.11.28'
+          enable-cache: false
       - run: pwsh -NoProfile -File tests/run.ps1
+      # On the Python the kit is to run on, never an older one the Mac carries.
+      - if: ${{ !cancelled() }}
+        run: uv run --no-project --python 3.12 python -m unittest discover -s tests -p test_time_zone.py -v

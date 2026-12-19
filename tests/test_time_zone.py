@@ -1,0 +1,115 @@
+"""The time zone module, tools/time_zone.py: a moment in the PO's time zone, named as Windows names
+it or by its usual name, on Windows and on a Mac, with nothing downloaded."""
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+import importlib.util
+import os
+import subprocess
+import sys
+import unittest
+
+from helpers import KIT_ROOT
+
+sys.dont_write_bytecode = True
+spec = importlib.util.spec_from_file_location('time_zone', KIT_ROOT / 'workspace-template/tools/time_zone.py')
+time_zone = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(time_zone)
+
+
+def at(text):
+    return datetime.fromisoformat(text)
+
+
+class FixedMoments(unittest.TestCase):
+    def assertTime(self, zone, moment, expected):
+        # The same instant is not enough: the wall clock and the offset are what the PO sees.
+        self.assertEqual(time_zone.po_time(zone, at(moment)).isoformat(), expected)
+
+    def test_a_zone_without_summer_time(self):
+        self.assertTime('SE Asia Standard Time', '2026-07-01T02:30:00+00:00', '2026-07-01T09:30:00+07:00')
+
+    def test_either_side_of_both_summer_time_changes_by_either_name(self):
+        # In 2026 the clocks of Paris go forward at 01:00 UTC on 29 March, and back on 25 October.
+        for zone in ('Romance Standard Time', 'Europe/Paris'):
+            with self.subTest(zone=zone):
+                self.assertTime(zone, '2026-03-29T00:59:00+00:00', '2026-03-29T01:59:00+01:00')
+                self.assertTime(zone, '2026-03-29T01:00:00+00:00', '2026-03-29T03:00:00+02:00')
+                self.assertTime(zone, '2026-10-25T00:59:00+00:00', '2026-10-25T02:59:00+02:00')
+                self.assertTime(zone, '2026-10-25T01:00:00+00:00', '2026-10-25T02:00:00+01:00')
+
+    def test_a_half_hour_offset(self):
+        self.assertTime('India Standard Time', '2026-03-02T08:00:00+01:00', '2026-03-02T12:30:00+05:30')
+
+    def test_a_windows_name_in_any_case_as_windows_reads_it(self):
+        self.assertTime('romance standard time', '2026-07-01T12:00:00+00:00', '2026-07-01T14:00:00+02:00')
+
+    def test_the_moment_keeps_its_fraction_of_a_second(self):
+        self.assertTime('Romance Standard Time', '2026-01-15T12:00:00.123456+00:00',
+                        '2026-01-15T13:00:00.123456+01:00')
+
+    def test_an_unknown_name_stops_with_the_register_tools_sentence(self):
+        for zone in ('Mars Standard Time', 'Europe/Atlantis', ' Romance Standard Time'):
+            with self.subTest(zone=zone), self.assertRaises(ValueError) as stopped:
+                time_zone.po_time(zone, at('2026-03-02T08:00:00+01:00'))
+            self.assertEqual(str(stopped.exception),
+                             f"Unknown workspace timezone '{zone}'. Use a Windows timezone ID in settings.json.")
+
+    def test_an_empty_setting_keeps_the_offset_of_the_moment(self):
+        for zone in ('', '   '):
+            with self.subTest(zone=zone):
+                self.assertTime(zone, '2026-03-02T08:30:00.500000+03:00', '2026-03-02T08:30:00.500000+03:00')
+
+
+class Now(unittest.TestCase):
+    def test_an_empty_setting_keeps_the_machines_clock(self):
+        before = datetime.now().astimezone()
+        now = time_zone.po_time('')
+        self.assertEqual(now.utcoffset(), before.utcoffset())
+        self.assertLess(abs((now - before).total_seconds()), 5)
+
+    def test_now_in_the_zone(self):
+        before = datetime.now().astimezone()
+        now = time_zone.po_time('SE Asia Standard Time')
+        self.assertEqual(now.utcoffset().total_seconds(), 7 * 3600)
+        self.assertLess(abs((now - before).total_seconds()), 5)
+
+
+@unittest.skipUnless(sys.platform == 'win32', "the kit's current clock runs on Windows only")
+class AgreesWithTheCurrentClock(unittest.TestCase):
+    # Mid-January and mid-July, each hemisphere's two seasons; just after Europe's clocks went
+    # forward; just after those of the US Pacific coast went back.
+    MOMENTS = ('2026-01-15T12:00:00+00:00', '2026-03-29T01:30:00+00:00',
+               '2026-07-15T12:00:00+00:00', '2026-11-01T09:30:00+00:00')
+
+    def test_every_zone_of_the_machine_by_either_name(self):
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
+                            r'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Time Zones') as key:
+            zones = [winreg.EnumKey(key, index) for index in range(winreg.QueryInfoKey(key)[0])]
+        clock = KIT_ROOT / 'workspace-template/tools/clock.ps1'
+
+        def current(case):
+            zone, moment = case
+            return subprocess.run(['powershell.exe', '-NoProfile', '-File', str(clock), '-Zone', zone, '-At', moment],
+                                  capture_output=True, text=True, check=True).stdout.strip()
+
+        cases = [(zone, moment) for zone in zones for moment in self.MOMENTS]
+        with ThreadPoolExecutor(os.cpu_count()) as pool:
+            told = list(pool.map(current, cases))
+        for (zone, moment), expected in zip(cases, told):
+            for name in filter(None, (zone, time_zone.TABLE.get(zone))):
+                with self.subTest(zone=name, moment=moment):
+                    self.assertEqual(time_zone.po_time(name, at(moment)).isoformat(), expected)
+
+
+@unittest.skipIf(sys.platform == 'win32', 'on Windows, the agreement with the current clock covers the table')
+class TheTableOnAMac(unittest.TestCase):
+    def test_every_zone_of_the_table_is_in_the_macs_zone_data(self):
+        for zone in (name for names in time_zone.TABLE.items() for name in names):
+            with self.subTest(zone=zone):
+                # A zone the Mac's data lacks raises.
+                time_zone.po_time(zone, at('2026-07-15T12:00:00+00:00'))
+
+
+if __name__ == '__main__':
+    unittest.main()
