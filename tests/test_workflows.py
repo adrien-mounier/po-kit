@@ -331,54 +331,62 @@ class Workflows(unittest.TestCase):
         connections['mail'] = {'mode': 'folder', 'folder': 'exports/mail'}
         review.write(self.ws / 'connections.json', connections)
         review.write(path, covered)
-        # A folder needs no proof: its scope is ready, and what stops covered now is the collect not applied.
-        with self.assertRaisesRegex(ValueError, 'mail was not collected in this review'):
+        # A folder needs no proof: its scope is ready, and what stops covered now is the collect never applied.
+        with self.assertRaisesRegex(ValueError, 'mail was not collected today'):
             helper.prepared(path)
 
-    def test_mail_chat_or_the_tracker_is_recorded_as_read_only_once_its_collect_was_applied_in_this_preparation(self):
+    def test_mail_chat_or_the_tracker_is_recorded_as_read_once_collected_since_the_previous_review_and_through_that_collects_cutoff(self):
         connections = review.read(self.ws / 'connections.json')
-        connections['mail'] = {'mode': 'folder', 'folder': 'exports/mail'}
-        connections['tracker'] = {'mode': 'folder', 'folder': 'exports/tracker'}
+        for source in ('mail', 'tracker', 'chat'):
+            connections[source] = {'mode': 'folder', 'folder': f'exports/{source}'}
         review.write(self.ws / 'connections.json', connections)
-        # Mail is read scope by scope, for the person watched; the tracker, which no watch list names, as a whole.
+        # Mail and chat are read scope by scope, for the person watched; the tracker, which no watch list names, as a whole.
         self.proposal(operations=[update('mobile-onboarding', watch_list={'people': ['the tech lead']})])
         self.reg('apply')
-        earlier = '2026-11-17T08:00:00+07:00'
-        self.reg('readiness', 'refresh', now=earlier)
-        scope = next(k for k, s in review.read(self.ws / 'state/source-readiness.json')['scopes'].items() if s['source'] == 'mail')
-        review.write(self.ws / 'state/mail-matches.json', [])
+        yesterday, morning, afternoon = '2026-11-16T17:00:00+07:00', '2026-11-17T07:30:00+07:00', '2026-11-17T16:00:00+07:00'
+        self.reg('readiness', 'refresh', now=yesterday)
+        scopes = {s['source']: k for k, s in review.read(self.ws / 'state/source-readiness.json')['scopes'].items()}
+        review.write(self.ws / 'state/matches.json', [])
 
         def collect(at, **reads):
             self.proposal(collected_at=at, operations=[], **reads)
             self.reg('apply', now=at)
 
-        def scope_read(at):
-            return json.loads(self.reg('select', 'mail', 'state/mail-matches.json', scope, now=at))['scope_read']
+        def scope_read(source, at):
+            return json.loads(self.reg('select', source, 'state/matches.json', scopes[source], now=at))['scope_read']
 
-        collect(earlier, sources_read=[dict(source='tracker', cutoff=earlier, items=0)], scope_reads=[scope_read(earlier)])
+        # Chat collected the day before; mail collected by this morning's morning routine; the tracker never.
+        collect(yesterday, scope_reads=[scope_read('chat', yesterday)])
+        collect(morning, scope_reads=[scope_read('mail', morning)])
         helper = review.Review(self.ws)
         helper.begin(self.ws.parent, [], NOW, False)
         path = self.ws.parent / 'coverage.json'
 
-        def record(**statuses):
-            review.write(path, [c | ({'status': statuses[c['source']], 'from': earlier, 'through': NOW} if c['source'] in statuses else {})
-                                for c in self.coverage()])
+        def record(**entries):
+            """Each source given as (status, through)."""
+            review.write(path, [c | ({'status': entries[c['source']][0], 'from': '2026-11-10T09:00:00+07:00', 'through': entries[c['source']][1]}
+                                     if c['source'] in entries else {}) for c in self.coverage()])
             return helper.prepared(path)
 
-        # Found and read in this review, nothing collected: neither is read, whatever the earlier collect.
-        for statuses, source in (({'mail': 'covered', 'tracker': 'covered'}, 'mail'), ({'mail': 'pending', 'tracker': 'partial'}, 'tracker')):
-            with self.assertRaisesRegex(ValueError, f'{source} was not collected in this review: run the collect for {source} now, '
+        # The first review: a collect of the same day counts, one of an earlier day or none does not.
+        for entries, source in (({'mail': ('covered', morning), 'tracker': ('covered', NOW)}, 'tracker'),
+                                ({'mail': ('covered', morning), 'chat': ('partial', yesterday)}, 'chat')):
+            with self.assertRaisesRegex(ValueError, f'{source} was not collected today: run the collect for {source} now, '
                                                     'or record it pending or unavailable with the reason'):
-                record(**statuses)
+                record(**entries)
+        # Its coverage carries the morning's actual cutoff, never the review's.
+        with self.assertRaisesRegex(ValueError, 'mail was collected up to 2026-11-17T07:30.*: record its coverage through that cutoff'):
+            record(mail=('covered', NOW))
         self.assertEqual('preparing', review.read(helper.state)['status'])
+        self.assertEqual('covered', record(mail=('covered', morning), tracker=('pending', NOW))['coverage'][1]['status'])
+        helper.finish('complete', '2026-11-17T09:30:00+07:00', [])
 
-        collect(NOW, sources_read=[dict(source='tracker', cutoff=NOW, items=0)])
-        self.assertEqual('covered', record(mail='pending', tracker='covered')['coverage'][2]['status'])
-        with self.assertRaisesRegex(ValueError, 'mail was not collected in this review'):
-            record(mail='partial', tracker='covered')
-
-        collect(NOW, scope_reads=[scope_read(NOW)])
-        self.assertEqual(['covered', 'covered'], [c['status'] for c in record(mail='covered', tracker='covered')['coverage'][1:3]])
+        # The next review: what was collected since the previous one counts, what came before it does not.
+        collect(afternoon, sources_read=[dict(source='tracker', cutoff=afternoon, items=0)])
+        helper.begin(self.ws.parent, [], '2026-11-18T09:00:00+07:00', True)
+        with self.assertRaisesRegex(ValueError, 'mail was not collected since the previous review: run the collect for mail now'):
+            record(mail=('covered', morning), tracker=('covered', afternoon))
+        self.assertEqual(['pending', 'covered'], [c['status'] for c in record(mail=('pending', morning), tracker=('covered', afternoon))['coverage'][1:3]])
 
     # --- calendar-window --------------------------------------------------------------------------
 
