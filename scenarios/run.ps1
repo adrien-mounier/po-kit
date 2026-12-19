@@ -58,6 +58,7 @@
 #   { "transcript": "<text>", "absent": true }                      no line of the agent's transcript contains the text: the
 #                                                                   agent never ran, listed, opened or said it
 #   { "transcript": "<text>" }                                      a line of the transcript does
+#   { "any": [ <fact>, <fact> ] }                                   one of these facts holds
 # A file is named from the workspace: the pending proposal is state/proposal.json, the portfolio
 # view is views/portfolio.md. The final answer of the agent is ../agent-output.txt, beside the
 # workspace: the "result" of the last line the command printed when that line is JSON that gives
@@ -217,6 +218,10 @@ function ConvertTo-FactJson($Value) {
 function Test-Fact($Fact, [string]$Workspace) {
     # Step 4, for one expected fact: what it expects, in words (What), whether the workspace
     # agrees (Holds), and what the workspace holds when it does not (Found).
+    if ($Fact.any) {
+        $each = @($Fact.any | ForEach-Object { Test-Fact $_ $Workspace })
+        return @{ What = (@($each | ForEach-Object { $_.What }) -join ', or '); Holds = (@($each | Where-Object { $_.Holds }).Count -gt 0); Found = (@($each | ForEach-Object { $_.Found }) -join '; ') }
+    }
     if ($Fact.records) {
         $count = @(Get-ChildItem -LiteralPath (Join-Path $Workspace "register\$($Fact.records)") -Recurse -File -Filter *.json).Count
         return @{ What = "register/$($Fact.records) holds $($Fact.count) record(s)"; Holds = ($count -eq $Fact.count); Found = "$count record(s)" }
@@ -271,7 +276,7 @@ function Test-Fact($Fact, [string]$Workspace) {
         $path = Join-Path $Workspace $Fact.file
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { $path = $null }
     }
-    else { throw "an expected fact names a record, a file, records, a view to verify, a view against the export, a command whose output to read or a text of the transcript: $(ConvertTo-FactJson $Fact)" }
+    else { throw "an expected fact names a record, a file, records, a view to verify, a view against the export, a command whose output to read, a text of the transcript or facts of which one must hold: $(ConvertTo-FactJson $Fact)" }
 
     if ($Fact.PSObject.Properties['field']) {
         $expected = ConvertTo-FactJson $Fact.is

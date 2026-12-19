@@ -21,7 +21,7 @@ The [daily review](../daily/SKILL.md) holds the dialogue; this routine prepares 
 
 ## 1. Collect, without asking
 
-Asked alone, outside a daily review, the morning always collects, so that the page shows what arrived overnight, even when lines of an earlier proposal still wait for the PO. Follow the collect routine: `SKILL.md` in the folder `collect`, beside the folder of this routine. Follow it from its step 2 to point 2 of its step 6, with these differences:
+Asked alone, outside a daily review, the morning always collects, so that the page shows what arrived overnight, even when lines of an earlier proposal still wait for the PO. A daily review asked without a morning before it does this step and step 2 itself, at its start. Follow the collect routine: `SKILL.md` in the folder `collect`, beside the folder of this routine. Follow it from its step 2 to point 2 of its step 6, with these differences:
 
 - The PO is asked nothing while the morning runs: they read the page first.
 - **Lines that still wait are carried over.** When `state/proposal.json` exists, its lines still wait for the PO, and your proposal keeps every one of them. In step 5, its operations are the first operations of yours, in their order, each as it is but with `"interpreted": true`, so that it keeps waiting; your own operations follow them. Your "line N" counts the lines carried over: with two of them, the record your first operation creates is "line 3". The lines carried over may name each other as "line 1", "line 2": leave them as they are.

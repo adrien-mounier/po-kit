@@ -932,6 +932,45 @@ Test 'the scenario "collect with a connector that fails" passes when the connect
     Assert-Equal 1 $run.ExitCode 'exit code when the failed search is not recorded'
 }
 
+Test 'the scenario "daily without morning" passes when the daily review itself collects the mail that came in today, its fact recorded or left for the PO, and writes the calendar snapshot, and fails when it only prepares and asks; a fact may list facts of which one must hold' {
+    $where = 'exports/mail/received/test accounts.txt'
+    # A minute before the run, so that the collect reads the mail whatever the hour and time zone.
+    $when = (Get-Date).AddMinutes(-1).ToString('yyyy-MM-ddTHH:mm:sszzz', [Globalization.CultureInfo]::InvariantCulture)
+    New-Item -ItemType Directory -Path $TestRoot -Force | Out-Null
+    $found = Join-Path $TestRoot 'daily-found.json'
+    Write-Json $found @(@{ source = 'mail'; value = 'the architect'; id = "$where@$when"; when = $when; where = $where })
+    $snapshot = Join-Path $TestRoot 'daily-calendar.json'
+    $tomorrow = Get-WorkDay 1
+    Write-Json $snapshot @{ read_at = "${Day}T08:00:00+01:00"; from = (Get-WorkDay -1); to = (Get-WorkDay 10); absences = @()
+        meetings = @(@{ id = 'onboarding-test-plan'; start = "${tomorrow}T14:00:00+01:00"; end = "${tomorrow}T15:00:00+01:00"; title = 'Onboarding pilot test plan'; attendees = @('the tech lead', 'the architect'); status = 'accepted' })
+    }
+    $collect = @{ sources_read = @(New-SourceRead notes 0); sources_not_covered = @('tracker', 'chat') }
+    $fact = New-ItemOperation $where @{ title = 'Create the test accounts of the onboarding pilot'; owner = 'the architect'; owed_to = 'the PO'; due_date = (Get-WorkDay 6); date_of_fact = $Day }
+    $question = 'Shall the onboarding pilot start once the test accounts exist?'
+    $daily = "-Prepare -Scoped -Found `"$found`" -Plain -Snapshot `"$snapshot`" -Waiting `"$question`""
+    $recorded = "  ok    record C-$Year-002: source\.where is `"$([regex]::Escape($where))`", or file state/proposal\.json has a line containing"
+
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $fact -Do $daily -Collect $collect) daily-without-morning
+
+    Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
+    Assert-Match $run.Output $recorded 'the plain fact of the mail recorded'
+    Assert-Match $run.Output "  ok    file state/last-collect\.json has a line matching /" 'the collect settled today'
+    Assert-Match $run.Output '  ok    file state/calendar\.json: meetings\[0\]\.title is "Onboarding pilot test plan"' 'the calendar snapshot'
+
+    $fact.interpreted = $true
+    $run = Invoke-Scenarios -Agent (New-CollectAgent @() $fact -Do $daily -Collect $collect) daily-without-morning
+
+    Assert-Equal 0 $run.ExitCode "exit code when the fact waits for the PO, with output: $($run.Output)"
+    Assert-Match $run.Output $recorded 'the fact of the mail left for the PO'
+
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Prepare -Waiting `"$question`"" daily-without-morning
+
+    Assert-Match $run.Output "  FAIL  record C-$Year-002: source\.where is " 'the mail neither recorded nor pending'
+    Assert-Match $run.Output '  FAIL  file state/last-collect\.json has a line matching /' 'no collect'
+    Assert-Match $run.Output '  FAIL  file state/calendar\.json: meetings\[0\]\.title is' 'no calendar snapshot'
+    Assert-Equal 1 $run.ExitCode 'exit code when the review only prepares and asks'
+}
+
 # --- The collect scenarios of chat ---------------------------------------------------------------
 # Chat is supplied as a folder of exported files, exports/chat, one file per message under the
 # folder of its channel, its group chat or its one-to-one chat.

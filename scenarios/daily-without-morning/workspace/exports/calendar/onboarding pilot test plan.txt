@@ -1,0 +1,8 @@
+Title: Onboarding pilot test plan
+Start: {workday+1}T14:00:00+01:00
+End: {workday+1}T15:00:00+01:00
+Organizer: the tech lead
+Attendees: the tech lead; the architect
+Your response: accepted
+
+The tech lead walks through the test plan of the onboarding pilot.

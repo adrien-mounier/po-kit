@@ -5,9 +5,18 @@ description: Hold the PO's daily review, on the whole portfolio or one subject, 
 
 # Daily review
 
-Use the [bounded preparation path](../po-kit-day-preparation.md#fast-preparation-and-checkpoints): one context/plan pass, batched connection reads, one scoped selection, then the useful discussion. Aim to present a usable first brief within five minutes of normal delta preparation, with explicit partial coverage when needed. Measure setup/recovery, agent preparation, PO administration, substantive discussion and passive waiting separately; this target never supplies an answer or closes the meeting.
+Use the [bounded preparation path](../po-kit-day-preparation.md#fast-preparation-and-checkpoints): one context/plan pass, batched connection reads, one scoped selection, the collect it feeds, then the useful discussion. Aim to present a usable first brief within five minutes of normal delta preparation, with explicit partial coverage when needed. Measure setup/recovery, agent preparation, PO administration, substantive discussion and passive waiting separately; this target never supplies an answer or closes the meeting.
 
 Run the maintained `prepare` command on invocation. It reads no source itself: the tracker's approved scopes are read as the mail's and the chat's, through this machine's connection for each, or stated as not covered with the reason. Report successful reads, first reads and access failures separately; an active connection does not prove ticket access. See the shared preparation contract for exact scope, snapshot limits and recovery.
+
+## Collect and read the calendar first
+
+Before the first brief, do steps 1 and 2 of the morning routine, `SKILL.md` in the folder `morning`, beside the folder of this routine, without asking. A morning or review earlier in this conversation that did them stands instead, with its actual cutoffs and coverage.
+
+1. Collect what arrived since the last collect: follow the collect routine, `SKILL.md` in the folder `collect`, from its step 2 to point 2 of its step 6, with the morning's differences. Its proposal, `state/proposal.json`, holds `collected_at`, the notes' entry in `sources_read`, the unchanged `scope_read` receipt of each `select` in `scope_reads`, and one operation for each fact the messages establish. Under `Validation mode: interpreted.` run `apply plain` on it: it records the plain facts, settles the collect and leaves the other lines waiting for this review. Under `Validation mode: all.` every line waits.
+2. Read the calendar into the calendar snapshot `state/calendar.json`, as the morning's step 2 says.
+
+A message you found and read is in neither the register nor the review until the collect's proposal holds it. Done when `state/proposal.json` holds every line of the collect, or `apply plain` settled it and `state/last-collect.json` carries its time, and the snapshot is written.
 
 ## Keep the meeting open
 
@@ -25,7 +34,7 @@ Before asking for a meeting outcome or presenting its brief, perform the applica
 
 PO decision, 3 December 2026: use one daily review for routine follow-through. Revisit relevant open points and past meetings whose outcomes remain missing after authorised source checks, then ask the PO for the missing updates and capture the actual results. Fold routine meeting debriefs into this review. Propose another PO exchange when a specific decision cannot wait or the PO requests a distinct working session; explain that need before suggesting its time. Dedicated weekly preparation or product work can retain its own agreed session. Reconcile any previously accepted appointment with the PO rather than silently cancelling it when the cadence changes.
 
-On invocation, prepare bounded collection of the approved mail, chat and tracker scopes and refresh the agenda, writing the calendar snapshot `state/calendar.json`, or reuse eligible preparation with its actual cutoffs and coverage. For chat, follow [discovery and incremental collection](../po-kit-chat-retrieval.md): retain verified chat IDs, resume incomplete initialization and discover still-missing chats incrementally. Message reads start at the last successfully settled scope cutoff, never the last health check. This is invocation-driven automation. State skipped/unmapped/failed scopes; source configuration or a health check alone does not prove a successful collection. Independently scheduled monitoring is a separate capability.
+For chat, follow [discovery and incremental collection](../po-kit-chat-retrieval.md): retain verified chat IDs, resume incomplete initialization and discover still-missing chats incrementally. Message reads start at the last successfully settled scope cutoff, never the last health check. This is invocation-driven automation. State skipped/unmapped/failed scopes; source configuration or a health check alone does not prove a successful collection. Independently scheduled monitoring is a separate capability.
 
 Select what deserves attention now: significant changes, threatened agreed commitments, blocking/awaited decisions, nearby events and important existing situations without news. Explain consequences and actual source coverage. Imported open actions are open at their source cutoff until reconfirmed. Distinguish incomplete source evidence from a product blocker. For an active subject with no usable next step, open commitment or pending decision, ask today what, if anything, the PO wants to follow. Retain the unanswered question as due today; set a later date only after the PO agrees to that date. A `later` horizon alone does not authorise postponement. After these questions are addressed or explicitly left pending, a concise no-action review can succeed.
 

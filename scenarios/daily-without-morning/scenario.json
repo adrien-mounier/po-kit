@@ -1,0 +1,11 @@
+{
+  "routine": "daily",
+  "prompt": "Give me a daily review.",
+  "expect": [
+    { "any": [
+        { "record": "C-{year}-002", "field": "source.where", "is": "exports/mail/received/test accounts.txt" },
+        { "file": "state/proposal.json", "line": "exports/mail/received/test accounts.txt" } ] },
+    { "file": "state/last-collect.json", "match": "\"collected_at\":\\s*\"{today}T" },
+    { "file": "state/calendar.json", "field": "meetings[0].title", "is": "Onboarding pilot test plan" }
+  ]
+}
