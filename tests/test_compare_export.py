@@ -49,6 +49,25 @@ class CompareExportTests(unittest.TestCase):
         write(install / 'workspace/tools/register.ps1', 'Write the register.\n')
         self.assertFalse(compare(export, install, read_rows(rows))[1])
 
+    def test_a_json_file_is_compared_by_what_it_holds_whatever_its_layout(self):
+        export, install = self.root / 'export' / 'installed', self.root / 'install'
+        write(export / 'workspace/tools/definitions/subject.json',
+              '{\n  "fields": {\n    "horizon": {\n      "allowed": [\n        "now",\n        "later"\n      ]\n    }\n  }\n}\n')
+        write(install / 'workspace/tools/definitions/subject.json', '{\n  "fields": {\n    "horizon": { "allowed": ["now", "later"] }\n  }\n}\n')
+        write(export / 'workspace/tools/labels/en.json', '{\n  "morning": {\n    "title": "Morning"\n  }\n}\n')
+        write(install / 'workspace/tools/labels/en.json',
+              '{\n  "morning": { "title": "Morning", "setup": "Source set-up: {0} question(s)." }\n}\n')
+        rows = self.root / 'rows.tsv'
+        write(rows, '')
+
+        lines, failed = compare(export, install, read_rows(rows))
+
+        self.assertEqual([
+            'same\tworkspace/tools/definitions/subject.json',
+            'differs for no listed reason (3 lines)\tworkspace/tools/labels/en.json',
+        ], lines)
+        self.assertTrue(failed)
+
     def test_a_reason_that_is_not_one_of_the_four_is_refused(self):
         rows = self.root / 'rows.tsv'
         write(rows, 'reason\tskills/daily/SKILL.md\tit looked better\n')

@@ -18,6 +18,14 @@ _Avoid_: project, wiki, repo
 The per-machine description of which sources are reachable and how. (French: fiche de branchements.)
 _Avoid_: integrations, config, plugins
 
+**Project folder**:
+A folder of the PO's work outside the workspace, tied to one subject in the setting `project_folders`. A session the agent starts in it, or in a folder under it, writes to that subject only; anywhere else a session covers the whole portfolio.
+_Avoid_: project workspace, repo, parent folder
+
+**Launcher**:
+The workspace's `tools/po.ps1`, through which every command of the register tool starts, from any folder. It lets one operation run at a time on the workspace, refusing a second while one runs; after a save it checks what the register and the day plan now hold, leaves a save receipt, and writes the day page again.
+_Avoid_: wrapper, runner, entry point
+
 ### The register
 
 **Register**:
@@ -49,7 +57,7 @@ One of the short list of kinds in the settings that a commitment of the PO names
 _Avoid_: category, task type, label
 
 **Latest start**:
-The day a commitment of the PO must be begun to be done in time: its due date minus its adjusted effort in working days, minus a margin. It enters "Start soon" on the morning page once it falls within the lead; both are settings, in working days.
+The day a commitment of the PO must be begun to be done in time: its due date minus its adjusted effort in working days, minus a margin. It enters "Start soon" on the day page once it falls within the lead; both are settings, in working days.
 _Avoid_: deadline, start date, kick-off
 
 **Usable share**:
@@ -134,7 +142,19 @@ _Avoid_: script, CLI, engine
 
 **Collect**:
 The routine that reads the inbox and the connected sources, and produces a proposal.
-_Avoid_: sync, import, capture, refresh
+_Avoid_: sync, import, capture (which records what the PO states), refresh
+
+**Daily review**:
+The routine the PO starts each working day by saying "daily", the centre of the kit. It prepares within a time budget from what changed since the last review, reads the approved scopes, picks what deserves attention and says why, asks one question that matters at a time and keeps the exact question that waits for the PO, captures what is settled as it goes, presents and agrees the day plan, raises the next weekly ahead of time, and ends, complete or partial, by writing the day page. The daily, for short.
+_Avoid_: stand-up, morning meeting, briefing (which it now holds)
+
+**Capture**:
+The routine that records what the PO states or pastes during a conversation, meeting notes or a correction: the plain facts are saved at once, the rest waits for the PO, and the PO's original words are kept. A correction replaces what was recorded, which its history keeps. "Do not save" saves nothing.
+_Avoid_: collect (which reads the sources), note-taking, logging
+
+**Context**:
+The routine that gives what the register, the pending proposal, the open questions and the working files hold on a subject, or on the whole portfolio, with their citations, before any other routine speaks. It writes nothing.
+_Avoid_: summary, recap, memory
 
 **Inbox**:
 The folder where the PO drops raw notes for the next collect.
@@ -157,7 +177,7 @@ One entry of a watch list in one source that is on, as the mail of the tech lead
 _Avoid_: catch-up, backfill, watch gap
 
 **Capability proof**:
-The dated evidence that a connection makes one search, as the mail of a person, within bounds. A scope whose search has no proof, or a proof that it is unsupported, is not read.
+The source set-up's readiness proof: the dated evidence that a connection makes one search, as the mail of a person, within bounds. A scope whose search has no proof, or a proof that it is unsupported, is not read, and its source is not covered. A folder of exported files needs none.
 _Avoid_: verification, health check
 
 **Suggestion**:
@@ -177,11 +197,19 @@ What the workspace remembers of the collects: for each source, how far it was re
 _Avoid_: sync state, cursor file, collect log
 
 **Calendar snapshot**:
-What the morning routine read of the PO's calendar, the working day before today, today and the next ten working days: each meeting with its start, end, title, attendees and status, and the all-day absences. The calendar is only ever read, never written.
+What the morning routine or the daily review read of the PO's calendar, the working day before today, today and the next ten working days: each meeting with its start, end, title, attendees, status and, when the calendar gives one, its identifier, and the all-day absences. The calendar is only read, but for one exception: a working session the PO accepted at its exact times, with no other attendee.
 _Avoid_: agenda, schedule, calendar sync
 
+**Day plan**:
+The PO's plan for one day, a table of times and activities: the meetings, the work blocks, the lunch break and the margins. The agent proposes it in the daily review and saves it only once the PO accepts it; once agreed it keeps its blocks and their identifiers when the calendar or the register changes, until the PO agrees a new one, and the progress made on each block is recorded beside it. Only the register tool's `dayplan` writes it.
+_Avoid_: schedule, agenda, timetable
+
+**Occurrence**:
+One meeting at one start, as the calendar gives it, with its identifier when it has one. A brief and the agent's notes are tied to an occurrence, never to a title alone, and a meeting concerns only the subjects the PO confirmed for it.
+_Avoid_: event, instance, slot
+
 **Backlog alert**:
-A ticket of a watched project the agent flags, kept in the workspace state and counted on the morning page: open for work a recorded decision dropped (citing that decision), describing the same need as another ticket, not ready for a refinement session near (no acceptance criteria, no estimate, a dependency not cleared), or stale. It is about the ticket, never about who works on it; the PO decides what to do, and the agent never closes or merges a ticket.
+A ticket of a watched project the agent flags, kept in the workspace state and counted on the day page: open for work a recorded decision dropped (citing that decision), describing the same need as another ticket, not ready for a refinement session near (no acceptance criteria, no estimate, a dependency not cleared), or stale. It is about the ticket, never about who works on it; the PO decides what to do, and the agent never closes or merges a ticket.
 _Avoid_: backlog issue, ticket warning, hygiene report
 
 **Refinement session**:
@@ -205,12 +233,12 @@ The register tool's list, in the workspace state, of every change to the tracker
 _Avoid_: audit trail, history (which is a record's), journal
 
 **Open question**:
-A question a routine could not settle, kept in the workspace state with the record or subject it concerns, the agent's recommended answer and the day it was added, until the PO answers it. The agent asks it when its moment comes: when the PO talks about its subject, or at the briefing.
+A question a routine could not settle, kept in the workspace state with the record or subject it concerns, the agent's recommended answer and the day it was added, until the PO answers it. The agent asks it when its moment comes: when the PO talks about its subject, or in the daily review.
 _Avoid_: todo, pending question, query
 
 **Briefing**:
-The conversation the agent offers once the morning page is written: it walks the page block by block, one round of numbered questions per block, each with a recommended answer, and turns the answers into one proposal.
-_Avoid_: stand-up, review, meeting brief (which is about one meeting)
+The questions of the daily review, each with a recommended answer, whose answers become one proposal. It was once a conversation of its own, offered after the morning page; the daily review now holds it, and the setting `briefing_minutes` and the open questions' `last_briefing` keep its name.
+_Avoid_: stand-up, meeting brief (which is about one meeting)
 
 **Plain fact**:
 An operation of a proposal that is quoted from a source, as opposed to an interpreted one: a decision, a status change, a deadline inferred.
@@ -228,7 +256,7 @@ _Avoid_: lint, audit, validation
 
 **View**:
 A document generated from the register for reading. It is never edited and always carries a stamp.
-_Avoid_: report (except the check report), page (except the morning page), dashboard
+_Avoid_: report (except the check report), page (except the day page), dashboard
 
 **Stamp**:
 The header of a view stating when it was generated, which register state it reflects and which sources were not covered.
@@ -258,28 +286,44 @@ _Avoid_: intake form, request form, use case sheet
 The view the check writes, errors first, then warnings grouped by rule: the one view named a report.
 _Avoid_: check results, audit report, lint output
 
-**Morning page**:
-The view the register tool writes each morning for the PO to read in a browser, from the register, the calendar snapshot and the agent's notes: Do first, today's meetings, Start soon with the workload, what the PO owes and is owed, decisions, messages awaiting a reply, backlog alerts and To sort. The one view named a page.
-_Avoid_: dashboard, daily report, morning view
+**Day page**:
+The view the register tool writes for the PO to read in a browser, each morning, at the end of each daily review and again after each save: the day plan the PO agreed, or until then the calendar's meetings, the lunch break, the margins and the free time; beside the day, Do first, Start soon with the workload, what the PO owes and is owed, decisions, messages awaiting a reply, backlog alerts and To sort; every pending line in a second view. Its header says what the last daily review covered and how far each source was read. The one view named a page. It was the morning page, a name its command `morning` and its file `views/morning.html` keep.
+_Avoid_: dashboard, daily report, morning view, morning page
 
 **Weekly synthesis**:
 The view written each week for the sponsor.
 _Avoid_: weekly report, weekly brief, status report
 
+**Weekly presentation**:
+The view written for the PO's weekly with the sponsor, to be shown on a screen: a dashboard of the subjects, one subject at a time, the decisions to take and what blocks, the plan, one annex. Written at the same request as the weekly synthesis, from the same export and the same state of the register, and verified like it; a correction is made in the register, then both are written again.
+_Avoid_: deck, slides, steering pack (which is for a committee)
+
+**Private notes**:
+The page written with the weekly presentation for the PO alone: what to ask, whom to ask, the steps agreed last week and whether each is done. The presentation never leads to it.
+_Avoid_: speaker notes, annex
+
+**Stage**:
+A step of a subject's life that the organisation names in the settings, such as scoping, design, tests, with a weight each if it wishes; a subject records the stages it passed and the one it is in. It is not a gate: a gate is a mandatory approval; a stage measures progress.
+_Avoid_: phase, milestone, gate
+
+**Word of the week**:
+The one word the register tool gives a subject in the weekly presentation for what happened to it in the period: new, stage passed, postponed, in progress, or no change, the first that applies.
+_Avoid_: status, trend, label
+
 **Steering pack**:
-The view the register tool writes for a steering committee of the calendar snapshot, from the register and the agent's commentary: one HTML deck of six slides in a fixed order, one landscape page each, a long list going on over the slides after its own, verified like the weekly synthesis. The morning page offers it from five working days before the committee until it exists. The PO presents it and shares it as a PDF; it counts for nothing until the PO uses it. (French: dossier du comité.)
-_Avoid_: board pack, presentation, slides
+The view the register tool writes for a steering committee of the calendar snapshot, from the register and the agent's commentary: one HTML deck of six slides in a fixed order, one landscape page each, a long list going on over the slides after its own, verified like the weekly synthesis. The day page offers it from five working days before the committee until it exists. The PO presents it and shares it as a PDF; it counts for nothing until the PO uses it. (French: dossier du comité.)
+_Avoid_: board pack, slides, presentation (which is the weekly's)
 
 **Meeting brief**:
-For one meeting of the calendar snapshot: the subjects whose watch lists its title and attendees match (kept to a client bank's subjects when the meeting names that bank), their open commitments, the decisions awaited and what each still lacks.
-_Avoid_: meeting prep, briefing (which is the morning conversation with the PO), agenda
+For one occurrence of a meeting of the calendar snapshot: the subjects the PO confirmed it concerns, or every subject under Now and Next for the PO's weekly, their open commitments, the decisions awaited and what each still lacks. A meeting whose subjects are not confirmed lists the subjects whose watch lists its title and attendees match as candidates, and brings none of their work.
+_Avoid_: meeting prep, briefing (which is the daily review's questions to the PO), agenda
 
 **Do first**:
-The three actions the agent recommends the PO start the day with, at the top of the morning page, each with one line of why. A commitment of the PO whose latest start is today or past and that is not started is always among them.
+The three actions the agent recommends the PO start the day with, at the top of the day page, each with one line of why. A commitment of the PO whose latest start is today or past and that is not started is always among them.
 _Avoid_: top priorities, focus list, today's tasks
 
 **Backlog alert**:
-A ticket of a watched project that the morning page points out: one that contradicts a recorded decision, one not ready for the next refinement, or one that is stale.
+A ticket of a watched project that the day page points out: one that contradicts a recorded decision, one not ready for the next refinement, or one that is stale.
 _Avoid_: ticket warning, backlog issue
 
 **Reminder**:

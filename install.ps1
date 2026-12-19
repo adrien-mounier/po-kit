@@ -16,9 +16,12 @@
 # A folder of the skills folder is the kit's when the installer left its mark in it: one that
 # carries the name of a routine without that mark stops the installation, and stays as it is.
 #
-# The last step runs the installed register tool once, harmlessly. When the machine's execution
-# policy refuses, the installation stops and the PO asks their IT team: the installer never
-# changes or bypasses the policy.
+# The kit needs uv, which starts its Python tools: without it the installer stops before it writes
+# anything, and it never installs uv itself.
+#
+# The last steps run the installed register tool once, then one Python tool of the workspace,
+# harmlessly. When the machine's execution policy refuses, the installation stops and the PO asks
+# their IT team: the installer never changes or bypasses the policy.
 #
 # Keep this file in plain ASCII: Windows PowerShell 5.1 misreads other characters in a script
 # saved without a byte order mark.
@@ -63,6 +66,13 @@ if (-not $Workspace -or -not $SkillsFolder) {
 # A location may be given relative to the current folder.
 $Workspace = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Workspace)
 $SkillsFolder = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($SkillsFolder)
+
+# The kit's Python tools are started through uv. The installer never installs it: without it,
+# nothing is installed.
+if (-not (Get-Command uv -CommandType Application -ErrorAction SilentlyContinue)) {
+    Stop-Install 'The kit needs uv, which starts its Python tools, and this machine has none on its path. Nothing was installed.',
+        'Install uv, or ask your IT team to, then run this installer again: https://docs.astral.sh/uv/'
+}
 
 # The kit version is the commit of this clone, or its tag when it has one.
 $version = "$(& git -C $Kit describe --tags --always --dirty)"
@@ -165,7 +175,20 @@ if (((Get-RegisterToolAnswer) -replace '\s') -match 'about_Execution_Policies') 
         'then run this installer again. The kit never changes or works around the policy.'
 }
 
+# --- The Python tools must run here -------------------------------------------------------------
+# One harmless run of a Python tool of the workspace, through uv: the day plan's model loads and
+# gives its usage. It reads none of the PO's data and writes nothing, not even bytecode (-B). uv
+# may fetch a Python the first time.
+
+$ErrorActionPreference = 'Continue'
+$answer = @(& uv run --no-project python -B (Join-Path $Workspace 'tools\morning\model.py') --help 2>&1 | ForEach-Object { "$_" })
+if ($LASTEXITCODE -ne 0) {
+    Stop-Install (@('The Python tools of the kit do not run on this machine:') + $answer + 'Correct the cause above, then run this installer again.')
+}
+$ErrorActionPreference = 'Stop'
+
 "PO Kit $version is installed."
 "  Workspace: $Workspace"
 "  Routines:  $($routines.Count), in $SkillsFolder"
 'The register tool runs on this machine.'
+'The Python tools run on this machine.'

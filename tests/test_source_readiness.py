@@ -96,7 +96,8 @@ class SourceReadiness(unittest.TestCase):
         self.assertIn("tracker_updates", ticket["required_probes"])
         self.subject["watch_list"] = {"tracker_queues": ["Loans"]}
         m.write(self.path, self.subject)
-        self.service()
+        # An entry that left the watch list is no longer searched.
+        self.assertNotIn("tracker_tickets", [p["field"] for p in self.service().plan()["scopes"]])
         self.subject["watch_list"]["tracker_tickets"] = ["4512"]
         m.write(self.path, self.subject)
         later = self.service("2026-11-20T09:00:00+07:00")

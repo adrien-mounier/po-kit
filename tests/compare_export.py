@@ -9,9 +9,11 @@ reason, or missing. Ends with a failure code while a file is missing or differs 
 reason. Not part of the default test run: the export is on the build machine only.
 
 The new names and the reasons are rows of export-comparison.tsv, beside this script. Lines are
-compared whatever their line endings, so the settings of a checkout change nothing.
+compared whatever their line endings, so the settings of a checkout change nothing, and a JSON file
+by what it holds, whatever its layout.
 """
 import difflib
+import json
 import os
 import subprocess
 import sys
@@ -45,7 +47,12 @@ def lookup(table, path):
 
 
 def lines_of(path):
-    return path.read_bytes().decode('utf-8', errors='replace').splitlines()
+    text = path.read_bytes().decode('utf-8', errors='replace')
+    if path.suffix == '.json':
+        # What a JSON file holds, keys in their own order, laid out one value per line: the work
+        # machine's installer wrote some of them again in another layout, which says nothing new.
+        text = json.dumps(json.loads(text), ensure_ascii=False, indent=2)
+    return text.splitlines()
 
 
 def compare(export_installed, install, rows):

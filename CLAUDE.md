@@ -12,7 +12,7 @@ The owner's real material lives only in a workspace on their work machine. When 
 
 The kit is built and tested here with Claude Code. It runs on the owner's work machine under Codex CLI and Windows PowerShell 5.1, with a different model.
 
-- Write every script for Windows PowerShell 5.1 with no dependency, and run it in that edition before calling it done.
+- Write every PowerShell script for Windows PowerShell 5.1, with no dependency but `uv` for the Python it starts, and run it in that edition before calling it done.
 - Write every file the kit produces as UTF-8 without a byte order mark; 5.1's defaults do otherwise.
 - Routines name no agent-specific and no connector-specific tool, so they run unchanged on both machines.
 - A routine is proven by its scenario passing, here and again on the work machine.
@@ -22,10 +22,11 @@ The kit is built and tested here with Claude Code. It runs on the owner's work m
 The kit holds PowerShell and Python side by side until step 3 of #45 moves it to Python.
 
 - New code is Python, standard library only, started through `uv`: `uv run --no-project python <file>`. Its tests use the standard library's runner: `uv run --no-project python -m unittest discover -s tests`.
+- The kit needs `uv`: the installer stops without it and never installs it. A PowerShell test that starts a Python tool needs `uv` on the path of Windows PowerShell.
 - Existing PowerShell stays valid under Windows PowerShell 5.1.
 - Every file the kit writes, in either language, is UTF-8 without a byte order mark.
 - A reference file the routines share lies beside them in `routines/`, named `po-kit-<name>.md`; the installer copies every such file into the skills folder.
-- The work machine's export (`.scratch/po-kit-work-export/`) is read, never run from and never committed. Copy what is needed into the repository, then run it there. `tests/compare_export.py` compares it with an install from the repository.
+- The work machine's export (`.scratch/po-kit-work-export/`) is read, never run from and never committed. Copy what is needed into the repository, then run it there. `tests/compare_export.py` compares it with an install from the repository and ends with every difference given one of four reasons: a change to a file the export holds updates that file's row in `tests/export-comparison.tsv`.
 
 ## Agent skills
 

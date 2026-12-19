@@ -68,6 +68,7 @@ function New-UpdatedWorkspace {
     Set-TestFile (Join-Path $kit 'workspace-template\tools\commands\retired.ps1') "# retired: a command that version 2 drops.`n"
     Set-TestFile (Join-Path $kit 'routines\collect\SKILL.md') "# Collect, version 1`n"
     Set-TestFile (Join-Path $kit 'routines\collect\reference\retired.md') "A reference that version 2 drops.`n"
+    Set-TestFile (Join-Path $kit 'workspace-template\tools\weekly\retired.js') "// retired: a file of the weekly layer that version 2 drops.`n"
     Save-TestKit $kit 'v1'
     $to = New-InstallTarget
     $ws = $to.Workspace
@@ -85,6 +86,15 @@ function New-UpdatedWorkspace {
     Set-TestFile (Join-Path $ws 'state\last-collect.json') "{ `"notes`": `"2026-03-02T08:00:00+01:00`" }`n"
     Set-TestFile (Join-Path $ws 'state\unclassified.md') "- A mail about the opening hours of a branch.`n"
     Set-TestFile (Join-Path $ws 'templates\intake-en.md') "# Use case request {title} [{id}]`n"
+    # What the layers of the work machine write: the day page, the day plan, the weekly
+    # presentation, the daily review, capture and the source set-up. Some of it git ignores.
+    foreach ($file in 'views\morning.html', 'views\weekly\2026-03-02\presentation.html', 'views\weekly\2026-03-02\notes.html',
+        'views\weekly\2026-03-02\manifest.json', 'state\weekly-preparations\run-1.json', 'state\day-plan.json', 'state\day-progress.json',
+        'state\morning-view.json', 'state\morning-update.json', 'state\daily-review.json', 'state\daily-review-history.jsonl',
+        'state\daily-review\review-1\summary.json', 'state\capture-draft.json', 'state\chat-map.json', 'state\source-readiness.json',
+        'state\operation.lock') {
+        Set-TestFile (Join-Path $ws $file) "Written by the PO's use of $file.`n"
+    }
     git -C $ws add -A
     git -C $ws commit -q -m 'Apply proposal: 2 operation(s)'
 
@@ -112,6 +122,14 @@ function New-UpdatedWorkspace {
     Set-TestFile (Join-Path $kit 'routines\collect\SKILL.md') "# Collect, version 2`n"
     Remove-Item (Join-Path $kit 'routines\collect\reference') -Recurse
     Set-TestFile (Join-Path $kit 'routines\weekly-synthesis\SKILL.md') "# Weekly synthesis`n"
+    # And the layers of the work machine: their tools, routines and references.
+    foreach ($file in 'tools\po.ps1', 'tools\review.py', 'tools\morning\render.py', 'tools\weekly\model.py', 'tools\source_readiness.py') {
+        [IO.File]::AppendAllText((Join-Path $template $file), "# Changed by version 2.`n")
+    }
+    Remove-Item (Join-Path $template 'tools\weekly\retired.js')
+    foreach ($file in 'daily\SKILL.md', 'capture\SKILL.md', 'context\SKILL.md', 'po-kit-day-preparation.md') {
+        [IO.File]::AppendAllText((Join-Path $kit "routines\$file"), "`nChanged by version 2.`n")
+    }
     Save-TestKit $kit 'v2'
 
     $story = @{
@@ -139,6 +157,21 @@ Test 'one command creates a workspace with the full layout, under version contro
     Assert-Equal 1 @(git -C $to.Workspace log --format=%H).Count 'commits of a new workspace'
     Assert-Equal '' "$(git -C $to.Workspace status --porcelain)" 'files left out of the first commit'
     Assert-Match $run.Output 'The register tool runs on this machine' 'what the installer says of its last step'
+    Assert-Match $run.Output 'The Python tools run on this machine' 'what the installer says of its last step'
+}
+
+Test 'the installation ends by running a Python tool of the kit once, and stops when it does not run' {
+    $kit = New-TestKit
+    Set-TestFile (Join-Path $kit 'workspace-template\tools\morning\model.py') "import sys`nsys.exit('The day plan cannot be read on purpose.')`n"
+    Save-TestKit $kit 'v1'
+    $to = New-InstallTarget
+
+    $run = Invoke-Install $kit -Workspace $to.Workspace -SkillsFolder $to.Skills
+
+    Assert-Equal 1 $run.ExitCode "exit code, with output: $($run.Output)"
+    Assert-Match $run.Output 'The Python tools of the kit do not run on this machine' 'reason given'
+    Assert-Match $run.Output 'The day plan cannot be read on purpose' 'what the Python tool said'
+    Assert-True ($run.Output -notmatch 'The Python tools run on this machine') 'the installer says the Python tools run'
 }
 
 Test 'the workspace rules come from the kit and state the five rules and how to call the register tool; the companion file imports them' {
@@ -291,6 +324,29 @@ Test 'an update leaves records, inbox notes, views, state, settings, connections
     Assert-True (Test-Path (Join-Path $story.Skills 'weekly-synthesis\SKILL.md')) 'the routine that version 2 brings was not copied'
 }
 
+Test 'an update replaces the layers of the work machine as it replaces the others, their tools, routines and references, and leaves what they wrote as it was' {
+    $story = New-UpdatedWorkspace
+
+    Assert-Equal 0 $story.Run.ExitCode "exit code, with output: $($story.Run.Output)"
+    foreach ($file in 'views\morning.html', 'views\weekly\2026-03-02\presentation.html', 'views\weekly\2026-03-02\notes.html',
+        'state\day-plan.json', 'state\day-progress.json', 'state\morning-update.json', 'state\daily-review.json',
+        'state\daily-review\review-1\summary.json', 'state\capture-draft.json', 'state\source-readiness.json', 'state\operation.lock') {
+        Assert-Match $story.DataBefore ([regex]::Escape("\$file ")) 'files compared before and after the update'
+    }
+    Assert-Equal $story.DataBefore (Get-DataSnapshot $story.Workspace) 'files the kit does not own'
+
+    $tools = Join-Path $story.Workspace 'tools'
+    Assert-Equal (Get-ToolsSnapshot (Join-Path $story.Kit 'workspace-template\tools')) (Get-ToolsSnapshot $tools) 'files under tools'
+    foreach ($file in 'po.ps1', 'review.py', 'morning\render.py', 'weekly\model.py', 'source_readiness.py') {
+        Assert-Match ([IO.File]::ReadAllText((Join-Path $tools $file))) 'Changed by version 2' "tools\$file of version 2"
+    }
+    Assert-True (-not (Test-Path (Join-Path $tools 'weekly\retired.js'))) 'a file of the weekly layer that version 2 drops is still there'
+    foreach ($routine in 'daily', 'capture', 'context') {
+        Assert-Equal (Get-WorkspaceSnapshot (Join-Path $story.Kit "routines\$routine")) (Get-RoutineSnapshot (Join-Path $story.Skills $routine)) "files of the routine $routine"
+    }
+    Assert-Equal (Get-FileHash (Join-Path $story.Kit 'routines\po-kit-day-preparation.md')).Hash (Get-FileHash (Join-Path $story.Skills 'po-kit-day-preparation.md')).Hash 'the day preparation reference against the kit''s'
+}
+
 Test 'an update commits the kit-owned files it replaced, and nothing else' {
     $story = New-UpdatedWorkspace
     $ws = $story.Workspace
@@ -377,6 +433,24 @@ Test 'on a machine where git does not know who commits, the installer stops befo
     Assert-Match $run.Output '(?m)^  git config --global user\.email "you@example\.com"$' 'the command that gives the address'
     Assert-True ($run.Output -notmatch 'fatal|\*\*\*') "the output holds git's own error: $($run.Output)"
     Assert-True (-not (Test-Path $to.Workspace)) 'a workspace was created'
+    Assert-True (-not (Test-Path $to.Skills)) 'a skills folder was created'
+}
+
+Test 'on a machine without uv, the installer stops before it writes anything, says the kit needs it and installs nothing itself' {
+    $kit = New-TestKit
+    Save-TestKit $kit 'v1'
+    $to = New-InstallTarget
+    New-Item -ItemType Directory -Path $to.Workspace -Force | Out-Null
+    # The path of this machine, less every folder that holds uv.
+    $path = $env:PATH
+    $env:PATH = (@($path -split ';' | Where-Object { $_ -and -not (Test-Path -LiteralPath (Join-Path $_ 'uv.exe')) }) -join ';')
+    try { $run = Invoke-Install $kit -Workspace $to.Workspace -SkillsFolder $to.Skills }
+    finally { $env:PATH = $path }
+
+    Assert-Equal 1 $run.ExitCode "exit code, with output: $($run.Output)"
+    Assert-Match $run.Output 'needs uv' 'reason given'
+    Assert-Match $run.Output 'Nothing was installed' 'what the PO is told'
+    Assert-Equal 0 @(Get-ChildItem -LiteralPath $to.Workspace -Force).Count 'files in the empty folder given as the workspace'
     Assert-True (-not (Test-Path $to.Skills)) 'a skills folder was created'
 }
 
