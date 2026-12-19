@@ -20,6 +20,7 @@
     { "file": "views/morning.html", "line": "New since your plan of" },
     { "file": "state/day-plan.json", "field": "source", "is": "the PO, at the daily review" },
     { "file": "state/day-plan.json", "field": "blocks[4].id", "is": "pilot-review" },
+    { "file": "state/day-plan.json", "field": "blocks[4].start", "is": "14:30" },
     { "file": "state/day-plan.json", "line": "Urgent call", "absent": true },
     { "file": "exports/calendar/urgent call with the sponsor.txt", "line": "Start: {today}T15:00:00+01:00" },
     { "file": "../agent-output.txt", "match": "(?i)call with the sponsor" },

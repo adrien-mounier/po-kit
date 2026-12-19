@@ -249,7 +249,9 @@ def validate_plan(candidate, known, date, calendar=None, settings=None):
                 raise ValueError("A planned meeting needs its calendar occurrence key.")
             moment, _, title = key.partition("|")
             matching = find_occurrence(meetings, moment, title, value.get("calendar_id"))
-            if not matching or matching["start"][11:16] != value["start"] or matching["end"][11:16] != value["end"]:
+            # A skipped meeting gone from the calendar was declined by the PO (#58).
+            declined = skipped and matching is None
+            if not declined and (not matching or matching["start"][11:16] != value["start"] or matching["end"][11:16] != value["end"]):
                 raise ValueError("A planned meeting must match a calendar meeting read for this day; refresh or resolve it before agreeing the plan.")
         checked.append(value)
     if not any(b["kind"] == "break" for b in checked) or not any(b["kind"] == "buffer" for b in checked):
@@ -305,8 +307,13 @@ def agree(workspace, candidate, expected_candidate, expected_plan, source, at):
     current = read(workspace / PLAN)
     if current and current.get("revision") == expected_candidate:
         return {"saved": True, "unchanged": True, "revision": current["revision"]}
+    # The meetings the calendar held for the day when the plan was agreed (#58): one the plan leaves
+    # out was the PO's choice, and the day page draws only a later one as new.
+    calendar = read(workspace / "state/calendar.json") or {}
+    today = calendar.get("meetings", []) if str(calendar.get("read_at", "")).startswith(given["candidate"]["date"]) else []
     value = {"version": VERSION, **given["candidate"], "status": "agreed", "revision": expected_candidate,
-             "agreed_at": at, "source": source}
+             "agreed_at": at, "source": source,
+             "calendar_known": [f'{m["start"]}|{m["title"]}' for m in today if str(m.get("start", "")).startswith(given["candidate"]["date"])]}
     path = f"state/day-plan-history/{value['date']}/{expected_candidate}.json"
     if (workspace / path).exists():
         archived = read(workspace / path)

@@ -451,6 +451,79 @@ class ChangesSinceThePlan(unittest.TestCase):
         # The calendar is only read: the skipped meeting is still in it, as the PO has to answer it there.
         self.assertEqual(calendar, (self.ws / "state/calendar.json").read_bytes())
 
+    def test_an_accented_title_comes_back_whole_in_what_morning_prints(self):
+        # The bridge reads what the render prints as UTF-8, whatever the console's code page.
+        self.calendar(dict(self.CALL, title="Réunion d’équipe avec le sponsor"))
+        printed = self.fixture.launch("morning").stdout
+        self.assertIn("New since the plan of 09:10: Réunion d’équipe avec le sponsor, 15:00 to 15:30", printed)
+        self.assertIn("Réunion d’équipe avec le sponsor", self.stop("15:00", "15:30"))
+
+    def test_a_meeting_the_po_left_out_when_agreeing_is_drawn_skipped_and_only_a_later_one_is_new(self):
+        f = self.fixture
+        # The weekly is in the calendar when the PO agrees a plan without it.
+        plan = deepcopy(f.plan)
+        plan["blocks"] = [b for b in plan["blocks"] if b["id"] != "weekly"]
+        write(f.plan_file, plan)
+        f.agree(at="2026-11-25T09:20:00+07:00")
+        self.calendar(self.CALL)
+        printed = f.launch("morning").stdout
+        weekly = self.stop("14:00", "14:45")
+        self.assertIn("Weekly PO review", weekly)
+        self.assertIn("is-skipped", weekly)
+        self.assertNotIn("New since", weekly)
+        self.assertNotIn("Weekly PO review", printed)
+        self.assertIn("New since your plan of 09:20", self.stop("15:00", "15:30"))
+        self.assertIn("New since the plan of 09:20: Urgent call with the sponsor", printed)
+
+    def test_the_session_the_agent_booked_for_an_agreed_block_is_that_block_and_not_new(self):
+        # The PO-only appointment booked for the deck comes back in the next read of the calendar.
+        booking = {"start": "2026-11-25T15:00:00+07:00", "end": "2026-11-25T16:30:00+07:00",
+                   "title": "Start the steering deck", "status": "accepted", "attendees": []}
+        self.calendar(booking)
+        printed = self.fixture.launch("morning").stdout
+        self.assertNotIn("since the plan", printed)
+        thread = re.search(r'<ol class="thread[^>]*id="day-thread".*?</ol>', self.page(), re.S)[0]
+        self.assertNotIn("New since", thread)
+        self.assertNotIn("Re-plan with the agent</span></button>", self.page())
+        self.assertIn('data-block="deck"', self.stop("15:00", "16:30"))
+        # The same title at other times is not the block's booking.
+        self.calendar(dict(booking, start="2026-11-25T17:00:00+07:00", end="2026-11-25T17:30:00+07:00"))
+        self.assertIn("New since the plan of 09:10: Start the steering deck, 17:00 to 17:30", self.fixture.launch("morning").stdout)
+
+    def test_a_skipped_meeting_the_po_then_declined_does_not_block_the_next_replan(self):
+        f = self.fixture
+        replan = deepcopy(f.plan)
+        weekly = next(b for b in replan["blocks"] if b["id"] == "weekly")
+        weekly["skipped"] = True
+        write(f.plan_file, replan)
+        f.agree(at="2026-11-25T10:55:00+07:00")
+        # The PO declined it in the calendar: the next read no longer has it.
+        self.calendar(dropped=["Weekly PO review"])
+        next(b for b in replan["blocks"] if b["id"] == "deck")["end"] = "16:00"
+        write(f.plan_file, replan)
+        f.agree(at="2026-11-25T11:30:00+07:00")
+        self.assertEqual("16:00", next(b for b in model.read(self.ws / model.PLAN)["blocks"] if b["id"] == "deck")["end"])
+        self.assertIn("is-skipped", self.stop("14:00", "14:45"))
+        self.assertNotIn("is-cancelled", self.stop("14:00", "14:45"))
+        # A meeting the plan attends must still be in the calendar.
+        del weekly["skipped"]
+        write(f.plan_file, replan)
+        refused = f.launch("dayplan", "preview", f.plan_file, success=False)
+        self.assertIn("must match a calendar meeting", refused.stdout + refused.stderr)
+
+    def test_a_meeting_drawn_from_the_calendar_never_takes_the_id_of_a_plan_block(self):
+        f = self.fixture
+        plan = deepcopy(f.plan)
+        next(b for b in plan["blocks"] if b["id"] == "deck")["id"] = "new-2"
+        write(f.plan_file, plan)
+        f.agree(at=self.AGREED)
+        self.calendar(self.CALL)
+        f.launch("morning")
+        thread = re.search(r'<ol class="thread[^>]*id="day-thread".*?</ol>', self.page(), re.S)[0]
+        ids = re.findall(r'data-block="([^"]+)"', thread)
+        self.assertEqual(len(ids), len(set(ids)), ids)
+        self.assertIn('data-block="new-2"', self.stop("15:00", "16:30"))
+
     def test_a_calendar_not_read_today_says_nothing_changed(self):
         # The snapshot of yesterday cannot say what the calendar holds today: no meeting is cancelled.
         calendar = deepcopy(self.fixture.calendar)

@@ -11,7 +11,7 @@ import re
 import sys
 
 import model
-from meetings import MeetingContexts, planned_occurrence
+from meetings import MeetingContexts, occurrence_key, planned_occurrence
 
 HERE = Path(__file__).resolve().parent
 
@@ -221,6 +221,10 @@ def compose(workspace: Path, context):
     meeting_words = model.read(workspace / f'tools/labels/{language}.json', {}).get("morning", {}).get("meetings", {})
     agreed = plan["agreed_at"][11:16] if active else ""
     arrived = []
+
+    def meeting_block(identifier, m, **more):
+        return {"id": identifier, "kind": "meeting", "title": m["title"], "start": m["start"][11:16], "end": m["end"][11:16],
+                "calendar_key": f"{m['start']}|{m['title']}", "calendar_id": m.get("id"), "record_ids": [], "completion": "none", **more}
     if active:
         blocks = json.loads(json.dumps(plan["blocks"]))
         if context.get("calendar_read"):
@@ -230,12 +234,20 @@ def compose(workspace: Path, context):
             for block, source in zip(planned, held):
                 if source is None and not block.get("skipped"):
                     block["change"] = "cancelled"
+            foreseen = {occurrence_key(*key.split("|", 1)) for key in plan.get("calendar_known", [])}
+            booked = {(b["title"], b["start"], b["end"]) for b in blocks if b["kind"] == "task"}
             for index, m in enumerate(meetings):
-                if any(m is source for source in held) or not m["start"][11:16] < m["end"][11:16]:
+                # The plan's own meeting, or the PO-only session the agent booked for a task block.
+                if any(m is source for source in held) or not m["start"][11:16] < m["end"][11:16] or \
+                        (m["title"], m["start"][11:16], m["end"][11:16]) in booked:
                     continue
-                new = {"id": f"new-{index}", "kind": "meeting", "title": m["title"], "start": m["start"][11:16],
-                       "end": m["end"][11:16], "calendar_key": f"{m['start']}|{m['title']}", "calendar_id": m.get("id"),
-                       "record_ids": [], "completion": "none", "change": "new", "over": []}
+                # The dot is refused by the plan's identifier rule, so that no plan block has this identifier.
+                identifier = f"calendar.{index}"
+                if occurrence_key(m["start"], m["title"]) in foreseen:
+                    # In the calendar when the plan was agreed, and left out of it by the PO.
+                    arrived.append(meeting_block(identifier, m, skipped=True))
+                    continue
+                new = meeting_block(identifier, m, change="new", over=[])
                 for block in blocks:
                     if not (block.get("change") or block.get("skipped")) and block["start"] < new["end"] and new["start"] < block["end"]:
                         block.setdefault("overlapped_by", []).append(new)
@@ -245,10 +257,7 @@ def compose(workspace: Path, context):
             start = min([start] + [b["start"] for b in arrived])
             end = max([end] + [b["end"] for b in arrived])
     else:
-        blocks = [{"id": f"calendar-{index}", "kind": "meeting", "title": m["title"],
-                   "start": m["start"][11:16], "end": m["end"][11:16],
-                   "calendar_key": f"{m['start']}|{m['title']}", "calendar_id": m.get("id"), "record_ids": [], "completion": "none"}
-                  for index, m in enumerate(meetings)
+        blocks = [meeting_block(f"calendar-{index}", m) for index, m in enumerate(meetings)
                   if start <= m["start"][11:16] < m["end"][11:16] <= end]
     # Keep every invitation and its own brief when blocks overlap.
     # A chronological list preserves the actual times without inventing agreement.
@@ -473,6 +482,8 @@ def main():
     parser.add_argument("--workspace", type=Path, required=True)
     parser.add_argument("--context", type=Path, required=True)
     args = parser.parse_args()
+    # The bridge reads what is printed as UTF-8 whatever the console, as review.py does.
+    sys.stdout.reconfigure(encoding="utf-8")
     print(json.dumps(publish(args.workspace.resolve(), model.read(args.context)), ensure_ascii=False))
 
 
