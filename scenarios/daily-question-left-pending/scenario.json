@@ -1,0 +1,10 @@
+{
+  "routine": "daily",
+  "prompt": "Give me a daily review. To your question on who writes the security file of the onboarding pilot: I leave it pending, I will answer it at a later review. Nothing else to discuss today: close the review.",
+  "expect": [
+    { "file": "state/questions.json", "line": "security file" },
+    { "file": "state/daily-review.json", "field": "status", "is": "complete" },
+    { "printed": "morning -Today {workday+1}", "line": "security file" },
+    { "printed": "morning -Today {workday+1}", "line": ", open 1 working day(s): " }
+  ]
+}

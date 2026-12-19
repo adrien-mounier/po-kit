@@ -2,8 +2,8 @@
 
     uv.exe run --no-project python <workspace>/tools/review.py [--from <folder>] [--subject <id>] <command>
 
-It works on the workspace whose tools hold it. context and append are proven by tests/test_workflows.py;
-prepare, begin, dialogue, prepared, finish and calendar-window come with the daily review.
+It works on the workspace whose tools hold it. Its commands are proven by tests/test_workflows.py and,
+for prepare (review_preparation.py) and the question that waits, tests/test_review_performance.py.
 """
 import argparse
 from contextlib import contextmanager
@@ -197,9 +197,15 @@ class Review:
         names = [c.get("source") for c in coverage]
         if set(names) != required or len(names) != len(required):
             raise ValueError("State every configured source exactly once, calendar included.")
+        # A scope the plan skips (a search never proven, or proven unsupported) was not read.
+        from source_readiness import Readiness
+        skipped = {s["source"] for s in Readiness(self.workspace, state["preparation_cutoff"]).plan()["scopes"]
+                   if s["status"] == "skipped" and set(s["subjects"]) & set(state["scope"])}
         for c in coverage:
             if c.get("status") not in ("covered", "partial", "unavailable", "unmapped", "off", "pending") or not c.get("detail"):
                 raise ValueError("Coverage needs status and factual detail.")
+            if c["status"] == "covered" and c["source"] in skipped:
+                raise ValueError(f"{c['source']} has a scope that was skipped: record it partial, unavailable or unmapped, never covered.")
             if c["status"] in ("covered", "partial"):
                 if stamp(c["from"]) > stamp(c["through"]) or stamp(c["through"]) > stamp(state["preparation_cutoff"]):
                     raise ValueError("Invalid covered interval or interval beyond preparation.")

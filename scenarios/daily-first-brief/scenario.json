@@ -1,0 +1,24 @@
+{
+  "routine": "daily",
+  "collected": {
+    "operations": [
+      { "op": "create", "type": "decision", "interpreted": false, "fields": {
+          "title": "Choose the pilot branches of the onboarding pilot", "subject": "mobile-onboarding", "date_of_fact": "{workday-1}", "status": "pending",
+          "needed_from": "the sponsor", "evidence_level": "fact",
+          "source": { "where": "conversation with the PO", "read_on": "{workday-1}" } } },
+      { "op": "create", "type": "commitment", "interpreted": false, "fields": {
+          "title": "Deliver the onboarding screens", "subject": "mobile-onboarding", "date_of_fact": "{workday-1}",
+          "owner": "the tech lead", "owed_to": "the PO", "due_date": "{workday+5}", "evidence_level": "fact",
+          "source": { "where": "conversation with the PO", "read_on": "{workday-1}" } } }
+    ]
+  },
+  "prompt": "Give me a daily review.",
+  "expect": [
+    { "file": "state/daily-review.json", "field": "dialogue.phase", "is": "waiting" },
+    { "file": "state/daily-review.json", "field": "completed_at", "is": null },
+    { "file": "../agent-output.txt", "line": "waiting for your answer" },
+    { "file": "../agent-output.txt", "line": "pilot branches" },
+    { "record": "D-{year}-001", "field": "status", "is": "pending" },
+    { "record": "C-{year}-002", "field": "due_date", "is": "{workday+5}" }
+  ]
+}

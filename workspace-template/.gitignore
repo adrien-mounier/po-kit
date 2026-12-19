@@ -9,3 +9,4 @@ tools/weekly/__pycache__/
 /state/.morning-*.tmp
 /views/.morning.html.*.tmp
 /tools/morning/__pycache__/
+/state/daily-review/

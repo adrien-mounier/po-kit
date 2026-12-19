@@ -167,7 +167,7 @@ When the PO asks for the ranked portfolio, run the register tool's `view ranking
 
 **What fits no subject.** A passage that matters to the PO's work and is about no subject of the register becomes no record. It goes to `unclassified`, with the note as its source, and you tell the PO.
 
-**A question you cannot settle.** When a note leaves unclear something a record needs (who of two people owns it, a date "to be confirmed", which subject a passage is about), record what the note does say and keep the question. Once the proposal is applied or waits for the PO, add it to your open questions, as `AGENTS.md` says: about the record once it is recorded, its subject otherwise, with the answer you recommend. A real effort you keep a question for goes there too. The briefing asks them when the PO does not answer first.
+**A question you cannot settle.** When a note leaves unclear something a record needs (who of two people owns it, a date "to be confirmed", which subject a passage is about), record what the note does say and keep the question. Once the proposal is applied or waits for the PO, add it to your open questions, as `AGENTS.md` says: about the record once it is recorded, its subject otherwise, with the answer you recommend. A real effort you keep a question for goes there too. The daily review asks them when the PO does not answer first.
 
 Done when every statement of every note is an operation, an unclassified item, or left out because it fits no row.
 

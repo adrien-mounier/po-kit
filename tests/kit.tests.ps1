@@ -117,9 +117,9 @@ Test 'the two checks catch every product, agent and placeholder of a fixture bui
     Assert-Equal '<WORKSPACE> <tracker-connector> <mail-connector> <internal-tool> <host> <port> <url> <account-id> <HOME> <KIT>' (($found -replace '^placeholders\.md: ') -join ' ') 'placeholders found'
 }
 
-Test 'the default settings give the briefing a target length of 30 minutes, and the workspace rules say so' {
-    Assert-Equal 30 (Read-Json (Join-Path $Template 'settings.json')).briefing_minutes 'length of the briefing'
-    Assert-Match (Get-Content -LiteralPath (Join-Path $Template 'AGENTS.md') -Raw -Encoding UTF8) '`briefing_minutes`: ' 'the setting in the workspace rules'
+Test 'the default settings give the daily review a target length of 30 minutes, and the workspace rules say so' {
+    Assert-Equal 30 (Read-Json (Join-Path $Template 'settings.json')).briefing_minutes 'length of the daily review'
+    Assert-Match (Get-Content -LiteralPath (Join-Path $Template 'AGENTS.md') -Raw -Encoding UTF8) '`briefing_minutes`: as `30`, the length the daily review aims at' 'the setting in the workspace rules'
 }
 
 Test 'the workspace rules keep the open questions list in the state, as a fallback that every routine asks at the right moment, not a queue' {
@@ -132,15 +132,25 @@ Test 'the workspace rules keep the open questions list in the state, as a fallba
     Assert-Match $rules 'two questions at most' 'a meeting that has ended'
 }
 
-Test 'the morning routine offers the briefing and writes its style itself: the words listed once, rounds of numbered questions each with a recommended answer, one proposal' {
-    $routine = Get-Content -LiteralPath (Join-Path $KitRoot 'routines\morning\SKILL.md') -Raw -Encoding UTF8
+Test 'the daily review holds the dialogue: one question at a time, the exact question that waits kept, the day plan as a table, the weekly prepared ahead, a close refused while a question waits; the morning offers it and asks nothing of its own' {
+    $daily = Get-Content -LiteralPath (Join-Path $KitRoot 'routines\daily\SKILL.md') -Raw -Encoding UTF8
+    $preparation = Get-Content -LiteralPath (Join-Path $KitRoot 'routines\po-kit-day-preparation.md') -Raw -Encoding UTF8
+    $morning = Get-Content -LiteralPath (Join-Path $KitRoot 'routines\morning\SKILL.md') -Raw -Encoding UTF8
 
-    Assert-Match $routine '`briefing_minutes`' 'the target length'
-    Assert-Match $routine 'ok or next, more, skip, later, stop' 'the words, in one line'
-    Assert-Match $routine ([regex]::Escape([char]0x2753 + ' Q1 - ')) 'a numbered question'
-    Assert-Match $routine ([regex]::Escape([char]0x27A1 + [char]0xFE0F + ' ')) 'its recommended answer'
-    Assert-Match $routine '`2: \.\.\.`' 'one answer by its number'
-    Assert-True ($routine -notmatch '(?i)grill') 'the style refers to a skill of another machine'
+    Assert-Match $daily 'Run the maintained `prepare` command on invocation' 'the preparation'
+    Assert-Match $daily 'Ask one material question at a time' 'one question at a time'
+    Assert-Match $daily 'record it through `dialogue waiting`' 'the question that waits'
+    Assert-Match $daily 'Silence, elapsed time or a partial page supplies no answer' 'silence is no answer'
+    Assert-Match $daily 'Use \[capture\]\(\.\./capture/SKILL\.md\) as outcomes become established' 'capture as the review goes'
+    Assert-Match $daily 'use `-DeferMorning` for register/day-plan saves' 'the page refreshed at a checkpoint'
+    Assert-Match $daily 'Use two columns, \*\*Time\*\* and \*\*Activity\*\*' 'the day plan as a table'
+    Assert-Match $daily 'Give lunch, breaks and buffers their own rows' 'lunch, breaks and margins as rows'
+    Assert-Match $preparation 'propose a dedicated PO-and-agent block before the meeting, with a concrete date, start/end and purpose' 'the weekly ahead of time'
+    Assert-Match $preparation 'Completion refuses a waiting checkpoint until its actual answer/deferral is recorded' 'no close while a question waits'
+    Assert-Match $preparation 'Read the tracker as mail and chat are read' 'the tracker read as mail and chat'
+    Assert-Match $morning 'offer the daily review' 'the morning offers the daily review'
+    Assert-True ($morning -notmatch 'ok or next, more, skip, later, stop|## 6\. The briefing') 'the morning still holds a briefing of its own'
+    Assert-True (($daily + $preparation) -notmatch '(?i)grill|tracker checks|booking helper') 'the daily refers to a skill of another machine or the work machine''s own helpers'
 }
 
 Test 'the workspace rules say how the settings list the gates, the objectives and the client banks' {

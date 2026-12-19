@@ -4,7 +4,7 @@
 #   brief                    every meeting of today
 #   brief 14:00              the meeting of today that starts at 14:00
 #   brief 2026-03-04 14:00   the meeting of that day that starts at 14:00
-#   brief 2026-03-03         every meeting of that day, as yesterday's for the briefing
+#   brief 2026-03-03         every meeting of that day, as yesterday's for the daily review
 #
 # A brief is the one the morning page shows (Get-MeetingBrief): the subjects the meeting concerns,
 # their open commitments, the decisions awaited and, from the agent's notes in state\morning.json,

@@ -33,8 +33,11 @@ Test 'morning message and collection times use the PO timezone across midnight' 
     Assert-Match $page 'Last settled collection: 2026-03-30T09:50:00\+02:00; covered sources: Inbox notes, Mail\.' 'Example region daylight-saving collection hour'
 }
 
-Test 'morning asks today about a subject without follow-up and requires PO agreement to defer' {
+Test 'morning keeps a question dated today on a subject without follow-up, the daily review asks it today, and a later date needs the PO''s agreement' {
     $routine = [IO.File]::ReadAllText((Join-Path $KitRoot 'routines/morning/SKILL.md'))
-    Assert-Match $routine 'Ask today about each active subject with nothing to follow' 'same-day subject attention rule'
-    Assert-Match $routine 'Set a later date only after the PO agrees' 'human postponement authority'
+    Assert-Match $routine 'retain a question dated today about what the PO wants to follow' 'same-day subject attention rule'
+    Assert-Match $routine 'a later date requires the PO''s agreement to that date' 'human postponement authority'
+    $daily = [IO.File]::ReadAllText((Join-Path $KitRoot 'routines/daily/SKILL.md'))
+    Assert-Match $daily 'ask today what, if anything, the PO wants to follow' 'the daily review asks it today'
+    Assert-Match $daily 'set a later date only after the PO agrees to that date' 'human postponement authority in the review'
 }

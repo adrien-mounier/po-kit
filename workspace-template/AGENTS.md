@@ -10,7 +10,7 @@ Before any task, read `workspace-context.md` when there is one, and what it says
 
 1. **The register tool is the only writer of `register/` and `views/`.** To change the register, leave a proposal in `state/proposal.json` and have the register tool apply it. The weekly synthesis, `views/weekly/<date>.md`, is the one view you draft: from what `export` prints, and it counts once `verify` passes on it.
 2. **A record is updated, superseded or closed, never deleted.**
-3. **Every outward action is the PO's.** You send nothing and modify nothing in any source: mail, chat and the calendar are read-only, and so is the tracker but for one exception. You never create, change or cancel a calendar event, nor send an invitation. Outside this workspace you write only a mail draft and, in the tracker, a change the PO approved: **you create a ticket or edit its text (title, description, acceptance criteria), only after the PO approved that exact change, one change at a time; you never delete, close, reopen or move a ticket, and never change another field** (status, assignee, estimate, sprint, priority). See "Changes to the tracker" below.
+3. **Every outward action is the PO's.** You send nothing and modify nothing in any source: mail and chat are read-only, and so are the calendar and the tracker but for one exception each. You never create, change or cancel a calendar event, nor send an invitation, but for a working session with you that the PO accepted at its exact times, booked in the PO's calendar with no other attendee, as the day plan reference beside the routines says. Outside this workspace you write only a mail draft and, in the tracker, a change the PO approved: **you create a ticket or edit its text (title, description, acceptance criteria), only after the PO approved that exact change, one change at a time; you never delete, close, reopen or move a ticket, and never change another field** (status, assignee, estimate, sprint, priority). See "Changes to the tracker" below.
 4. **Notes about a person's performance or career stay out of this workspace.** The owner of a benefit is who measures its metric, nothing more.
 5. **What a person stated is `reported`; what you read into their motives is `hypothesis`.** Set the evidence level of the record accordingly.
 6. **A question you cannot settle goes to your open questions, and you ask it at the right moment.** Whatever routine you follow, see "Your open questions" below.
@@ -51,7 +51,7 @@ A refused proposal lists its reasons and writes nothing: correct the proposal an
 
 Each command is one file under `tools/commands`; its first line says what it does.
 
-The daily's helper, `uv.exe run --no-project python <workspace>/tools/review.py`, under the same lock: `context` prints what the register, the pending proposal, the open questions, the calendar snapshot and the sources hold on the subject of the session or on the whole portfolio, and writes nothing; `append <draft> --expected-proposal-hash <hash>` merges a draft of new lines after the lines already pending, previews it and applies nothing. See the shared workflow beside the routines.
+The daily's helper, `uv.exe run --no-project python <workspace>/tools/review.py`, under the same lock: `context` prints what the register, the pending proposal, the open questions, the calendar snapshot and the sources hold on the subject of the session or on the whole portfolio, and writes nothing; `append <draft> --expected-proposal-hash <hash>` merges a draft of new lines after the lines already pending, previews it and applies nothing. See the shared workflow beside the routines. The daily review's preparation is `state/daily-review.json`, which only the helper writes, and the previous ones are kept in `state/daily-review-history.jsonl`: `prepare --budget-seconds 300` begins or resumes it, reads nothing outside this workspace, and leaves its working files under `state/daily-review/`, out of the register's history; `dialogue waiting --question <question> --question-id <id>` records the exact question that waits for the PO, and `dialogue discussing --resolution <answer>` the PO's answer or word to leave it; `prepared <coverage>` records what each source covered, never a skipped read as covered; `finish complete` closes the review, refused while a question waits, and `finish partial` keeps its results and questions; `calendar-window` gives the days to read in the calendar. See the day preparation reference beside the routines.
 
 ## Requests for AI use cases
 
@@ -177,7 +177,7 @@ When the PO names a gate, an objective, a client bank or a kind of task that is 
 
 `backlog_top`: as `10`, how many tickets the order you propose for the top of the backlog holds at most. `split_estimate_above`: as `8`, the estimate, in the tracker's own unit, above which a ticket is too large for one sprint and you propose to split it. See "Changes to the tracker" above.
 
-`briefing_minutes`: as `30`, the length the morning briefing aims at. When it holds more questions than fit, the most important are asked and the rest wait for the next one.
+`briefing_minutes`: as `30`, the length the daily review aims at. When it holds more questions than fit, the most important are asked and the rest wait for the next one.
 
 `validation_mode` says what a collect records without asking the PO: `all`, nothing; `interpreted`, the plain facts, while the interpreted lines wait for the PO.
 
@@ -204,7 +204,7 @@ A routine names a source as the connections do, and reads it as its mode says.
 
 ## The calendar snapshot
 
-The calendar is no source of the collect: the morning routine reads it, never writes it, and keeps what it read in `state/calendar.json`, the calendar snapshot. Whoever reads the calendar (the workload, a brief) reads this file:
+The calendar is no source of the collect: the morning routine and the daily review read it, never write it but for the one exception of rule 3, and keep what it read in `state/calendar.json`, the calendar snapshot. Whoever reads the calendar (the workload, a brief) reads this file:
 
     {
       "read_at": "2026-03-02T07:05:00+01:00",
@@ -219,7 +219,7 @@ The calendar is no source of the collect: the morning routine reads it, never wr
 
 - `read_at`: when the calendar was read, with its UTC offset. A snapshot read on an earlier day counts as not read.
 - `from` and `to`: the days read, Monday to Friday: the working day before today, for the outcome of yesterday's meetings, then today and the next ten working days.
-- `meetings`: every event of those days with a start and an end time, the PO's declined ones left out. `start` and `end` carry their UTC offset; `attendees` names each person as the calendar shows them; `status` is `accepted` or `tentative`.
+- `meetings`: every event of those days with a start and an end time, the PO's declined ones left out. `start` and `end` carry their UTC offset; `attendees` names each person as the calendar shows them; `status` is `accepted` or `tentative`; `id` is the calendar's own identifier of the event when it gives one, and `kind` is `weekly` for the PO's weekly when the calendar, `weekly_meeting_ids` or the PO confirms it.
 - `absences`: one entry per day that an all-day event marks as the PO's absence (leave, a public holiday, a day off), with its date and its title.
 
 Write it as UTF-8 without a byte order mark, replacing the last one.
@@ -257,14 +257,14 @@ What you need from the PO and could not settle is in `state/questions.json`, you
       "questions": [ { "about": "C-2026-004", "question": "Who writes the security file?", "recommended": "The architect: record them as its owner.", "added": "2026-03-02" } ] }
 
 - `questions`: each question you could not settle and the PO has not answered: `about`, the identifier of the record or subject it concerns (left out when it concerns none, as an unclassified item); `question`, one sentence; `recommended`, the answer you recommend, in words the PO can accept with "ok"; `added`, the day you added it. Add `"drop_asked": true` once you have asked whether to drop it. A question that carries `readiness_id` is the source set-up's, which `readiness` writes: leave it to that command, and ask it in the daily review; the morning page only counts them.
-- `last_briefing`: the day of the last morning briefing.
+- `last_briefing`: the day of the last daily review.
 - `meetings_asked`: the meetings of the calendar snapshot whose outcome you have asked, by their `start` and `title`, so that you ask it once. Keep those of the last five working days.
 
-Any routine adds a question it cannot settle, with the record or subject it concerns and its recommended answer, before it ends: a line the notes leave unclear, a real effort it cannot infer, an answer the PO did not give. An answered question leaves the list: you take it out once its answer is applied, or once the PO says it no longer matters. The register tool checks the list as it checks your notes: a question about a record missing or superseded, or one without its question, its recommended answer or its date added, leaves the whole list off the morning page, which says so. The morning page counts the open questions under "To sort", each with its age, and `morning` prints them for the briefing.
+Any routine adds a question it cannot settle, with the record or subject it concerns and its recommended answer, before it ends: a line the notes leave unclear, a real effort it cannot infer, an answer the PO did not give. An answered question leaves the list: you take it out once its answer is applied, or once the PO says it no longer matters. The register tool checks the list as it checks your notes: a question about a record missing or superseded, or one without its question, its recommended answer or its date added, leaves the whole list off the morning page, which says so. The morning page counts the open questions under "To sort", each with its age, and `morning` prints them for the daily review.
 
-The list is a fallback, not a queue: a question is asked when its moment comes, not kept for the briefing.
+The list is a fallback, not a queue: a question is asked when its moment comes, not kept for the daily review.
 
-- **When the PO talks with you about a subject**, whatever they ask, ask at once that subject's open questions: those about the subject or about one of its records. Each with its recommended answer, numbered as in the briefing.
+- **When the PO talks with you about a subject**, whatever they ask, ask at once that subject's open questions: those about the subject or about one of its records. Each with its recommended answer, numbered.
 - **When the PO starts you after a meeting of today's calendar snapshot has ended**, a meeting that concerns a subject (`brief` names one) and is not in `meetings_asked`, do first what the PO asked, then ask what the meeting changed: two questions at most, each with its recommended answer, from what `brief` lists for it. Add the meeting to `meetings_asked`.
 
-An answer to a question outside the briefing is a proposal, previewed and applied as any other. A question the PO leaves unanswered stays in the list, or goes into it.
+An answer to a question outside the daily review is a proposal, previewed and applied as any other. A question the PO leaves unanswered stays in the list, or goes into it.

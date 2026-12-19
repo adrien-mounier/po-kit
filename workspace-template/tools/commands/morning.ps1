@@ -51,7 +51,7 @@
 #
 # It prints where the page is, then the heading of each block with its counts, one per line, then
 # the way out of a day that does not fit, each task to start today, each reminder and nudge to
-# offer the PO, each steering pack to offer, and each open question with its age, for the briefing.
+# offer the PO, each steering pack to offer, and each open question with its age, for the daily review.
 
 # The stamp of the page names a committed register.
 Assert-RegisterCommitted
@@ -914,7 +914,7 @@ if ($script:WayOut) { $script:WayOut }
 foreach ($task in $StartToday) { "Start today: $(Format-Value $task.title) [$($task.id)]" }
 $Offers
 foreach ($committee in $Committees) { "Steering pack to offer: $($committee.title) on $($committee.date)." }
-# Each open question for the briefing, the oldest first, with its age; once open five working days,
+# Each open question for the daily review, the oldest first, with its age; once open five working days,
 # and until the agent has asked it, with the request to ask once whether to drop it.
 foreach ($question in @($asked.questions | Sort-Object { "$($_.added)" })) {
     $age = Get-WorkingDaysSince $question.added

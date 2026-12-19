@@ -6,7 +6,7 @@ Use this route during subject initialization and every daily review/collect with
 
 Use the chat connection of this machine when it exposes resumable conversation discovery and bounded message parameters. When it lacks them, say so and keep the watch: the conversation stays not covered. Never replace discovery by listing every conversation and opening them, and never claim the connection was upgraded.
 
-Discovery resolves only approved active `people` watches. It reads conversation/member metadata, verifies exact individual-chat participants and keeps native IDs in the workspace's `state/`, bound to the account, connection identity and watch generation. It reads no message bodies and settles no message cursor. IDs belong in this adapter state, not new subject fields.
+Discovery resolves only approved active `people` watches. It reads conversation/member metadata, verifies exact individual-chat participants and keeps native IDs in the workspace's `state/chat-map.json`, bound to the account, connection identity and watch generation. It reads no message bodies and settles no message cursor. IDs belong in this adapter state, not new subject fields.
 
 - `resolved`: reuse the verified native chat ID; do not enumerate all chats again. A read denial or missing chat leaves collection unavailable. Verify access/account before invalidating the mapping; neither a denial nor an expired session proves deletion.
 - `no_conversation`: a complete metadata scan with verified participants found no current matching chat. Keep the person watched. Next invocation searches chats updated since that discovery's cutoff; it does not repeat the historical scan. This does not prove coverage of deleted chats or historical messages.

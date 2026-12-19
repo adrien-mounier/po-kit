@@ -1026,7 +1026,7 @@ function Read-MorningNotes {
 # The agent's open questions, state\questions.json, in the format the workspace rules give: what a
 # routine could not settle, each with the record or subject it concerns (about), the question, the
 # agent's recommended answer and the date it was added; drop_asked once the agent has asked whether
-# to drop it. The file also holds the date of the last briefing and the meetings whose outcome the
+# to drop it. The file also holds the date of the last daily review and the meetings whose outcome the
 # agent has asked, which are the agent's alone.
 #   { "last_briefing": "2026-03-02", "meetings_asked": [ { "start": "...", "title": "..." } ],
 #     "questions": [ { "about": "C-2026-004", "question": "...", "recommended": "...", "added": "2026-03-02" } ] }

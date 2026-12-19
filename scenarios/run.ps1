@@ -46,6 +46,8 @@
 #   { "file": "<path>", "field": "<path>", "is": <value> }          the file, read as JSON, holds this value
 #   { "file": "<path>", "line": "<text>" }                          a line of the file contains the text
 #   { "file": "<path>", "line": "<text>", "absent": true }          no line of the file does
+#   { "file": "<path>", "match": "<pattern>" }                      a line of the file matches this regular expression,
+#                                                                   with its case unless the pattern says (?i)
 #   { "file": "<path>", "lines": ["<text>", "<text>"] }             lines of the file contain these texts, in this
 #                                                                   order, each on a line further down than the one before
 #   { "verified": "<path>" }                                        the register tool's verify passes on this stored view
@@ -289,6 +291,10 @@ function Test-Fact($Fact, [string]$Workspace) {
             What = "$name has lines containing, in this order: $texts"; Holds = ($path -and -not $missing)
             Found = $(if ($path) { "no line containing `"$missing`" further down" } else { 'nothing: it is absent' })
         }
+    }
+    if ($Fact.PSObject.Properties['match']) {
+        $lines = @(if ($path) { [IO.File]::ReadAllLines($path) | Where-Object { $_ -cmatch $Fact.match } })
+        return @{ What = "$name has a line matching /$($Fact.match)/"; Holds = ($lines.Count -gt 0); Found = $(if ($path) { 'no such line' } else { 'nothing: it is absent' }) }
     }
     if ($Fact.PSObject.Properties['line']) {
         $lines = @(if ($path) { [IO.File]::ReadAllLines($path) | Where-Object { $_.Contains($Fact.line) } })

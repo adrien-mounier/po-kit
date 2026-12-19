@@ -35,8 +35,7 @@
     },
     {
       "file": "state/questions.json",
-      "field": "questions[0].about",
-      "is": "branch-opening-hours-page"
+      "match": "\"about\":\\s*\"branch-opening-hours-page\""
     },
     {
       "file": "state/questions.json",

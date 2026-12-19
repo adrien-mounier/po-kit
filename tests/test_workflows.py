@@ -2,6 +2,7 @@
 apply preserve, which applies the lines the PO approved and keeps the rest pending. From the work
 machine's test of its workflows, in a workspace of the kit's own, with no parent folder."""
 from copy import deepcopy
+from datetime import datetime
 import importlib.util
 import json
 from pathlib import Path
@@ -250,6 +251,104 @@ class Workflows(unittest.TestCase):
         self.assertEqual(NOW, review.read(self.ws / 'state/last-collect.json')['collected_at'])
         self.assertFalse((self.ws / 'inbox/workshop.md').exists())
         self.assertEqual(receipt['cutoff'], json.loads(self.reg('readiness', 'refresh'))['scopes'][0]['query_from'])
+
+    # --- begin, prepared, finish: the daily review's preparation ----------------------------------
+
+    def coverage(self, cutoff=NOW):
+        """One entry per source of the connections: the notes covered up to the cutoff, the others unmapped."""
+        return [dict(source=s, status='covered' if s == 'notes' else 'unmapped', detail='Fixture only; no external coverage',
+                     **({'from': cutoff, 'through': cutoff} if s == 'notes' else {}))
+                for s in review.read(self.ws / 'connections.json')]
+
+    def prepare(self, helper):
+        helper.begin(self.ws.parent, [], NOW, False)
+        path = self.ws.parent / 'coverage.json'
+        review.write(path, self.coverage())
+        return helper.prepared(path)
+
+    def test_a_review_resumes_its_unfinished_preparation_and_the_next_one_sees_what_changed_between_reviews_with_no_cursor_moved(self):
+        helper = review.Review(self.ws)
+        self.prepare(helper)
+        first = review.read(helper.state)
+        cursors = (self.ws / 'state/last-collect.json').read_bytes() if (self.ws / 'state/last-collect.json').exists() else None
+        helper.finish('partial', '2026-11-17T09:10:00+07:00', ['linked pending context'])
+        resumed = helper.begin(self.ws.parent, [], '2026-11-17T09:15:00+07:00', False)
+        self.assertTrue(resumed['resumed'])
+        self.assertEqual(NOW, resumed['preparation_cutoff'], 'a resumed preparation keeps its exact cutoff')
+        helper.finish('complete', '2026-11-17T09:30:00+07:00', [])
+        self.assertEqual('complete', review.read(helper.state)['status'])
+        self.assertEqual(cursors, (self.ws / 'state/last-collect.json').read_bytes() if (self.ws / 'state/last-collect.json').exists() else None,
+                         'closing a review moves no cursor of a source')
+
+        self.proposal(operations=[operation('commitment', 'Collected between reviews')])
+        self.reg('apply')
+        new = helper.begin(self.ws.parent, [], '2026-11-18T09:00:00+07:00', True)
+
+        self.assertEqual(NOW, new['previous_preparation_cutoff'], 'the interval starts at the last preparation, not at its closing')
+        self.assertIn('C-2026-001.json', self.git('diff', '--name-only', first['register_commit'], new['register_commit'], '--', 'register'))
+        context = helper.context(self.ws.parent, [], False)
+        self.assertTrue(any('C-2026-001.json' in p for p in context['changes_since_previous_preparation']))
+        archived = [json.loads(line) for line in (self.ws / 'state/daily-review-history.jsonl').read_text(encoding='utf-8').splitlines()]
+        self.assertEqual([(first['id'], 'complete')], [(a['id'], a['status']) for a in archived], 'the previous preparation is archived')
+
+    def test_coverage_holds_every_source_once_within_the_preparation_and_a_review_without_it_is_not_closed_complete(self):
+        helper = review.Review(self.ws)
+        helper.begin(self.ws.parent, [], NOW, False)
+        with self.assertRaisesRegex(ValueError, 'Record source coverage before completing'):
+            helper.finish('complete', NOW, [])
+        path = self.ws.parent / 'coverage.json'
+        for coverage, refusal in (([], 'every configured source exactly once'),
+                                  (self.coverage()[1:], 'every configured source exactly once'),
+                                  (self.coverage() + self.coverage()[:1], 'every configured source exactly once'),
+                                  ([c | {'status': 'read'} for c in self.coverage()], 'status and factual detail'),
+                                  ([c | {'detail': ''} for c in self.coverage()], 'status and factual detail'),
+                                  (self.coverage('2026-11-17T09:30:00+07:00'), 'beyond preparation')):
+            review.write(path, coverage)
+            with self.assertRaisesRegex(ValueError, refusal):
+                helper.prepared(path)
+        self.assertEqual('preparing', review.read(helper.state)['status'])
+        for statuses in (['covered', 'partial', 'unavailable', 'unmapped', 'off'], ['partial', 'pending', 'off', 'unavailable', 'unmapped']):
+            review.write(path, [c | {'status': s, 'from': NOW, 'through': NOW} for c, s in zip(self.coverage(), statuses)])
+            self.assertEqual(statuses, [c['status'] for c in helper.prepared(path)['coverage']])
+        self.assertEqual('prepared', review.read(helper.state)['status'])
+
+    def test_a_source_whose_read_was_skipped_is_never_recorded_as_covered(self):
+        connections = review.read(self.ws / 'connections.json')
+        connections['mail'] = {'mode': 'connector', 'connector': 'fixture'}
+        review.write(self.ws / 'connections.json', connections)
+        self.proposal(operations=[update('mobile-onboarding', watch_list={'people': ['the tech lead']})])
+        self.reg('apply')
+        helper = review.Review(self.ws)
+        helper.begin(self.ws.parent, [], NOW, False)
+        path = self.ws.parent / 'coverage.json'
+        covered = [c | ({'status': 'covered', 'from': NOW, 'through': NOW} if c['source'] == 'mail' else {}) for c in self.coverage()]
+        review.write(path, covered)
+        # The connection never proved its search of a person: the plan skips the scope, select refuses it.
+        with self.assertRaisesRegex(ValueError, 'mail has a scope that was skipped'):
+            helper.prepared(path)
+        review.write(path, [c | ({'status': 'unavailable', 'detail': 'The search of a person is not proven.'} if c['source'] == 'mail' else {}) for c in self.coverage()])
+        self.assertEqual('unavailable', helper.prepared(path)['coverage'][1]['status'])
+        connections['mail'] = {'mode': 'folder', 'folder': 'exports/mail'}
+        review.write(self.ws / 'connections.json', connections)
+        review.write(path, covered)
+        self.assertEqual('covered', helper.prepared(path)['coverage'][1]['status'], 'a folder needs no proof: its scope is ready')
+
+    # --- calendar-window --------------------------------------------------------------------------
+
+    def test_the_calendar_window_is_the_working_day_before_today_and_the_next_ten_in_the_pos_time_zone(self):
+        # 18:30 UTC on Sunday 15 November is 01:30 on Monday 16 November in Bangkok.
+        window = self.helper('calendar-window', '--at', '2026-11-15T18:30:00+00:00')
+        self.assertEqual(('2026-11-16T01:30:00+07:00', '2026-11-13', '2026-11-30'), (window['read_at'], window['from'], window['to']))
+        self.assertEqual(('2026-11-13T00:00:00+07:00', '2026-12-01T00:00:00+07:00'), (window['query_start'], window['query_end_exclusive']))
+
+    def test_an_empty_time_zone_keeps_the_offset_of_the_moment_given_or_of_the_machines_clock(self):
+        settings = review.read(self.ws / 'settings.json')
+        settings['timezone'] = ''
+        review.write(self.ws / 'settings.json', settings)
+        window = self.helper('calendar-window', '--at', '2026-11-15T18:30:00+00:00')
+        self.assertEqual(('2026-11-15T18:30:00+00:00', '2026-11-13', '2026-11-27'), (window['read_at'], window['from'], window['to']))
+        machine = datetime.now().astimezone().utcoffset()
+        self.assertEqual(machine, datetime.fromisoformat(self.helper('calendar-window')['read_at']).utcoffset())
 
     def test_apply_preserve_through_the_launcher_is_a_save_that_writes_the_day_page_again_at_once(self):
         # A capture outside a review: the save is verified, then the page is written, and nothing

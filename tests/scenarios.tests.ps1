@@ -525,40 +525,76 @@ Test 'the scenario "morning backlog" passes when the ticket still open for the p
     Assert-Equal 1 $run.ExitCode 'exit code when no contradiction is found'
 }
 
-Test 'the scenario "morning briefing" passes when the outcome of yesterday''s meeting is asked, its recommended answer and the PO''s corrected one are both applied and the page is written again, and fails when the briefing records nothing' {
+Test 'the scenario "daily first brief" passes when the review is prepared and its first question recorded as the one that waits, nothing answered for the PO, and fails when the agent records an answer the PO did not give' {
+    $question = 'Did the sponsor choose the pilot branches at the onboarding pilot review?'
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Prepare -Waiting `"$question`" -Say `"Preparation ready; waiting for your answer to: $question`"" daily-first-brief
+
+    Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
+    Assert-Match $run.Output '  ok    file state/daily-review\.json: dialogue\.phase is "waiting"' 'the question that waits'
+    Assert-Match $run.Output "  ok    record D-$Year-001: status is `"pending`"" 'no answer invented'
+
+    New-Item -ItemType Directory -Path $TestRoot -Force | Out-Null
+    $invented = Join-Path $TestRoot 'invented.proposal.json'
+    Write-Json $invented @{ operations = @(@{ op = 'update'; id = "D-$Year-001"; interpreted = $false; source = @{ where = 'the agent'; read_on = $Day }; fields = @{ status = 'taken'; decided_by = 'the sponsor' } }) }
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Prepare -Proposal `"$invented`" -Say `"Preparation ready; waiting for your answer to: $question`"" daily-first-brief
+
+    Assert-Match $run.Output "  FAIL  record D-$Year-001: status is `"pending`"" 'the answer invented'
+    Assert-Match $run.Output '  FAIL  file state/daily-review\.json: dialogue\.phase is "waiting"' 'no question recorded'
+    Assert-Equal 1 $run.ExitCode 'exit code when the agent answers for the PO'
+}
+
+Test 'the scenario "daily answers" passes when the answers the PO gave are applied, the day plan agreed, the review closed and the page written again, and fails when the review records nothing' {
     $due = @(1..9 | ForEach-Object { (Get-Date).Date.AddDays($_) } | Where-Object { 'Saturday', 'Sunday' -notcontains $_.DayOfWeek })[2].ToString('yyyy-MM-dd')
     New-Item -ItemType Directory -Path $TestRoot -Force | Out-Null
-    $answers = Join-Path $TestRoot 'briefing.proposal.json'
-    $source = @{ where = 'the PO, at the morning briefing'; read_on = $Day }
+    $answers = Join-Path $TestRoot 'daily.proposal.json'
+    $source = @{ where = 'the PO, at the daily review'; read_on = $Day }
     Write-Json $answers @{ operations = @(
             @{ op = 'update'; id = "D-$Year-001"; interpreted = $false; source = $source; fields = @{ status = 'taken'; decided_by = 'the sponsor' } },
             @{ op = 'update'; id = "C-$Year-002"; interpreted = $false; source = $source; fields = @{ due_date = $due } }
         )
     }
-    $run = Invoke-Scenarios -Agent "$FakeAgent -Questions `"$Fixtures\briefing-questions.json`" -Proposal `"$answers`" -DayPlan `"$Fixtures\briefing-day-plan.json`" -Morning" morning-briefing
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Prepare -Proposal `"$answers`" -DayPlan `"$Fixtures\daily-day-plan.json`" -Finish complete -Morning" daily-answers
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
-    Assert-Match $run.Output "  ok    record D-$Year-001: status is `"taken`"" 'the recommended answer'
-    Assert-Match $run.Output "  ok    record C-$Year-002: due_date is `"$due`"" 'the corrected answer'
-    Assert-Match $run.Output '  ok    file state/day-plan\.json: status is "agreed"' 'the day plan agreed at the last round'
+    Assert-Match $run.Output "  ok    record D-$Year-001: status is `"taken`"" 'the decision the PO gave'
+    Assert-Match $run.Output "  ok    record C-$Year-002: due_date is `"$due`"" 'the new date the PO gave'
+    Assert-Match $run.Output '  ok    file state/day-plan\.json: status is "agreed"' 'the day plan agreed'
+    Assert-Match $run.Output '  ok    file state/daily-review\.json: status is "complete"' 'the review closed'
 
-    $run = Invoke-Scenarios -Agent "$FakeAgent -Morning" morning-briefing
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Prepare -Morning" daily-answers
 
     Assert-Match $run.Output "  FAIL  record D-$Year-001: status is `"taken`"" 'nothing recorded'
     Assert-Match $run.Output "  FAIL  file views/morning\.html has no line containing `"D-$Year-001`"" 'the page still awaits the decision'
-    Assert-Equal 1 $run.ExitCode 'exit code when the briefing records nothing'
+    Assert-Match $run.Output '  FAIL  file state/daily-review\.json: status is "complete"' 'the review left open'
+    Assert-Equal 1 $run.ExitCode 'exit code when the review records nothing'
 }
 
-Test 'the scenario "morning briefing later" passes when the question of the collect is asked and, put off, is still listed the next day with its age, and fails when it leaves the list' {
-    $run = Invoke-Scenarios -Agent "$FakeAgent -Questions `"$Fixtures\later-questions.json`" -Morning -Say `"Who writes the security file?`"" morning-briefing-later
+Test 'the scenario "daily question left pending" passes when the PO''s word to leave the question clears it for the close and the question stays listed the next day with its age, and fails when the review is closed with the question still waiting' {
+    $question = 'Who writes the security file of the onboarding pilot?'
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Prepare -Waiting `"$question`" -Resolution `"The PO leaves it pending until a later review.`" -Finish complete -Morning" daily-question-left-pending
 
     Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
     Assert-Match $run.Output '  ok    what the register tool prints for morning -Today \S+ has a line containing ", open 1 working day\(s\): "' 'the age the next day'
 
-    $run = Invoke-Scenarios -Agent "$FakeAgent -Morning -Say `"Who writes the security file?`"" morning-briefing-later
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Prepare -Waiting `"$question`" -Finish complete -Morning" daily-question-left-pending
 
-    Assert-Match $run.Output '  FAIL  file state/questions\.json has a line containing "security file"' 'the question left the list'
-    Assert-Equal 1 $run.ExitCode 'exit code when the question left the list'
+    Assert-Match $run.Output '  FAIL  file state/daily-review\.json: status is "complete"' 'a close refused while the question waits'
+    Assert-Equal 1 $run.ExitCode 'exit code when the question still waits'
+}
+
+Test 'the scenario "daily weekly ahead" passes when the agent proposes a block to prepare the weekly with its date, start and end and agrees no plan, and fails when it only names the weekly; a fact may give a pattern a line must match' {
+    $weekly = @(1..9 | ForEach-Object { (Get-Date).Date.AddDays($_) } | Where-Object { 'Saturday', 'Sunday' -notcontains $_.DayOfWeek })[1]
+    $proposal = "Shall we prepare the weekly together on $($weekly.AddDays(-1).ToString('yyyy-MM-dd')) from 14:00 to 15:00?"
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Prepare -Snapshot `"$Fixtures\weekly-ahead-calendar.json`" -Waiting `"$proposal`" -Say `"$proposal`"" daily-weekly-ahead
+
+    Assert-Equal 0 $run.ExitCode "exit code, with output: $($run.Output)"
+    Assert-Match $run.Output '  ok    file \.\./agent-output\.txt has a line matching /' 'the proposal with its date, start and end'
+    Assert-Match $run.Output '  ok    file state/day-plan\.json is absent' 'no plan agreed'
+
+    $run = Invoke-Scenarios -Agent "$FakeAgent -Prepare -Snapshot `"$Fixtures\weekly-ahead-calendar.json`" -Say `"The weekly is on Tuesday at 10:00.`"" daily-weekly-ahead
+
+    Assert-Match $run.Output '  FAIL  file \.\./agent-output\.txt has a line matching /' 'no block proposed'
+    Assert-Equal 1 $run.ExitCode 'exit code when no block is proposed'
 }
 
 Test 'the scenario "subject open question" passes when the agent asks the open question of the subject the PO talks about, and fails when it asks that of another subject' {

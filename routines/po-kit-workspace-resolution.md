@@ -2,7 +2,7 @@
 
 Read this before any PO Kit routine, whatever folder the session was opened in.
 
-The [shared workflow](po-kit-workflow.md) supplies the confirmed capture authority and pending-operation preservation.
+The [shared workflow](po-kit-workflow.md) supplies the confirmed capture authority and pending-operation preservation; [day preparation](po-kit-day-preparation.md) supplies review and page timing and source coverage. An interactive review is the [daily](daily/SKILL.md) routine; [morning](morning/SKILL.md) prepares and writes the day page without a questionnaire of its own.
 
 1. Find the PO workspace: the folder that holds `tools/po.ps1`, `tools/register.ps1`, `settings.json` and its own `.git`. Use the first of these that gives one:
    - the path the PO gave you for it in this conversation;

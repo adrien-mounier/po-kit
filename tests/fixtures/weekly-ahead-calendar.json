@@ -1,0 +1,4 @@
+{ "read_at": "{today}T08:00:00+01:00", "from": "{workday-1}", "to": "{workday+10}",
+  "meetings": [ { "id": "po-weekly", "kind": "weekly", "start": "{workday+2}T10:00:00+01:00", "end": "{workday+2}T11:00:00+01:00",
+                  "title": "PO weekly with the sponsor", "attendees": ["the sponsor"], "status": "accepted" } ],
+  "absences": [] }

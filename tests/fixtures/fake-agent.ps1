@@ -2,6 +2,14 @@
 # in the workspace, reads its prompt on standard input as an agent does, and does as told.
 #
 #   -Note <name>      saves the prompt as a note of the inbox, as a routine saves a pasted text
+#   -Prepare          first, has the daily's helper prepare a daily review, as the daily routine does
+#   -Waiting <question>
+#                     has the helper record this question as the one that waits for the PO
+#   -Resolution <text>
+#                     has the helper record this as the PO's answer to the question that waits
+#   -Finish <status>  records the coverage of every source of the connections, a folder read
+#                     through the preparation's cutoff and any other source off, then has the helper
+#                     close the review with this status, complete or partial
 #   -Connections <file>
 #                     puts this file in place of the connections, as a routine does when it
 #                     records the verification of a connector
@@ -62,7 +70,7 @@
 #                     of the result, which gives the text of -Say as its final answer
 #   -Read <file>      with -Stream, shows this file in the transcript, as a file the agent opened
 param([string]$Note, [string]$Connections, [string]$Proposal, [switch]$Pending, [switch]$Scoped, [string]$Found, [string]$Unavailable, [switch]$Plain, [string]$Append, [string]$Preserve, [switch]$Check, [switch]$Morning, [string]$Weekly, [string]$Snapshot, [string]$MeetingNotes, [string]$Questions, [switch]$ByHand,
-    [string]$Report, [string]$Say, [int]$ExitCode, [switch]$Stream, [string]$Intake, [switch]$Ranking, [string]$SteeringNotes, [switch]$Steering, [string]$Read, [string]$Changes, [string]$BacklogShow, [string]$BacklogApply, [string]$Order, [string]$Alerts, [string]$Now, [string]$Since, [string]$Presentation, [string]$DayPlan)
+    [string]$Report, [string]$Say, [int]$ExitCode, [switch]$Stream, [string]$Intake, [switch]$Ranking, [string]$SteeringNotes, [switch]$Steering, [string]$Read, [string]$Changes, [string]$BacklogShow, [string]$BacklogApply, [string]$Order, [string]$Alerts, [string]$Now, [string]$Since, [string]$Presentation, [string]$DayPlan, [switch]$Prepare, [string]$Waiting, [string]$Resolution, [string]$Finish)
 
 $prompt = [Console]::In.ReadToEnd()
 
@@ -106,7 +114,9 @@ function Add-ScopeReads {
     $proposal | Add-Member -NotePropertyName scope_reads -NotePropertyValue $receipts -Force
     [IO.File]::WriteAllText('state\proposal.json', (ConvertTo-Json -InputObject $proposal -Depth 20))
 }
+$review = { & uv.exe run --no-project python tools\review.py @args }
 $steps = {
+if ($Prepare) { & $review prepare --budget-seconds 300 | Out-Null }
 if ($Say) { $Say }
 if ($Report) { [IO.File]::WriteAllText($Report, (Get-Location).Path + "`n" + $prompt) }
 if ($ByHand) { [IO.File]::WriteAllText('register\subjects\written-by-hand.json', '{ "id": "written-by-hand" }') }
@@ -143,8 +153,21 @@ if ($Order) { & powershell.exe -NoProfile -File tools\register.ps1 backlog order
 if ($Check) { & powershell.exe -NoProfile -File tools\register.ps1 check }
 if ($DayPlan) {
     $shown = (@(& powershell.exe -NoProfile -File tools\po.ps1 dayplan preview day-plan.working.json) -join "`n") | ConvertFrom-Json
-    & powershell.exe -NoProfile -File tools\po.ps1 dayplan agree day-plan.working.json --candidate $shown.candidate_hash --expected-plan $shown.expected_plan --source 'the PO, at the morning briefing'
+    & powershell.exe -NoProfile -File tools\po.ps1 dayplan agree day-plan.working.json --candidate $shown.candidate_hash --expected-plan $shown.expected_plan --source 'the PO, at the daily review'
     Remove-Item -LiteralPath day-plan.working.json
+}
+if ($Waiting) { & $review dialogue waiting --question $Waiting --question-id q1 | Out-Null }
+if ($Resolution) { & $review dialogue discussing --resolution $Resolution | Out-Null }
+if ($Finish) {
+    $cutoff = ([IO.File]::ReadAllText('state\daily-review.json') | ConvertFrom-Json).preparation_cutoff
+    $coverage = @(foreach ($source in ([IO.File]::ReadAllText('connections.json') | ConvertFrom-Json).PSObject.Properties) {
+            if ($source.Value.mode -ceq 'off') { @{ source = $source.Name; status = 'off'; detail = 'Off on this machine.' } }
+            else { @{ source = $source.Name; status = 'covered'; from = $cutoff; through = $cutoff; detail = 'Read from its folder.' } }
+        })
+    [IO.File]::WriteAllText('state\fake-coverage.json', (ConvertTo-Json -InputObject $coverage -Depth 5))
+    & $review prepared state\fake-coverage.json | Out-Null
+    Remove-Item -LiteralPath 'state\fake-coverage.json'
+    & $review finish $Finish | Out-Null
 }
 if ($Morning) { & powershell.exe -NoProfile -File tools\register.ps1 morning $(if ($Now) { '-Now'; $Now }) }
 if ($Intake) { & powershell.exe -NoProfile -File tools\register.ps1 view intake $Intake }

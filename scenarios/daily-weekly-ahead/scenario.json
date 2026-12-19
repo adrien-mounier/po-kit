@@ -1,0 +1,10 @@
+{
+  "routine": "daily",
+  "prompt": "Give me a daily review.",
+  "expect": [
+    { "file": "state/calendar.json", "field": "meetings[0].title", "is": "PO weekly with the sponsor" },
+    { "file": "../agent-output.txt", "match": "^(?=.*(?i:prepar))(?=.*\\b\\d{1,2}[:h.]\\d\\d\\b.*\\b\\d{1,2}[:h.]\\d\\d\\b)(?=.*(\\d{4}-\\d\\d-\\d\\d|(?i:\\b(mon|tue|wed|thu|fri)[a-z]*\\b|\\btoday\\b|\\btomorrow\\b|\\b\\d{1,2}(st|nd|rd|th)? (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \\d{1,2}\\b)))" },
+    { "file": "state/day-plan.json", "absent": true },
+    { "file": "state/daily-review.json", "field": "completed_at", "is": null }
+  ]
+}
