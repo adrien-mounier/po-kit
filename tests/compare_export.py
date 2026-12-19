@@ -36,6 +36,8 @@ def read_rows(path):
         kind, export_path, value = line.split('\t')[:3]
         if kind not in rows or (kind == 'reason' and value not in REASONS):
             raise ValueError(f'{path.name}: not a rename and not one of the four reasons: {line}')
+        if export_path in rows[kind]:
+            raise ValueError(f'{path.name}: two {kind} rows for {export_path}: keep one')
         rows[kind][export_path] = value
     return rows
 

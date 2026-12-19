@@ -74,6 +74,16 @@ class CompareExportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'it looked better'):
             read_rows(rows)
 
+    def test_two_rows_of_one_kind_for_the_same_path_are_refused_and_a_rename_beside_a_reason_is_not(self):
+        rows = self.root / 'rows.tsv'
+        write(rows, 'rename\tskills/example-bank-daily-review/\tskills/daily/\n'
+                    'reason\tskills/example-bank-daily-review/SKILL.md\ta name made generic\tthe bank is fictional\n')
+        self.assertEqual('a name made generic', read_rows(rows)['reason']['skills/example-bank-daily-review/SKILL.md'])
+        write(rows, 'reason\tskills/daily/SKILL.md\ta name made generic\tthe bank is fictional\n'
+                    'reason\tskills/daily/SKILL.md\tpublic work merged\tthe day plan\n')
+        with self.assertRaisesRegex(ValueError, 'two reason rows for skills/daily/SKILL.md'):
+            read_rows(rows)
+
 
 if __name__ == '__main__':
     unittest.main()
