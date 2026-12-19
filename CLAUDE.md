@@ -22,6 +22,7 @@ The kit is built and tested here with Claude Code. It runs on the owner's work m
 The kit holds PowerShell and Python side by side until step 3 of #45 moves it to Python.
 
 - New code is Python, standard library only, started through `uv`: `uv run --no-project python <file>`. Its tests use the standard library's runner: `uv run --no-project python -m unittest discover -s tests`.
+- One exception, set by spec #46 part 3: the weekly's one-slide visual, `workspace-template/tools/weekly/email_visual.py`, uses packages beyond the standard library (reportlab, python-pptx, pymupdf), which `uv run --no-project --with <package>` brings at run time.
 - The kit needs `uv`: the installer stops without it and never installs it. A PowerShell test that starts a Python tool needs `uv` on the path of Windows PowerShell.
 - Existing PowerShell stays valid under Windows PowerShell 5.1.
 - Every file the kit writes, in either language, is UTF-8 without a byte order mark.
