@@ -1,5 +1,5 @@
 """The time zone module, tools/time_zone.py: a moment in the PO's time zone, named as Windows names
-it or by its usual name, on Windows and on a Mac, with nothing downloaded."""
+it, by its usual name or by another of its names, on Windows and on a Mac, with nothing downloaded."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 import importlib.util
@@ -39,6 +39,22 @@ class FixedMoments(unittest.TestCase):
 
     def test_a_half_hour_offset(self):
         self.assertTime('India Standard Time', '2026-03-02T08:00:00+01:00', '2026-03-02T12:30:00+05:30')
+
+    def test_the_current_spelling_of_a_renamed_zone_as_a_mac_shows_it(self):
+        for zone, expected in (('Asia/Kolkata', '2026-07-01T17:30:00+05:30'),
+                               ('Asia/Kathmandu', '2026-07-01T17:45:00+05:45'),
+                               ('Asia/Yangon', '2026-07-01T18:30:00+06:30'),
+                               ('Asia/Ho_Chi_Minh', '2026-07-01T19:00:00+07:00'),
+                               ('Europe/Kyiv', '2026-07-01T15:00:00+03:00'),
+                               ('America/Nuuk', '2026-07-01T11:00:00-01:00')):
+            with self.subTest(zone=zone):
+                self.assertTime(zone, '2026-07-01T12:00:00+00:00', expected)
+
+    def test_a_zone_the_mapping_links_to_no_windows_zone_stays_unknown(self):
+        with self.assertRaises(ValueError) as stopped:
+            time_zone.po_time('Antarctica/Troll', at('2026-07-01T12:00:00+00:00'))
+        self.assertEqual(str(stopped.exception),
+                         "Unknown workspace timezone 'Antarctica/Troll'. Use a Windows timezone ID in settings.json.")
 
     def test_a_windows_name_in_any_case_as_windows_reads_it(self):
         self.assertTime('romance standard time', '2026-07-01T12:00:00+00:00', '2026-07-01T14:00:00+02:00')
@@ -81,7 +97,7 @@ class AgreesWithTheCurrentClock(unittest.TestCase):
     MOMENTS = ('2026-01-15T12:00:00+00:00', '2026-03-29T01:30:00+00:00',
                '2026-07-15T12:00:00+00:00', '2026-11-01T09:30:00+00:00')
 
-    def test_every_zone_of_the_machine_by_either_name(self):
+    def test_every_zone_of_the_machine_by_each_of_its_names(self):
         import winreg
         with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
                             r'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Time Zones') as key:
@@ -97,7 +113,7 @@ class AgreesWithTheCurrentClock(unittest.TestCase):
         with ThreadPoolExecutor(os.cpu_count()) as pool:
             told = list(pool.map(current, cases))
         for (zone, moment), expected in zip(cases, told):
-            for name in filter(None, (zone, time_zone.TABLE.get(zone))):
+            for name in filter(None, (zone, time_zone.TABLE.get(zone), *time_zone.ALIASES.get(zone, '').split())):
                 with self.subTest(zone=name, moment=moment):
                     self.assertEqual(time_zone.po_time(name, at(moment)).isoformat(), expected)
 
