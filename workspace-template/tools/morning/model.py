@@ -459,6 +459,8 @@ def main():
     else:
         render_failed(ws)
         result = {"view_refreshed": False}
+    # The register reads what is printed as UTF-8 whatever the console: a plan holds the calendar's titles.
+    sys.stdout.reconfigure(encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

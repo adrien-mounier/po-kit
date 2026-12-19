@@ -458,6 +458,26 @@ class ChangesSinceThePlan(unittest.TestCase):
         self.assertIn("New since the plan of 09:10: Réunion d’équipe avec le sponsor, 15:00 to 15:30", printed)
         self.assertIn("Réunion d’équipe avec le sponsor", self.stop("15:00", "15:30"))
 
+    def test_a_plan_agreed_beside_an_accented_meeting_reads_back_and_replans_to_attend_it(self):
+        # The arrow is in no Windows code page of Western Europe or Asia, the accent in some.
+        f = self.fixture
+        title = "Réunion d’équipe → démo"
+        self.calendar(dict(self.CALL, title=title))
+        # A plan agreed again, without the evening block, while the calendar holds the meeting.
+        replan = deepcopy(f.plan)
+        replan["blocks"] = [b for b in replan["blocks"] if b["id"] != "close-day"]
+        write(f.plan_file, replan)
+        f.agree(at="2026-11-25T10:45:00+07:00")
+        self.assertIn(title, f.launch("dayplan", "show").stdout)
+        # The re-plan attends it and starts the deck after it.
+        deck = next(b for b in replan["blocks"] if b["id"] == "deck")
+        deck["start"] = "15:30"
+        replan["blocks"].insert(replan["blocks"].index(deck), {
+            "id": "team-demo", "kind": "meeting", "start": "15:00", "end": "15:30", "title": title,
+            "calendar_key": f"2026-11-25T15:00:00+07:00|{title}", "completion": "none"})
+        write(f.plan_file, replan)
+        self.assertIn(title, f.launch("dayplan", "preview", f.plan_file, at="2026-11-25T10:50:00+07:00").stdout)
+
     def test_a_meeting_the_po_left_out_when_agreeing_is_drawn_skipped_and_only_a_later_one_is_new(self):
         f = self.fixture
         # The weekly is in the calendar when the PO agrees a plan without it.
