@@ -83,7 +83,7 @@ The agent can only spot what it may already read: the PO's notes, what the PO sa
 
 ## Install or update
 
-The kit needs git and `uv` (https://docs.astral.sh/uv/), which starts its Python tools and fetches a Python when the machine has none. Without `uv` the installer stops, says so and installs nothing; it never installs `uv` itself. From a clone of this repository, in Windows PowerShell 5.1:
+The kit needs git and `uv` (https://docs.astral.sh/uv/), which starts its Python tools and fetches a Python when the machine has none. Without `uv`, or without git, the installer stops, says which one is missing and installs nothing; it never installs either itself. From a clone of this repository, in Windows PowerShell 5.1:
 
     powershell -NoProfile -File install.ps1 -Workspace <folder> -SkillsFolder <folder>
 
@@ -94,7 +94,7 @@ A new or empty folder becomes a workspace. Run again, it replaces only what the 
 - **The kit's tests**, free, one file at a time: `powershell -NoProfile -File tests\run.ps1 <name>`, where `<name>` is a file of `tests\` without `.tests.ps1`.
 - **The kit's Python tests**, free, all at once, from the root of the kit: `uv run --no-project python -m unittest discover -s tests`. A test file is any `tests\test_*.py`; `tests\helpers.py` gives a test a temporary workspace.
 - **The comparison with the work machine's export**, not part of either run: `uv run --no-project python tests\compare_export.py <export folder>` installs the kit into a temporary folder and says, for each file the export installed, whether the install gives it the same, different for a reason listed in `tests\export-comparison.tsv`, different for no listed reason, or not at all.
-- **The scenarios** run the real agent on the Example Bank workspace and check the facts it leaves; they cost money. `powershell -NoProfile -File scenarios\run.ps1 -Agent "<command>" [scenario ...] [-Keep]`. The header of `scenarios\run.ps1` gives the command used on the build machine. A routine counts as proven on a machine when its scenarios pass there.
+- **The scenarios** run the real agent on the Example Bank workspace and check the facts it leaves; they cost money. `powershell -NoProfile -File scenarios\run.ps1 -Agent "<command>" [scenario ...] [-Keep]`. The header of `scenarios\run.py` gives the command used on the build machine. A routine counts as proven on a machine when its scenarios pass there.
 
 ## Where the decisions are
 
