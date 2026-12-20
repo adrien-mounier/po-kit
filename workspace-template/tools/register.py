@@ -166,6 +166,45 @@ def same_text(a, b):
     return text_of(a).casefold() == text_of(b).casefold()
 
 
+def ps_equal(a, b, case=False):
+    """a -eq b for one value a, or -ceq with case: b is read as the type of a. Against a text, b is
+    its text (a list joined by spaces); against true or false, whether b is true; against a number,
+    a text that holds a number is that number."""
+    if a is None or b is None:
+        return a is b
+    if isinstance(a, str):
+        return a == text_of(b) if case else same_text(a, b)
+    if isinstance(a, bool):
+        return a == truthy(b)
+    if is_number(a):
+        if isinstance(b, str):
+            try:
+                b = Decimal(trim(b))
+            except ArithmeticError:
+                return False
+        return (is_number(b) or isinstance(b, bool)) and a == b
+    return a is b
+
+
+def matches(value, b, case=False):
+    """value -eq b as a condition: a list keeps its items equal to b, and holds as they do."""
+    if isinstance(value, list):
+        return truthy([item for item in value if not isinstance(item, list) and ps_equal(item, b, case)])
+    return ps_equal(value, b, case)
+
+
+def differs(value, b, case=False):
+    """value -ne b as a condition: a list keeps its items not equal to b, and holds as they do."""
+    if isinstance(value, list):
+        return truthy([item for item in value if isinstance(item, list) or not ps_equal(item, b, case)])
+    return not ps_equal(value, b, case)
+
+
+def holds(collection, b, case=False):
+    """collection -contains b: an item of it equal to b; a value that is no list is a list of one."""
+    return any(ps_equal(item, b, case) for item in piped(collection))
+
+
 def compare(a, b):
     """How -lt, -gt and Sort-Object order two values: numbers by value, nothing just below zero against
     a number (0 -gt $null, -1 -lt $null) and before anything else, texts in the order of the

@@ -13,8 +13,8 @@ import os
 from pathlib import Path
 import re
 
-from register import (TOOLS, WORKSPACE, NEWLINE, SPACE, compare, dotnet_sort, each, field, group_object, is_iso_date,
-                      is_number, listed_files, piped, ps_format, read_json, read_timestamp, same_text, sort_object,
+from register import (TOOLS, WORKSPACE, NEWLINE, SPACE, compare, differs, dotnet_sort, each, field, group_object, is_iso_date,
+                      is_number, listed_files, matches, piped, ps_format, read_json, read_timestamp, same_text, sort_object,
                       text_of, trim, truthy, unique, upper_ordinal, write_text)
 
 
@@ -332,7 +332,7 @@ def adjusted_effort(r, commitment):
     if getattr(r, 'effort_ratios', None) is None:
         r.effort_ratios = {}
         done = [c for c in read_records_of('commitment')
-                if field(c, 'status') == 'done' and is_po(field(c, 'owner')) and truthy(field(c, 'task_kind'))
+                if matches(field(c, 'status'), 'done', True) and is_po(field(c, 'owner')) and truthy(field(c, 'task_kind'))
                 and compare(field(c, 'estimated_effort'), 0) > 0 and compare(field(c, 'real_effort'), 0) > 0]
         for name, group in group_object(done, lambda c: field(c, 'task_kind')):
             # Measure-Object sums in doubles.
@@ -406,10 +406,10 @@ def record_rules(r, type_name, record):
     get = lambda name: field(record, name)
     if type_name == 'subject':
         broken += weekly_stage_record(r, record)
-        if get('clearance') == 'cleared' and not (trim(text_of(get('cleared_by'))) and truthy(get('cleared_on'))):
+        if matches(get('clearance'), 'cleared', True) and not (trim(text_of(get('cleared_by'))) and truthy(get('cleared_on'))):
             broken.append({'rule': 'cleared_without_name_and_date', 'reason': "cleared subject without a name and a date: a cleared subject gives 'cleared_by' and 'cleared_on'"})
-        missing = ', '.join(text_of(name) for gate in piped(get('gates')) if field(gate, 'state') == 'missing' for name in piped(field(gate, 'name')))
-        if get('horizon') == 'now' and missing and get('clearance') != 'out of frame':
+        missing = ', '.join(text_of(name) for gate in piped(get('gates')) if matches(field(gate, 'state'), 'missing', True) for name in piped(field(gate, 'name')))
+        if matches(get('horizon'), 'now', True) and missing and differs(get('clearance'), 'out of frame', True):
             broken.append({'rule': 'missing_gate_not_out_of_frame', 'detail': missing,
                            'reason': f"subject under Now with a missing gate ({missing}) and a clearance other than out of frame: its clearance is '{text_of(get('clearance'))}'"})
         # A score is a guess until its reason says why.
@@ -417,7 +417,7 @@ def record_rules(r, type_name, record):
                                if get(score) is not None and not trim(text_of(get(reason))))
         if unreasoned:
             broken.append({'rule': 'score_without_reason', 'detail': unreasoned, 'reason': f'score without its reason: {unreasoned}'})
-    if type_name == 'decision' and get('status') == 'taken' and not trim(text_of(get('decided_by'))):
+    if type_name == 'decision' and matches(get('status'), 'taken', True) and not trim(text_of(get('decided_by'))):
         broken.append({'rule': 'taken_decision_without_author', 'reason': "taken decision without its author: a taken decision gives 'decided_by'"})
     # A value a person measured says when: a benefit's history then dates every value.
     if type_name == 'benefit' and get('current_value') is not None and not truthy(get('measured_on')):

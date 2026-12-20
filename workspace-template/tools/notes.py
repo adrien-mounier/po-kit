@@ -13,7 +13,7 @@ A command imports it after register: import notes. Standard library only.
 """
 import os
 
-from register import (WORKSPACE, compare, each, field, format_timestamp, group_object, is_iso_date, piped, read_json, read_timestamp,
+from register import (WORKSPACE, compare, each, field, format_timestamp, group_object, is_iso_date, matches, piped, read_json, read_timestamp,
                       sort_object, text_of, trim, truthy, unique, upper_text, workspace_moment)
 import records
 import views
@@ -201,7 +201,7 @@ def meeting_notes_problems(r, notes, meetings):
                 problems.append('Meeting subject_ids must be distinct.')
             for identifier in ids:
                 found = records.find_record(identifier) if isinstance(identifier, str) and trim(identifier) else None
-                if not found or found['type'] != 'subject' or field(found['record'], 'status') == 'superseded':
+                if not found or found['type'] != 'subject' or matches(field(found['record'], 'status'), 'superseded', True):
                     problems.append(f'Meeting subject scope names an unusable subject: {text_of(identifier)}.')
         occurrence = get('occurrence')
         if occurrence is not None:

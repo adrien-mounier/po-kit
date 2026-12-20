@@ -15,7 +15,7 @@ import os
 import re
 import subprocess
 
-from register import (TOOLS, WORKSPACE, display_timestamp, each, field, git, listed_files, ps_format, read_json,
+from register import (TOOLS, WORKSPACE, display_timestamp, each, field, git, holds, listed_files, matches, ps_format, read_json,
                       read_timestamp, read_all_text, sort_object, stop, text_of, trim, trim_end, truthy, unique)
 import records
 
@@ -159,7 +159,7 @@ def format_clearance(subject, clearance, by, on):
     and when, as far as its record gives them: by and on are the words for it, with {0} where the
     name and the date go."""
     clearance = text_of(clearance)
-    if field(subject, 'clearance') == 'cleared':
+    if matches(field(subject, 'clearance'), 'cleared', True):
         if truthy(field(subject, 'cleared_by')):
             clearance += ' ' + ps_format(by, records.format_value(field(subject, 'cleared_by')))
         if truthy(field(subject, 'cleared_on')):
@@ -188,7 +188,7 @@ def active_subjects(bank=None):
     """The active subjects, in the order of their identifiers. Given a client bank, only those that
     name it or name no bank."""
     return [subject for subject in records.read_records_of('subject')
-            if field(subject, 'status') == 'active' and (not bank or not truthy(field(subject, 'banks')) or bank in each(field(subject, 'banks')))]
+            if matches(field(subject, 'status'), 'active', True) and (not bank or not truthy(field(subject, 'banks')) or holds(field(subject, 'banks'), bank, True))]
 
 
 def portfolio_horizons(labels, bank=None):
@@ -201,14 +201,20 @@ def portfolio_horizons(labels, bank=None):
     # The benefits in play of each subject, open or achieved, follow its title when it has any.
     benefits = {}
     for benefit in records.read_records_of('benefit'):
-        if field(benefit, 'status') in ('open', 'achieved'):
+        if holds(['open', 'achieved'], field(benefit, 'status'), True):
+            # ponytail: the register tool in PowerShell stopped here on a benefit whose subject is
+            # nothing or a list, which it could not count; kept until a ticket of its own fixes both.
+            if field(benefit, 'subject') is None:
+                raise RuntimeError('Index operation failed; the array index evaluated to null.')
+            if isinstance(field(benefit, 'subject'), list):
+                raise RuntimeError("The '++' operator works only on numbers. The operand is a 'System.Object[]'.")
             key = text_of(field(benefit, 'subject')).casefold()
             benefits[key] = benefits.get(key, 0) + 1
     lines = []
     for horizon in ('now', 'next', 'later'):
         lines += ['', f"## {text_of(field(field(portfolio, 'horizons'), horizon))}", '']
         rows = []
-        for subject in (s for s in subjects if field(s, 'horizon') == horizon):
+        for subject in (s for s in subjects if matches(field(s, 'horizon'), horizon, True)):
             get = lambda name: field(subject, name)
             clearance = format_clearance(subject, field(field(portfolio, 'clearances'), text_of(get('clearance'))), words('cleared_by'), words('cleared_on'))
             counted = benefits.get(text_of(get('id')).casefold())
@@ -251,7 +257,7 @@ def test_cited(ids):
         found = records.find_record(identifier)
         if not found:
             problems.append(f'{text_of(identifier)} is not in the register.')
-        elif field(found['record'], 'status') == 'superseded':
+        elif matches(field(found['record'], 'status'), 'superseded', True):
             problems.append(f"{text_of(identifier)} is superseded by {text_of(field(found['record'], 'superseded_by'))}.")
     return problems
 
@@ -327,7 +333,7 @@ def test_historical_cited(ids, revision):
             problems.append(f'{identifier} is not in the historical register.')
             continue
         record = records_json(run('show', f'{tree}:{path}').stdout)
-        if field(record, 'status') == 'superseded':
+        if matches(field(record, 'status'), 'superseded', True):
             problems.append(f"{identifier} is superseded in the historical register by {text_of(field(record, 'superseded_by'))}.")
     return problems
 
