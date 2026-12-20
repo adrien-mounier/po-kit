@@ -79,6 +79,14 @@ def write_host(*lines):
     sys.stdout.buffer.flush()
 
 
+def say(*lines):
+    """Lines as the register tool in PowerShell printed them to its output: each ended with the
+    system's line end, a line feed inside a text printed as it is."""
+    sys.stdout.flush()
+    sys.stdout.buffer.write(''.join(f'{line}{NEWLINE}' for line in lines).encode('utf-8'))
+    sys.stdout.buffer.flush()
+
+
 # --- Files ----------------------------------------------------------------------------------------
 
 def read_json(path):
@@ -412,6 +420,12 @@ def group_object(items, key):
     return list(groups.values())
 
 
+def hashtable_key(value):
+    """A value as a key of a hashtable of the register tool in PowerShell: a text whatever its case,
+    any other value by its type and its value."""
+    return value.casefold() if isinstance(value, str) else (type(value).__name__, text_of(value))
+
+
 def unique(items):
     """The items once each, the first kept, as Select-Object -Unique keeps them: case counts, and
     None is left out."""
@@ -440,6 +454,13 @@ def read_all_text(path):
     return data.decode('utf-8', errors='replace')
 
 
+def text_lines(text):
+    """The lines of a text as .NET's ReadAllLines splits them: a line ends at a carriage return, a
+    line feed or both, and the last line end opens no line."""
+    found = re.split('\r\n|\r|\n', text)
+    return found[:-1] if found[-1] == '' else found
+
+
 def given_path(base, given):
     """A path given on the command line: as it is when absolute, else from base. On Windows a path is
     absolute when it names its drive, as Split-Path -IsAbsolute read it: any other, one that starts
@@ -458,10 +479,12 @@ def read_po_file(name):
              'Correct it, or save it again as UTF-8, then run the command again.')
 
 
-def write_text(path, text):
-    """Every file the register tool writes goes through here: UTF-8 without a byte order mark, its
-    line ends as given (NEWLINE where the register tool has always written the system's own)."""
-    Path(path).write_bytes(text.encode('utf-8'))
+def write_text(path, text, mode='w'):
+    """Every file the kit writes goes through here: UTF-8 without a byte order mark, its line ends as
+    given (NEWLINE where the register tool has always written the system's own); mode 'a' adds the
+    text at the end of the file."""
+    with open(path, mode + 'b') as file:
+        file.write(text.encode('utf-8'))
 
 
 def write_json(path, value):
@@ -706,6 +729,11 @@ def git(*args):
     return done.stdout.splitlines()
 
 
+def committer_known(folder):
+    """Whether git knows who commits in a folder; what git says on the way is not shown."""
+    return subprocess.run(['git', '-C', str(folder), 'var', 'GIT_COMMITTER_IDENT'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+
 def assert_register_committed():
     """The refusal shared by the commands that must not run on a register edited outside the
     register tool. preview and apply call it before anything else, and so does any command that
@@ -869,12 +897,18 @@ def run(args):
         # ponytail: Windows only; it leaves with the switch to Python of the start (#59, phase 3).
         return subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-File', str(TOOLS / 'register.ps1'), *args],
                               env=dict(os.environ, PO_KIT_LEGACY_REGISTER='1')).returncode
-    spec = importlib.util.spec_from_file_location(f'commands.{command}', in_python)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = load_command(command)
     r = SimpleNamespace(workspace=WORKSPACE, tools=TOOLS, settings=settings, connections=connections,
                         today=today, now=now, arguments=arguments)
     return module.run(r) or 0
+
+
+def load_command(command):
+    """The module of a command, tools/commands/<command>.py, loaded afresh."""
+    spec = importlib.util.spec_from_file_location(f'commands.{command}', TOOLS / 'commands' / f'{command}.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def check_project_folders(listed):

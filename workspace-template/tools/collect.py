@@ -100,13 +100,13 @@ def pending_collect():
     return None
 
 
-def test_pending_collect(r):
+def check_pending_collect(r):
     """What is wrong with what the pending proposal says of its collect: one reason per problem."""
     proposal = read_json(PROPOSAL)
     if not isinstance(proposal, dict):
         return []
     collect = {name: value for name, value in proposal.items() if name.casefold() != 'operations'}
-    found = records.test_value(r, COLLECT_DEFINITION, collect, '')
+    found = records.check_value(r, COLLECT_DEFINITION, collect, '')
     parts = [name for name in collect if name.casefold() != 'collected_at' and field(COLLECT_DEFINITION['fields'], name) is not None]
     if parts and not trim(text_of(field(collect, 'collected_at'))):
         found.append("missing required field 'collected_at'")
@@ -120,7 +120,7 @@ def test_pending_collect(r):
     for name, group in group_object(each(field(collect, 'sources_read')), lambda read: field(read, 'source')):
         if len(group) > 1:
             found.append(f"source '{name}' occurs more than once in sources_read")
-    found += test_scope_collect(r, collect)
+    found += check_scope_collect(r, collect)
     notes = field(collect, 'notes_processed')
     if isinstance(notes, list):
         # A note is a file of the inbox itself: a name that is a path would reach outside it.
@@ -130,7 +130,7 @@ def test_pending_collect(r):
     return found
 
 
-def test_scope_collect(r, collect):
+def check_scope_collect(r, collect):
     """What is wrong with the scope reads of a collect: each scope ready, read forward from its own
     cutoff, of its current generation, its items its distinct identifiers; one receipt per scope,
     and no more items per source than the cap. A source with scoped watches has no global read."""

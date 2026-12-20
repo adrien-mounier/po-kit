@@ -34,7 +34,7 @@ import math
 import os
 import re
 
-from register import (NEWLINE, SPACE, WORKSPACE, assert_register_committed, compare, each, field, holds, is_iso_date, listed_files, matches,
+from register import (NEWLINE, SPACE, WORKSPACE, assert_register_committed, compare, field, holds, is_iso_date, listed_files, matches,
                       parse_day, piped, ps_format, read_all_text, read_json, sort_object, stop, text_of, trim, truthy, unique, write_text)
 import notes
 import records
@@ -156,7 +156,7 @@ def run(r):
             said = read_json(notes_path)
         except (OSError, ValueError):
             stop('state\\steering.json cannot be read: it must hold JSON, saved as UTF-8. Nothing was written.')
-        problems = views.test_cited(views.cited('\n'.join(notes.texts(said))))
+        problems = views.check_cited(views.cited('\n'.join(notes.texts(said))))
         if problems:
             stop('Not verified: state\\steering.json. Nothing was written; correct it, then run steering again.', *[f'- {problem}' for problem in problems])
 
@@ -252,11 +252,13 @@ def run(r):
             slides += new_slide(f'{identifier}-{page + 1}' if page else identifier, title, (format_key(identifier) if not page else []) + body(parts, page == 0))
         return slides
 
-    every = [item for read in records.read_records() for item in each(read)]
+    every = records.every_record()
     of = lambda type_name: [record for record in every if matches(field(record, 'type'), type_name, True)]
     active = [field(subject, 'id') for subject in of('subject') if matches(field(subject, 'status'), 'active', True)]
     titles = {}
     for subject in of('subject'):
+        # ponytail: the register tool in PowerShell stopped here on a subject without identifier, as
+        # it indexed its titles by it; kept until a ticket of its own fixes it.
         if field(subject, 'id') is None:
             raise RuntimeError('Index operation failed; the array index evaluated to null.')
         titles[text_of(field(subject, 'id')).casefold()] = format_value(field(subject, 'title'))
@@ -450,7 +452,7 @@ def run(r):
     values = {'language': text_of(sponsor), 'title': html(say('title', meeting, when)), 'slides': NEWLINE.join(slides).replace('<!--slides-->', str(number[0]))}
     page = re.sub(r'\{\{(language|title|slides)\}\}', lambda found: values[found[1]], page)
     # A deck that verify would fail is never written: the morning page offers the pack until one is.
-    problems = views.test_view(page, html=True)
+    problems = views.check_view(page, html=True)
     if problems:
         stop(f'Not verified: views\\steering\\{day}.html. Nothing was written: the deck would fail verify, for what follows. A record whose text names another '
              'is corrected through a proposal, then steering runs again.', *[f'- {problem}' for problem in problems])

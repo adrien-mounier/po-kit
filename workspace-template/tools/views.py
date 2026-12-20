@@ -301,7 +301,7 @@ def cited(text):
     return unique(found)
 
 
-def test_cited(ids):
+def check_cited(ids):
     """What is wrong with the records cited: one line per record that is not in the register or is
     superseded. A record that is done, dropped or closed is still a record to cite."""
     problems = []
@@ -319,7 +319,7 @@ def as_read(text):
     return html_decode(re.sub('<[^>]*>', '', text))
 
 
-def test_view(text, html=False, require_current=False, historical=False):
+def check_view(text, html=False, require_current=False, historical=False):
     """What is wrong with a view, as verify reads it: one line when its stamp is absent or not
     whole, then one per record it cites that is missing or superseded. Nothing when it is verified.
     A deck (html) is read as its reader sees it: its text without its tags, each line trimmed, and
@@ -338,11 +338,11 @@ def test_view(text, html=False, require_current=False, historical=False):
             stamped = True
     problems = [] if stamped else ['The stamp is absent, or not whole as the register tool gives it. export prints the stamp of the view to write from it.']
     if require_current and stamped:
-        problems += test_current_view_revision(text, html)
+        problems += check_current_view_revision(text, html)
     if historical:
-        problems += test_historical_cited(cited(text), view_register_revision(text, html))
+        problems += check_historical_cited(cited(text), view_register_revision(text, html))
     else:
-        problems += test_cited(cited(text))
+        problems += check_cited(cited(text))
     return problems
 
 
@@ -360,7 +360,7 @@ def view_register_revision(text, html=False):
     return None
 
 
-def test_current_view_revision(text, html=False):
+def check_current_view_revision(text, html=False):
     revision = view_register_revision(text, html)
     current = trim(' '.join(git('rev-parse', 'HEAD:register')))
     if not revision or not current.startswith(revision):
@@ -368,7 +368,7 @@ def test_current_view_revision(text, html=False):
     return []
 
 
-def test_historical_cited(ids, revision):
+def check_historical_cited(ids, revision):
     if not re.fullmatch('[a-f0-9]{12,64}', revision or ''):
         return ['The historical register revision is absent or invalid.']
     run = lambda *args, quiet=False: subprocess.run(['git', '-C', str(WORKSPACE), *args], stdout=subprocess.PIPE,
@@ -403,7 +403,7 @@ def usable_steering_deck(path):
     is no new offer."""
     if not os.path.isfile(path):
         return False
-    return not test_view(read_all_text(path), html=True, historical=True)
+    return not check_view(read_all_text(path), html=True, historical=True)
 
 
 # --- HTML -----------------------------------------------------------------------------------------

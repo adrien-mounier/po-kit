@@ -10,7 +10,7 @@ deferred, with no receipt.
 """
 import os
 
-from register import assign, differs, field, given_path, holds, piped, ps_json, read_json, stop, text_of, trim, truthy
+from register import assign, differs, field, given_path, hashtable_key, holds, piped, ps_json, read_json, stop, text_of, trim, truthy
 import collect
 import views
 
@@ -30,9 +30,8 @@ def run(r):
     inputs = []
     for batch in piped(field(manifest, 'batches')):
         scope = field(batch, 'scope')
-        # A scope is told apart as a key of a hashtable: a text whatever its case, any other value by
-        # its type and value.
-        key = scope.casefold() if isinstance(scope, str) else (type(scope).__name__, text_of(scope))
+        # A scope is told apart as a key of a hashtable.
+        key = hashtable_key(scope)
         if not holds(['mail', 'chat', 'tracker'], field(batch, 'source'), True) or not truthy(scope) or key in seen:
             stop('Provide each matched mail/chat/tracker scope exactly once.')
         seen.append(key)

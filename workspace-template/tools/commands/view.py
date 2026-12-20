@@ -31,7 +31,7 @@ that leaves out one of them is refused, so that a card always holds them all.
 import os
 import re
 
-from register import (NEWLINE, WORKSPACE, assert_register_committed, field, holds, matches, piped, ps_format, read_all_text, sort_object, stop,
+from register import (NEWLINE, WORKSPACE, assert_register_committed, field, hashtable_key, holds, matches, piped, ps_format, read_all_text, sort_object, stop,
                       text_of, trim, truthy, write_text)
 import records
 from records import format_value
@@ -169,15 +169,15 @@ def write_objectives_view(r, labels):
     # Numbers are written as the language writes them: its labels name its culture.
     culture = text_of(field(field(labels, 'morning'), 'culture'))
     every = records.read_records()
-    # The subjects by identifier, whatever its case, as a hashtable of the register tool in
-    # PowerShell held them.
-    key = lambda identifier: identifier.casefold() if isinstance(identifier, str) else ('#', text_of(identifier))
+    # The subjects by identifier, as a hashtable of the register tool in PowerShell held them.
     subjects = {}
     for record in every:
         if matches(field(record, 'type'), 'subject'):
+            # ponytail: the register tool in PowerShell stopped here on a subject without identifier,
+            # as it indexed the subjects by it; kept until a ticket of its own fixes it.
             if field(record, 'id') is None:
                 raise RuntimeError('Index operation failed; the array index evaluated to null.')
-            subjects[key(field(record, 'id'))] = record
+            subjects[hashtable_key(field(record, 'id'))] = record
 
     def benefit_line(benefit):
         measure = lambda value: records.format_measure(benefit, value, culture)
@@ -203,8 +203,8 @@ def write_objectives_view(r, labels):
         if not truthy(subject):
             return False
         if isinstance(subject, list):
-            return holds(records.member([subjects.get(key(s)) for s in subject], 'objectives'), number)
-        return holds(field(subjects.get(key(subject)), 'objectives'), number)
+            return holds(records.member([subjects.get(hashtable_key(s)) for s in subject], 'objectives'), number)
+        return holds(field(subjects.get(hashtable_key(subject)), 'objectives'), number)
     lines = [f"# {word('title')}", ''] + views.stamp(r, labels) + ['', word('note')]
     objectives = [objective for objective in piped(field(r.settings, 'objectives')) if truthy(objective)]
     if not truthy(objectives):

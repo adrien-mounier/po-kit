@@ -28,7 +28,6 @@ installation stops and the PO asks their IT team: the installer never changes or
 policy. This file ships in every workspace with the rest of tools/; it is run from the clone of the
 kit, never from a workspace. Standard library only.
 """
-import json
 import os
 from pathlib import Path
 import re
@@ -39,7 +38,7 @@ import sys
 import tempfile
 
 sys.dont_write_bytecode = True
-from register import crashed
+from register import committer_known, crashed, given_arguments, text_lines, write_text
 KIT = Path(os.path.abspath(__file__)).parents[2]
 TEMPLATE = KIT / 'workspace-template'
 # What the kit owns in a workspace: tools/, the Markdown files at the top of the template (the
@@ -60,13 +59,6 @@ def stop(*lines):
     """Says why the installation cannot go on, and ends it with a failure code."""
     say(*lines)
     sys.exit(1)
-
-
-def given_arguments():
-    """The arguments of the run. The forwarding shim install.ps1 hands them over whole, as JSON in
-    PO_KIT_ARGS: passed on its command line, an empty one would be lost."""
-    given = os.environ.pop('PO_KIT_ARGS', None)
-    return json.loads(given) if given is not None else sys.argv[1:]
 
 
 def locations(args):
@@ -92,8 +84,7 @@ def lines_of(data):
     """The lines of what a file or a program holds, as Windows reads them: UTF-8, a byte order mark
     left out; a line ends at a carriage return, a line feed or both, and the last line end opens no
     line."""
-    lines = re.split('\r\n|\r|\n', data.decode('utf-8', 'replace').lstrip('\ufeff'))
-    return lines[:-1] if lines[-1] == '' else lines
+    return text_lines(data.decode('utf-8', 'replace').lstrip('\ufeff'))
 
 
 def git(*args):
@@ -142,21 +133,9 @@ def copy_marked(source, target):
     return target
 
 
-def committer_known(folder):
-    """Whether git knows who commits in a folder; what git says on the way is not shown."""
-    return subprocess.run(['git', '-C', folder, 'var', 'GIT_COMMITTER_IDENT'],
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
-
-
 def temporary_folder():
     """The temporary folder of the machine, as Windows gives it to every program: TMP first."""
     return (os.environ.get('TMP') if os.name == 'nt' else None) or tempfile.gettempdir()
-
-
-def write_text(path, text, mode='w'):
-    """UTF-8 without a byte order mark, its line ends as given."""
-    with open(path, mode + 'b') as file:
-        file.write(text.encode('utf-8'))
 
 
 def main():

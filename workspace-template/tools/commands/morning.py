@@ -64,8 +64,8 @@ import sys
 import traceback
 
 from register import (NEWLINE, SPACE, TOOLS, WORKSPACE, as_written, assert_register_committed, compare, differs, display_timestamp, each, field,
-                      git, holds, matches, parse_day, piped, ps_format, read_all_text, read_json, read_timestamp, sort_object, stop, text_of, trim,
-                      truthy, unique, workspace_moment, write_json)
+                      git, holds, matches, parse_day, piped, ps_format, ps_json, read_all_text, read_json, read_timestamp, say, sort_object, stop,
+                      text_lines, text_of, trim, truthy, unique, workspace_moment, write_json)
 import meeting_context
 import notes
 import records
@@ -80,14 +80,6 @@ LAYOUT_FAILED = ('The morning layout could not be generated. The previous comple
                  'rerun morning.')
 
 
-def say(*lines):
-    """Each line ends with the system's line end, as the register tool in PowerShell printed it; a
-    line feed inside a text is printed as it is."""
-    sys.stdout.flush()
-    sys.stdout.buffer.write(''.join(line + NEWLINE for line in lines).encode('utf-8'))
-    sys.stdout.buffer.flush()
-
-
 def icon(name, kind='i'):
     return f'<svg class="{kind}" aria-hidden="true"><use href="#i-{name}"/></svg>'
 
@@ -99,22 +91,6 @@ def two_digits(number):
 
 def format_minutes(minutes):
     return f'{two_digits(minutes // 60)}:{two_digits(minutes % 60)}'
-
-
-def script_json(value):
-    """A group of labels as ConvertTo-Json -Compress writes it in Windows PowerShell 5.1."""
-    def text(found):
-        escaped = {'"': '\\"', '\\': '\\\\', '\b': '\\b', '\f': '\\f', '\n': '\\n', '\r': '\\r', '\t': '\\t'}
-        return '"' + ''.join(escaped.get(c) or (f'\\u{ord(c):04x}' if c in "<>&'" or c < ' ' else c) for c in found) + '"'
-    if isinstance(value, dict):
-        return '{' + ','.join(f'{text(name)}:{script_json(item)}' for name, item in value.items()) + '}'
-    return text(text_of(value))
-
-
-def read_lines(path):
-    """The lines of a text file, as .NET's ReadAllLines splits them."""
-    lines = re.split('\r\n|\r|\n', read_all_text(path))
-    return lines[:-1] if lines[-1] == '' else lines
 
 
 class Morning:
@@ -502,7 +478,7 @@ class Morning:
         day_off = workload.is_absent(self.calendar, self.r.today)
         if not meetings and not day_off:
             return self.format_block('meetings', said('heading'), html(self.say('none')), [])
-        all_records = [record for read in records.read_records() for record in each(read)]
+        all_records = records.every_record()
         booked = 0
         lines = []
         for meeting in meetings:
@@ -948,7 +924,7 @@ class Morning:
         # An unclassified item is a line of the list as apply writes it: the date collected, the
         # source, the text.
         path = WORKSPACE / 'state' / 'unclassified.md'
-        items = [line for line in read_lines(path) if re.search(r'^- \d{4}-\d\d-\d\d \| .+ \| .+$', line)] if path.exists() else []
+        items = [line for line in text_lines(read_all_text(path)) if re.search(r'^- \d{4}-\d\d-\d\d \| .+ \| .+$', line)] if path.exists() else []
         if items:
             counts.append(html(said('count_unclassified', len(items))))
         for item in items:
@@ -1031,7 +1007,7 @@ class Morning:
         sys.path.insert(0, str(TOOLS / 'morning'))
         import render
         meetings = notes.day_meetings(self.calendar, self.r.today) if truthy(self.calendar) else []
-        all_records = [record for read in records.read_records() for record in each(read)]
+        all_records = records.every_record()
         briefs = []
         for meeting in meetings:
             get = lambda name: field(meeting, name)
@@ -1070,7 +1046,7 @@ def run(r):
     far_date = views.format_date(morning.day, morning.say('far_date'), morning.culture)
     # What a record says goes in last, so that no text of a record is read as a place to fill.
     page = (read_all_text(TOOLS / 'templates' / 'morning.html').replace('{{language}}', language).replace('{{title}}', html(morning.say('title', far_date)))
-            .replace('{{script}}', script_json(field(morning.words, 'script'))).replace('{{footer}}', html(morning.say('footer')))
+            .replace('{{script}}', ps_json(field(morning.words, 'script'), True, 2)).replace('{{footer}}', html(morning.say('footer')))
             .replace('{{header}}', NEWLINE.join(morning.header())).replace('{{blocks}}', NEWLINE.join(blocks)))
     changes = morning.publish(page, blocks)
 

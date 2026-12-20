@@ -15,7 +15,7 @@ import re
 
 from register import (TOOLS, WORKSPACE, NEWLINE, SPACE, compare, differs, dotnet_sort, each, field, group_object, is_iso_date,
                       is_number, listed_files, matches, piped, ps_format, read_json, read_timestamp, same_text, sort_object,
-                      text_of, trim, truthy, unique, upper_ordinal, write_text)
+                      text_lines, text_of, trim, truthy, unique, upper_ordinal, write_text)
 
 
 # --- Record definitions ---------------------------------------------------------------------------
@@ -64,7 +64,7 @@ def get_definition(type_name):
             'identifier_prefix': field(own, 'identifier_prefix'), 'record': {'type': 'object', 'fields': fields}}
 
 
-def test_value(r, definition, value, name, partial=False, stored=False):
+def check_value(r, definition, value, name, partial=False, stored=False):
     """What is wrong with a proposed value, against its definition: one reason per problem, and
     none when the value is valid. partial accepts a group that leaves required fields out: the
     fields an update names. stored takes the value as a record of the register: it holds the fields
@@ -107,7 +107,7 @@ def test_value(r, definition, value, name, partial=False, stored=False):
             elif same_text(field(known[0], 'set_by'), 'tool') and not stored:
                 found.append(f"field '{path}' is set by the register tool")
             else:
-                found += test_value(r, known[0], given_value, path, stored=stored)
+                found += check_value(r, known[0], given_value, path, stored=stored)
         for defined_name, defined in fields.items():
             if (truthy(field(defined, 'required')) and (stored or not same_text(field(defined, 'set_by'), 'tool')) and not partial
                     and not any(n.casefold() == defined_name.casefold() for n in value)):
@@ -115,7 +115,7 @@ def test_value(r, definition, value, name, partial=False, stored=False):
         return found
     if kind.lower() == 'list':
         for item in value:
-            found += [f"field '{name}' holds an empty item"] if item is None else test_value(r, field(definition, 'items'), item, name, stored=stored)
+            found += [f"field '{name}' holds an empty item"] if item is None else check_value(r, field(definition, 'items'), item, name, stored=stored)
         return found
     if truthy(allowed) and value not in each(allowed):
         found.append(f"field '{name}' is '{text_of(value)}'; allowed: {', '.join(text_of(a) for a in each(allowed))}")
@@ -213,6 +213,12 @@ def compare_ordinal(a, b):
 def read_records():
     """Every record of the register, type after type, in the order of the identifiers."""
     return [read_json(file['path']) for file in record_files()]
+
+
+def every_record():
+    """Every record of the register, a file that holds a list giving each of its items, as the register
+    tool in PowerShell went through them."""
+    return [record for read in read_records() for record in each(read)]
 
 
 # --- A value on one line --------------------------------------------------------------------------
@@ -540,7 +546,7 @@ def check_findings(r, labels):
 
         if file['type'] not in definitions:
             definitions[file['type']] = get_definition(file['type'])['record']
-        invalid = test_value(r, definitions[file['type']], record, '', stored=True)
+        invalid = check_value(r, definitions[file['type']], record, '', stored=True)
         if isinstance(get('type'), str) and get('type') != file['type']:
             invalid.append(f"field 'type' is '{get('type')}'; allowed: {file['type']}")
         for problem in invalid:
@@ -619,7 +625,7 @@ def check_findings(r, labels):
     if listed.exists():
         data = listed.read_bytes()
         text = data[3:] if data.startswith(b'\xef\xbb\xbf') else data
-        for line in re.split(r'\r\n|\r|\n', text.decode('utf-8', errors='replace').removesuffix('\n').removesuffix('\r')):
+        for line in text_lines(text.decode('utf-8', errors='replace')):
             match = re.fullmatch(r'- ((\d{4}-\d\d-\d\d) \| .*)', line)
             if match and is_iso_date(match[2]) and stale(match[2], delays['unclassified_old']):
                 findings.append({'rule': 'unclassified_old', 'about': trim(match[1])})

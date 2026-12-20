@@ -60,7 +60,7 @@ def is_type(type_name):
             and os.path.exists(os.path.join(TOOLS, 'definitions', f'{type_name}.json')))
 
 
-def test_subject(subject, line, operations):
+def check_subject(subject, line, operations):
     """What is wrong with the subject named by the record of a line: nothing when it exists."""
     named = line_named(subject)
     if named:
@@ -148,7 +148,7 @@ def changes(found, fields):
     return said
 
 
-def test_status_proposed(type_name, fields):
+def check_status_proposed(type_name, fields):
     """Only the register tool marks a record as superseded. A subject is never superseded: its
     definition already refuses that status."""
     if differs(type_name, 'subject') and matches(field(fields, 'status'), 'superseded', True):
@@ -156,11 +156,11 @@ def test_status_proposed(type_name, fields):
     return []
 
 
-def test_superseding(operation, line, superseded):
+def check_superseding(operation, line, superseded):
     """What is wrong with what a created record says about superseding: nothing when it names no
     record to supersede, or a record of the register that can be superseded. superseded then
     remembers that this line supersedes it."""
-    found = test_status_proposed(field(operation, 'type'), field(operation, 'fields'))
+    found = check_status_proposed(field(operation, 'type'), field(operation, 'fields'))
     old = field(field(operation, 'fields'), 'supersedes')
     if not isinstance(old, str) or not trim(old):
         return found
@@ -194,7 +194,7 @@ def find_proposed_record(identifier, line, operations):
     return None
 
 
-def test_update(r, operation, superseded, line, operations):
+def check_update(r, operation, superseded, line, operations):
     """What is wrong with an update: nothing when it can be applied. superseded holds the records
     that earlier lines of the proposal supersede."""
     identifier = field(operation, 'id')
@@ -211,16 +211,16 @@ def test_update(r, operation, superseded, line, operations):
     record = records.get_definition(found['type'])['record']
     fields = field(operation, 'fields')
     named = lambda name: any(key.casefold() == name for key in fields)
-    problems = records.test_value(r, field(field(record, 'fields'), 'source'), field(operation, 'source'), 'source')
+    problems = records.check_value(r, field(field(record, 'fields'), 'source'), field(operation, 'source'), 'source')
     if not isinstance(fields, dict):
         problems.append('the operation gives no fields')
     else:
-        problems += records.test_value(r, record, fields, '', partial=True)
+        problems += records.check_value(r, record, fields, '', partial=True)
         subject = field(fields, 'subject')
         if (truthy(field(field(record, 'fields'), 'subject')) and isinstance(subject, str) and trim(subject)
                 and differs((records.find_record(subject) or {}).get('type'), 'subject')):
             problems.append(f"subject '{subject}' does not exist in the register")
-        problems += test_status_proposed(found['type'], fields)
+        problems += check_status_proposed(found['type'], fields)
         if named('supersedes'):
             problems.append("field 'supersedes' is given when a record is created: an update cannot change it")
         # A new value of a benefit is dated: the date it held before is that of another value.
@@ -255,7 +255,7 @@ def proposal_result(r, operations, lines):
     return found
 
 
-def test_owner(fields):
+def check_owner(fields):
     """An owner is one person the source names: two people given as alternatives are no owner."""
     owner = field(fields, 'owner')
     if isinstance(owner, str) and re.search(f'{SPACE}(or|ou){SPACE}', owner, re.I):
@@ -277,7 +277,7 @@ def pending_proposal(r):
     except (OSError, ValueError):
         reasons.append('The proposal is not valid JSON written as UTF-8.')
     if not reasons:
-        reasons += [f'{reason}.' for reason in collect.test_pending_collect(r)]
+        reasons += [f'{reason}.' for reason in collect.check_pending_collect(r)]
     if not reasons and not truthy(operations) and not collect.pending_collect():
         reasons.append('The proposal holds no operation and settles no collect.')
 
@@ -288,7 +288,7 @@ def pending_proposal(r):
         if not isinstance(get('interpreted'), bool):
             problems.append('the operation must state "interpreted": true when it is interpreted, false when it is a plain fact')
         if matches(get('op'), 'update', True):
-            problems += test_update(r, operation, superseded, line, operations)
+            problems += check_update(r, operation, superseded, line, operations)
         elif differs(get('op'), 'create', True):
             problems.append(f"unknown operation '{text_of(get('op'))}'; allowed: create, update")
         elif not is_type(get('type')):
@@ -297,13 +297,13 @@ def pending_proposal(r):
             problems.append('the operation gives no fields')
         else:
             record = records.get_definition(get('type'))['record']
-            problems += records.test_value(r, record, get('fields'), '')
+            problems += records.check_value(r, record, get('fields'), '')
             subject = field(get('fields'), 'subject')
             if truthy(field(field(record, 'fields'), 'subject')) and isinstance(subject, str) and trim(subject):
-                problems += test_subject(subject, line, operations)
-            problems += test_superseding(operation, line, superseded)
+                problems += check_subject(subject, line, operations)
+            problems += check_superseding(operation, line, superseded)
         if isinstance(get('fields'), dict):
-            problems += test_owner(get('fields'))
+            problems += check_owner(get('fields'))
         reasons += [f'Line {line}: {problem}.' for problem in problems]
     # The error rules of the check guard the door: the result of a proposal breaks none of them.
     if not reasons and truthy(operations):

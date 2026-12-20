@@ -21,8 +21,8 @@ import subprocess
 import sys
 import unicodedata
 
-from register import (SPACE, WORKSPACE, Stop, assert_register_committed, assign, field, git, holds, matches, piped, ps_number, read_json, stop,
-                      text_of, through_windows_powershell, truthy, write_host, write_json)
+from register import (SPACE, WORKSPACE, Stop, assert_register_committed, assign, committer_known, field, git, holds, matches, piped, ps_number,
+                      read_json, stop, text_lines, text_of, through_windows_powershell, truthy, write_host, write_json)
 import collect
 import proposal
 import records
@@ -85,7 +85,7 @@ def assert_committer_known():
     here, before anything is written."""
     # ponytail: the committer alone is asked. git takes the author from the same two settings, unless
     # a machine sets the two apart.
-    if subprocess.run(['git', '-C', str(WORKSPACE), 'var', 'GIT_COMMITTER_IDENT'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+    if not committer_known(WORKSPACE):
         stop('git does not know who commits on this machine, and apply saves the register with a commit. Nothing was done.',
              'Tell git once, with your own name and address, then apply again:',
              '  git config --global user.name "Your Name"', '  git config --global user.email "you@example.com"')
@@ -108,7 +108,7 @@ def push_to_backup():
             continue
         print(f"Warning: the push to '{remote}' failed, so this backup is behind the workspace. The commit is saved in the workspace; "
               'the next apply pushes again. git said:')
-        for line in re.split('\r\n|\r|\n', pushed.stdout.decode('utf-8', 'replace')):
+        for line in text_lines(pushed.stdout.decode('utf-8', 'replace')):
             if line:
                 print(f'  {line}')
 

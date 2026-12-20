@@ -8,11 +8,10 @@
 
 It prints what source_readiness.py prints, and fails when it fails.
 """
-import re
 import subprocess
 import sys
 
-from register import stop, through_windows_powershell
+from register import stop, text_lines, through_windows_powershell
 
 
 def run(r):
@@ -21,8 +20,7 @@ def run(r):
     sys.stdout.flush()
     done = subprocess.run([sys.executable, '-B', str(r.tools / 'source_readiness.py'), '--workspace', str(r.workspace), '--now', r.now, *given],
                           stdout=subprocess.PIPE)
-    said = re.split('\r\n|\r|\n', done.stdout.decode('utf-8', 'replace'))
-    for line in said[:-1] if said[-1] == '' else said:
+    for line in text_lines(done.stdout.decode('utf-8', 'replace')):
         print(line)
     if done.returncode:
         stop('Source readiness failed. Correct the reported evidence or state before continuing.')

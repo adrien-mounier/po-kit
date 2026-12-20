@@ -16,21 +16,12 @@ missing or superseded are left out, and brief says why. A record is cited as a v
 Title [identifier].
 """
 import re
-import sys
 
-from register import NEWLINE, each, field, is_iso_date, matches, piped, read_timestamp, same_text, stop, text_of, trim, truthy
+from register import field, is_iso_date, matches, piped, read_timestamp, same_text, say, stop, text_of, trim, truthy
 import meeting_context
 import notes
 import records
 from records import format_value
-
-
-def say(*lines):
-    """Each line ends with the system's line end, as the register tool in PowerShell printed it; a
-    line feed inside a text is printed as it is."""
-    sys.stdout.flush()
-    sys.stdout.buffer.write(''.join(line + NEWLINE for line in lines).encode('utf-8'))
-    sys.stdout.buffer.flush()
 
 
 def start_of(meeting):
@@ -69,7 +60,7 @@ def run(r):
                  + (f'Its meetings start at {starts}.' if starts else 'It holds no meeting that day.'))
 
     # A record file that holds a list gives each of its items, as the register tool in PowerShell read it.
-    all_records = [record for read in records.read_records() for record in each(read)]
+    all_records = records.every_record()
     morning = notes.morning_notes(r, field(calendar, 'meetings'))
     say(f"Calendar read at {text_of(field(calendar, 'read_at'))}.")
     for meeting in meetings:

@@ -34,9 +34,9 @@ def run(r):
         stop('verify takes the path of a stored view, from the workspace or absolute'
              + (f", and there is no file at '{given}'" if given else '') + ': verify views\\weekly\\2026-03-10.md')
     text = read_all_text(path)
-    # A deck, views/steering/<date>.html, is read as its reader sees it, as views.test_view says.
+    # A deck, views/steering/<date>.html, is read as its reader sees it, as views.check_view says.
     html = re.search(r'\.html$', path, re.I) is not None
-    problems = views.test_view(text, html=html, require_current=not historical, historical=historical)
+    problems = views.check_view(text, html=html, require_current=not historical, historical=historical)
     if problems:
         stop(f'Not verified: {given}', *(f'- {problem}' for problem in problems))
     if html:

@@ -143,6 +143,9 @@ def say(line=''):
 
 
 # --- Text and JSON, as Windows PowerShell 5.1 read and wrote them ---------------------------------
+# The runner keeps its own copies of what the register tool shares in tools/register.py (the byte
+# order marks, the lines of a text, the JSON writer, the arguments, the temporary folder): it runs
+# from the kit, before and outside any workspace whose tools it could import.
 
 BOMS = ((b'\xef\xbb\xbf', 'utf-8'), (b'\xff\xfe\x00\x00', 'utf-32-le'), (b'\x00\x00\xfe\xff', 'utf-32-be'),
         (b'\xff\xfe', 'utf-16-le'), (b'\xfe\xff', 'utf-16-be'))
@@ -193,8 +196,11 @@ ESCAPES = {'"': '\\"', '\\': '\\\\', '\b': '\\b', '\f': '\\f', '\n': '\\n', '\r'
 
 
 def json_text(value, indent=False, at=''):
-    """JSON as Windows PowerShell 5.1 wrote it: <, >, & and ' escaped, a number in the form it was
-    read in; on one line, as a fact's value is reported, or laid out with indent."""
+    """JSON as Windows PowerShell 5.1 wrote it: <, >, &, ', U+0085, U+2028 and U+2029 escaped, a
+    number in the form it was read in, a double as .NET writes it back; on one line, as a fact's value
+    is reported, or laid out with indent."""
+    # ponytail: no -Depth: past 20 levels the old runner wrote a nested group as its text, which no
+    # scenario reaches.
     if isinstance(value, (dict, list)):
         inner = at + '    '
         if isinstance(value, dict):
@@ -210,11 +216,12 @@ def json_text(value, indent=False, at=''):
     if isinstance(value, bool):
         return 'true' if value else 'false'
     if isinstance(value, float):
-        number = repr(value)
-        return number[:-2] if number.endswith('.0') else number.replace('e', 'E')
+        # Fifteen significant digits when they read back, else seventeen.
+        text = '%.15g' % value
+        return '0' if value == 0 else (text if float(text) == value else '%.17g' % value).replace('e', 'E')
     if isinstance(value, (int, Decimal)):
         return str(value)
-    return '"' + ''.join(ESCAPES.get(c) or (f'\\u{ord(c):04x}' if c < ' ' or c in "<>&'" else c) for c in value) + '"'
+    return '"' + ''.join(ESCAPES.get(c) or (f'\\u{ord(c):04x}' if c < ' ' or c in "<>&'\x85\u2028\u2029" else c) for c in value) + '"'
 
 
 def field(value, name):

@@ -30,10 +30,9 @@ without it, or whose text is no longer the one shown, so that the PO approves on
 import hashlib
 import os
 import re
-import sys
 
 from register import (NEWLINE, SPACE, assert_register_committed, field, matches, ps_equal, ps_format, piped, read_all_text, read_json,
-                      same_text, stop, text_of, trim, truthy, upper_text, write_json, write_text)
+                      same_text, say, stop, text_of, trim, truthy, upper_text, write_json, write_text)
 import notes
 import records
 import views
@@ -42,14 +41,6 @@ TICKET_TEXTS = ('title', 'description', 'acceptance criteria')
 ORDER = {'type': 'object', 'fields': {'order': {'type': 'list', 'required': True, 'items': {'type': 'object', 'fields': {
     'ticket': {'type': 'text', 'required': True}, 'title': {'type': 'text'}, 'why': {'type': 'text', 'required': True},
     'inferred': {'type': 'boolean'}}}}}}
-
-
-def say(*lines):
-    """Prints lines as the register tool in PowerShell did: each ends with the system's line end, and
-    a line feed inside a text stays a line feed."""
-    sys.stdout.flush()
-    sys.stdout.buffer.write(''.join(f'{line}{os.linesep}' for line in lines).encode('utf-8'))
-    sys.stdout.buffer.flush()
 
 
 def change_definition(r):
@@ -129,7 +120,7 @@ def backlog_changes(r, path, definition):
         if not isinstance(change, dict):
             problems = ['a change is a group of fields']
         else:
-            problems = records.test_value(r, definition, change, '') + change_problems(change)
+            problems = records.check_value(r, definition, change, '') + change_problems(change)
             if any(same_text(other, name) for other in seen):
                 problems.append(f"the identifier '{name}' is given to another change")
         seen.append(name)
@@ -195,7 +186,7 @@ def run(r):
         # A whole number as Windows PowerShell read it in 32 bits, above zero.
         top = top if isinstance(top, int) and not isinstance(top, bool) and 0 < top < 2 ** 31 else 10
         tickets = [ticket for ticket in piped(records.member(file, 'order')) if ticket is not None]
-        problems = records.test_value(r, ORDER, file, '')
+        problems = records.check_value(r, ORDER, file, '')
         if not truthy(tickets):
             problems.append('the order holds no ticket')
         if len(tickets) > top:
@@ -208,7 +199,7 @@ def run(r):
             if any(same_text(other, name) for other in placed):
                 problems.append(f'ticket {name} is placed twice')
             placed.append(name)
-        problems += views.test_cited(views.cited('\n'.join(notes.texts(file))))
+        problems += views.check_cited(views.cited('\n'.join(notes.texts(file))))
         if problems:
             stop('Order refused: state\\backlog-order.json. Nothing was written; correct it, then run backlog order again.', *(f'- {p}' for p in problems))
         labels = views.get_labels(field(field(r.settings, 'languages'), 'default'))

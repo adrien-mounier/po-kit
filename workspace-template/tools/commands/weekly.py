@@ -13,7 +13,6 @@ tools/weekly/tool.py, does the work and says what it did; this command gives it 
 the register tool computes, and refuses as the weekly always refused.
 """
 import contextlib
-import importlib.util
 import io
 import json
 import os
@@ -21,8 +20,8 @@ import subprocess
 import sys
 from types import SimpleNamespace
 
-from register import (TOOLS, WORKSPACE, as_written, assert_register_committed, each, field, git, matches, read_all_text, read_json,
-                      read_timestamp, sort_object, Stop, stop, text_of, through_windows_powershell, truthy, write_text)
+from register import (TOOLS, WORKSPACE, as_written, assert_register_committed, each, field, git, load_command, matches, read_all_text, read_json,
+                      read_timestamp, sort_object, Stop, stop, text_of, through_windows_powershell, truthy, write_host, write_text)
 import meeting_context
 import notes
 import records
@@ -46,17 +45,13 @@ def export_text(r, since):
     """What export prints for the period, its lines joined by line feeds. The register tool in
     PowerShell ran export inside the weekly's run: a refusal of export ended export alone, and the
     weekly went on without it, for the weekly's tool to refuse the same date."""
-    spec = importlib.util.spec_from_file_location('commands.export', TOOLS / 'commands' / 'export.py')
-    export = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(export)
+    export = load_command('export')
     printed = io.StringIO()
     try:
         with contextlib.redirect_stdout(printed):
             export.run(SimpleNamespace(**dict(vars(r), arguments=[since])))
     except Stop as stopped:
-        sys.stdout.flush()
-        sys.stdout.buffer.write(''.join(f'{line}\n' for line in stopped.lines).encode('utf-8'))
-        sys.stdout.buffer.flush()
+        write_host(*stopped.lines)
     return printed.getvalue().removesuffix('\n')
 
 
@@ -92,7 +87,7 @@ def as_kept(source):
 def weekly_context(r, since):
     """What only the register tool computes for the weekly's preparation."""
     labels = views.get_labels(field(field(r.settings, 'languages'), 'sponsor'))
-    every = [item for read in records.read_records() for item in each(read)]
+    every = records.every_record()
     export = export_text(r, since)
     calendar = notes.calendar_snapshot(r)
     if truthy(calendar) and not text_of(field(calendar, 'read_at')).startswith(r.today):
@@ -143,7 +138,7 @@ def run(r):
             assert_register_committed()
             if not path.exists():
                 raise Refused('Write and verify the original synthesis first.')
-            problems = views.test_view(read_all_text(path), require_current=True)
+            problems = views.check_view(read_all_text(path), require_current=True)
             if problems:
                 raise Refused(' '.join(problems))
         except Refused as refused:
