@@ -11,7 +11,7 @@ from helpers import new_workspace
 
 sys.dont_write_bytecode = True
 RUNNING = 'A PO Kit operation is running on this workspace. Nothing was done. Run the command again once it has ended.'
-HOLD = '''"""Holds the operation until state/release exists. A test command."""
+HOLD = '''"""Holds the operation until state/release exists, then takes state/held away. A test command."""
 import subprocess
 import sys
 import time
@@ -27,6 +27,7 @@ def run(r):
     (r.workspace / 'state' / 'held').write_text('')
     while not (r.workspace / 'state' / 'release').exists():
         time.sleep(0.1)
+    (r.workspace / 'state' / 'held').unlink()
 '''
 
 
@@ -76,8 +77,7 @@ class OperationLockTests(unittest.TestCase):
         self.assertEqual(0, code, output)
         self.assertEqual(['inner ran', 'nested exit 0'], output.splitlines())
 
-        for name in ('held', 'release'):
-            (self.workspace / 'state' / name).unlink()
+        (self.workspace / 'state' / 'release').unlink()
         holding = self.hold()
         lock = (self.workspace / 'state' / 'operation.lock').read_text(encoding='ascii')
         token = lock.split('"token":"')[1].split('"')[0]
@@ -91,12 +91,19 @@ class OperationLockTests(unittest.TestCase):
         holding = self.hold()
         holding.kill()
         holding.wait(timeout=60)
-        holding.stdout.close()  # the command it started still runs, until the test ends
+        holding.stdout.close()  # the command it started still runs
 
         self.assertTrue((self.workspace / 'state' / 'operation.lock').exists())
         run = self.launch('hold', 'inner')
         self.assertEqual(0, run.returncode, run.stdout + run.stderr)
         self.assertEqual('inner ran', run.stdout.strip())
+
+        # Ended before the workspace goes: once it is gone, the command would wait for ever.
+        (self.workspace / 'state' / 'release').write_text('')
+        deadline = time.monotonic() + 60
+        while (self.workspace / 'state' / 'held').exists():
+            self.assertLess(time.monotonic(), deadline, 'the command the launcher started never ended')
+            time.sleep(0.1)
 
 
 if __name__ == '__main__':
