@@ -23,7 +23,7 @@ def readiness_workspace(test, watch=None, horizon='now', connections=MAIL):
     """A workspace of Example Bank with these connections on, and one subject whose watch list is
     watch, applied on 2026-03-10 at 09:00."""
     workspace = new_workspace(test)
-    edit_json(workspace / 'connections.json', lambda connections: connections.update(connections))
+    edit_json(workspace / 'connections.json', lambda content: content.update(connections))
     set_proposal(workspace, {'operations': [subject_operation(horizon=horizon, watch_list=watch or {'people': ['the tech lead']})]})
     succeeded(test, workspace, 'apply', '-Now', '2026-03-10T09:00:00+01:00')
     return workspace
