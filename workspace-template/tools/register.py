@@ -16,6 +16,7 @@ every command has its Python file.
 """
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
+import functools
 import importlib.util
 import json
 import os
@@ -108,7 +109,209 @@ def text_of(value):
         return str(value)
     if isinstance(value, list):
         return ' '.join(text_of(item) for item in value)
+    if isinstance(value, Decimal):
+        return format(value, 'f')
+    if isinstance(value, float):
+        # Fifteen significant digits, as 1E+20 or 0.3.
+        return format(value, '.15G')
     return str(value)
+
+
+# --- Values as the register tool in PowerShell read them ------------------------------------------
+# The register tool was written for Windows PowerShell 5.1, and what it printed and wrote follows
+# that shell's rules. The helpers here keep them, so that the same register still gives the same
+# text: what is blank, what is true, what a loop goes through, how texts are ordered.
+
+# The characters .NET trims and matches as \s: Python also takes U+001C to U+001F for spaces.
+WHITE_SPACE = '\t\n\v\f\r \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000'
+SPACE = '[' + WHITE_SPACE.replace('\t', '\\t').replace('\n', '\\n').replace('\v', '\\v').replace('\f', '\\f').replace('\r', '\\r') + ']'
+
+
+def trim(text):
+    return text.strip(WHITE_SPACE)
+
+
+def trim_end(text):
+    return text.rstrip(WHITE_SPACE)
+
+
+def each(value):
+    """What a loop goes through: nothing for None, the items of a list, else the value alone."""
+    return [] if value is None else value if isinstance(value, list) else [value]
+
+
+def piped(value):
+    """What a pipeline goes through: as each, except that None goes through once, as None."""
+    return value if isinstance(value, list) else [value]
+
+
+def truthy(value):
+    """Whether a condition holds on a value: a list of one item is as true as its item."""
+    if isinstance(value, list):
+        return truthy(value[0]) if len(value) == 1 else bool(value)
+    return True if isinstance(value, dict) else bool(value)
+
+
+def is_number(value):
+    return isinstance(value, (int, Decimal, float)) and not isinstance(value, bool)
+
+
+def ps_format(template, *args):
+    """A label with its {0}, {1}... filled in, as -f fills them."""
+    return re.sub(r'\{\{|\}\}|\{([0-9]+)\}', lambda m: text_of(args[int(m[1])]) if m[1] else m[0][0], template)
+
+
+def same_text(a, b):
+    """Two texts equal whatever the case, as -eq compares them."""
+    return text_of(a).casefold() == text_of(b).casefold()
+
+
+def compare(a, b):
+    """How -lt, -gt and Sort-Object order two values: numbers by value, nothing just below zero against
+    a number (0 -gt $null, -1 -lt $null) and before anything else, texts in the order of the
+    machine's language whatever the case."""
+    if a is None or b is None:
+        if a is b:
+            return 0
+        other, sign = (b, -1) if a is None else (a, 1)
+        return sign * (1 if other >= 0 else -1) if is_number(other) else sign
+    if is_number(a) and is_number(b):
+        return (a > b) - (a < b)
+    return culture_compare(text_of(a), text_of(b))
+
+
+def culture_compare(a, b):
+    if a == b:
+        return 0
+    if sys.platform == 'win32':
+        # The culture's word sort, as .NET asks Windows for it: case ignored, a hyphen almost.
+        result = _compare_string(None, 0x08000001, a, -1, b, -1, None, None, 0)
+        if result:
+            return result - 2
+    return (a.casefold() > b.casefold()) - (a.casefold() < b.casefold())
+
+
+if sys.platform == 'win32':
+    import ctypes
+    _compare_string = ctypes.WinDLL('kernel32').CompareStringEx
+    _compare_string.argtypes = [ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_wchar_p, ctypes.c_int, ctypes.c_wchar_p,
+                                ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+
+
+def upper_text(text):
+    """A text upper-cased as .NET's OrdinalIgnoreCase compares it: each character alone, so that
+    the length stays (\u00df stays itself)."""
+    return ''.join(c.upper() if len(c.upper()) == 1 else c for c in text)
+
+
+def upper_ordinal(text):
+    """A key that orders texts character by character whatever the case, as .NET's OrdinalIgnoreCase
+    and the names of the files of a folder on Windows."""
+    return upper_text(text).encode('utf-16-be', 'surrogatepass')
+
+
+def sort_object(items, *keys):
+    """The items in the order Sort-Object gives them: by each key, a function or (function, True)
+    for a descending one, compared as compare does. Items whose keys tie come out in the order
+    .NET Framework's quicksort leaves them, not in the order given."""
+    keys = [key if isinstance(key, tuple) else (key, False) for key in keys]
+
+    def order(a, b):
+        for key, descending in keys:
+            found = compare(key(a), key(b))
+            if found:
+                return -found if descending else found
+        return 0
+    return dotnet_sort(items, order)
+
+
+def dotnet_sort(items, order):
+    """The legacy DepthLimitedQuickSort of .NET Framework, which Windows PowerShell 5.1 sorts with."""
+    keys = list(items)
+
+    def swap_if_greater(a, b):
+        if a != b and order(keys[a], keys[b]) > 0:
+            keys[a], keys[b] = keys[b], keys[a]
+
+    def quicksort(left, right, depth):
+        while True:
+            if depth == 0:
+                # ponytail: .NET goes on with a heapsort past 32 levels, which no list of the
+                # register reaches; the order of ties would differ there.
+                keys[left:right + 1] = sorted(keys[left:right + 1], key=functools.cmp_to_key(order))
+                return
+            i, j = left, right
+            middle = i + ((j - i) >> 1)
+            swap_if_greater(i, middle)
+            swap_if_greater(i, j)
+            swap_if_greater(middle, j)
+            pivot = keys[middle]
+            while True:
+                while order(keys[i], pivot) < 0:
+                    i += 1
+                while order(pivot, keys[j]) < 0:
+                    j -= 1
+                if i > j:
+                    break
+                if i < j:
+                    keys[i], keys[j] = keys[j], keys[i]
+                i += 1
+                j -= 1
+                if i > j:
+                    break
+            depth -= 1
+            if j - left <= right - i:
+                if left < j:
+                    quicksort(left, j, depth)
+                left = i
+            else:
+                if i < right:
+                    quicksort(i, right, depth)
+                right = j
+            if left >= right:
+                return
+
+    if len(keys) > 1:
+        quicksort(0, len(keys) - 1, 32)
+    return keys
+
+
+def group_object(items, key):
+    """The items grouped as Group-Object groups them: by the text of their key whatever its case, in
+    the order each group first appears, each named by the first spelling of its key."""
+    groups = {}
+    for item in items:
+        name = text_of(key(item))
+        groups.setdefault(name.casefold(), (name, []))[1].append(item)
+    return list(groups.values())
+
+
+def unique(items):
+    """The items once each, the first kept, as Select-Object -Unique keeps them: case counts, and
+    None is left out."""
+    kept = []
+    for item in items:
+        if item is not None and item not in kept:
+            kept.append(item)
+    return kept
+
+
+def listed_files(folder):
+    """The files of a folder that Get-ChildItem lists, in the order Windows gives them: hidden and
+    system files left out."""
+    found = [entry for entry in os.scandir(folder) if entry.is_file() and not getattr(entry.stat(), 'st_file_attributes', 0) & 6]
+    return sorted(found, key=lambda entry: upper_ordinal(entry.name))
+
+
+def read_all_text(path):
+    """A text file as .NET's ReadAllText reads it: a byte order mark says its encoding, UTF-8
+    otherwise, a byte that is no UTF-8 read as a replacement character."""
+    data = Path(path).read_bytes()
+    for mark, encoding in ((b'\xef\xbb\xbf', 'utf-8'), (b'\xff\xfe\x00\x00', 'utf-32-le'), (b'\x00\x00\xfe\xff', 'utf-32-be'),
+                           (b'\xff\xfe', 'utf-16-le'), (b'\xfe\xff', 'utf-16-be')):
+        if data.startswith(mark):
+            return data[len(mark):].decode(encoding, errors='replace')
+    return data.decode('utf-8', errors='replace')
 
 
 def read_po_file(name):
@@ -220,6 +423,22 @@ def format_timestamp(moment):
     return f'{at.year:04d}-{at.month:02d}-{at.day:02d}T{at.hour:02d}:{at.minute:02d}:{at.second:02d}{fraction}{offset}'
 
 
+def workspace_moment(settings, moment):
+    """The same instant in the PO's time zone, timezone in settings.json, to the ten-millionth; as
+    the moment gives it when the setting is empty. An unknown zone ends the run."""
+    try:
+        return Moment(po_time(text_of(field(settings, 'timezone')), moment.at), moment.ticks)
+    except ValueError as unknown:
+        stop(str(unknown))
+
+
+def display_timestamp(settings, text):
+    """A timestamp as a view shows it: in the PO's time zone, to the second, its fraction cut. A
+    text that is no timestamp is shown as it is."""
+    moment = read_timestamp(text_of(text))
+    return format_timestamp(Moment(workspace_moment(settings, moment).at)) if moment else text_of(text)
+
+
 def is_iso_date(text):
     if not re.fullmatch('[0-9]{4}-[0-9]{2}-[0-9]{2}', text):
         return False
@@ -266,10 +485,7 @@ def run(args):
     moment = read_timestamp(now) if now else Moment(datetime.now().astimezone().replace(microsecond=0))
     if moment is None:
         stop(f"The moment given as now must be a date and time with its UTC offset (as 2026-03-02T08:30:00+01:00), not '{now}'.")
-    try:
-        now = format_timestamp(Moment(po_time(text_of(field(settings, 'timezone')), moment.at), moment.ticks))
-    except ValueError as unknown:
-        stop(str(unknown))
+    now = format_timestamp(workspace_moment(settings, moment))
     if not today:
         today = now[:10]
     elif not is_iso_date(today):
@@ -331,8 +547,11 @@ def main():
     try:
         return run(given_arguments())
     except Stop as stopped:
-        for line in stopped.lines:
-            print(line)
+        # A refusal ends each line with a line feed alone, as Write-Host did in the register tool in
+        # PowerShell, where what a command prints ends with the system's line end.
+        sys.stdout.flush()
+        sys.stdout.buffer.write(''.join(f'{line}\n' for line in stopped.lines).encode('utf-8'))
+        sys.stdout.buffer.flush()
         return 1
 
 

@@ -1,6 +1,9 @@
 # export: prints the digest of the register that the weekly synthesis is written from. It writes
 # nothing.
 #
+# The command runs export.py. This file stays only because the weekly in PowerShell runs it inside
+# its own run (weekly\shared.ps1): it goes when the weekly moves to Python.
+#
 #   export 2026-03-03    the register as it is, and what changed since that date, included
 #
 # The same register state, the same date and the same moment given as -Now print the same export.
