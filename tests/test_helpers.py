@@ -1,14 +1,9 @@
 """The shared helpers of the tests: a temporary workspace like the one the PowerShell tests built, the
 old kit taken from the repository's history, and a refused proposal through the launcher."""
-import subprocess
 import unittest
 
-from helpers import (KIT, KIT_ROOT, OLD_KIT, assert_refused, new_workspace, old_kit, read_json, set_proposal,
-                     snapshot, subject_operation, workspace_with_week)
-
-
-def git(folder, *args):
-    return subprocess.run(['git', '-C', str(folder), *args], capture_output=True, text=True, check=True).stdout
+from helpers import (KIT, KIT_ROOT, OLD_KIT, assert_refused, git, new_workspace, old_kit, read_json, set_proposal, snapshot,
+                     subject_operation, workspace_with_week)
 
 
 class NewWorkspaceTests(unittest.TestCase):

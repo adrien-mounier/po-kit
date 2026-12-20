@@ -1,11 +1,10 @@
 """What the kit ships: the empty workspace template and its defaults, the routines, and the names no
-file of the kit may hold. Ported from kit.tests.ps1. A pattern starts with (?i) where PowerShell's
+file of the kit may hold. A pattern starts with (?i) where PowerShell's
 -match, which ignores case, found it."""
 import re
-import subprocess
 import unittest
 
-from helpers import KIT, new_workspace, read_json, temporary_folder, write_file
+from helpers import KIT, git, new_workspace, read_json, temporary_folder, write_file
 
 TEMPLATE = KIT / 'workspace-template'
 
@@ -35,15 +34,14 @@ def named(root, files, pattern):
 
 def kit_files():
     """Every file of the kit, tracked or new, but those that hold the lists."""
-    listed = subprocess.run(['git', '-C', str(KIT), 'ls-files', '--cached', '--others', '--exclude-standard'],
-                            capture_output=True, encoding='utf-8', check=True).stdout.splitlines()
+    listed = git(KIT, 'ls-files', '--cached', '--others', '--exclude-standard').splitlines()
     return [file for file in listed if file not in HOLDING_THE_LISTS]
 
 
 class KitTests(unittest.TestCase):
     def test_the_workspace_template_has_the_full_layout_and_a_new_workspace_starts_empty(self):
         workspace = new_workspace(self)
-        tracked = subprocess.run(['git', '-C', str(workspace), 'ls-files'], capture_output=True, encoding='utf-8', check=True).stdout.splitlines()
+        tracked = git(workspace, 'ls-files').splitlines()
         for folder in ('inbox/done', 'register/subjects', 'register/commitments', 'register/decisions', 'register/risks',
                        'register/benefits', 'views/weekly', 'state', 'tools'):
             self.assertTrue((TEMPLATE / folder).is_dir(), f'the template lacks the folder {folder}')

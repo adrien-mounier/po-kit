@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import KIT_ROOT, new_kit_only, new_workspace
+from helpers import KIT_ROOT, git, new_kit_only, new_workspace
 
 sys.dont_write_bytecode = True
 NOW = '2026-03-02T08:30:00+01:00'
@@ -39,8 +39,8 @@ class CrashTests(unittest.TestCase):
         broken = workspace / 'register' / 'subjects' / 'mobile-onboarding.json'
         broken.parent.mkdir(parents=True, exist_ok=True)
         broken.write_text('{ "id": "mobile-onboarding", ', encoding='utf-8')
-        subprocess.run(['git', '-C', str(workspace), 'add', '-A'], check=True)
-        subprocess.run(['git', '-C', str(workspace), 'commit', '-qm', 'A record edited by hand'], check=True)
+        git(workspace, 'add', '-A')
+        git(workspace, 'commit', '-qm', 'A record edited by hand')
 
         for program in ('register.py', 'po.py'):
             with self.subTest(program):

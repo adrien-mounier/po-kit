@@ -4,13 +4,12 @@
 this file with an older Python, as uv run --python 3.11, to see the copy without it."""
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import KIT, OLD, install
+from helpers import KIT, OLD, git, install
 
 sys.dont_write_bytecode = True
 IDENTITY = {'GIT_AUTHOR_NAME': 'PO Kit tests', 'GIT_COMMITTER_NAME': 'PO Kit tests',
@@ -34,7 +33,7 @@ class DownloadedMarkTests(unittest.TestCase):
             shutil.copy2(KIT / 'install.ps1', kit)
         env = dict(os.environ, **IDENTITY)
         for args in (['init', '-q'], ['add', '-A'], ['commit', '-q', '-m', 'Kit']):
-            subprocess.run(['git', '-C', str(kit), *args], check=True, env=env)
+            git(kit, *args, env=env)
         routine = next(path for path in sorted((kit / 'routines').iterdir()) if path.is_dir())
         reference = next(path for path in sorted((kit / 'routines').iterdir()) if path.is_file())
         marked = {kit / 'workspace-template' / 'tools' / 'templates' / 'steering.html': root / 'workspace' / 'tools' / 'templates' / 'steering.html',

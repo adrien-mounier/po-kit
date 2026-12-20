@@ -1,11 +1,11 @@
 """Start soon and the workload on the morning page: the commitments of the PO that must be started now
 to be done in time, and the work of the next ten working days set against the free time the calendar
-leaves. Ported from start.tests.ps1."""
+leaves."""
 import re
 import unittest
 
-from helpers import applied, new_workspace, po, read_json, record_operation, set_proposal, subject_operation, update_operation, write_json
-from test_morning import block, first_match, read_page, text
+from helpers import (block, first_match, new_workspace, po, read_json, read_page, record_operation, set_proposal, subject_operation,
+                     succeeded, text, update_operation, write_json)
 
 # Monday 2 March 2026: its week runs Mon 2 to Fri 6, the next one Mon 9 to Fri 13.
 NOW = '2026-03-02T07:12:00+01:00'
@@ -42,7 +42,7 @@ def start_workspace(test, commitments, **settings):
     saved.update(working_hours=[{'from': '10:00', 'to': '12:00'}, {'from': '14:00', 'to': '18:00'}], task_kinds=['steering pack'], **settings)
     write_json(workspace / 'settings.json', saved)
     set_proposal(workspace, {'operations': [subject_operation(), *(record_operation('commitment', **{'subject': 'line 1', **fields}) for fields in commitments)]})
-    applied(test, workspace, '-Today', '2026-03-02')
+    succeeded(test, workspace, 'apply', '-Today', '2026-03-02')
     return workspace
 
 
@@ -78,13 +78,8 @@ def day_values(html_block, days, name):
 
 
 class StartTests(unittest.TestCase):
-    def morning(self, workspace, *args):
-        run = po(workspace, 'morning', *args, '-Now', NOW)
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
-        return run
-
     def test_a_commitment_of_the_po_enters_start_soon_when_its_latest_start_falls_within_a_lead_of_two_working_days(self):
-        """Ported from start.tests.ps1: its latest start is its due date minus its adjusted effort in
+        """Its latest start is its due date minus its adjusted effort in
         working days minus a margin of one day.
 
         Latest starts, the lead running to Wed 4:
@@ -104,7 +99,7 @@ class StartTests(unittest.TestCase):
             dict(title='Book the committee room', owner='the PO', due_date='2026-03-03'),
             dict(title='Deliver the test accounts', owner='the tech lead', owed_to='the PO', due_date='2026-03-03')])
 
-        run = self.morning(workspace)
+        run = succeeded(self, workspace, 'morning', '-Now', NOW)
 
         start = start_block(workspace)
         self.assertTrue(start, 'the page holds no Start soon block')
@@ -130,14 +125,14 @@ class StartTests(unittest.TestCase):
         self.assertRegex(run.stdout, '(?im)^Start soon 1 late to start, 2 to start today, 1 more, Inbox notes: .*$', 'what morning prints')
 
     def test_a_task_started_is_not_late_to_start_past_its_latest_start_it_shows_as_started_and_late_only_once_past_its_due_date(self):
-        """Ported from start.tests.ps1.
+        """The commitments of the test:
           C-2026-001  due Wed 4, 2 d, started:  latest start Fri 27 Feb, past; due date ahead
           C-2026-002  due Fri 27 Feb, 1 d, started:  latest start Wed 25 Feb; due date past"""
         workspace = start_workspace(self, [
             dict(title='Draft the pilot timeline', owner='the PO', due_date='2026-03-04', estimated_effort=2, started_on='2026-02-20', started_sign='the PO said so'),
             dict(title='Score the intake', owner='the PO', due_date='2026-02-27', estimated_effort=1, started_on='2026-02-20', started_sign='the PO said so')])
 
-        run = self.morning(workspace)
+        run = succeeded(self, workspace, 'morning', '-Now', NOW)
 
         start = start_block(workspace)
         self.assertRegex(start_row(start, 'C-2026-001'), '(?i)<li class="row prow start" id="start-C-2026-001">\\s*<span class="when"><span class="sr k">Start by </span><b>Fri 27</b></span>',
@@ -152,14 +147,14 @@ class StartTests(unittest.TestCase):
         self.assertRegex(run.stdout, '(?im)^Start soon 2 more, Inbox notes: .*$', 'what morning prints')
 
     def test_every_task_of_start_soon_is_shown_none_folded_whatever_the_meetings_of_the_day(self):
-        """Ported from start.tests.ps1: one whose latest start is next week is not amber. With a lead of
+        """One whose latest start is next week is not amber. With a lead of
         six working days, running to Tue 10: six tasks to start, the last on Tue 10."""
         workspace = start_workspace(self, [dict(title=f'Steering pack due on the {due}', owner='the PO', due_date=f'2026-03-{due}', estimated_effort=1)
                                            for due in ('05', '06', '09', '10', '11', '12')], start_soon={'margin': 1, 'lead': 6})
         set_calendar(workspace, ['2026-03-02 09:00 09:30', '2026-03-02 09:30 10:00', '2026-03-02 12:00 12:30', '2026-03-02 12:30 13:00',
                                  '2026-03-02 13:00 13:30', '2026-03-02 13:30 14:00'])
 
-        self.morning(workspace)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
 
         start = start_block(workspace)
         self.assertEqual(6, len(re.findall('<li class="row prow start', start)), 'lines of Start soon')
@@ -168,12 +163,12 @@ class StartTests(unittest.TestCase):
                          'a latest start next week')
 
     def test_the_free_time_of_a_day_is_its_working_hours_minus_its_meetings_times_a_usable_share_of_70_percent(self):
-        """Ported from start.tests.ps1: a tentative meeting counting half, a day of absence none.
+        """A tentative meeting counting half, a day of absence none.
         C-2026-001, due Fri 13 with 1 d, starts on Wed 11 and is planned on Wed 11 and Thu 12."""
         workspace = start_workspace(self, [dict(title='Brief the branch managers', owner='the PO', due_date='2026-03-13', estimated_effort=1)])
         set_calendar(workspace, STEERING_WEEK, ['2026-03-05'])
 
-        self.morning(workspace)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
 
         start = start_block(workspace)
         # Mon 2: 360 minutes, less 60 accepted, 60 for two tentative hours, 15 for the half hour of the
@@ -195,13 +190,13 @@ class StartTests(unittest.TestCase):
         self.assertRegex(start, '(?i)<p class="week-cap"><b>Next week</b>: 1 day of work, 3\\.5 days free\\. 2\\.5 days still open\\.</p>', 'the sentence of next week')
 
     def test_a_day_that_does_not_fit_is_marked_in_words_an_icon_and_red_and_so_are_its_week_and_the_block(self):
-        """Ported from start.tests.ps1. C-2026-001, due Thu 5 with 2 d, starts today: 0.44 d on Mon 2,
+        """C-2026-001, due Thu 5 with 2 d, starts today: 0.44 d on Mon 2,
         0.23 d on Tue 3, and its 1.33 d left do not fit on Wed 4, the day before it is due, which the
         steering committee fills."""
         workspace = start_workspace(self, [STEERING_DECK])
         set_calendar(workspace, STEERING_WEEK, ['2026-03-05'])
 
-        run = self.morning(workspace)
+        run = succeeded(self, workspace, 'morning', '-Now', NOW)
 
         start = start_block(workspace)
         self.assertEqual('0.44 0.23 0.00', day_values(start, ('02', '03', '04'), 'work'), 'work planned')
@@ -214,12 +209,12 @@ class StartTests(unittest.TestCase):
         self.assertRegex(run.stdout, '(?im)^Start soon 1 to start today, Does not fit: Wed 4, Inbox notes: .*$', 'the counts of the block')
 
     def test_a_week_with_a_day_that_does_not_fit_by_less_than_a_quarter_of_a_day_says_so_in_red_and_never_that_nothing_does_not_fit(self):
-        """Ported from start.tests.ps1. C-2026-001, due Wed 4 with 0.7 d, starts today: 0.44 d on Mon 2
+        """C-2026-001, due Wed 4 with 0.7 d, starts today: 0.44 d on Mon 2
         and 0.23 d on Tue 3, its last day, leave 0.03 d that do not fit on Tue 3."""
         workspace = start_workspace(self, [dict(STEERING_DECK, due_date='2026-03-04', estimated_effort=0.7)])
         set_calendar(workspace, STEERING_WEEK, ['2026-03-05'])
 
-        self.morning(workspace)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
 
         start = start_block(workspace)
         self.assertEqual('0.03', day_value(start, '2026-03-03', 'over'), 'work that does not fit on Tue 3')
@@ -228,7 +223,6 @@ class StartTests(unittest.TestCase):
         self.assertNotRegex(start, '(?i)nothing', f'the workload says nothing: {start}')
 
     def test_the_workload_says_how_many_open_commitments_of_the_po_it_leaves_out_and_why_no_estimate_or_no_due_date(self):
-        """Ported from start.tests.ps1."""
         workspace = start_workspace(self, [
             dict(title='Brief the branch managers', owner='the PO', due_date='2026-03-13', estimated_effort=1),
             dict(title='Book the committee room', owner='the PO', due_date='2026-03-06'),
@@ -238,7 +232,7 @@ class StartTests(unittest.TestCase):
             dict(title='January steering pack', owner='the PO', status='done')])
         set_calendar(workspace, [])
 
-        self.morning(workspace)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
 
         self.assertRegex(start_block(workspace), '(?i)<p class="free"><b>Left out of the workload:</b> 2 commitment\\(s\\) without an estimate, '
                                                  '1 commitment\\(s\\) without a due date\\.</p>', 'the commitments left out')
@@ -249,7 +243,7 @@ class StartTests(unittest.TestCase):
                                                '1 engagement\\(s\\) sans &#233;ch&#233;ance\\.</p>', 'the commitments left out, in French')
 
     def test_the_free_time_of_a_day_goes_first_to_the_task_due_first(self):
-        """Ported from start.tests.ps1. C-2026-002, due Wed 4 with 0.5 d, gets 0.5 d of Mon 2; C-2026-001,
+        """C-2026-002, due Wed 4 with 0.5 d, gets 0.5 d of Mon 2; C-2026-001,
         due Fri 13 with 1 d, the rest of Mon 2 and its 0.8 d left after. Both started: everything fits."""
         workspace = start_workspace(self, [
             dict(title='Brief the branch managers', owner='the PO', due_date='2026-03-13', estimated_effort=1, started_on='2026-02-27', started_sign='the PO said so'),
@@ -263,7 +257,7 @@ class StartTests(unittest.TestCase):
         self.assertNotRegex(start, '(?i)class="over"', 'a day does not fit')
 
     def test_when_a_day_does_not_fit_the_page_proposes_one_way_out(self):
-        """Ported from start.tests.ps1: start a task earlier, then drop or hand over a task marked
+        """Start a task earlier, then drop or hand over a task marked
         optional, then ask to move a due date."""
         # Asked to move: the deck fits when it is due Tue 10, with Fri 6 and Mon 9 free.
         workspace = start_workspace(self, [STEERING_DECK])
@@ -300,7 +294,7 @@ class StartTests(unittest.TestCase):
                          'an optional task dropped')
 
     def test_morning_keeps_the_free_time_of_each_day_it_is_run_and_the_usable_share_is_learned_from_the_real_efforts_of_the_pos_done_tasks(self):
-        """Ported from start.tests.ps1: once they span ten working days of it.
+        """Once they span ten working days of it.
         C-2026-001, started Mon 16 Feb and done Fri 20 Feb in 2 d; C-2026-002, started Mon 23 Feb and
         done Fri 27 Feb in 3 d: 5 d of work over the 10 d free of those two weeks, a share of 50%.
         C-2026-003, open, due Fri 13 with 1 d, gives the view something to plan."""
@@ -310,8 +304,7 @@ class StartTests(unittest.TestCase):
             dict(title='Brief the branch managers', owner='the PO', due_date='2026-03-13', estimated_effort=1)])
         for record, effort, done in (('C-2026-001', 2, '2026-02-20'), ('C-2026-002', 3, '2026-02-27')):
             set_proposal(workspace, {'operations': [update_operation(record, status='done', real_effort=effort)]})
-            run = po(workspace, 'apply', '-Today', done)
-            self.assertEqual(0, run.returncode, f'exit code when {record} is done, with output: {run.stdout}')
+            succeeded(self, workspace, 'apply', '-Today', done)
         kept = {f'2026-02-{date}': 1 for date in ('16', '17', '18', '19', '20', '23', '24', '25', '26')}
         write_json(workspace / 'state' / 'free-time.json', kept)
         set_calendar(workspace, STEERING_WEEK, ['2026-03-05'])
@@ -331,7 +324,6 @@ class StartTests(unittest.TestCase):
         self.assertEqual('0.50', day_value(start, '2026-03-06', 'free'), 'a day free of meetings, at the share learned')
 
     def test_the_margin_and_the_lead_are_settings(self):
-        """Ported from start.tests.ps1."""
         workspace = start_workspace(self, [
             dict(title='Review the target journey', owner='the PO', due_date='2026-03-05', estimated_effort=2),
             dict(title='Brief the branch managers', owner='the PO', due_date='2026-03-09', estimated_effort=1)], start_soon={'margin': 0, 'lead': 3})

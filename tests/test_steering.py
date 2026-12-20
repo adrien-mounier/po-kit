@@ -1,6 +1,6 @@
 """The steering pack: a deck of six slides that the register tool writes for a steering committee,
 views/steering/<date>.html, from the register and the agent's commentary, and that the morning page
-offers five working days ahead. Ported from steering.tests.ps1 and steering-freshness.tests.ps1."""
+offers five working days ahead."""
 import atexit
 from functools import cache, partial
 import html
@@ -10,11 +10,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import (KIT, applied, made_workspace, new_workspace, po, read_json, record_operation, set_proposal, snapshot,
-                     subject_operation, temporary_folder, update_operation, write_file, write_json)
+from helpers import (KIT, block, edit_json, made_workspace, new_workspace, po, read_json, read_page, record_operation, set_proposal,
+                     snapshot, subject_operation, succeeded, temporary_folder, update_operation, write_file, write_json)
 from test_benefits import benefit_operation, measure_operation
-from test_export import set_sponsor_language
-from test_subject import set_settings
 
 # Monday 2 March 2026; the retail steering committee meets on Monday 9 March, five working days on.
 STEERING_NOW = '2026-03-02T07:12:00+01:00'
@@ -33,9 +31,7 @@ def committee_meeting(title='Retail steering committee', day=COMMITTEE):
 def set_steering_calendar(workspace, *meetings):
     """Declares the calendar as read from a folder, and leaves the snapshot the morning routine wrote
     from it today."""
-    connections = read_json(workspace / 'connections.json')
-    connections['calendar'] = {'mode': 'folder', 'folder': 'exports/calendar'}
-    write_json(workspace / 'connections.json', connections)
+    edit_json(workspace / 'connections.json', lambda connections: connections.update(calendar={'mode': 'folder', 'folder': 'exports/calendar'}))
     write_json(workspace / 'state' / 'calendar.json', {'read_at': '2026-03-02T07:05:00+01:00', 'from': '2026-02-27', 'to': '2026-03-16',
                                                        'meetings': list(meetings), 'absences': []})
 
@@ -70,7 +66,7 @@ def built_steering():
     folder = Path(tempfile.mkdtemp(prefix='po-kit-tests-steering-'))
     atexit.register(shutil.rmtree, folder, ignore_errors=True)
     built = made_workspace(folder / 'workspace')
-    set_settings(built, banks=['Harbour Bank', 'North Bank'])
+    edit_json(built / 'settings.json', lambda settings: settings.update(banks=['Harbour Bank', 'North Bank']))
     decision, risk, commitment = (partial(record_operation, kind) for kind in ('decision', 'risk', 'commitment'))
     set_proposal(built, {'operations': [
         scored('Mobile onboarding', 4, 4, risk_score=2, risk_reason='A person checks each file.', work_changes='yes', work_changes_reason='Branch staff stop keying forms.'),
@@ -104,8 +100,7 @@ def steer(workspace, *args):
 
 def steered(test, workspace):
     """Writes the deck of the committee, and fails the test unless it is written; gives the deck."""
-    run = steer(workspace, COMMITTEE)
-    test.assertEqual(0, run.returncode, f'exit code of steering, with output: {run.stdout}')
+    succeeded(test, workspace, 'steering', COMMITTEE, '-Now', STEERING_NOW)
     return read_deck(workspace)
 
 
@@ -156,16 +151,9 @@ def french_labels():
 
 def first_block(test, workspace):
     """The Do first block of the morning page; the test fails when the page has none."""
-    page = (workspace / 'views' / 'morning.html').read_text(encoding='utf-8')
-    found = re.search(r'(?s)<section class="block pg" id="first".*?</section>', page)
-    test.assertIsNotNone(found, 'the Do first block of the morning page')
-    return found[0]
-
-
-def morning(test, workspace, now=STEERING_NOW):
-    run = po(workspace, 'morning', '-Now', now)
-    test.assertEqual(0, run.returncode, f'exit code of morning, with output: {run.stdout}')
-    return run.stdout
+    found = block(read_page(workspace), 'first')
+    test.assertTrue(found, 'the Do first block of the morning page')
+    return found
 
 
 # What a deck template of the organisation may not hold: a script, an address outside the page, a
@@ -206,12 +194,10 @@ REACHES_OUT = (
 
 class SteeringTests(unittest.TestCase):
     def test_steering_date_writes_the_deck_of_that_committee_six_slides_in_a_fixed_order_one_per_landscape_page_readable_with_no_script_and_no_network(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
 
-        run = steer(workspace, COMMITTEE)
+        run = succeeded(self, workspace, 'steering', COMMITTEE, '-Now', STEERING_NOW)
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertRegex(run.stdout, r'views\\steering\\2026-03-09\.html', 'where the deck is')
         deck = read_deck(workspace)
         self.assertEqual('title portfolio value decisions risks next', ' '.join(re.findall(r'<section class="slide[^"]*" id="slide-([a-z]+)"', deck)), 'the slides, in order')
@@ -224,7 +210,6 @@ class SteeringTests(unittest.TestCase):
         self.assertRegex(slide(deck, 'next'), r'\b6 / 6\b', 'the slide number')
 
     def test_the_portfolio_slide_ranks_the_scored_subjects_by_value_times_feasibility_with_risk_the_ai_act_mark_and_whether_the_work_changes_beside_the_score_then_names_those_not_scored(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
 
         text = slide(steered(self, workspace), 'portfolio')
@@ -240,7 +225,7 @@ class SteeringTests(unittest.TestCase):
         more.append(subject_operation(title='Fraud alert explanation for branch advisers', value_score=1, value_reason='It helps a little.', feasibility_score=1,
                                       feasibility_reason='Nothing is ready.', ai_act_high_risk=True, ai_act_reason='It feeds a fraud decision.'))
         set_proposal(workspace, {'operations': more})
-        applied(self, workspace, '-Today', '2026-03-02')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
         deck = steered(self, workspace)
 
@@ -258,17 +243,14 @@ class SteeringTests(unittest.TestCase):
         assert_deck_whole(self, workspace, deck)
 
     def test_the_portfolio_slide_hides_no_subject_with_9_scored_the_ranking_goes_on_over_slides_of_the_same_title_marked_as_continued_and_the_high_risk_one_ranked_last_is_there_with_its_mark(self):
-        """Ported from steering.tests.ps1."""
         self.check_portfolio_hides_no_subject(9)
 
     def test_the_portfolio_slide_hides_no_subject_with_15_scored_the_ranking_goes_on_over_slides_of_the_same_title_marked_as_continued_and_the_high_risk_one_ranked_last_is_there_with_its_mark(self):
-        """Ported from steering.tests.ps1."""
         self.check_portfolio_hides_no_subject(15)
 
     def test_every_list_slide_hides_nothing_benefits_decisions_risks_and_commitments_late_beyond_what_a_slide_holds_go_on_over_slides_of_the_same_title_marked_as_continued_in_french_too(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
-        set_sponsor_language(workspace, 'fr')
+        edit_json(workspace / 'settings.json', lambda settings: settings['languages'].update(sponsor='fr'))
         source = {'where': 'inbox/pilot review.md', 'read_on': '2026-03-02'}
         operations = []
         for i in range(1, 13):
@@ -280,7 +262,7 @@ class SteeringTests(unittest.TestCase):
                 record_operation('risk', title=f'Risk {i} of the pilot'),
                 record_operation('commitment', title=f'Late commitment {i} of the pilot', owner='the tech lead', due_date='2026-02-26')]
         set_proposal(workspace, {'operations': operations})
-        applied(self, workspace, '-Today', '2026-03-02')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
         deck = steered(self, workspace)
 
@@ -295,7 +277,6 @@ class SteeringTests(unittest.TestCase):
         assert_deck_whole(self, workspace, deck)
 
     def test_a_list_slide_holds_the_rows_their_estimated_height_allows_not_a_fixed_number_long_titles_carry_the_rows_of_each_list_slide_over_to_continued_slides_and_every_title_is_there(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
         long = ' for the branch advisers, the call centre and the private banking arm of Example Bank in every region'
         operations = []
@@ -312,7 +293,7 @@ class SteeringTests(unittest.TestCase):
                 record_operation('decision', title=f'Committee decision {i}{long}', needed_from='the retail steering committee', needed_by='2026-03-20')]
         operations.append(record_operation('decision', title=f'Other decision 1{long}', needed_from='the architect'))
         set_proposal(workspace, {'operations': operations})
-        applied(self, workspace, '-Today', '2026-03-02')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
         deck = steered(self, workspace)
 
@@ -329,11 +310,10 @@ class SteeringTests(unittest.TestCase):
         assert_deck_whole(self, workspace, deck)
 
     def test_a_run_of_letters_longer_than_a_line_counts_as_the_lines_it_fills_once_wrapped_four_risks_each_holding_an_identifier_of_140_letters_go_on_to_a_continued_slide(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
         letters = ('EXAMPLEBANK' * 13)[:140]
         set_proposal(workspace, {'operations': [record_operation('risk', title=f'Risk {i} {letters}') for i in range(1, 5)]})
-        applied(self, workspace, '-Today', '2026-03-02')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
         deck = steered(self, workspace)
 
@@ -341,10 +321,9 @@ class SteeringTests(unittest.TestCase):
         assert_deck_whole(self, workspace, deck)
 
     def test_the_commentary_of_a_slide_counts_in_what_it_holds_eight_risks_share_a_slide_with_a_sentence_of_commentary_and_go_on_to_a_continued_slide_under_a_commentary_of_four_lines(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
         set_proposal(workspace, {'operations': [record_operation('risk', title=f'Risk {i} of the pilot') for i in range(1, 7)]})
-        applied(self, workspace, '-Today', '2026-03-02')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
         write_json(workspace / 'state' / 'steering.json', {'risks': 'The test accounts are late [C-2026-001].'})
 
         self.assertEqual(1, slide_count(steered(self, workspace), 'risks'), 'the risks slides, under one sentence')
@@ -360,7 +339,6 @@ class SteeringTests(unittest.TestCase):
         assert_deck_whole(self, workspace, deck)
 
     def test_the_value_slide_sets_each_benefit_in_play_against_its_target_baseline_latest_value_with_the_day_it_was_measured_target_and_who_measures_it(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
 
         text = slide(steered(self, workspace), 'value')
@@ -370,7 +348,6 @@ class SteeringTests(unittest.TestCase):
                          'the benefit against its target')
 
     def test_the_decisions_slide_lists_those_taken_since_the_last_committee_and_those_awaited_from_the_committee_first_a_superseded_decision_is_never_shown(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
 
         text = slide(steered(self, workspace), 'decisions')
@@ -388,11 +365,10 @@ class SteeringTests(unittest.TestCase):
         self.assertNotIn('D-2026-001', text, 'a decision taken before the last committee is shown')
 
     def test_a_decision_is_awaited_from_the_committee_when_who_it_is_needed_from_names_the_committee_or_a_steering_word_as_a_whole_word_whatever_the_case(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
         set_proposal(workspace, {'operations': [record_operation('decision', title='Approve the pilot budget', needed_from='The Committee'),
                                                 record_operation('decision', title='Name the data owner', needed_from='the subcommittee chair')]})
-        applied(self, workspace, '-Today', '2026-03-02')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
         text = slide(steered(self, workspace), 'decisions')
 
@@ -401,7 +377,6 @@ class SteeringTests(unittest.TestCase):
                       'from the subcommittee chair', text, 'the decisions awaited')
 
     def test_the_risks_slide_lists_the_open_risks_the_urgent_first_and_the_commitments_late_in_red_with_how_late_they_are(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
 
         deck = steered(self, workspace)
@@ -414,13 +389,11 @@ class SteeringTests(unittest.TestCase):
         self.assertRegex(deck, r'<span class="late">[^<]*<svg[^>]*>.*?</svg> due 25 Feb 2026', 'the commitment late is in red')
 
     def test_verify_checks_a_deck_as_it_checks_the_weekly_synthesis_it_passes_on_the_deck_written_and_fails_once_a_record_it_cites_is_superseded_or_when_its_stamp_is_cut(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
         deck = steered(self, workspace)
 
-        run = po(workspace, 'verify', DECK)
+        run = succeeded(self, workspace, 'verify', DECK)
 
-        self.assertEqual(0, run.returncode, f'exit code on the deck written, with output: {run.stdout}')
         self.assertRegex(run.stdout, r'^Verified: views/steering/2026-03-09\.html carries its stamp, and the \d+ record\(s\)', 'output')
 
         write_file(workspace / DECK, re.sub(r'<p>Register state: [^<]*</p>', '', deck))
@@ -431,13 +404,12 @@ class SteeringTests(unittest.TestCase):
         write_file(workspace / DECK, deck)
         set_proposal(workspace, {'operations': [record_operation('decision', title='Fund the second wave from the Q3 budget', status='taken', decided_by='the sponsor',
                                                                  date_of_fact='2026-03-03', supersedes='D-2026-002')]})
-        applied(self, workspace, '-Today', '2026-03-03')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-03')
         run = po(workspace, 'verify', DECK)
         self.assertEqual(1, run.returncode, f'exit code once a record it cites is superseded, with output: {run.stdout}')
         self.assertRegex(run.stdout, r'(?m)^- D-2026-002 is superseded by D-2026-006\.$', 'the record superseded')
 
     def test_the_agents_commentary_of_state_steering_json_goes_on_its_slides_citing_records_as_a_view_does_and_the_next_steps_on_the_last_slide_a_commentary_citing_a_superseded_record_is_refused_and_nothing_is_written(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
         write_json(workspace / 'state' / 'steering.json', {
             'headline': 'Onboarding is on track; the committee is asked to fund the second wave [D-2026-002].',
@@ -447,9 +419,8 @@ class SteeringTests(unittest.TestCase):
             'risks': 'The test accounts are late [C-2026-001].',
             'next_steps': ['The PO writes the pilot report by 20 March [C-2026-002].', 'The tech lead delivers the test accounts [C-2026-001].']})
 
-        run = steer(workspace, COMMITTEE)
+        run = succeeded(self, workspace, 'steering', COMMITTEE, '-Now', STEERING_NOW)
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         deck = read_deck(workspace)
         self.assertIn('Onboarding is on track; the committee is asked to fund the second wave [D-2026-002].', slide(deck, 'title'), 'the headline')
         self.assertRegex(slide(deck, 'portfolio'), r'^The portfolio, ranked Mobile onboarding leads the portfolio \[mobile-onboarding\]\. Rank', 'the sentence of the portfolio slide')
@@ -473,10 +444,9 @@ class SteeringTests(unittest.TestCase):
         self.assertEqual(before, snapshot(workspace), 'files of the workspace')
 
     def test_steering_writes_no_deck_that_verify_would_fail_as_one_whose_record_text_cites_a_superseded_record_and_says_why_the_morning_page_then_still_offers_the_pack(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
         set_proposal(workspace, {'operations': [record_operation('risk', title='The branches may reopen the paper option [D-2026-004]', subject='mobile-onboarding')]})
-        applied(self, workspace, '-Today', '2026-03-02')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
         before = snapshot(workspace)
 
         run = steer(workspace, COMMITTEE)
@@ -485,16 +455,14 @@ class SteeringTests(unittest.TestCase):
         self.assertRegex(run.stdout, r'Not verified: views\\steering\\2026-03-09\.html', 'output')
         self.assertRegex(run.stdout, r'(?m)^- D-2026-004 is superseded by D-2026-005\.$', 'the superseded record')
         self.assertEqual(before, snapshot(workspace), 'files of the workspace')
-        self.assertRegex(morning(self, workspace), r'(?m)^Steering pack to offer: Retail steering committee on 2026-03-09\.$', 'the pack still offered')
+        self.assertRegex(succeeded(self, workspace, 'morning', '-Now', STEERING_NOW).stdout, r'(?m)^Steering pack to offer: Retail steering committee on 2026-03-09\.$', 'the pack still offered')
 
     def test_the_deck_takes_the_sponsors_language_as_the_weekly_synthesis_does_its_labels_its_dates_and_its_stamp_and_verify_recognises_it(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
-        set_sponsor_language(workspace, 'fr')
+        edit_json(workspace / 'settings.json', lambda settings: settings['languages'].update(sponsor='fr'))
 
-        run = steer(workspace, COMMITTEE)
+        succeeded(self, workspace, 'steering', COMMITTEE, '-Now', STEERING_NOW)
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         deck = read_deck(workspace)
         self.assertIn('<html lang="fr">', deck, 'the language of the deck')
         french = french_labels()
@@ -504,16 +472,14 @@ class SteeringTests(unittest.TestCase):
         self.assertEqual(0, po(workspace, 'verify', DECK).returncode, 'verify on the deck in French')
 
     def test_a_decimal_value_of_a_benefit_is_written_as_the_sponsors_language_writes_numbers(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
-        set_sponsor_language(workspace, 'fr')
+        edit_json(workspace / 'settings.json', lambda settings: settings['languages'].update(sponsor='fr'))
         set_proposal(workspace, {'operations': [measure_operation(27.5, '2026-03-02', 'pilot figures.md')]})
-        applied(self, workspace, '-Today', '2026-03-02')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
         self.assertRegex(slide(steered(self, workspace), 'value'), r'\b27,5 minutes\b', 'the value in French')
 
     def test_a_deck_template_of_the_organisation_in_the_workspace_replaces_the_kits_for_that_workspace_one_that_leaves_out_a_place_to_fill_is_refused_and_writes_nothing(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
         kit_template = workspace / 'tools' / 'templates' / 'steering.html'
         kit_before = kit_template.read_bytes()
@@ -521,9 +487,8 @@ class SteeringTests(unittest.TestCase):
                    '<!doctype html><html lang="{{language}}"><head><title>Harbour Group | {{title}}</title><style>.slide { break-after: page; }</style></head>'
                    '<body class="group-brand">\n{{slides}}\n<p class="conf one" data-note="on paper only">Printed // Harbour Group, confidential</p></body></html>')
 
-        run = steer(workspace, COMMITTEE)
+        run = succeeded(self, workspace, 'steering', COMMITTEE, '-Now', STEERING_NOW)
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         deck = read_deck(workspace)
         self.assertIn('<title>Harbour Group | Steering pack, Retail steering committee, Monday 9 March 2026</title>', deck, 'the title of the organisation')
         self.assertRegex(deck, r'<body class="group-brand">\s*<section class="slide cover" id="slide-title"', "the slides in the organisation's page")
@@ -537,7 +502,6 @@ class SteeringTests(unittest.TestCase):
         self.assertEqual(before, snapshot(workspace), 'files of the workspace')
 
     def test_a_meeting_title_holding_a_place_to_fill_is_written_as_it_is_never_filled(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
         set_steering_calendar(workspace, committee_meeting('Retail steering committee {{slides}} {{language}}'))
 
@@ -547,7 +511,7 @@ class SteeringTests(unittest.TestCase):
         self.assertEqual(6, deck.count('<section class="slide'), 'the slides, written once')
 
     def test_a_deck_template_of_the_organisation_that_could_run_a_script_or_call_the_network_is_refused_and_writes_nothing(self):
-        """Ported from steering.tests.ps1: one case per template of the table, on one workspace that
+        """One case per template of the table, on one workspace that
         each leaves as it found it."""
         workspace = steering_workspace(self)
         (workspace / 'templates').mkdir()
@@ -565,7 +529,6 @@ class SteeringTests(unittest.TestCase):
                 self.assertEqual(before, snapshot(workspace), 'files of the workspace')
 
     def test_a_deck_template_of_the_organisation_is_accepted_when_it_reaches_nothing_outside_the_page_the_kits_own_and_a_rebranded_copy_whose_logo_is_embedded_as_data(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
         kit = (workspace / 'tools' / 'templates' / 'steering.html').read_bytes().decode('utf-8')
         logo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
@@ -582,13 +545,11 @@ class SteeringTests(unittest.TestCase):
         self.assertIn(f'<img class="logo" src="{logo}"', read_deck(workspace), 'the logo of the organisation')
 
     def test_steering_alone_names_the_committee_whose_pack_to_offer_and_the_day_its_decisions_are_taken_since_and_writes_nothing_a_date_that_is_not_one_is_refused(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
         before = snapshot(workspace)
 
-        run = steer(workspace)
+        run = succeeded(self, workspace, 'steering', '-Now', STEERING_NOW)
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertEqual('Steering committee to prepare: Retail steering committee on 2026-03-09, decisions taken since 2026-02-09. '
                          'Write its deck with: steering 2026-03-09\n', run.stdout, 'output')
         self.assertEqual(before, snapshot(workspace), 'files of the workspace')
@@ -598,10 +559,9 @@ class SteeringTests(unittest.TestCase):
         self.assertIn('steering takes the date of the committee', run.stdout, 'output')
 
     def test_the_morning_page_offers_the_steering_pack_in_do_first_with_a_button_that_asks_the_agent_to_draft_it_from_five_working_days_before_a_committee_of_the_calendar_until_its_deck_exists_morning_prints_it_to_offer(self):
-        """Ported from steering.tests.ps1."""
         workspace = steering_workspace(self)
 
-        said = morning(self, workspace)
+        said = succeeded(self, workspace, 'morning', '-Now', STEERING_NOW).stdout
 
         self.assertRegex(said, r'(?m)^Steering pack to offer: Retail steering committee on 2026-03-09\.$', 'what morning prints')
         self.assertRegex(first_block(self, workspace),
@@ -611,31 +571,29 @@ class SteeringTests(unittest.TestCase):
 
         # Six working days ahead, the committee is not offered yet.
         set_steering_calendar(workspace, committee_meeting(day='2026-03-10'))
-        said = morning(self, workspace)
+        said = succeeded(self, workspace, 'morning', '-Now', STEERING_NOW).stdout
         self.assertNotIn('Steering pack to offer', said, 'a committee six working days ahead is offered')
         self.assertNotIn('Steering pack', first_block(self, workspace), 'a committee six working days ahead is on the page')
 
         # Once its deck exists, it is no longer offered.
         set_steering_calendar(workspace, committee_meeting())
         steered(self, workspace)
-        self.assertNotIn('Steering pack to offer', morning(self, workspace), 'a committee whose deck exists is offered')
+        self.assertNotIn('Steering pack to offer', succeeded(self, workspace, 'morning', '-Now', STEERING_NOW).stdout, 'a committee whose deck exists is offered')
 
     def test_the_words_that_show_a_steering_committee_in_a_meeting_title_are_a_setting_steering_words_steering_committee_by_default_whatever_the_case(self):
-        """Ported from steering.tests.ps1."""
         self.assertEqual(['steering committee'], read_json(KIT / 'workspace-template' / 'settings.json')['steering_words'], 'the default words')
 
         workspace = steering_workspace(self)
-        set_settings(workspace, steering_words=['Portfolio Board'])
+        edit_json(workspace / 'settings.json', lambda settings: settings.update(steering_words=['Portfolio Board']))
         set_steering_calendar(workspace, meeting('2026-03-04T10:00:00+01:00', '2026-03-04T12:00:00+01:00', 'Retail steering committee'),
                               meeting('2026-03-06T10:00:00+01:00', '2026-03-06T12:00:00+01:00', 'Q1 portfolio board'))
 
-        said = morning(self, workspace)
+        said = succeeded(self, workspace, 'morning', '-Now', STEERING_NOW).stdout
 
         self.assertEqual('Steering pack to offer: Q1 portfolio board on 2026-03-06.',
                          ' | '.join(line for line in said.splitlines() if line.lower().startswith('steering pack to offer')), 'the committee offered')
 
     def test_the_kit_ships_the_steering_routine_and_the_deck_template_and_the_workspace_rules_say_where_a_deck_template_of_the_organisation_goes_and_how_the_commentary_is_written(self):
-        """Ported from steering.tests.ps1."""
         rules = (KIT / 'workspace-template' / 'AGENTS.md').read_text(encoding='utf-8')
         self.assertRegex(rules, r'A template of the organisation goes in `templates/steering\.html` in this workspace', 'where the deck template of the organisation goes')
         self.assertIn('`steering_words`: as `["steering committee"]`', rules, 'the setting')
@@ -659,10 +617,9 @@ class SteeringTests(unittest.TestCase):
 
 class SteeringFreshnessTests(unittest.TestCase):
     def test_a_changed_register_leaves_the_existing_committee_offer_settled_and_keeps_current_verification_strict(self):
-        """Ported from steering-freshness.tests.ps1."""
         workspace = new_workspace(self)
         set_proposal(workspace, {'operations': [subject_operation(), record_operation('commitment', subject='line 1', due_date='2026-03-20', owner='the PO')]})
-        applied(self, workspace, '-Today', '2026-03-10')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
         connections = read_json(workspace / 'connections.json')
         connections['calendar'] = {'mode': 'folder', 'folder': 'exports/calendar'}
         write_json(workspace / 'connections.json', connections)
@@ -670,15 +627,14 @@ class SteeringFreshnessTests(unittest.TestCase):
                                                            'meetings': [{**committee_meeting(day='2026-03-16'), 'end': '2026-03-16T11:00:00+01:00', 'attendees': []}]})
         now = '2026-03-10T09:00:00+01:00'
         # Before its deck, the committee is offered: what the checks below find absent is there to find.
-        self.assertRegex(morning(self, workspace, now), r'(?m)^Steering pack to offer: Retail steering committee on 2026-03-16\.$', 'the committee offered before its deck')
+        self.assertRegex(succeeded(self, workspace, 'morning', '-Now', now).stdout, r'(?m)^Steering pack to offer: Retail steering committee on 2026-03-16\.$', 'the committee offered before its deck')
 
-        deck = po(workspace, 'steering', '2026-03-16', '-Now', now)
-        self.assertEqual(0, deck.returncode, f'deck, {deck.stdout}')
-        self.assertNotIn('Steering pack to offer', morning(self, workspace, now), 'fresh deck is not offered again')
+        succeeded(self, workspace, 'steering', '2026-03-16', '-Now', now)
+        self.assertNotIn('Steering pack to offer', succeeded(self, workspace, 'morning', '-Now', now).stdout, 'fresh deck is not offered again')
 
         set_proposal(workspace, {'operations': [update_operation('C-2026-001', due_date='2026-04-10')]})
-        applied(self, workspace, '-Today', '2026-03-10')
-        self.assertNotIn('Steering pack to offer', morning(self, workspace, now), 'an existing committee deck is not offered again')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
+        self.assertNotIn('Steering pack to offer', succeeded(self, workspace, 'morning', '-Now', now).stdout, 'an existing committee deck is not offered again')
         current = po(workspace, 'verify', 'views/steering/2026-03-16.html')
         self.assertNotEqual(0, current.returncode, 'stale deck still fails current verification')
 

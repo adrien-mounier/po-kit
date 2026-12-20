@@ -1,10 +1,9 @@
 """The fictional workspace of the day page's tests: two subjects, five commitments, a calendar of
 two meetings and a day plan, in the kit's own workspace. Every source is off or a file."""
 import json
-import subprocess
 import sys
 
-from helpers import KIT, new_workspace, po, register as run_register
+from helpers import KIT, git, new_workspace, po, register
 
 # The tests import the day page's tools from the template: leave no bytecode in it for installs.
 sys.dont_write_bytecode = True
@@ -34,14 +33,6 @@ def operation(kind, title, **fields):
         values["status"] = "pending"
     values.update(fields)
     return dict(op="create", type=kind, interpreted=True, fields=values)
-
-
-def register(ws, *args, success=True, now=NOW):
-    """Runs the register tool of the workspace directly, as the tests of the kit do."""
-    result = run_register(ws, *args, "-Now", now)
-    if (result.returncode == 0) != success:
-        raise AssertionError(result.stdout)
-    return result.stdout
 
 
 class Fixture:
@@ -81,14 +72,17 @@ class Fixture:
         write(self.plan_file, self.plan)
 
     def git(self, *args):
-        return subprocess.run(["git", "-C", str(self.ws), *args], check=True, capture_output=True,
-                              encoding="utf-8", errors="replace").stdout.strip()
+        return git(self.ws, *args).strip()
 
     def proposal(self, **value):
         write(self.ws / "state/proposal.json", value)
 
     def reg(self, *args, success=True, now=NOW):
-        return register(self.ws, *args, success=success, now=now)
+        """Runs the register tool of the workspace directly, as the tests of the kit do."""
+        result = register(self.ws, *args, "-Now", now)
+        if (result.returncode == 0) != success:
+            raise AssertionError(result.stdout)
+        return result.stdout
 
     def launch(self, *args, success=True, at=NOW):
         """Runs a command through the workspace's launcher, as the agent does."""

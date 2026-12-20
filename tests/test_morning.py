@@ -1,16 +1,13 @@
 """The morning page: views/morning.html, written by the register tool from the register. The day page
 of #43 holds the blocks of the morning in its pending view, in the look of docs/design/morning-handoff;
-the stamp of the page is under its sources. Ported from morning.tests.ps1.
-
-The readers of the page below serve the other tests of the day page too: items, alerts, start and
-meetings. A pattern starts with (?i) where PowerShell's -match ignored case; [regex]::Matches minded it."""
-import html
+the stamp of the page is under its sources. Its readers, shared by every test of the day page, are in
+helpers.py."""
 import re
-import subprocess
 import unittest
 
-from helpers import (applied, new_workspace, po, read_json, record_operation, set_collect_proposal, set_proposal,
-                     subject_operation, workspace_with_subject, write_file, write_json)
+from helpers import (block, block_order, button, count, git, mail_from_a_folder, new_workspace, po, read_json, read_page, record_operation,
+                     register_state, row, set_collect_proposal, set_proposal, subject_operation, succeeded, workspace_with_subject,
+                     write_file, write_json)
 
 # Monday 2 March 2026: its week runs to Sunday 8 March.
 EARLY = '2026-03-02T07:12:00+01:00'
@@ -18,54 +15,9 @@ EARLY = '2026-03-02T07:12:00+01:00'
 
 # --- Reading the page -------------------------------------------------------------------------
 
-def read_page(workspace):
-    return (workspace / 'views' / 'morning.html').read_text(encoding='utf-8')
-
-
-def first_match(pattern, text):
-    """What a pattern matches first in a text, or '' as PowerShell's $Matches left nothing."""
-    found = re.search(pattern, text)
-    return found[0] if found else ''
-
-
-def block(page, name):
-    """The HTML of one block of the page, found by its identifier; '' when it is absent."""
-    return first_match(f'(?is)<section class="block pg" id="{name}".*?</section>', page)
-
-
-def block_order(page):
-    return ' '.join(re.findall('<section class="block pg" id="([a-z]+)"', page))
-
-
-def count(html_block):
-    """The counts that open a block, as text. The link to the source limits of the block is not a count."""
-    found = re.search('(?is)<span class="count">(.*?)</span></h2>', html_block)
-    if found:
-        counts = re.sub('(?i)(?: \u00B7 |, )?<a class="coverage-link".*?</a>', '', found[1])
-        return html.unescape(re.sub(r'\s+', ' ', re.sub('<[^>]+>', '', counts)).strip())
-    return None
-
-
-def text(html_text):
-    """Some HTML as a reader sees it: its tags as spaces, its spaces as one."""
-    return html.unescape(re.sub(r'\s+', ' ', re.sub('<[^>]+>', ' ', html_text)).strip())
-
-
 def ids(html_text):
     """The identifiers of the records the lines of some HTML name, in order."""
     return ' '.join(re.findall('<span class="ref"><span class="subj">[^<]*</span> &middot; <span class="ref-id">([^<]+)</span>', html_text))
-
-
-def row(html_text, record):
-    """The HTML of the line that names a record."""
-    return first_match(f'(?is)<li class="row[^"]*">(?:(?!</li>).)*&middot; <span class="ref-id">{record}</span>.*?</li>', html_text)
-
-
-def button(html_text):
-    """The label and the request of the first button of some HTML."""
-    found = re.search('(?i)<button class="ask[^"]*" type="button" data-ask="([^"]*)"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>'
-                      '<span class="lbl">([^<]*)</span></button>', html_text)
-    return html.unescape(f'{found[2]} | {found[1]}') if found else None
 
 
 # --- The workspace of the day -----------------------------------------------------------------
@@ -102,29 +54,15 @@ def day_workspace(test):
             d(title='Choose the pilot branches', needed_from='the PO', needed_by='2026-03-04'),
             d(title='Fund the second pilot', needed_from='the sponsor', needed_by='2026-03-27'),
             d(title='Keep the paper option', status='taken', decided_by='the sponsor')]})
-    applied(test, workspace, '-Today', '2026-03-02')
+    succeeded(test, workspace, 'apply', '-Today', '2026-03-02')
     return workspace
-
-
-def mail_from_a_folder(workspace):
-    connections = read_json(workspace / 'connections.json')
-    connections['mail'] = {'mode': 'folder', 'folder': 'exports\\mail'}
-    write_json(workspace / 'connections.json', connections)
-
-
-def morning(test, workspace, *args, now=EARLY):
-    """Runs morning through the launcher, and fails the test unless it writes the page."""
-    run = po(workspace, 'morning', *args, '-Now', now)
-    test.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
-    return run
 
 
 class MorningTests(unittest.TestCase):
     def test_morning_writes_views_morning_html_one_self_contained_file_utf8_without_a_byte_order_mark_its_blocks_in_order(self):
-        """Ported from morning.tests.ps1."""
         workspace = workspace_with_subject(self)
 
-        run = morning(self, workspace)
+        run = succeeded(self, workspace, 'morning', '-Now', EARLY)
 
         self.assertRegex(run.stdout, r'(?i)views\\morning\.html', 'output')
         self.assertNotEqual(0xEF, (workspace / 'views' / 'morning.html').read_bytes()[0], 'the page opens with a byte order mark')
@@ -139,11 +77,11 @@ class MorningTests(unittest.TestCase):
                          'blocks of the page, in order: the suggestions of the day, then the pending view')
 
     def test_each_line_is_in_its_block_the_earliest_date_first(self):
-        """Ported from morning.tests.ps1: what the PO owes, what is owed to the PO, the decisions
+        """What the PO owes, what is owed to the PO, the decisions
         awaited from the PO and from others."""
         workspace = day_workspace(self)
 
-        morning(self, workspace)
+        succeeded(self, workspace, 'morning', '-Now', EARLY)
 
         page = read_page(workspace)
         self.assertEqual('C-2026-001 C-2026-002 C-2026-003 C-2026-004', ids(block(page, 'owe')), 'lines of What you owe')
@@ -158,10 +96,9 @@ class MorningTests(unittest.TestCase):
         self.assertRegex(row(page, 'D-2026-002'), '(?i)<span class="who">from the sponsor</span>', 'who a decision is awaited from')
 
     def test_each_block_opens_on_its_counts_and_the_command_prints_them_one_block_per_line(self):
-        """Ported from morning.tests.ps1."""
         workspace = day_workspace(self)
 
-        run = morning(self, workspace)
+        run = succeeded(self, workspace, 'morning', '-Now', EARLY)
 
         page = read_page(workspace)
         self.assertEqual('1 late, 1 due today, 1 this week, 1 later', count(block(page, 'owe')), 'counts of What you owe')
@@ -171,11 +108,11 @@ class MorningTests(unittest.TestCase):
         self.assertRegex(run.stdout, '(?im)^Decisions 1 awaited from you, 1 you are waiting for, 1 this week, 1 later, Mail: off; Tracker: off; Chat: off$', 'counts printed for Decisions')
 
     def test_a_late_line_is_red_a_line_due_today_or_this_week_amber_a_later_line_neither(self):
-        """Ported from morning.tests.ps1: a late line is red with a warning icon and how late it is, a
+        """A late line is red with a warning icon and how late it is, a
         line due today or this week amber with a clock icon and its word, a later line neither."""
         workspace = day_workspace(self)
 
-        morning(self, workspace)
+        succeeded(self, workspace, 'morning', '-Now', EARLY)
 
         page = read_page(workspace)
         self.assertRegex(row(page, 'C-2026-001'), '(?i)<li class="row prow is-late">\\s*<span class="when"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>'
@@ -188,11 +125,11 @@ class MorningTests(unittest.TestCase):
         self.assertRegex(row(page, 'C-2026-004'), '(?i)<li class="row prow">\\s*<span class="when"><b>Fri 13</b></span>', 'the later line')
 
     def test_each_line_carries_a_button_that_copies_a_request_for_the_agent(self):
-        """Ported from morning.tests.ps1: a reminder for what is owed late, a nudge for what is owed
+        """A reminder for what is owed late, a nudge for what is owed
         within three working days."""
         workspace = day_workspace(self)
 
-        morning(self, workspace)
+        succeeded(self, workspace, 'morning', '-Now', EARLY)
 
         page = read_page(workspace)
         self.assertEqual('Prepare it | Help me prepare C-2026-001: Send the onboarding figures', button(row(page, 'C-2026-001')), 'button of a line the PO owes')
@@ -204,12 +141,11 @@ class MorningTests(unittest.TestCase):
         self.assertRegex(page, '(?i)<textarea id="request-text" readonly', 'the field to copy by hand')
 
     def test_a_block_that_holds_nothing_its_sources_all_read_is_its_heading_and_none_on_one_line(self):
-        """Ported from morning.tests.ps1."""
         workspace = workspace_with_subject(self)
         set_collect_proposal(workspace, '2026-03-02T06:50:00+01:00', ['notes'])
-        applied(self, workspace, '-Today', '2026-03-02')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
-        morning(self, workspace)
+        succeeded(self, workspace, 'morning', '-Now', EARLY)
 
         page = read_page(workspace)
         for name, heading in (('owe', 'What you owe'), ('owed', 'What others owe you'), ('decisions', 'Decisions'), ('sort', 'To sort')):
@@ -218,7 +154,6 @@ class MorningTests(unittest.TestCase):
             self.assertEqual('none', count(block(page, name)), f'the count of the empty block {name}')
 
     def test_when_the_last_collect_did_not_read_a_source_each_block_says_so_empty_or_not_and_so_does_the_bar(self):
-        """Ported from morning.tests.ps1."""
         workspace = day_workspace(self)
         mail_from_a_folder(workspace)
 
@@ -236,7 +171,7 @@ class MorningTests(unittest.TestCase):
         self.assertRegex(page, f'(?i)<p class="sources">{unread}; Tracker: off; Chat: off</p>', 'what the sources of the page say')
 
     def test_the_bar_is_the_stamp_of_the_page(self):
-        """Ported from morning.tests.ps1: the date, when it was written, the sources read and by which
+        """The date, when it was written, the sources read and by which
         collect, those not read or off, and the register state."""
         workspace = day_workspace(self)
         mail_from_a_folder(workspace)
@@ -244,7 +179,7 @@ class MorningTests(unittest.TestCase):
         po(workspace, 'morning', '-Now', EARLY)
 
         page = read_page(workspace)
-        state = subprocess.run(['git', '-C', str(workspace), 'rev-parse', 'HEAD:register'], capture_output=True, text=True, check=True).stdout.strip()[:12]
+        state = register_state(workspace)
         self.assertRegex(page, '(?i)<h1>Monday 2 March</h1>', 'the date')
         self.assertRegex(page, '(?i)Generated <time datetime="2026-03-02T07:12:00\\+01:00">07:12</time>', 'when the page was written')
         self.assertRegex(page, '(?i)<p class="sources"><span class="src">[^\\n]*Last settled collection: 2026-03-02T06:50:00\\+01:00; covered sources: Inbox notes\\.</span> '
@@ -257,14 +192,14 @@ class MorningTests(unittest.TestCase):
         self.assertRegex(read_page(fresh), '(?i)No collect has run yet: no source is read', 'the bar before any collect')
 
     def test_to_sort_is_one_count_line_that_opens_in_place(self):
-        """Ported from morning.tests.ps1: the pending proposal, each unclassified item and each stale subject."""
+        """The pending proposal, each unclassified item and each stale subject."""
         workspace = day_workspace(self)
         write_file(workspace / 'state' / 'unclassified.md', '- 2026-02-27 | mail from the tech lead | Who owns the queue screens?\n'
                                                             '- 2026-03-02 | inbox/corridor.md | The branch network asks for a demo.\n')
         set_proposal(workspace, {'operations': [record_operation('commitment', title='Send the demo dates')]})
 
         # The subject was last updated on 2 March, and is stale more than seven days later.
-        morning(self, workspace, now='2026-03-12T07:12:00+01:00')
+        succeeded(self, workspace, 'morning', '-Now', '2026-03-12T07:12:00+01:00')
 
         sort = block(read_page(workspace), 'sort')
         self.assertRegex(sort, '(?is)^<section class="block pg" id="sort"[^>]*>\\s*<details class="fold">\\s*<summary>\\s*<h2 id="h-sort">To sort <span class="count">',
@@ -278,12 +213,11 @@ class MorningTests(unittest.TestCase):
         self.assertRegex(sort, '(?i)data-ask="Show what is still open on mobile-onboarding"', 'the request for the stale subject')
 
     def test_the_lines_due_later_than_this_week_fold_beyond_a_short_list_while_late_today_and_this_week_lines_never_fold(self):
-        """Ported from morning.tests.ps1."""
         workspace = new_workspace(self)
         later = [record_operation('commitment', title=f'Later task {n}', subject='line 1', owner='the PO', due_date=f'2026-03-1{n}') for n in range(1, 7)]
         late = [record_operation('commitment', title=f'Late task {n}', subject='line 1', owner='the PO', due_date=f'2026-02-1{n}') for n in range(1, 7)]
         set_proposal(workspace, {'operations': [subject_operation(), *later, *late]})
-        applied(self, workspace, '-Today', '2026-03-02')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
         po(workspace, 'morning', '-Now', EARLY)
 
@@ -296,13 +230,13 @@ class MorningTests(unittest.TestCase):
         self.assertEqual('C-2026-001 C-2026-002 C-2026-003 C-2026-004 C-2026-005 C-2026-006', ids(folded), 'lines folded')
 
     def test_the_labels_are_in_the_default_language_of_the_settings_and_another_language_can_be_asked_for(self):
-        """Ported from morning.tests.ps1: what the records say is not translated."""
+        """What the records say is not translated."""
         workspace = day_workspace(self)
         settings = read_json(workspace / 'settings.json')
         settings['languages']['default'] = 'fr'
         write_json(workspace / 'settings.json', settings)
 
-        morning(self, workspace)
+        succeeded(self, workspace, 'morning', '-Now', EARLY)
 
         page = read_page(workspace)
         self.assertRegex(page, '(?i)<html lang="fr">', 'language of the page')
@@ -317,11 +251,10 @@ class MorningTests(unittest.TestCase):
         self.assertEqual(1, run.returncode, 'exit code in a language without labels')
 
     def test_what_a_record_says_is_shown_as_text_markup_or_a_place_of_the_page_in_a_title_stays_as_written(self):
-        """Ported from morning.tests.ps1."""
         workspace = new_workspace(self)
         set_proposal(workspace, {'operations': [subject_operation(), record_operation(
             'commitment', title='Check <b>bold</b> & {{blocks}} "quotes"', subject='line 1', owner='the PO')]})
-        applied(self, workspace, '-Today', '2026-03-02')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
         po(workspace, 'morning', '-Now', EARLY)
 
@@ -331,7 +264,6 @@ class MorningTests(unittest.TestCase):
         self.assertRegex(line, '(?i)<li class="row prow">\\s*<span class="when"></span>', 'a line without a date')
 
     def test_morning_replaces_the_page_at_each_run_and_apply_commits_it_with_the_rest_of_the_views(self):
-        """Ported from morning.tests.ps1."""
         workspace = day_workspace(self)
         po(workspace, 'morning', '-Now', EARLY)
         po(workspace, 'morning', '-Now', '2026-03-03T07:12:00+01:00')
@@ -340,12 +272,10 @@ class MorningTests(unittest.TestCase):
         set_collect_proposal(workspace, '2026-03-03T07:00:00+01:00', ['notes'])
         # The launcher writes the page again after a save, and leaves that page to the next commit:
         # -DeferMorning keeps the page apply committed, as the register tool run alone did.
-        run = po(workspace, 'apply', '-Today', '2026-03-03', '-DeferMorning')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-03', '-DeferMorning')
 
-        self.assertEqual(0, run.returncode, f'exit code of apply, with output: {run.stdout}')
-        git = lambda *args: subprocess.run(['git', '-C', str(workspace), *args], capture_output=True, text=True, check=True).stdout
-        self.assertEqual('', git('status', '--porcelain', 'views').strip(), 'views left uncommitted')
-        self.assertRegex(git('show', '--stat', '--format=', 'HEAD'), '(?i)views/morning\\.html', 'files of the commit')
+        self.assertEqual('', git(workspace, 'status', '--porcelain', 'views').strip(), 'views left uncommitted')
+        self.assertRegex(git(workspace, 'show', '--stat', '--format=', 'HEAD'), '(?i)views/morning\\.html', 'files of the commit')
 
 
 if __name__ == '__main__':

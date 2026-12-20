@@ -10,7 +10,7 @@ import subprocess
 import sys
 import unittest
 
-from helpers import KIT, new_workspace, po, register
+from helpers import KIT, new_workspace, read_page, register, succeeded
 
 sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location('review', KIT / 'workspace-template/tools/review.py')
@@ -412,13 +412,12 @@ class Workflows(unittest.TestCase):
         review.write(draft, {'operations': [operation('commitment', 'Authorised', owner='the PO')]})
         self.helper('append', str(draft), '--expected-proposal-hash', self.helper('context')['proposal_sha256'])
         self.assertFalse((self.ws / 'views/morning.html').exists())
-        run = po(self.ws, 'apply', 'preserve', '2', '-Now', NOW)
-        self.assertEqual(0, run.returncode, run.stdout)
+        run = succeeded(self, self.ws, 'apply', 'preserve', '2', '-Now', NOW)
         output = run.stdout
         self.assertIn('Applied and committed', output)
         receipt = review.read(self.ws / 'state/morning-update.json')
         self.assertEqual(('apply', 'saved'), (receipt['operation'], receipt['phase']))
-        self.assertIn('Authorised', (self.ws / 'views/morning.html').read_text(encoding='utf-8'))
+        self.assertIn('Authorised', read_page(self.ws))
         self.assertEqual('', self.git('ls-files', 'state/operation.lock', 'state/morning-update.json', 'state/capture-draft.json'))
         self.assertEqual(['Held'], [o['fields']['title'] for o in self.pending()['operations']])
 

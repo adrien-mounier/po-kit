@@ -1,6 +1,6 @@
 """The launcher, tools/po.py, and its lock, tools/operation_lock.py: every command of the kit starts
 through the launcher, from any folder, and one operation at a time runs on a workspace. Then the one
-workspace, ported from launcher.tests.ps1: how a session opened in any folder finds the workspace and
+workspace: how a session opened in any folder finds the workspace and
 starts its commands, and the project folders a subject may be tied to."""
 import importlib.util
 import subprocess
@@ -8,7 +8,7 @@ import sys
 import time
 import unittest
 
-from helpers import KIT, new_kit_only, new_workspace, po, read_json, register, snapshot, temporary_folder, write_json
+from helpers import KIT, git, new_kit_only, new_workspace, po, read_json, register, snapshot, succeeded, temporary_folder, write_json
 from test_operation_lock import HOLD
 
 sys.dont_write_bytecode = True
@@ -71,8 +71,7 @@ class LauncherTests(unittest.TestCase):
     def test_the_file_the_lock_leaves_is_never_saved_in_the_history_of_the_workspace(self):
         po(self.workspace, 'check')
         self.assertTrue((self.workspace / 'state' / 'operation.lock').exists())
-        status = subprocess.run(['git', '-C', str(self.workspace), 'status', '--porcelain', '--untracked-files=all'],
-                                capture_output=True, text=True, check=True).stdout
+        status = git(self.workspace, 'status', '--porcelain', '--untracked-files=all')
         self.assertNotIn('operation.lock', status)
 
     @new_kit_only('the new lock: the test holds it with a command written in Python, which the old register tool cannot run')
@@ -99,8 +98,7 @@ class LauncherTests(unittest.TestCase):
         holding.kill()
         holding.wait(timeout=60)
         holding.stdout.close()  # the register tool it started still runs, until the test releases it
-        run = po(self.workspace, 'check')
-        self.assertEqual(0, run.returncode, run.stdout)
+        succeeded(self, self.workspace, 'check')
 
         # An operation of a tool in Python, killed while it holds the lock.
         python = subprocess.Popen(
@@ -143,8 +141,7 @@ class OneWorkspaceTests(unittest.TestCase):
         settings = read_json(workspace / 'settings.json')
 
         self.assertEqual([], settings['project_folders'], 'project folders listed by default')
-        run = po(workspace, 'check')
-        self.assertEqual(0, run.returncode, f'exit code of check, with output: {run.stdout}')
+        succeeded(self, workspace, 'check')
 
     def test_a_project_folder_listed_is_tied_to_exactly_one_subject_one_tied_to_two_or_listed_without_its_one_subject_is_refused_and_nothing_is_done(self):
         # The same folder written another way: on Windows with backslashes, in capitals and with a
@@ -157,8 +154,7 @@ class OneWorkspaceTests(unittest.TestCase):
                                        {'folder': f'{root}/credit-memo', 'subject': 'credit-memo'},
                                        {'folder': f'{root}/credit-memo/annex', 'subject': 'credit-memo'}]
         write_json(workspace / 'settings.json', settings)
-        run = po(workspace, 'check')
-        self.assertEqual(0, run.returncode, f'exit code of check with one subject per folder, with output: {run.stdout}')
+        succeeded(self, workspace, 'check')
 
         cases = (
             ('the same folder, two subjects', rf"The project folder '{root}/credit-memo' is tied to two subjects, branch-finder and credit-memo\.",

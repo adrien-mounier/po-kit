@@ -4,13 +4,14 @@ the PowerShell tests left. The check fails while a case has no row, a row names 
 never ran or a Python test that does not exist, or a case is pending once its file has left tests/."""
 import ast
 from functools import cache
-import tempfile
 import unittest
 from pathlib import Path
 
+from helpers import temporary_folder, write_file
+
 TESTS = Path(__file__).resolve().parent
-# What a row says of its case, and whether it names a Python test (True) or gives a reason (False).
-KINDS = {'replaced by': True, 'merged into': True, 'dropped': False, 'pending': None}
+# What a row says of its case, and what follows it: the Python test it names, a reason, or nothing.
+KINDS = {'replaced by': 'test', 'merged into': 'test', 'dropped': 'reason', 'pending': None}
 
 
 def read_cases(path):
@@ -58,37 +59,31 @@ def problems(cases, rows, folder):
         module, _, test = value.partition('.')
         if (file, case) not in ran:
             found.append(f'no such case of the PowerShell suite:\t{file}\t{case}')
-        elif KINDS[kind] and test not in tests_of(folder / f'{module}.py'):
+        elif KINDS[kind] == 'test' and test not in tests_of(folder / f'{module}.py'):
             found.append(f'no such test:\t{value}\tfor {file}\t{case}')
         elif kind == 'pending' and not (folder / file).is_file():
             found.append(f'pending, and the file has left the tests:\t{file}\t{case}')
     return found
 
 
-def write(path, text):
-    path.write_bytes(text.encode('utf-8'))
-
-
 class LedgerTests(unittest.TestCase):
     def test_the_check_fails_on_a_case_without_a_row_a_test_that_does_not_exist_and_a_case_left_pending_after_its_file(self):
-        temporary = tempfile.TemporaryDirectory(prefix='po-kit-tests-')
-        self.addCleanup(temporary.cleanup)
-        folder = Path(temporary.name)
-        write(folder / 'powershell-cases.txt',
-              '\nfirst.tests.ps1\n  ok    a case replaced\n  ok    a case merged\n  ok    a case dropped\n  ok    a case pending\n'
-              '\ngone.tests.ps1\n  ok    a case pending after its file left\n  ok    a case without a row\n\n6 passed, 0 failed\n')
-        write(folder / 'first.tests.ps1', "Test 'a case pending' { }\n")
-        write(folder / 'test_first.py', 'import unittest\n\n\nclass FirstTests(unittest.TestCase):\n'
-                                        '    def test_a_case(self):\n        pass\n\n    def helper(self):\n        pass\n')
-        write(folder / 'ledger.tsv',
-              '# A comment.\n\n'
-              'first.tests.ps1\ta case replaced\treplaced by\ttest_first.FirstTests.test_a_case\n'
-              'first.tests.ps1\ta case merged\tmerged into\ttest_first.FirstTests.test_gone\n'
-              'first.tests.ps1\ta case dropped\tdropped\tit checks the PowerShell source itself\n'
-              'first.tests.ps1\ta case pending\tpending\n'
-              '\n'
-              'gone.tests.ps1\ta case pending after its file left\tpending\n'
-              'gone.tests.ps1\ta case the suite never ran\treplaced by\ttest_first.FirstTests.helper\n')
+        folder = temporary_folder(self)
+        write_file(folder / 'powershell-cases.txt',
+                   '\nfirst.tests.ps1\n  ok    a case replaced\n  ok    a case merged\n  ok    a case dropped\n  ok    a case pending\n'
+                   '\ngone.tests.ps1\n  ok    a case pending after its file left\n  ok    a case without a row\n\n6 passed, 0 failed\n')
+        write_file(folder / 'first.tests.ps1', "Test 'a case pending' { }\n")
+        write_file(folder / 'test_first.py', 'import unittest\n\n\nclass FirstTests(unittest.TestCase):\n'
+                                             '    def test_a_case(self):\n        pass\n\n    def helper(self):\n        pass\n')
+        write_file(folder / 'ledger.tsv',
+                   '# A comment.\n\n'
+                   'first.tests.ps1\ta case replaced\treplaced by\ttest_first.FirstTests.test_a_case\n'
+                   'first.tests.ps1\ta case merged\tmerged into\ttest_first.FirstTests.test_gone\n'
+                   'first.tests.ps1\ta case dropped\tdropped\tit checks the PowerShell source itself\n'
+                   'first.tests.ps1\ta case pending\tpending\n'
+                   '\n'
+                   'gone.tests.ps1\ta case pending after its file left\tpending\n'
+                   'gone.tests.ps1\ta case the suite never ran\treplaced by\ttest_first.FirstTests.helper\n')
 
         found = problems(read_cases(folder / 'powershell-cases.txt'), read_ledger(folder / 'ledger.tsv'), folder)
 
@@ -100,13 +95,11 @@ class LedgerTests(unittest.TestCase):
         ], found)
 
     def test_a_row_of_no_known_kind_or_twice_the_same_case_or_dropped_without_a_reason_is_refused(self):
-        temporary = tempfile.TemporaryDirectory(prefix='po-kit-tests-')
-        self.addCleanup(temporary.cleanup)
-        ledger = Path(temporary.name) / 'ledger.tsv'
+        ledger = temporary_folder(self) / 'ledger.tsv'
         for rows, says in (('a.tests.ps1\ta case\tported to\ttest_a.ATests.test_a\n', 'not one of'),
                            ('a.tests.ps1\ta case\tpending\na.tests.ps1\ta case\tpending\n', 'two rows'),
                            ('a.tests.ps1\ta case\tdropped\n', 'not one of')):
-            write(ledger, rows)
+            write_file(ledger, rows)
             with self.subTest(rows=rows), self.assertRaisesRegex(ValueError, says):
                 read_ledger(ledger)
 

@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import KIT_ROOT, new_kit_only, new_workspace, po, read_json, set_proposal, write_json
+from helpers import KIT_ROOT, edit_json, git, new_kit_only, new_workspace, po, set_proposal, succeeded
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(KIT_ROOT / 'workspace-template' / 'tools'))
@@ -71,17 +71,14 @@ class ArgumentTests(unittest.TestCase):
 
     def test_apply_commits_a_source_name_with_quotes_as_windows_powershell_handed_it_to_git(self):
         workspace = new_workspace(self)
-        connections = read_json(workspace / 'connections.json')
-        connections['squad "pilot" chat'] = {'mode': 'off'}
-        write_json(workspace / 'connections.json', connections)
-        subprocess.run(['git', '-C', str(workspace), 'commit', '-qam', 'A chat of the squad'], check=True)
+        edit_json(workspace / 'connections.json', lambda connections: connections.update({'squad "pilot" chat': {'mode': 'off'}}))
+        git(workspace, 'commit', '-qam', 'A chat of the squad')
         set_proposal(workspace, {'collected_at': NOW, 'sources_read': [], 'sources_not_covered': ['squad "pilot" chat'],
                                  'notes_processed': [], 'unclassified': [], 'operations': []})
 
-        done = po(workspace, 'apply', '-Now', NOW)
+        succeeded(self, workspace, 'apply', '-Now', NOW)
 
-        self.assertEqual(0, done.returncode, done.stdout)
-        body = subprocess.run(['git', '-C', str(workspace), 'log', '-1', '--format=%b'], capture_output=True, encoding='utf-8').stdout
+        body = git(workspace, 'log', '-1', '--format=%b')
         self.assertEqual(['settle the collect of 2026-03-02T08:30:00+01:00', 'not covered: squad pilot chat'], body.strip().splitlines())
 
 

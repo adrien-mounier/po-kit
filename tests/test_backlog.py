@@ -1,15 +1,10 @@
 """The change proposal for the tracker: the agent only creates a ticket or edits its text, one change at
-a time, once the PO has approved that exact change; every applied change is logged. Ported from
-backlog.tests.ps1."""
+a time, once the PO has approved that exact change; every applied change is logged."""
 import hashlib
-import subprocess
 import unittest
 
-from helpers import (KIT, applied, changed, new_workspace, po, read_json, set_proposal, snapshot, subject_operation, workspace_with_week,
-                     write_file, write_json)
-from test_intake import commit_all
-from test_subject import set_settings
-from test_view import committed, unsaved
+from helpers import (KIT, changed, commit_all, committed, edit_json, git, new_workspace, po, read_json, set_proposal, snapshot,
+                     subject_operation, succeeded, unsaved, workspace_with_week, write_file, write_json)
 
 TICKET = 'Key: ONB-142\nProject: ONB\nTitle: Scan screen\nStatus: In progress\n\nThe customer scans an identity document.\n'
 CHANGES = 'state/backlog-changes.json'
@@ -45,8 +40,7 @@ def set_changes(test, workspace, *changes, shown=False):
     write_json(workspace / CHANGES, {'changes': list(changes)})
     if shown:
         for each in changes:
-            run = po(workspace, 'backlog', 'show', each['id'])
-            test.assertEqual(0, run.returncode, f"exit code of backlog show {each['id']}, with output: {run.stdout}")
+            succeeded(test, workspace, 'backlog', 'show', each['id'])
 
 
 def read_changes(workspace):
@@ -74,18 +68,15 @@ def kit_text(*parts):
 
 class BacklogTests(unittest.TestCase):
     def test_backlog_check_accepts_a_change_proposal_that_creates_a_ticket_and_edits_the_text_of_another(self):
-        """Ported from backlog.tests.ps1."""
         workspace = backlog_workspace(self)
         set_changes(self, workspace, change(), create(id='2', state='proposed', after={
             'title': 'Branch finder', 'description': 'The customer finds the nearest branch.', 'acceptance criteria': 'Given a postcode, the three nearest branches are listed.'}))
 
-        run = po(workspace, 'backlog', 'check')
+        run = succeeded(self, workspace, 'backlog', 'check')
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertRegex(run.stdout, r'(?m)^Change proposal: 2 change\(s\), valid\.', 'output')
 
     def test_backlog_show_gives_one_change_as_the_exact_text_before_and_after_lines_kept_and_writes_nothing_but_the_fingerprint_of_that_text_on_the_change(self):
-        """Ported from backlog.tests.ps1."""
         workspace = backlog_workspace(self)
         set_changes(self, workspace,
                     change(field='description', before='The customer scans an identity document.',
@@ -94,9 +85,8 @@ class BacklogTests(unittest.TestCase):
         proposed = read_changes(workspace)
         before = snapshot(workspace)
 
-        run = po(workspace, 'backlog', 'show', '1')
+        run = succeeded(self, workspace, 'backlog', 'show', '1')
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         shown = ('Change 1: edit ticket ONB-142, field Description\nWhy: The title does not say what is scanned.\nSource: the PO, in conversation, read on 2026-03-02\n\n'
                  'Text before:\nThe customer scans an identity document.\n\nText after:\nThe customer scans an identity document.\nThe scan is checked before the account opens.')
         # The fingerprint is the SHA-256 of the text shown; its first six characters are the code the
@@ -106,9 +96,8 @@ class BacklogTests(unittest.TestCase):
                          'the change shown, then its approval code')
         self.assertEqual(fingerprint, read_changes(workspace)[0]['shown'], 'the fingerprint recorded on the change')
 
-        run = po(workspace, 'backlog', 'show', '2')
+        run = succeeded(self, workspace, 'backlog', 'show', '2')
 
-        self.assertEqual(0, run.returncode, f'exit code of the create, with output: {run.stdout}')
         self.assertRegex(run.stdout, r'(?m)^Change 2: create a ticket in project ONB$', 'the create shown')
         self.assertRegex(run.stdout, r'(?m)^Title:\nBranch finder$', 'its title')
         self.assertRegex(run.stdout, r'(?m)^Acceptance criteria:\nGiven a postcode, the three nearest branches are listed\.$', 'its acceptance criteria')
@@ -125,13 +114,11 @@ class BacklogTests(unittest.TestCase):
     # --- Ticket drafts: a create change written from the ticket template ---------------------------
 
     def test_backlog_template_gives_the_kits_ticket_template_as_the_texts_of_a_create_change_a_title_a_user_story_with_a_definition_of_ready_and_acceptance_criteria_as_a_checklist_it_writes_nothing_and_needs_no_change_proposal(self):
-        """Ported from backlog.tests.ps1."""
         workspace = backlog_workspace(self)
         before = snapshot(workspace)
 
-        run = po(workspace, 'backlog', 'template')
+        run = succeeded(self, workspace, 'backlog', 'template')
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertRegex(run.stdout, r"(?m)^Ticket template: tools/templates/ticket-en\.md, the kit's\.", 'which template')
         self.assertRegex(run.stdout, r'(?m)^"title":\n\{title\}$', 'the title')
         self.assertRegex(run.stdout, r'(?ms)^"description":\nAs a \{role\}, I want \{need\}, so that \{benefit\}\..+^Definition of ready:\n- \[ \] ',
@@ -139,23 +126,20 @@ class BacklogTests(unittest.TestCase):
         self.assertRegex(run.stdout, r'(?m)^"acceptance criteria":\n- \[ \] \{criterion\}$', 'the acceptance criteria')
         self.assertEqual(before, snapshot(workspace), 'files of the workspace')
 
-        run = po(workspace, 'backlog', 'template', 'fr')
+        run = succeeded(self, workspace, 'backlog', 'template', 'fr')
 
-        self.assertEqual(0, run.returncode, f'exit code in French, with output: {run.stdout}')
         self.assertRegex(run.stdout, r"(?m)^Ticket template: tools/templates/ticket-fr\.md, the kit's\.", 'the French template')
         self.assertRegex(run.stdout, r'(?m)^"description":\nEn tant que \{role\}, je veux \{need\}, afin de \{benefit\}\.', 'the French user story')
         self.assertRegex(run.stdout, r'(?m)^"acceptance criteria":\n- \[ \] \{criterion\}$', 'the French acceptance criteria, under the name of the text')
 
     def test_a_ticket_template_of_the_organisation_in_the_workspace_replaces_the_kits_for_that_workspace_one_whose_sections_are_not_the_texts_of_a_ticket_is_refused_and_writes_nothing(self):
-        """Ported from backlog.tests.ps1."""
         workspace = backlog_workspace(self)
         template = workspace / 'templates' / 'ticket-en.md'
         write_file(template, '## Title\n\n[ONB] {title}\n\n## Description\n\nStory: as {role}, I need {need} for {benefit}.\n\n'
                              '## Acceptance criteria\n\nGiven {context}, when {action}, then {outcome}.\n')
 
-        run = po(workspace, 'backlog', 'template')
+        run = succeeded(self, workspace, 'backlog', 'template')
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertRegex(run.stdout, r"(?m)^Ticket template: templates/ticket-en\.md, the organisation's\.", 'which template')
         self.assertRegex(run.stdout, r'(?m)^"title":\n\[ONB\] \{title\}$', 'the title of the organisation')
         self.assertRegex(run.stdout, r'(?m)^"acceptance criteria":\nGiven \{context\}, when \{action\}, then \{outcome\}\.$', 'its acceptance criteria')
@@ -176,7 +160,6 @@ class BacklogTests(unittest.TestCase):
                 self.assertEqual(before, snapshot(workspace), f'files of the workspace when it {reason}')
 
     def test_the_kit_ships_a_ticket_template_in_every_language_it_has_labels_for_each_written_as_utf_8_without_a_byte_order_mark(self):
-        """Ported from backlog.tests.ps1."""
         tools = KIT / 'workspace-template' / 'tools'
         languages = sorted(path.stem for path in (tools / 'labels').glob('*.json'))
         self.assertIn('en', languages, 'the labels of the kit')
@@ -186,18 +169,16 @@ class BacklogTests(unittest.TestCase):
             self.assertNotEqual(0xEF, path.read_bytes()[0], f"the template in '{language}' opens with a byte order mark")
 
     def test_a_ticket_draft_names_the_subject_of_the_register_it_serves_shown_with_the_change_a_subject_the_register_does_not_hold_refuses_the_proposal(self):
-        """Ported from backlog.tests.ps1."""
         workspace = backlog_workspace(self)
         set_proposal(workspace, {'operations': [subject_operation()]})
-        applied(self, workspace, '-Today', '2026-03-02')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
         draft = dict(subject='mobile-onboarding', state='proposed', source={'where': 'inbox/onboarding workshop.md', 'read_on': '2026-03-02'},
                      after={'title': 'Branch finder', 'description': 'As a customer, I want to find a branch, so that I can open my account there.',
                             'acceptance criteria': '- [ ] Given a postcode, the three nearest branches are listed.'})
         set_changes(self, workspace, create(**draft))
 
-        run = po(workspace, 'backlog', 'show', '1')
+        run = succeeded(self, workspace, 'backlog', 'show', '1')
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertRegex(run.stdout, r'(?m)^Subject: mobile-onboarding$', 'the subject shown')
 
         set_changes(self, workspace, create(**{**draft, 'subject': 'branch-finder'}))
@@ -210,7 +191,6 @@ class BacklogTests(unittest.TestCase):
         self.assertEqual(before, snapshot(workspace), 'files of the workspace')
 
     def test_the_backlog_routine_drafts_tickets_from_a_note_the_collect_only_offers_to_and_the_workspace_rules_say_where_a_ticket_template_of_the_organisation_goes(self):
-        """Ported from backlog.tests.ps1."""
         routine = kit_text('routines', 'backlog', 'SKILL.md')
         self.assertRegex(routine, r'(?m)^## Draft tickets from a note\r?$', 'the step of the backlog routine')
         self.assertIn('One draft per need the note states', routine, 'one draft per need')
@@ -222,13 +202,11 @@ class BacklogTests(unittest.TestCase):
                       "it then replaces the kit's for this workspace only", kit_text('workspace-template', 'AGENTS.md'), 'where the template of the organisation goes')
 
     def test_with_the_tracker_read_from_a_folder_backlog_apply_writes_the_approved_change_in_the_outbox_marks_it_applied_and_logs_it_once_leaving_the_other_changes_as_they_are(self):
-        """Ported from backlog.tests.ps1."""
         workspace = backlog_workspace(self)
         set_changes(self, workspace, change(), change(id='2', after='Document scan', state='proposed'), shown=True)
 
-        run = po(workspace, 'backlog', 'apply', '1', code(workspace), '-Today', '2026-03-03')
+        run = succeeded(self, workspace, 'backlog', 'apply', '1', code(workspace), '-Today', '2026-03-03')
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertIn('Change 1 applied: written to outbox/tracker/1.md, and logged in state/backlog-log.json.', run.stdout, 'output')
         outbox = (workspace / 'outbox' / 'tracker' / '1.md').read_text(encoding='utf-8')
         self.assertRegex(outbox, r'(?m)^Change 1: edit ticket ONB-142, field Title$', 'the outbox file')
@@ -249,7 +227,6 @@ class BacklogTests(unittest.TestCase):
         self.assertEqual(before, snapshot(workspace), 'files of the workspace when applied again')
 
     def test_backlog_apply_refuses_a_change_the_po_has_not_approved_writing_nothing(self):
-        """Ported from backlog.tests.ps1."""
         workspace = backlog_workspace(self)
         for state in ('proposed', 'accepted', 'refused'):
             with self.subTest(state=state):
@@ -264,7 +241,6 @@ class BacklogTests(unittest.TestCase):
                 self.assertEqual(before, snapshot(workspace), f'files of the workspace for a change {state}')
 
     def test_backlog_apply_refuses_a_change_approved_without_being_shown_or_changed_since_backlog_show_gave_it_so_that_the_po_approves_only_the_text_they_saw(self):
-        """Ported from backlog.tests.ps1."""
         workspace = backlog_workspace(self)
         for why, proposed, was_shown in (('never shown', change(), False),
                                          ('its text after changed since', change(after='Identity document scan screen and selfie'), True),
@@ -284,7 +260,6 @@ class BacklogTests(unittest.TestCase):
                 self.assertEqual(before, snapshot(workspace), f'files of the workspace for a change {why}')
 
     def test_backlog_apply_takes_the_approval_code_the_po_gave_back_for_the_text_backlog_show_printed_and_refuses_without_it_with_a_wrong_one_or_with_the_code_of_an_older_text(self):
-        """Ported from backlog.tests.ps1."""
         workspace = backlog_workspace(self)
         set_changes(self, workspace, change(after='Document scan screen'), shown=True)
         old = code(workspace)
@@ -305,15 +280,12 @@ class BacklogTests(unittest.TestCase):
                 self.assertIn(reason, run.stdout, f'output {why}')
                 self.assertEqual(before, snapshot(workspace), f'files of the workspace {why}')
 
-        run = po(workspace, 'backlog', 'apply', '1', code(workspace).lower())
-
-        self.assertEqual(0, run.returncode, f'exit code with the right code, in any case, with output: {run.stdout}')
+        succeeded(self, workspace, 'backlog', 'apply', '1', code(workspace).lower())
 
         # The text to paste, given with the code, is recorded as done only while the change is that text.
         workspace = backlog_workspace(self, {'mode': 'off'})
         set_changes(self, workspace, change(), shown=True)
-        run = po(workspace, 'backlog', 'apply', '1', code(workspace))
-        self.assertEqual(0, run.returncode, f'exit code of the text to paste, with output: {run.stdout}')
+        succeeded(self, workspace, 'backlog', 'apply', '1', code(workspace))
         changes = read_json(workspace / CHANGES)
         changes['changes'][0]['after'] = 'Document scan screen'
         write_json(workspace / CHANGES, changes)
@@ -324,7 +296,6 @@ class BacklogTests(unittest.TestCase):
         self.assertFalse((workspace / 'state' / 'backlog-log.json').exists(), 'a change changed since was logged')
 
     def test_backlog_apply_refuses_an_edit_whose_text_before_is_not_the_whole_field_as_the_ticket_now_holds_it_so_that_the_agent_proposes_it_again(self):
-        """Ported from backlog.tests.ps1."""
         workspace = backlog_workspace(self)
         for why, fields in (('another text', dict(before='Scan page')),
                             ('a part of the title', dict(before='Scan')),
@@ -351,9 +322,7 @@ class BacklogTests(unittest.TestCase):
                 workspace = backlog_workspace(self)
                 set_changes(self, workspace, change(**fields), shown=True)
 
-                run = po(workspace, 'backlog', 'apply', '1', code(workspace))
-
-                self.assertEqual(0, run.returncode, f'exit code for {why}, with output: {run.stdout}')
+                succeeded(self, workspace, 'backlog', 'apply', '1', code(workspace))
 
         # The acceptance criteria of a ticket follow its description, under their heading; "none" there
         # is no criterion.
@@ -367,35 +336,28 @@ class BacklogTests(unittest.TestCase):
                 write_file(workspace / 'exports' / 'tracker' / 'ONB-142.txt', f'{TICKET}\n{held}')
                 set_changes(self, workspace, change(field=field, before=text_before, after='Reworded.'), shown=True)
 
-                run = po(workspace, 'backlog', 'apply', '1', code(workspace))
-
-                self.assertEqual(0, run.returncode, f"exit code for the {field} of a ticket holding '{held}', with output: {run.stdout}")
+                succeeded(self, workspace, 'backlog', 'apply', '1', code(workspace))
 
     def test_with_a_tracker_connector_that_may_write_backlog_apply_records_the_change_the_routine_applied_through_it_and_writes_no_outbox(self):
-        """Ported from backlog.tests.ps1."""
         workspace = backlog_workspace(self, {'mode': 'connector', 'connector': 'tracker', 'writes': True})
         set_changes(self, workspace, change(), shown=True)
 
-        run = po(workspace, 'backlog', 'apply', '1', code(workspace), '-Today', '2026-03-03')
+        run = succeeded(self, workspace, 'backlog', 'apply', '1', code(workspace), '-Today', '2026-03-03')
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertIn('Change 1 recorded as applied through the connector, and logged', run.stdout, 'output')
         self.assertEqual('through the connector', read_log(workspace)[0]['applied'], 'how it was applied')
         self.assertFalse((workspace / 'outbox').exists(), 'an outbox was written')
 
     def test_a_tracker_entry_whose_writes_is_not_true_itself_as_the_text_true_does_not_let_the_agent_write_backlog_apply_gives_the_text_to_paste(self):
-        """Ported from backlog.tests.ps1."""
         workspace = backlog_workspace(self, {'mode': 'connector', 'connector': 'tracker', 'writes': 'true'})
         set_changes(self, workspace, change(), shown=True)
 
-        run = po(workspace, 'backlog', 'apply', '1', code(workspace))
+        run = succeeded(self, workspace, 'backlog', 'apply', '1', code(workspace))
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertIn('Not recorded: the tracker does not let the agent write', run.stdout, 'output')
         self.assertFalse((workspace / 'state' / 'backlog-log.json').exists(), 'the change was logged as written')
 
     def test_backlog_ready_checks_the_approval_code_and_the_text_shown_before_a_connector_writes_refusing_without_a_code_with_a_wrong_one_or_the_code_of_an_older_text_and_writes_nothing(self):
-        """Ported from backlog.tests.ps1."""
         writes = {'mode': 'connector', 'connector': 'tracker', 'writes': True}
         workspace = backlog_workspace(self, writes)
         set_changes(self, workspace, change(after='Document scan screen'), shown=True)
@@ -439,9 +401,8 @@ class BacklogTests(unittest.TestCase):
         set_changes(self, workspace, change(), shown=True)
         before = snapshot(workspace)
 
-        run = po(workspace, 'backlog', 'ready', '1', f' {code(workspace)} ')
+        run = succeeded(self, workspace, 'backlog', 'ready', '1', f' {code(workspace)} ')
 
-        self.assertEqual(0, run.returncode, f'exit code with the right code, spaces around it, with output: {run.stdout}')
         self.assertIn('Change 1 may be written through the connector now: ticket ONB-142, field title, the text after and nothing else. Nothing was done. '
                       'Once written, record it: backlog apply 1 <code>', run.stdout, 'output')
         self.assertEqual(before, snapshot(workspace), 'files of the workspace once ready')
@@ -449,7 +410,6 @@ class BacklogTests(unittest.TestCase):
         self.assertIn('`backlog ready 2 <code>`', kit_text('workspace-template', 'AGENTS.md'), 'the workspace rules name backlog ready')
 
     def test_with_a_tracker_that_may_not_write_backlog_apply_gives_the_text_to_paste_and_where_it_goes_and_records_the_change_only_once_the_po_says_it_is_done(self):
-        """Ported from backlog.tests.ps1."""
         for tracker in ({'mode': 'connector', 'connector': 'tracker'}, {'mode': 'connector', 'connector': 'tracker', 'writes': False}, {'mode': 'off'}):
             with self.subTest(tracker=tracker):
                 workspace = backlog_workspace(self, tracker)
@@ -464,39 +424,34 @@ class BacklogTests(unittest.TestCase):
                               'Show the change to the PO again with backlog show 1.', run.stdout, 'output of done before the text was given')
                 self.assertEqual(before, snapshot(workspace), 'files of the workspace after done before the text was given')
 
-                run = po(workspace, 'backlog', 'apply', '1', code(workspace), '-Today', '2026-03-03')
+                run = succeeded(self, workspace, 'backlog', 'apply', '1', code(workspace), '-Today', '2026-03-03')
 
-                self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
                 self.assertRegex(run.stdout, r'(?m)^Text after:\nIdentity document scan screen$', 'the text to paste')
                 self.assertRegex(run.stdout, r'(?m)^To paste in the tracker: in ticket ONB-142, replace the text before of the field Title with the text after\.', 'where it goes')
                 self.assertIn('once the PO says it is done, record it: backlog apply 1 done', run.stdout, 'how it is recorded')
                 self.assertEqual(other_than_changes(before), other_than_changes(snapshot(workspace)), 'files of the workspace but the change proposal before the PO pasted it')
                 self.assertEqual('approved', read_changes(workspace)[0]['state'], 'state of the change before the PO pasted it')
 
-                run = po(workspace, 'backlog', 'apply', '1', 'done', '-Today', '2026-03-04')
+                succeeded(self, workspace, 'backlog', 'apply', '1', 'done', '-Today', '2026-03-04')
 
-                self.assertEqual(0, run.returncode, f'exit code once pasted, with output: {run.stdout}')
                 self.assertEqual(['2026-03-04 pasted by the PO'], [f"{entry['date']} {entry['applied']}" for entry in read_log(workspace)], 'the log')
                 self.assertEqual('applied', read_changes(workspace)[0]['state'], 'state of the change')
 
     def test_the_applied_change_log_is_committed_with_the_next_apply_of_the_register(self):
-        """Ported from backlog.tests.ps1."""
         workspace = backlog_workspace(self)
-        subprocess.run(['git', '-C', str(workspace), 'add', '-A'], check=True)
+        git(workspace, 'add', '-A')
         commit_all(workspace, 'The tracker, read from a folder')
         set_changes(self, workspace, change(), shown=True)
-        run = po(workspace, 'backlog', 'apply', '1', code(workspace), '-Today', '2026-03-03')
-        self.assertEqual(0, run.returncode, f'exit code of backlog apply, with output: {run.stdout}')
+        succeeded(self, workspace, 'backlog', 'apply', '1', code(workspace), '-Today', '2026-03-03')
         self.assertTrue(any(line.endswith('state/backlog-log.json') for line in unsaved(workspace)),
                         'backlog apply committed the log itself: the next apply of the register commits it')
 
         set_proposal(workspace, {'operations': [subject_operation()]})
-        applied(self, workspace, '-Today', '2026-03-03')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-03')
 
         self.assertIn('state/backlog-log.json', committed(workspace), 'the commit lacks the log')
 
     def test_the_workspace_rules_the_backlog_routine_and_the_collect_routine_state_the_exception_and_its_limits_and_the_rules_give_the_change_proposal_its_format(self):
-        """Ported from backlog.tests.ps1."""
         rules = kit_text('workspace-template', 'AGENTS.md')
         self.assertRegex(rules, r'(?s)you create a ticket or edit its text.+only after the PO approved that exact change, one change at a time; you never delete, close, '
                                 r'reopen or move a ticket, and never change another field', 'the exception in the workspace rules')
@@ -514,7 +469,6 @@ class BacklogTests(unittest.TestCase):
                          'the approval code in the workspace rules')
 
     def test_backlog_check_refuses_a_change_that_would_delete_close_reopen_or_move_a_ticket_or_touch_any_field_but_its_text_and_says_why_writing_nothing(self):
-        """Ported from backlog.tests.ps1."""
         workspace = backlog_workspace(self)
         for refused, reason in (
                 (change(kind='delete'), "field 'kind' is 'delete'; allowed: create, edit"),
@@ -542,7 +496,6 @@ class BacklogTests(unittest.TestCase):
                 self.assertEqual(before, snapshot(workspace), f'files of the workspace for {reason}')
 
     def test_the_backlog_routine_splits_a_ticket_too_large_into_two_to_four_created_tickets_and_an_edit_of_the_original_never_closing_it_and_proposes_an_order_of_the_top_of_the_backlog_that_moves_nothing(self):
-        """Ported from backlog.tests.ps1."""
         routine = kit_text('routines', 'backlog', 'SKILL.md')
         self.assertRegex(routine, r'(?s)## Split a ticket too large.+estimate is above `split_estimate_above`.+several needs.+two to four smaller tickets.+`create` change.+'
                                   r'written from the ticket template.+`backlog template`.+one `edit` change.+what remains.+never closed', 'the split')
@@ -553,15 +506,13 @@ class BacklogTests(unittest.TestCase):
         self.assertRegex(rules, r'(?s)`backlog_top`: as `10`.+`split_estimate_above`: as `8`', 'the settings in the workspace rules')
 
     def test_backlog_order_writes_the_order_the_agent_proposes_for_the_top_of_the_backlog_as_a_stamped_view_each_ticket_with_its_reason_citing_the_register_that_verify_passes_and_says_reordering_is_the_pos(self):
-        """Ported from backlog.tests.ps1."""
         workspace = workspace_with_week(self)
         write_json(workspace / 'state' / 'backlog-order.json', {'order': [
             {'ticket': 'ONB-160', 'title': 'Choose a pilot branch', 'why': 'The pilot branches are awaited by 2026-03-27 [D-2026-002], and the subject is under Now [mobile-onboarding].'},
             {'ticket': 'ONB-142', 'title': 'Identity document scan screen', 'why': 'The subject is under Now [mobile-onboarding].', 'inferred': True}]})
 
-        run = po(workspace, 'backlog', 'order', '-Now', '2026-03-11T09:00:00+01:00')
+        run = succeeded(self, workspace, 'backlog', 'order', '-Now', '2026-03-11T09:00:00+01:00')
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertIn('Proposed order written: views/backlog-order.md, 2 ticket(s). Nothing was moved in the tracker', run.stdout, 'output')
         view = (workspace / 'views' / 'backlog-order.md').read_text(encoding='utf-8')
         self.assertRegex(view, r'(?m)^# Proposed order of the backlog', 'its title')
@@ -572,14 +523,12 @@ class BacklogTests(unittest.TestCase):
                          'the tickets in order, each with its reason, the one the agent inferred marked so')
         self.assertNotRegex(view, r'(?i)D-2026-002\][^|]*\(inferred\)', 'a reason read in the tracker is marked inferred')
         self.assertEqual('d\u00e9duit', read_json(KIT / 'workspace-template' / 'tools' / 'labels' / 'fr.json')['backlog_order']['inferred'], 'the mark in French')
-        run = po(workspace, 'verify', 'views/backlog-order.md')
-        self.assertEqual(0, run.returncode, f'verify, with output: {run.stdout}')
+        succeeded(self, workspace, 'verify', 'views/backlog-order.md')
 
     def test_backlog_order_refuses_an_order_citing_a_record_missing_or_superseded_a_ticket_placed_without_a_record_cited_and_more_tickets_than_the_top_of_the_backlog_10_by_default_saying_why_and_writing_nothing(self):
-        """Ported from backlog.tests.ps1."""
         self.assertEqual(10, read_json(KIT / 'workspace-template' / 'settings.json')['backlog_top'], 'the top of the backlog by default')
         workspace = workspace_with_week(self)
-        set_settings(workspace, backlog_top=2)
+        edit_json(workspace / 'settings.json', lambda settings: settings.update(backlog_top=2))
         write_json(workspace / 'state' / 'backlog-order.json', {'order': [
             {'ticket': 'ONB-160', 'why': 'The pilot is presented to the committee [C-2026-001].'},
             {'ticket': 'ONB-142', 'why': 'The team asked for it.'},

@@ -1,13 +1,10 @@
-"""A correction keeps its history, and a new record supersedes an old one. Ported from updates.tests.ps1."""
+"""A correction keeps its history, and a new record supersedes an old one."""
 import json
 import re
-import subprocess
 import unittest
 
-from helpers import (applied, assert_refused, new_workspace, po, read_json, record_operation, set_proposal, snapshot,
-                     subject_operation, update_operation)
-from test_records import record, record_files
-from test_view import committed
+from helpers import (assert_refused, committed, git, new_workspace, read_json, record, record_files, record_operation, set_proposal,
+                     snapshot, subject_operation, succeeded, update_operation)
 
 
 def workspace_with_records(test):
@@ -19,7 +16,7 @@ def workspace_with_records(test):
         record_operation('commitment', title='Present the onboarding pilot to the retail steering committee', subject='line 1', due_date='2026-03-20'),
         record_operation('decision', title='Open the pilot to ten branches', subject='line 1', status='taken', decided_by='the sponsor'),
         record_operation('risk', title='The pilot branches are not staffed', subject='line 1')]})
-    applied(test, workspace, '-Today', '2026-03-03')
+    succeeded(test, workspace, 'apply', '-Today', '2026-03-03')
     return workspace
 
 
@@ -49,11 +46,10 @@ ALL_RECORDS = ['register/commitments/2026/C-2026-001.json', 'register/commitment
 
 class UpdatesTests(unittest.TestCase):
     def test_an_update_changes_the_named_fields_of_one_record_adds_a_history_entry_for_each_and_moves_the_date_updated(self):
-        """Ported from updates.tests.ps1."""
         workspace = workspace_with_records(self)
         set_proposal(workspace, {'operations': [update_operation('C-2026-001', due_date='2026-04-10', owner='the tech lead')]})
 
-        applied(self, workspace, '-Today', '2026-03-10')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
 
         commitment = record(workspace, 'commitments/2026/C-2026-001.json')
         self.assertEqual('2026-04-10', commitment['due_date'], 'due date')
@@ -79,7 +75,6 @@ class UpdatesTests(unittest.TestCase):
         self.assertFalse((workspace / 'state' / 'proposal.json').exists(), 'the proposal is still pending')
 
     def test_an_update_naming_a_missing_record_an_unknown_field_or_a_value_outside_the_allowed_ones_makes_the_whole_proposal_refused(self):
-        """Ported from updates.tests.ps1."""
         workspace = workspace_with_records(self)
         no_record = update_operation('C-2026-001', owner='the tech lead')
         del no_record['id']
@@ -107,7 +102,6 @@ class UpdatesTests(unittest.TestCase):
                        "Line 13: missing required field 'source.read_on'")
 
     def test_an_update_cannot_change_the_identifier_the_type_or_the_history_of_a_record_nor_its_other_fields_set_by_the_register_tool(self):
-        """Ported from updates.tests.ps1."""
         workspace = workspace_with_records(self)
         set_proposal(workspace, {'operations': [
             update_operation('C-2026-001', id='C-2026-009'), update_operation('C-2026-001', type='decision'),
@@ -125,7 +119,6 @@ class UpdatesTests(unittest.TestCase):
                        "Line 4: field 'superseded_by' is set by the register tool")
 
     def test_an_update_that_does_not_state_its_source_changes_nothing_or_attaches_a_record_to_a_missing_subject_is_refused(self):
-        """Ported from updates.tests.ps1."""
         workspace = workspace_with_records(self)
         no_source = update_operation('C-2026-001', owner='the tech lead')
         del no_source['source']
@@ -148,14 +141,13 @@ class UpdatesTests(unittest.TestCase):
                        "Line 7: subject 'C-2026-001' does not exist in the register")
 
     def test_a_later_correction_adds_to_the_history_and_a_field_given_with_the_value_the_record_already_holds_adds_no_entry(self):
-        """Ported from updates.tests.ps1."""
         workspace = workspace_with_records(self)
         set_proposal(workspace, {'operations': [update_operation('mobile-onboarding', horizon='next', kind='product',
                                                                  watch_list={'people': ['the tech lead']})]})
-        applied(self, workspace, '-Today', '2026-03-10')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
         set_proposal(workspace, {'operations': [update_operation('mobile-onboarding', horizon='later', watch_list={'people': ['the tech lead']})]})
 
-        applied(self, workspace, '-Today', '2026-03-12')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-12')
 
         subject = record(workspace, 'subjects/mobile-onboarding.json')
         self.assertEqual(('later', 'product', '2026-03-12'), (subject['horizon'], subject['kind'], subject['date_updated']),
@@ -173,15 +165,14 @@ class UpdatesTests(unittest.TestCase):
         self.assertEqual(['the tech lead'], watch_list['new']['people'], 'people watched after the correction')
 
     def test_a_correction_leaves_every_field_it_does_not_name_as_it_was_accents_and_lists_of_one_item_included(self):
-        """Ported from updates.tests.ps1."""
         workspace = new_workspace(self)
         set_proposal(workspace, 'create-subject.proposal.json')
-        applied(self, workspace, '-Today', '2026-03-02')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
         path = workspace / 'register' / 'subjects' / 'refonte-de-l-entree-en-relation.json'
         before = read_json(path)
         set_proposal(workspace, {'operations': [update_operation('refonte-de-l-entree-en-relation', horizon='later')]})
 
-        applied(self, workspace, '-Today', '2026-03-10')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
 
         written = path.read_bytes()
         self.assertFalse(written.startswith(b'\xef\xbb\xbf'), 'the record starts with a byte order mark')
@@ -194,13 +185,12 @@ class UpdatesTests(unittest.TestCase):
                 self.assertEqual(json.dumps(before[field], ensure_ascii=False), json.dumps(after[field], ensure_ascii=False), field)
 
     def test_a_created_record_that_names_the_record_it_supersedes_marks_it_superseded_and_links_the_two_and_both_are_kept(self):
-        """Ported from updates.tests.ps1."""
         workspace = workspace_with_records(self)
         set_proposal(workspace, {'operations': [record_operation(
             'commitment', title='Present the onboarding pilot to the retail steering committee of April', due_date='2026-04-17',
             supersedes='C-2026-001', source={'where': 'inbox/steering-notes-of-march.md', 'read_on': '2026-03-10'})]})
 
-        run = applied(self, workspace, '-Today', '2026-03-10')
+        run = succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
 
         self.assertEqual(ALL_RECORDS, record_files(workspace), 'record files')
         old = record(workspace, 'commitments/2026/C-2026-001.json')
@@ -225,13 +215,12 @@ class UpdatesTests(unittest.TestCase):
         self.assertRegex(run.stdout, '(?im)^- create commitment C-2026-002, which supersedes C-2026-001$', 'output')
 
     def test_a_decision_can_supersede_a_commitment_after_a_correction_of_that_commitment_in_the_same_proposal(self):
-        """Ported from updates.tests.ps1."""
         workspace = workspace_with_records(self)
         set_proposal(workspace, {'operations': [
             update_operation('C-2026-001', owner='the PO'),
             record_operation('decision', title='Suspend the presentation of the pilot', status='taken', decided_by='the sponsor', supersedes='C-2026-001')]})
 
-        applied(self, workspace, '-Today', '2026-03-10')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
 
         commitment = record(workspace, 'commitments/2026/C-2026-001.json')
         decision = record(workspace, 'decisions/2026/D-2026-002.json')
@@ -240,10 +229,9 @@ class UpdatesTests(unittest.TestCase):
         self.assertEqual(['owner', 'status', 'superseded_by'], [one['field'] for one in commitment['history']], 'history of the commitment')
 
     def test_naming_a_missing_record_an_already_superseded_record_or_a_subject_as_the_record_to_supersede_makes_the_whole_proposal_refused(self):
-        """Ported from updates.tests.ps1."""
         workspace = workspace_with_records(self)
         set_proposal(workspace, {'operations': [record_operation('commitment', supersedes='C-2026-001')]})
-        applied(self, workspace, '-Today', '2026-03-10')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
         set_proposal(workspace, {'operations': [
             record_operation('commitment', supersedes='C-2026-009'), record_operation('decision', supersedes='C-2026-001'),
             record_operation('risk', supersedes='mobile-onboarding'), record_operation('decision', supersedes='R-2026-001'),
@@ -260,10 +248,9 @@ class UpdatesTests(unittest.TestCase):
                        "Line 8: field 'supersedes' must be text, not '5'")
 
     def test_only_the_register_tool_marks_a_record_as_superseded_a_proposal_cannot_give_that_status_update_a_superseded_record_or_change_what_a_record_supersedes(self):
-        """Ported from updates.tests.ps1."""
         workspace = workspace_with_records(self)
         set_proposal(workspace, {'operations': [record_operation('commitment', supersedes='C-2026-001')]})
-        applied(self, workspace, '-Today', '2026-03-10')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
         set_proposal(workspace, {'operations': [
             record_operation('commitment', status='superseded'), record_operation('decision', status='superseded'),
             record_operation('risk', status='superseded'), update_operation('C-2026-002', status='superseded'),
@@ -285,12 +272,11 @@ class UpdatesTests(unittest.TestCase):
                        "Line 11: field 'status' is 'superseded'; allowed: active, closed")
 
     def test_a_subject_is_closed_by_an_update_its_record_and_the_records_attached_to_it_remain(self):
-        """Ported from updates.tests.ps1."""
         workspace = workspace_with_records(self)
         before = record_files(workspace)
         set_proposal(workspace, {'operations': [update_operation('mobile-onboarding', status='closed')]})
 
-        applied(self, workspace, '-Today', '2026-03-10')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
 
         subject = record(workspace, 'subjects/mobile-onboarding.json')
         self.assertEqual(('closed', '2026-03-10', 'Mobile onboarding', 'now'),
@@ -304,7 +290,6 @@ class UpdatesTests(unittest.TestCase):
                              f'subject, date updated and history of {attached}')
 
     def test_a_selection_applies_the_corrections_and_the_superseding_it_keeps_and_leaves_the_record_of_each_dropped_line_as_it_was(self):
-        """Ported from updates.tests.ps1."""
         workspace = workspace_with_records(self)
         set_proposal(workspace, {'operations': [
             update_operation('C-2026-001', owner='the PO'), update_operation('R-2026-001', severity='urgent'),
@@ -314,7 +299,7 @@ class UpdatesTests(unittest.TestCase):
         untouched = ('risks/R-2026-001.json', 'decisions/2026/D-2026-001.json')
         before = [(workspace / 'register' / file).read_bytes() for file in untouched]
 
-        run = applied(self, workspace, '1', '4', '5', '-Today', '2026-03-10')
+        run = succeeded(self, workspace, 'apply', '1', '4', '5', '-Today', '2026-03-10')
 
         self.assertEqual(ALL_RECORDS, record_files(workspace), 'record files')
         commitment = record(workspace, 'commitments/2026/C-2026-001.json')
@@ -331,11 +316,10 @@ class UpdatesTests(unittest.TestCase):
         self.assertFalse((workspace / 'state' / 'proposal.json').exists(), 'the proposal is still pending')
 
     def test_corrections_of_one_record_kept_by_a_selection_are_applied_in_the_order_of_the_proposal_and_a_dropped_one_leaves_no_trace_in_the_history(self):
-        """Ported from updates.tests.ps1."""
         workspace = workspace_with_records(self)
         set_proposal(workspace, {'operations': [update_operation('C-2026-001', due_date=day) for day in ('2026-04-10', '2026-04-24', '2026-05-04')]})
 
-        applied(self, workspace, '3,1', '-Today', '2026-03-10')
+        succeeded(self, workspace, 'apply', '3,1', '-Today', '2026-03-10')
 
         commitment = record(workspace, 'commitments/2026/C-2026-001.json')
         self.assertEqual('2026-05-04', commitment['due_date'], 'due date')
@@ -343,7 +327,6 @@ class UpdatesTests(unittest.TestCase):
                          [f"{one['previous']} -> {one['new']}" for one in commitment['history']], 'history of the due date')
 
     def test_preview_shows_for_an_update_each_field_that_changes_with_its_current_and_proposed_values_and_for_a_superseding_record_the_record_that_will_be_superseded(self):
-        """Ported from updates.tests.ps1."""
         workspace = workspace_with_records(self)
         update = update_operation('C-2026-001', due_date='2026-04-10', owner='the tech lead', status='open')
         update['interpreted'] = True
@@ -353,9 +336,8 @@ class UpdatesTests(unittest.TestCase):
             update_operation('mobile-onboarding', status='closed', watch_list={'people': ['the tech lead', 'the sponsor']})]})
         before = snapshot(workspace)
 
-        run = po(workspace, 'preview')
+        run = succeeded(self, workspace, 'preview')
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         first = preview_line(self, run.stdout, 1)
         self.assertRegex(first, r'(?i)^\|\s*1\s*\|\s*update\s*\|\s*commitment\s*\|\s*Present the onboarding pilot to the retail steering committee\s*\|\s*mobile-onboarding\s*\|\s*fact\s*\|\s*yes\s*\|\s*record: C-2026-001; ', 'line 1')
         self.assertRegex(first, r'(?i); due_date: 2026-03-20 -> 2026-04-10[;|\s]', 'current and proposed due date')
@@ -373,7 +355,6 @@ class UpdatesTests(unittest.TestCase):
         self.assertEqual(before, snapshot(workspace), 'files of the workspace')
 
     def test_no_command_deletes_a_record_after_corrections_a_superseding_and_a_closing_every_record_ever_recorded_is_still_in_the_register(self):
-        """Ported from updates.tests.ps1."""
         workspace = workspace_with_records(self)
         recorded = record_files(workspace)
         set_proposal(workspace, {'operations': [{'op': 'delete', 'id': 'C-2026-001', 'interpreted': False}]})
@@ -383,16 +364,14 @@ class UpdatesTests(unittest.TestCase):
                            [record_operation('decision', supersedes='D-2026-001'), record_operation('commitment', supersedes='C-2026-001')],
                            [update_operation('mobile-onboarding', status='closed')]):
             set_proposal(workspace, {'operations': operations})
-            preview = po(workspace, 'preview')
-            self.assertEqual(0, preview.returncode, f'exit code of preview, with output: {preview.stdout}')
-            applied(self, workspace, '-Today', '2026-03-10')
+            succeeded(self, workspace, 'preview')
+            succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
 
         files = record_files(workspace)
         for file in recorded:
             self.assertIn(file, files, 'a record no longer in the register')
         self.assertEqual(6, len(files), f'record files: {files}')
-        deleted = subprocess.run(['git', '-C', str(workspace), 'log', '--diff-filter=D', '--name-only', '--format=', '--', 'register'],
-                                 capture_output=True, encoding='utf-8', check=True).stdout
+        deleted = git(workspace, 'log', '--diff-filter=D', '--name-only', '--format=', '--', 'register')
         self.assertEqual('', deleted.strip(), 'record files deleted by a commit')
 
 

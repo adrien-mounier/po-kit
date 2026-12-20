@@ -1,6 +1,6 @@
-"""One command installs or updates the kit without touching data. Ported from install.tests.ps1, with
-what the installer in Python brings that the old one did not: it stops with its reason when git is
-missing, and it prints the PO's own folder names whole, accents included, whatever the console.
+"""One command installs or updates the kit without touching data, with what the installer in Python
+brings that the old one did not: it stops with its reason when git is missing, and it prints the PO's
+own folder names whole, accents included, whatever the console.
 
 Every test installs into temporary folders, given explicitly: the installer has no default location,
 so a test cannot reach the machine's real skills folder or a real workspace."""
@@ -12,16 +12,10 @@ import subprocess
 import sys
 import unittest
 
-from helpers import (IDENTITY, KIT, install, new_kit_only, po, read_json, set_proposal, snapshot, subject_operation,
+from helpers import (IDENTITY, KIT, git, install, new_kit_only, read_json, set_proposal, snapshot, subject_operation, succeeded,
                      temporary_folder, without_identity, write_file, write_json)
 
 sys.dont_write_bytecode = True
-
-
-def git(folder, *args, env=None):
-    """Runs git in a folder, as whoever the tests commit as, and gives back what it printed."""
-    return subprocess.run(['git', '-C', str(folder), *args], capture_output=True, encoding='utf-8', check=True,
-                          env=env or dict(os.environ, **IDENTITY)).stdout
 
 
 def install_target(test):
@@ -226,8 +220,7 @@ class InstallerTests(unittest.TestCase):
         self.assertRegex(git(workspace, 'log', '-1', '--format=%s'), 'v1', 'first commit')
 
         set_proposal(workspace, {'operations': [subject_operation()]})
-        preview = po(workspace, 'preview')
-        self.assertEqual(0, preview.returncode, f'exit code of the installed register tool, with output: {preview.stdout}')
+        preview = succeeded(self, workspace, 'preview')
         self.assertIn('Mobile onboarding', preview.stdout, 'preview by the installed register tool')
 
     def test_every_routine_of_the_kit_is_copied_into_the_skills_folder_given_beside_the_skills_already_there(self):

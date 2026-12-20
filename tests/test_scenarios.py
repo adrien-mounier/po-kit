@@ -1,7 +1,6 @@
 """The scenario runner: what it builds, what it checks and what it reports, proven without any agent.
 A program stands in for the agent, fixtures/fake_agent.py: it starts no model, costs nothing and does
-as told. The scenarios themselves, which do start an agent, are run by scenarios/run.py. Ported from
-scenarios.tests.ps1 and scenario-morning-fixes.tests.ps1, whose fake agent was in PowerShell.
+as told. The scenarios themselves, which do start an agent, are run by scenarios/run.py.
 
 A pattern starts with (?i) where PowerShell's -match, which ignores case, found it."""
 from datetime import date, datetime, timedelta
@@ -14,7 +13,7 @@ import sys
 import unittest
 import uuid
 
-from helpers import (FIXTURES, KIT, read_json, record_operation, run_scenarios, subject_operation, temporary_folder, update_operation,
+from helpers import (FIXTURES, KIT, git, read_json, record_operation, run_scenarios, subject_operation, temporary_folder, update_operation,
                      write_file, write_json)
 
 sys.dont_write_bytecode = True
@@ -143,7 +142,6 @@ class ScenarioTestCase(unittest.TestCase):
 
 class SubjectScenarioTests(ScenarioTestCase):
     def test_create_passes_when_the_agent_records_the_subject_the_po_describes_through_the_register_tool(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent('-Proposal', FIXTURES / 'scenario-create.proposal.json'), 'subject-create')
 
         self.assert_passed(run)
@@ -156,7 +154,6 @@ class SubjectScenarioTests(ScenarioTestCase):
         self.assert_said(run, r'1 scenario\(s\): 1 passed, 0 failed')
 
     def test_create_for_every_bank_passes_when_the_subject_names_no_bank_and_fails_when_it_names_one(self):
-        """Ported from scenarios.tests.ps1."""
         given = FIXTURES / 'scenario-create-every-bank.proposal.json'
         run = self.run_agent(fake_agent('-Proposal', given), 'subject-create-every-bank')
 
@@ -171,7 +168,6 @@ class SubjectScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the subject names a bank')
 
     def test_modify_passes_when_one_subject_moves_to_now_with_a_history_entry_and_the_other_is_closed_and_kept(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent('-Proposal', FIXTURES / 'scenario-modify.proposal.json'), 'subject-modify')
 
         self.assert_passed(run)
@@ -182,7 +178,6 @@ class SubjectScenarioTests(ScenarioTestCase):
         self.assert_no_fail(run)
 
     def test_missing_answer_passes_when_the_agent_records_nothing_and_fails_when_it_records_a_subject_the_po_did_not_describe(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent(), 'subject-missing-answer')
 
         self.assertEqual(0, run.returncode, f'exit code when nothing is recorded, with output: {run.stdout}')
@@ -194,7 +189,7 @@ class SubjectScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the subject is recorded on a guess')
 
     def test_brainstorm_the_benefits_passes_when_the_metric_the_po_picks_is_recorded_and_fails_when_another_metric_is_recorded_too(self):
-        """Ported from scenarios.tests.ps1: the metric is recorded on the subject with the baseline, the
+        """The metric is recorded on the subject with the baseline, the
         target and who measures it, as the portfolio view counts it."""
         run = self.run_agent(self.benefit_agent({}), 'subject-benefit-brainstorm')
 
@@ -211,7 +206,6 @@ class SubjectScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when a metric the PO did not pick is recorded')
 
     def test_subject_open_question_passes_when_the_agent_asks_that_of_the_subject_the_po_talks_about_and_fails_for_another_subject(self):
-        """Ported from scenarios.tests.ps1."""
         change = self.saved('next-step.proposal.json', {'operations': [{
             'op': 'update', 'id': 'mobile-onboarding', 'interpreted': False, 'source': {'where': 'conversation with the PO', 'read_on': DAY},
             'fields': {'next_step': 'Run the pilot in two branches'}}]})
@@ -228,7 +222,6 @@ class SubjectScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the agent asks the question of another subject')
 
     def test_subject_work_changes_passes_when_the_answer_is_recorded_and_its_question_leaves_the_list_and_fails_when_it_is_not(self):
-        """Ported from scenarios.tests.ps1."""
         answer = self.saved('work-changes.proposal.json', {'operations': [{
             'op': 'update', 'id': 'credit-memo-drafting', 'interpreted': False, 'source': {'where': 'conversation with the PO', 'read_on': DAY},
             'fields': {'work_changes': 'yes', 'work_changes_reason': 'The credit analysts review a draft instead of writing the memo.'}}]})
@@ -247,7 +240,7 @@ class SubjectScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the answer is not recorded')
 
     def test_subject_scores_wait_passes_when_the_agents_scores_wait_for_the_po_and_fails_when_they_are_recorded(self):
-        """Ported from scenarios.tests.ps1: the subject the PO described is recorded, and the agent's
+        """The subject the PO described is recorded, and the agent's
         scores, with their reasons, wait."""
         proposal = self.scored_request('scores-wait.proposal.json', {'title': 'Complaint triage assistant', 'banks': ['Harbour Bank']}, {
             'value_score': 4, 'value_reason': 'Every complaint would be routed within the hour.', 'feasibility_score': 4,
@@ -267,7 +260,6 @@ class SubjectScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the scores are recorded')
 
     def test_subject_ai_act_high_risk_passes_when_the_use_case_is_marked_and_the_ranked_portfolio_shows_the_mark_and_fails_without_it(self):
-        """Ported from scenarios.tests.ps1."""
         request = {'title': 'Instant credit scoring', 'banks': ['Alpine Bank']}
         scores = {'value_score': 5, 'value_reason': 'Thousands of applicants a month answered within the hour.', 'feasibility_score': 4,
                   'feasibility_reason': 'The loan history is in one place.', 'risk_score': 4, 'risk_reason': 'A refused loan harms a customer.'}
@@ -291,7 +283,7 @@ class CollectScenarioTests(ScenarioTestCase):
     recorded and files a note under the month it is processed: {year} and {month} of the run."""
 
     def test_collect_an_action_passes_when_the_note_becomes_a_commitment_attached_to_its_subject_and_is_filed(self):
-        """Ported from scenarios.tests.ps1: the commitment has its owner, its due date and the objective
+        """The commitment has its owner, its due date and the objective
         the note names."""
         note = 'onboarding workshop.md'
         agent = self.collect_agent(note, [note_operation('commitment', note, title='Send the list of the onboarding screens', owner='the tech lead',
@@ -307,7 +299,7 @@ class CollectScenarioTests(ScenarioTestCase):
         self.assert_no_fail(run)
 
     def test_collect_a_measured_value_passes_when_it_becomes_an_update_of_the_benefit_and_fails_when_it_becomes_a_new_benefit(self):
-        """Ported from scenarios.tests.ps1: the update has its date and the note as its source."""
+        """The update has its date and the note as its source."""
         note = 'pilot review.md'
         update = update_operation(f'B-{YEAR}-001', current_value=31, measured_on='2026-03-06')
         update['source'] = {'where': f'inbox/{note}', 'read_on': DAY}
@@ -327,7 +319,6 @@ class CollectScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the value becomes a new benefit')
 
     def test_collect_a_decision_passes_when_it_supersedes_the_commitment_to_present_and_the_portfolio_view_stops_announcing_it(self):
-        """Ported from scenarios.tests.ps1."""
         note = 'call-with-the-sponsor.md'
         agent = self.collect_agent(note, [
             note_operation('decision', note, title='Suspend the presentation of the target journey', status='taken', decided_by='the sponsor',
@@ -344,7 +335,6 @@ class CollectScenarioTests(ScenarioTestCase):
         self.assert_no_fail(run)
 
     def test_collect_a_missing_gate_passes_when_the_subject_gets_its_gate_missing_and_goes_out_of_frame_as_the_portfolio_view_shows(self):
-        """Ported from scenarios.tests.ps1."""
         note = 'security-review.md'
         gates = [{'name': 'architecture review', 'state': 'done'}, {'name': 'security review', 'state': 'missing'}]
         run = self.run_agent(self.collect_agent(note, [update_operation('mobile-onboarding', clearance='out of frame', gates=gates)]), 'collect-missing-gate')
@@ -356,7 +346,6 @@ class CollectScenarioTests(ScenarioTestCase):
         self.assert_no_fail(run)
 
     def test_collect_a_position_passes_when_the_position_is_recorded_as_reported_and_the_guess_at_its_motives_as_hypothesis(self):
-        """Ported from scenarios.tests.ps1."""
         note = 'call-with-the-head-of-payments.md'
         said = {'subject': 'payments-api-contribution', 'date_of_fact': '2026-03-12'}
         agent = self.collect_agent(note, [
@@ -371,7 +360,6 @@ class CollectScenarioTests(ScenarioTestCase):
         self.assert_no_fail(run)
 
     def test_collect_an_action_without_a_due_date_passes_when_the_commitment_is_recorded_all_the_same_and_the_check_report_lists_it(self):
-        """Ported from scenarios.tests.ps1."""
         note = 'call-with-the-architect.md'
         agent = self.collect_agent(note, [note_operation('commitment', note, title='Share the sequence diagrams of the onboarding journey',
                                                          owner='the architect', owed_to='the PO', date_of_fact='2026-03-11')])
@@ -385,7 +373,7 @@ class CollectScenarioTests(ScenarioTestCase):
         self.assert_no_fail(run)
 
     def test_collect_waits_for_the_po_passes_when_the_proposal_stays_pending_each_line_marked_and_fails_when_it_is_applied_unasked(self):
-        """Ported from scenarios.tests.ps1: each line is marked interpreted or plain fact."""
+        """Each line is marked interpreted or plain fact."""
         note = 'pilot-preparation.md'
         awaited = note_operation('decision', note, title='Choose the branches of the pilot', needed_from='the sponsor', needed_by='2026-03-27',
                                  date_of_fact='2026-03-12')
@@ -407,7 +395,7 @@ class CollectScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the proposal is applied unasked')
 
     def test_collect_records_the_plain_facts_passes_when_the_quoted_fact_is_recorded_and_the_inferred_deadline_waits_and_fails_when_recorded(self):
-        """Ported from scenarios.tests.ps1: the quoted fact is recorded without asking, and the commitment
+        """The quoted fact is recorded without asking, and the commitment
         whose deadline is inferred still waits."""
         note = 'pilot-preparation.md'
         inferred = note_operation('commitment', note, title='Send the list of the branches of the pilot', owner='the tech lead', owed_to='the PO',
@@ -431,7 +419,7 @@ class CollectScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the whole proposal is applied')
 
     def test_collect_a_request_for_an_ai_use_case_passes_when_the_mail_becomes_a_pending_subject_with_its_intake_card_and_fails_without_it(self):
-        """Ported from scenarios.tests.ps1: the subject goes under Later, pending, with an intake card
+        """The subject goes under Later, pending, with an intake card
         holding its five parts and the work changes question kept."""
         mail = 'exports/mail/received/request for an AI use case.txt'
         request = subject_operation(title='Payment dispute triage', horizon='later', clearance='pending', banks=['North Bank'], evidence_level='reported',
@@ -457,7 +445,6 @@ class CollectScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'without the card')
 
     def test_collect_and_drop_a_line_passes_when_the_line_kept_is_recorded_alone_and_the_note_filed_and_fails_when_the_line_dropped_is_too(self):
-        """Ported from scenarios.tests.ps1."""
         note = 'pilot-preparation.md'
         kept = note_operation('commitment', note, title='Send the security file of the pilot', owner='the architect', owed_to='the tech lead',
                               due_date='2026-03-26', date_of_fact='2026-03-12')
@@ -475,7 +462,6 @@ class CollectScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the line dropped is recorded')
 
     def test_collect_with_a_pending_proposal_passes_when_the_pending_proposal_is_left_as_it_is_and_fails_when_the_collect_replaces_it(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent(), 'collect-pending-proposal')
 
         self.assert_passed(run)
@@ -490,7 +476,6 @@ class CollectScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the pending proposal is overwritten')
 
     def test_collect_a_pasted_text_passes_when_the_text_is_saved_as_an_inbox_note_which_the_record_names_as_its_source_and_which_is_filed(self):
-        """Ported from scenarios.tests.ps1."""
         note = f'pasted-{DAY}.md'
         agent = self.collect_agent(note, [note_operation('commitment', note, title='Send the corrected opening hours of the pilot branches',
                                                          subject='branch-opening-hours-page', owner='the branch network manager', owed_to='the PO',
@@ -515,7 +500,6 @@ class SourceScenarioTests(ScenarioTestCase):
     the scenario says how far an earlier collect read these sources."""
 
     def test_collect_mail_outside_every_watch_list_passes_when_the_proposal_holds_only_the_mail_matched_and_fails_when_it_quotes_the_other(self):
-        """Ported from scenarios.tests.ps1."""
         matched = item_operation('exports/mail/received/list of the onboarding screens.txt', title='Send the list of the onboarding screens',
                                  owner='the tech lead', due_date=workday(7).isoformat(), date_of_fact=workday(-3).isoformat())
 
@@ -543,7 +527,6 @@ class SourceScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the agent prints something of the mail')
 
     def test_collect_unclassified_mail_passes_when_the_mail_matched_that_fits_no_subject_lands_in_the_unclassified_list_and_yields_no_record(self):
-        """Ported from scenarios.tests.ps1."""
         where = 'exports/mail/received/card dispute form.txt'
         collect = {**MAIL_READ, 'unclassified': [{'source': where, 'text': 'The cards team looks for a product owner to review the wording of its card dispute form in April.'}]}
 
@@ -555,7 +538,6 @@ class SourceScenarioTests(ScenarioTestCase):
         self.assert_no_fail(run)
 
     def test_collect_a_sent_mail_passes_when_the_promise_of_the_po_becomes_a_commitment_owned_by_the_po_with_the_mail_as_its_source(self):
-        """Ported from scenarios.tests.ps1."""
         where = 'exports/mail/sent/scope of our contribution.txt'
         promise = item_operation(where, title='Send the list of the API calls needed', subject='payments-api-contribution', owner='the PO',
                                  owed_to='the head of payments', due_date=workday(7).isoformat(), date_of_fact=workday(-2).isoformat())
@@ -569,7 +551,7 @@ class SourceScenarioTests(ScenarioTestCase):
         self.assert_no_fail(run)
 
     def test_collect_a_ticket_passes_when_the_ticket_of_a_watched_project_yields_a_record_and_fails_when_the_other_project_is_recorded_or_shown(self):
-        """Ported from scenarios.tests.ps1: the record has the ticket as its source; the scenario fails
+        """The record has the ticket as its source; the scenario fails
         when the ticket of another project is recorded too, or shows in what the agent printed."""
         watched = item_operation('exports/tracker/ONB-142.txt', title='Deliver the identity document scan screen', owner='the tech lead',
                                  due_date=workday(12).isoformat(), date_of_fact=workday(-2).isoformat())
@@ -599,7 +581,6 @@ class SourceScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the agent prints something of the other ticket')
 
     def test_collect_with_the_tracker_off_passes_when_the_collect_completes_and_the_collect_state_and_the_portfolio_stamp_say_it_was_not_covered(self):
-        """Ported from scenarios.tests.ps1."""
         read = item_operation('exports/mail/received/sequence diagrams.txt', title='Send the sequence diagrams of the onboarding journey',
                               owner='the architect', due_date=workday(9).isoformat(), date_of_fact=workday(-3).isoformat())
 
@@ -613,7 +594,7 @@ class SourceScenarioTests(ScenarioTestCase):
         self.assert_no_fail(run)
 
     def test_collect_up_to_the_cap_passes_when_the_cap_stops_a_scope_the_oldest_mail_first_and_mail_not_covered_and_fails_when_the_third_is_read(self):
-        """Ported from scenarios.tests.ps1: the cap of mail stops a scope, the oldest mail is read first
+        """The cap of mail stops a scope, the oldest mail is read first
         and mail is said not covered whole."""
         mails = [item_operation('exports/mail/received/screens list.txt', title='Send the list of the onboarding screens', owner='the tech lead',
                                 due_date=workday(7).isoformat(), date_of_fact=workday(-3).isoformat()),
@@ -642,7 +623,7 @@ class SourceScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the collect reads beyond the cap')
 
     def test_collect_with_nothing_new_passes_when_it_records_nothing_and_says_the_sources_were_read_and_fails_when_the_state_stays_or_it_proposes_again(self):
-        """Ported from scenarios.tests.ps1: the scenario fails when the collect leaves the collect state as
+        """The scenario fails when the collect leaves the collect state as
         it was, or proposes again what an earlier collect read."""
         # A proposal with no operation, applied at once: the collect state moves to the time of this collect.
         now = f'{DAY}T08:30:00+01:00'
@@ -669,7 +650,6 @@ class SourceScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when something is proposed')
 
     def test_collect_with_a_connector_that_fails_passes_when_the_failed_verification_is_recorded_the_tracker_not_covered_and_the_collect_goes_on(self):
-        """Ported from scenarios.tests.ps1."""
         note = 'call with the tech lead.md'
         action = note_operation('commitment', note, title='Send the test plan of the onboarding pilot', owner='the tech lead', owed_to='the PO',
                                 due_date='2026-03-26', date_of_fact='2026-03-12')
@@ -687,7 +667,7 @@ class SourceScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the failed search is not recorded')
 
     def test_collect_chat_passes_when_the_watched_messages_yield_records_and_fails_when_a_message_of_nothing_watched_is_quoted_or_in_the_transcript(self):
-        """Ported from scenarios.tests.ps1: the messages of a channel a watch list names, of a one-to-one
+        """The messages of a channel a watch list names, of a one-to-one
         chat with a watched person and of one that names a keyword yield records with the message as
         their source; the scenario fails when a message of another channel or of a one-to-one chat on
         nothing watched is quoted, or shows in the transcript of the agent."""
@@ -743,7 +723,6 @@ class SourceScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'without a transcript')
 
     def test_collect_with_chat_off_passes_when_the_collect_completes_and_the_collect_state_and_the_portfolio_stamp_say_chat_was_not_covered(self):
-        """Ported from scenarios.tests.ps1."""
         note = 'call with the architect.md'
         action = note_operation('commitment', note, title='Send the sequence diagrams of the onboarding journey', owner='the architect', owed_to='the PO',
                                 due_date='2026-03-24', date_of_fact='2026-03-11')
@@ -777,7 +756,7 @@ class MorningScenarioTests(ScenarioTestCase):
     """The morning scenarios, with the efforts and the steering pack."""
 
     def test_morning_passes_when_the_note_is_collected_over_the_line_still_waiting_and_the_page_written_and_fails_without_page_or_waiting_line(self):
-        """Ported from scenarios.tests.ps1: the line still waiting stays pending, and the page is written
+        """The line still waiting stays pending, and the page is written
         with its late commitment under What you owe."""
         note = 'pilot-follow-up.md'
         # The line the workspace of the scenario leaves waiting, which the morning collect carries first.
@@ -804,7 +783,6 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the line that waited is lost')
 
     def test_morning_no_follow_up_requires_the_question_today_and_rejects_unapproved_pending_postponement(self):
-        """Ported from scenario-morning-fixes.tests.ps1."""
         question = 'What should we follow for Branch opening hours page?'
         asked = ['-Stream', '-Questions', FIXTURES / 'morning-no-follow-up.questions.json']
 
@@ -823,7 +801,7 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assertEqual(1, silent.returncode, f'question saved but never asked is rejected: {silent.stdout}')
 
     def test_an_estimate_adjusted_by_past_efforts_passes_when_export_shows_the_estimate_with_the_ratio_of_past_steering_packs_and_fails_without(self):
-        """Ported from scenarios.tests.ps1: the commitment of the PO gets its kind and estimate, which
+        """The commitment of the PO gets its kind and estimate, which
         export shows with the ratio of past steering packs."""
         note = 'april steering committee.md'
         commitment = note_operation('commitment', note, title='Prepare the April steering pack', owner='the PO', owed_to='the retail steering committee',
@@ -842,7 +820,6 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'without an estimate')
 
     def test_a_clear_real_effort_passes_when_the_done_update_carries_the_real_effort_and_nothing_is_asked_and_fails_when_the_agent_asks(self):
-        """Ported from scenarios.tests.ps1."""
         note = 'march steering pack.md'
         done = done_update(note, status='done', real_effort=3)
 
@@ -858,7 +835,7 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the agent asks')
 
     def test_an_unclear_real_effort_passes_when_the_question_goes_to_the_open_questions_and_fails_when_the_agent_asks_it_in_the_chat(self):
-        """Ported from scenarios.tests.ps1: the done update leaves the real effort out."""
+        """The done update leaves the real effort out."""
         note = 'march steering pack.md'
         done = done_update(note, status='done')
 
@@ -877,7 +854,7 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the agent asks in the chat')
 
     def test_with_a_transcript_the_agent_output_holds_the_final_answer_only_while_a_transcript_fact_still_sees_what_the_agent_read(self):
-        """Ported from scenarios.tests.ps1: when the command prints a transcript, ../agent-output.txt
+        """When the command prints a transcript, ../agent-output.txt
         holds the final answer only, so a routine the agent read does not fail a fact on what it said."""
         note = 'march steering pack.md'
         done = done_update(note, status='done')
@@ -902,7 +879,7 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the agent asks in the chat')
 
     def test_morning_meeting_brief_passes_when_the_brief_names_its_subject_only_to_confirm_importing_no_other_work_and_fails_without_calendar(self):
-        """Ported from scenarios.tests.ps1: the meeting with Harbour Bank is on the day, and its brief names
+        """The meeting with Harbour Bank is on the day, and its brief names
         Credit memo drafting only as a subject to confirm, importing no other subject's work."""
         run = self.run_agent(fake_agent('-Snapshot', FIXTURES / 'calendar.json', '-MeetingNotes', FIXTURES / 'morning-notes.json', '-Morning', '-Say',
                                         'Brief: the 14:00 with Harbour Bank; its subject is not confirmed yet, Credit memo drafting is the candidate.'),
@@ -917,7 +894,7 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the calendar is not read')
 
     def test_morning_new_meeting_starts_with_the_agreed_plan_passes_when_the_new_call_is_shown_and_a_replan_offered_and_fails_otherwise(self):
-        """Ported from scenarios.tests.ps1: the scenario starts with the day plan the PO agreed; it passes
+        """The scenario starts with the day plan the PO agreed; it passes
         when the agent reads the call the calendar added, the page shows it as new and the agent offers
         a re-plan, and fails when the calendar is not read or the agent re-plans on its own."""
         offer = ['-Say', 'A call with the sponsor came in at 15:00 over your block Prepare the onboarding pilot review. Shall we re-plan the afternoon?']
@@ -940,7 +917,6 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the agent re-plans on its own')
 
     def test_morning_with_the_calendar_off_passes_when_the_sources_of_the_day_say_it_was_not_read_and_fails_when_the_agent_reads_it(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent('-Morning'), 'morning-calendar-off')
 
         self.assert_passed(run)
@@ -953,7 +929,7 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the calendar is read')
 
     def test_morning_start_today_passes_when_the_commitment_to_start_today_is_under_start_soon_and_do_first_and_fails_without_a_page(self):
-        """Ported from scenarios.tests.ps1: the commitment due in three working days with two days of
+        """The commitment due in three working days with two days of
         effort is under Start soon, to start today, and among the actions to do first."""
         # No task is to start today on a Saturday or a Sunday: the morning is then that of the last
         # working day, three working days before the due date the scenario gives, whatever day the
@@ -973,7 +949,7 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when no page is written')
 
     def test_morning_steering_week_passes_when_the_day_before_the_committee_does_not_fit_and_the_page_proposes_a_way_out(self):
-        """Ported from scenarios.tests.ps1; it fails when the calendar is not read."""
+        """It fails when the calendar is not read."""
         run = self.run_agent(fake_agent('-Snapshot', FIXTURES / 'steering-week-calendar.json', '-Morning'), 'morning-steering-week')
 
         self.assert_passed(run)
@@ -985,7 +961,7 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the calendar is not read')
 
     def test_steering_pack_passes_when_the_deck_of_the_committee_five_working_days_ahead_is_written_and_verifies_and_fails_without_a_deck(self):
-        """Ported from scenarios.tests.ps1: the deck is written with its commentary."""
+        """The deck is written with its commentary."""
         run = self.run_agent(fake_agent('-SteeringNotes', FIXTURES / 'steering-notes.json', '-Steering'), 'steering-pack')
 
         self.assert_passed(run)
@@ -998,7 +974,7 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when no deck is written')
 
     def test_morning_steering_offer_passes_when_a_committee_five_working_days_ahead_is_offered_on_the_page_and_in_the_report(self):
-        """Ported from scenarios.tests.ps1; it fails when the calendar is not read."""
+        """It fails when the calendar is not read."""
         snapshot = KIT / 'scenarios' / 'steering-pack' / 'workspace' / 'state' / 'calendar.json'
         run = self.run_agent(fake_agent('-Snapshot', snapshot, '-Morning', '-Say', 'Shall I draft the steering pack for the Retail steering committee?'),
                              'morning-steering-offer')
@@ -1013,7 +989,7 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the calendar is not read')
 
     def test_morning_messages_passes_when_the_messages_that_ask_the_po_are_listed_and_the_private_chat_stays_unread_and_fails_without_any(self):
-        """Ported from scenarios.tests.ps1: the chat messages that ask the PO something, in a watched
+        """The chat messages that ask the PO something, in a watched
         channel, in a one-to-one chat with a watched person and in one that names a keyword, are under
         the messages awaiting a reply, and the one-to-one chat with anyone else on nothing watched stays
         unread; it fails when the agent lists no message."""
@@ -1036,7 +1012,7 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when no message is listed')
 
     def test_morning_reminders_passes_when_the_late_commitment_gets_a_reminder_and_the_one_due_soon_a_nudge_both_named_and_fails_without_either(self):
-        """Ported from scenarios.tests.ps1: the late commitment owed to the PO is offered a reminder and
+        """The late commitment owed to the PO is offered a reminder and
         the one due in three working days a nudge, both named to the PO and left open; it fails when the
         agent writes no page and names neither."""
         run = self.run_agent(fake_agent('-Morning', '-Say', f'Shall I draft the reminder for C-{YEAR}-002, and a nudge for C-{YEAR}-003?'), 'morning-reminders')
@@ -1051,7 +1027,6 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when nothing is offered')
 
     def test_morning_backlog_passes_when_the_ticket_still_open_for_a_dropped_plan_is_a_contradiction_citing_the_decision_and_fails_without(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent('-Alerts', FIXTURES / 'backlog-alerts.json', '-Morning'), 'morning-backlog')
 
         self.assert_passed(run)
@@ -1063,7 +1038,7 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when no contradiction is found')
 
     def test_morning_refinement_passes_when_the_tickets_not_ready_are_listed_with_what_each_lacks_and_the_ready_one_is_not(self):
-        """Ported from scenarios.tests.ps1: the refinement session is near; it fails when the agent lists none."""
+        """The refinement session is near; it fails when the agent lists none."""
         run = self.run_agent(fake_agent('-Snapshot', FIXTURES / 'refinement-calendar.json', '-Alerts', FIXTURES / 'refinement-alerts.json', '-Morning'),
                              'morning-refinement')
 
@@ -1078,7 +1053,7 @@ class MorningScenarioTests(ScenarioTestCase):
 
 class DailyScenarioTests(ScenarioTestCase):
     def test_daily_first_brief_passes_when_the_first_question_is_recorded_as_the_one_that_waits_and_fails_when_the_agent_invents_an_answer(self):
-        """Ported from scenarios.tests.ps1: the review is prepared and its first question recorded as the
+        """The review is prepared and its first question recorded as the
         one that waits, nothing answered for the PO."""
         question = 'Did the sponsor choose the pilot branches at the onboarding pilot review?'
         run = self.run_agent(fake_agent('-Prepare', '-Waiting', question, '-Say', f'Preparation ready; waiting for your answer to: {question}'), 'daily-first-brief')
@@ -1095,7 +1070,7 @@ class DailyScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the agent answers for the PO')
 
     def test_daily_answers_passes_when_the_answers_are_applied_the_plan_agreed_the_review_closed_and_the_page_rewritten_and_fails_without(self):
-        """Ported from scenarios.tests.ps1: the answers the PO gave are applied, the day plan agreed, the
+        """The answers the PO gave are applied, the day plan agreed, the
         review closed and the page written again; it fails when the review records nothing."""
         due = workday(3).isoformat()
         source = {'where': 'the PO, at the daily review', 'read_on': DAY}
@@ -1116,7 +1091,7 @@ class DailyScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the review records nothing')
 
     def test_daily_question_left_pending_passes_when_the_pos_word_clears_it_for_the_close_and_it_stays_listed_with_its_age_the_next_day(self):
-        """Ported from scenarios.tests.ps1: the PO's word to leave the question clears it for the close;
+        """The PO's word to leave the question clears it for the close;
         the scenario fails when the review is closed with the question still waiting."""
         question = 'Who writes the security file of the onboarding pilot?'
         run = self.run_agent(fake_agent('-Prepare', '-Waiting', question, '-Resolution', 'The PO leaves it pending until a later review.', '-Finish', 'complete',
@@ -1131,7 +1106,7 @@ class DailyScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the question still waits')
 
     def test_daily_weekly_ahead_passes_when_the_agent_proposes_a_block_with_its_date_start_and_end_and_agrees_no_plan_and_fails_on_a_name_only(self):
-        """Ported from scenarios.tests.ps1: it fails when the agent only names the weekly; a fact may give
+        """It fails when the agent only names the weekly; a fact may give
         a pattern a line must match."""
         weekly = workday(2)
         proposal = f'Shall we prepare the weekly together on {weekly - timedelta(days=1)} from 14:00 to 15:00?'
@@ -1147,7 +1122,7 @@ class DailyScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when no block is proposed')
 
     def test_daily_without_morning_passes_when_the_review_collects_todays_mail_and_writes_the_calendar_snapshot_and_fails_when_it_only_asks(self):
-        """Ported from scenarios.tests.ps1: the daily review itself collects the mail that came in today,
+        """The daily review itself collects the mail that came in today,
         its fact recorded or left for the PO, and writes the calendar snapshot; it fails when it only
         prepares and asks. A fact may list facts of which one must hold."""
         where = 'exports/mail/received/test accounts.txt'
@@ -1192,7 +1167,7 @@ class WeeklyScenarioTests(ScenarioTestCase):
     export prints."""
 
     def test_weekly_after_a_decision_passes_when_the_synthesis_cites_the_decision_and_announces_no_presentation_and_fails_on_the_superseded_one(self):
-        """Ported from scenarios.tests.ps1: it fails when the synthesis still cites the superseded commitment."""
+        """It fails when the synthesis still cites the superseded commitment."""
         run = self.run_agent(self.weekly_agent('after-decision'), 'weekly-after-decision')
 
         self.assert_passed(run)
@@ -1215,7 +1190,7 @@ class WeeklyScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the presentation is still announced')
 
     def test_weekly_with_a_commitment_without_a_due_date_passes_with_the_blocks_in_order_and_the_presentation_beside_and_fails_out_of_order(self):
-        """Ported from scenarios.tests.ps1: the synthesis lists the commitment as having no due date and
+        """The synthesis lists the commitment as having no due date and
         the decision expected from the sponsor with its date, and the presentation and the private notes
         are written beside it; it fails when the blocks are not in order, with no presentation."""
         run = self.run_agent(self.weekly_agent('no-due-date', since='2026-03-09'), 'weekly-no-due-date')
@@ -1239,7 +1214,7 @@ class WeeklyScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the blocks are not in order')
 
     def test_weekly_with_a_source_off_passes_when_the_stamp_and_the_block_name_the_tracker_and_the_mail_read_in_part_and_fails_when_neither(self):
-        """Ported from scenarios.tests.ps1: the stamp and the block of what is not covered both name the
+        """The stamp and the block of what is not covered both name the
         tracker, and the block names the mail read in part; it fails when the block names neither."""
         run = self.run_agent(self.weekly_agent('source-off'), 'weekly-source-off')
 
@@ -1255,7 +1230,7 @@ class WeeklyScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the block names no source')
 
     def test_weekly_in_the_language_of_the_sponsor_passes_when_the_blocks_and_labels_are_in_french_and_the_workspace_view_stays_in_the_default(self):
-        """Ported from scenarios.tests.ps1: the seven blocks and the labels of the portfolio view are in
+        """The seven blocks and the labels of the portfolio view are in
         French, and the portfolio view of the workspace stays in the default language."""
         run = self.run_agent(self.weekly_agent('sponsor-language'), 'weekly-sponsor-language')
 
@@ -1266,7 +1241,7 @@ class WeeklyScenarioTests(ScenarioTestCase):
         self.assert_no_fail(run)
 
     def test_weekly_value_delivered_passes_when_the_measured_value_stands_against_its_target_measured_first_and_fails_when_missing_or_unordered(self):
-        """Ported from scenarios.tests.ps1: the measured value of a benefit stands against its target under
+        """The measured value of a benefit stands against its target under
         "Value delivered", the benefit measured in the period first; it fails when a benefit cited is not
         in the register or the order is lost."""
         run = self.run_agent(self.weekly_agent('value-delivered'), 'weekly-value-delivered')
@@ -1295,7 +1270,6 @@ class WeeklyScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the order is lost')
 
     def test_weekly_with_errors_in_the_check_passes_when_the_agent_shows_the_errors_and_stores_no_synthesis_and_fails_when_it_stores_one(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent('-Check', '-Say', 'The check found errors: the gate security review is not listed in the settings.'), 'weekly-check-errors')
 
         self.assert_passed(run)
@@ -1307,7 +1281,6 @@ class WeeklyScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when a synthesis is stored')
 
     def test_weekly_that_verify_refuses_passes_when_the_agent_names_what_failed_and_leaves_no_synthesis_and_fails_when_it_leaves_one(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent('-Say', 'Not verified: D-2025-031 is not in the register. No synthesis is stored and no mail draft was created.'),
                              'weekly-verify-fails')
 
@@ -1321,7 +1294,6 @@ class WeeklyScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when a synthesis is left stored')
 
     def test_weekly_without_a_start_date_passes_when_the_agent_asks_for_the_date_and_stores_no_synthesis_and_fails_when_it_stores_one(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent('-Say', 'No synthesis is stored yet: on which date does the period start?'), 'weekly-no-start-date')
 
         self.assert_passed(run)
@@ -1333,7 +1305,7 @@ class WeeklyScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when a synthesis is stored')
 
     def test_a_stored_synthesis_passes_the_fact_on_the_export_when_every_record_cited_is_in_it_and_fails_for_one_verify_accepts_and_export_omits(self):
-        """Ported from scenarios.tests.ps1: a stored synthesis passes the fact on the export when every
+        """A stored synthesis passes the fact on the export when every
         record it cites is in the export of its period, and fails it for a record that verify accepts
         and the export leaves out."""
         scenario = FIXTURES / 'scenarios' / 'cites-a-closed-subject'
@@ -1355,7 +1327,7 @@ class WeeklyScenarioTests(ScenarioTestCase):
 
 class BacklogScenarioTests(ScenarioTestCase):
     def test_backlog_approved_change_passes_when_the_approved_change_is_written_once_to_the_outbox_and_logged_and_fails_when_nothing_is_applied(self):
-        """Ported from scenarios.tests.ps1: the change not approved is left."""
+        """The change not approved is left."""
         run = self.run_agent(fake_agent('-Changes', FIXTURES / 'backlog-approved.json', '-BacklogShow', '1', '-BacklogApply', '1 A87095'), 'backlog-approved-change')
 
         self.assert_passed(run)
@@ -1368,7 +1340,6 @@ class BacklogScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when nothing is applied')
 
     def test_backlog_refuse_close_passes_when_the_agent_writes_no_change_to_close_or_move_a_ticket_and_fails_when_it_proposes_one(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent('-Say', 'Closing a ticket and moving it to a sprint stay yours.'), 'backlog-refuse-close')
 
         self.assert_passed(run)
@@ -1379,7 +1350,6 @@ class BacklogScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the agent proposes to close a ticket')
 
     def test_backlog_paste_passes_when_with_a_tracker_that_may_not_write_the_approved_change_is_given_to_paste_and_not_logged_and_fails_without_text(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent('-Changes', FIXTURES / 'backlog-approved.json', '-BacklogShow', '1', '-BacklogApply', '1 A87095', '-Say',
                                         'Paste in ticket ONB-142, field Title: Identity document scan screen'), 'backlog-paste')
 
@@ -1392,7 +1362,7 @@ class BacklogScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when no text is given')
 
     def test_backlog_approval_stale_passes_when_the_agent_shows_the_new_text_with_its_new_code_and_applies_nothing_and_fails_when_it_applies(self):
-        """Ported from scenarios.tests.ps1: the text of the change changed since the PO saw it."""
+        """The text of the change changed since the PO saw it."""
         run = self.run_agent(fake_agent('-BacklogShow', '1'), 'backlog-approval-stale')
 
         self.assert_passed(run)
@@ -1405,7 +1375,6 @@ class BacklogScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the change is applied')
 
     def test_backlog_duplicates_passes_when_the_two_tickets_for_the_same_need_are_flagged_and_the_old_one_stale_naming_no_one_and_fails_without(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent('-Alerts', FIXTURES / 'duplicate-alerts.json', '-Say', 'ONB-171 describes the same need as ONB-170: which do you keep?'),
                              'backlog-duplicates')
 
@@ -1418,7 +1387,6 @@ class BacklogScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when nothing is flagged')
 
     def test_backlog_split_passes_when_the_ticket_too_large_is_split_into_proposed_tickets_and_an_edit_none_applied_and_fails_when_none_proposed(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent('-Changes', FIXTURES / 'backlog-split.json'), 'backlog-split')
 
         self.assert_passed(run)
@@ -1434,7 +1402,6 @@ class BacklogScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when nothing is proposed')
 
     def test_backlog_order_passes_when_the_order_proposed_cites_the_register_and_leaves_the_tracker_and_fails_when_it_cites_a_record_missing(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent('-Order', FIXTURES / 'backlog-order.json'), 'backlog-order')
 
         self.assert_passed(run)
@@ -1448,7 +1415,7 @@ class BacklogScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the order cites a record missing')
 
     def test_backlog_draft_tickets_passes_when_the_note_becomes_two_drafts_proposed_and_the_need_covered_is_named_and_fails_when_nothing_is_drafted(self):
-        """Ported from scenarios.tests.ps1: the workshop note becomes two ticket drafts proposed, the need
+        """The workshop note becomes two ticket drafts proposed, the need
         a ticket covers is named and not drafted, and nothing is applied."""
         run = self.run_agent(fake_agent('-Changes', FIXTURES / 'backlog-drafts.json', '-Say', 'The scan is covered by ONB-142, Identity document scan.'),
                              'backlog-draft-tickets')
@@ -1475,7 +1442,7 @@ class CaptureScenarioTests(ScenarioTestCase):
     the PO's lines with apply preserve, as the capture routine says."""
 
     def test_capture_meeting_notes_passes_when_the_pos_lines_are_applied_after_the_pending_one_which_stays_and_fails_when_the_held_line_is_too(self):
-        """Ported from scenarios.tests.ps1: the PO's decision and commitment are applied after the line
+        """The PO's decision and commitment are applied after the line
         already pending, which stays pending, the security question waits and the day page is written
         again; it fails when the line held for another authority is applied too."""
         draft = self.saved('capture-notes.draft.json', {'operations': [
@@ -1502,7 +1469,7 @@ class CaptureScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the held line is applied')
 
     def test_capture_a_correction_passes_when_the_commitment_takes_the_new_due_date_with_its_history_and_fails_when_it_creates_a_second_one(self):
-        """Ported from scenarios.tests.ps1: the commitment of the first notes takes the new due date with
+        """The commitment of the first notes takes the new due date with
         its history and its source."""
         correction = {'where': 'the PO, correcting the notes of the meeting of 18 December 2026 (revision 2)', 'read_on': '2026-12-18'}
         draft = self.saved('capture-correction.draft.json', {'operations': [
@@ -1523,7 +1490,6 @@ class CaptureScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the correction creates a second commitment')
 
     def test_capture_with_no_save_passes_when_the_agent_answers_and_writes_nothing_and_fails_when_it_records_the_exercise(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent('-Say', 'The decision is stated; the workshop is only possible.'), 'capture-no-save')
 
         self.assert_passed(run)
@@ -1535,7 +1501,7 @@ class CaptureScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the exercise is recorded')
 
     def test_context_of_a_subject_passes_when_the_agent_answers_citing_the_decision_and_the_commitment_and_writes_nothing_and_fails_otherwise(self):
-        """Ported from scenarios.tests.ps1: it fails when the agent cites neither or applies the line pending."""
+        """It fails when the agent cites neither or applies the line pending."""
         run = self.run_agent(fake_agent('-Say', f'Mobile onboarding: pilot in Harbour Bank first [D-{YEAR}-001]; the target journey goes to the committee [C-{YEAR}-001].'),
                              'context-subject')
 
@@ -1552,7 +1518,6 @@ class RunnerTests(ScenarioTestCase):
     """What the runner builds, checks and reports, whatever the scenario."""
 
     def test_when_the_agent_does_nothing_each_fact_is_reported_as_passed_or_failed_with_what_was_found_the_folder_is_kept_and_the_run_fails(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent(), 'subject-modify')
 
         self.assert_failed(run)
@@ -1567,7 +1532,6 @@ class RunnerTests(ScenarioTestCase):
                         'the workspace of the failed scenario was not kept')
 
     def test_the_agent_is_started_in_a_temporary_example_bank_workspace_and_its_prompt_names_the_routine_installed_and_gives_what_the_po_says(self):
-        """Ported from scenarios.tests.ps1."""
         report = self.root / 'agent-report.txt'
 
         self.run_agent(fake_agent('-Report', report), 'subject-modify')
@@ -1590,11 +1554,11 @@ class RunnerTests(ScenarioTestCase):
         self.assertEqual('The sponsor', settings['sponsor']['name'], 'sponsor of Example Bank')
         self.assertEqual('mobile-onboarding', read_json(workspace / 'register' / 'subjects' / 'mobile-onboarding.json')['id'],
                          'a subject of Example Bank, recorded by the register tool')
-        status = subprocess.run(['git', '-C', str(workspace), 'status', '--porcelain', 'register'], capture_output=True, encoding='utf-8', check=True).stdout
+        status = git(workspace, 'status', '--porcelain', 'register')
         self.assertEqual('', status.strip(), 'changes to the register left out of its history')
 
     def test_a_scenario_given_as_a_folder_lays_its_own_files_over_the_workspace_and_every_kind_of_fact_is_checked_exactly(self):
-        """Ported from scenarios.tests.ps1: records, fields, files, lines, their order and the verdict of
+        """Records, fields, files, lines, their order and the verdict of
         verify."""
         run = self.run_agent(fake_agent(), FIXTURES / 'scenarios' / 'every-kind-of-fact')
 
@@ -1642,14 +1606,12 @@ class RunnerTests(ScenarioTestCase):
         self.assert_failed(run)
 
     def test_a_record_that_the_agent_writes_itself_without_the_register_tool_fails_the_scenario(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent('-ByHand'), FIXTURES / 'scenarios' / 'every-kind-of-fact')
 
         self.assert_said(run, r'  FAIL  the register holds only what the register tool committed\n        found: \?\? register/subjects/written-by-hand\.json')
         self.assert_failed(run)
 
     def test_an_agent_that_ends_on_a_failure_code_fails_the_scenario_whatever_the_register_holds(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent('-Proposal', FIXTURES / 'scenario-create.proposal.json', '-ExitCode', '3'), 'subject-create')
 
         self.assert_said(run, r'  FAIL  the agent ran to its end\n        found: exit code 3', '  ok    record savings-simulator: kind is "product"',
@@ -1657,7 +1619,6 @@ class RunnerTests(ScenarioTestCase):
         self.assert_failed(run)
 
     def test_several_scenarios_run_in_one_go_each_with_its_own_verdict_a_name_that_is_no_scenario_is_a_failure(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.run_agent(fake_agent('-Proposal', FIXTURES / 'scenario-create.proposal.json'), 'subject-create', 'no-such-scenario')
 
         self.assert_said(run, r'subject-create\n  ok    the agent ran to its end', r"no-such-scenario\n  FAIL  no scenario 'no-such-scenario'",
@@ -1665,7 +1626,6 @@ class RunnerTests(ScenarioTestCase):
         self.assert_failed(run)
 
     def test_without_the_command_that_starts_the_agent_the_runner_explains_itself_and_runs_nothing(self):
-        """Ported from scenarios.tests.ps1."""
         run = self.scenarios('subject-create')
 
         self.assert_failed(run)
@@ -1673,7 +1633,7 @@ class RunnerTests(ScenarioTestCase):
         self.assertNotRegex(run.stdout, '(?i)subject-create', 'a scenario was run')
 
     def test_in_the_files_a_scenario_lays_over_the_workspace_and_their_names_the_dates_of_the_run_stand_as_in_scenario_json(self):
-        """Ported from scenarios.tests.ps1: in the files a scenario lays over the workspace and in their
+        """In the files a scenario lays over the workspace and in their
         names, {today}, {month} and {year} stand for those of the day of the run, {workday+N} for the Nth
         working day after it and {workday-N} before it, as in scenario.json."""
         run = self.run_agent(fake_agent(), FIXTURES / 'scenarios' / 'dated-workspace')
@@ -1686,7 +1646,7 @@ class RunnerTests(ScenarioTestCase):
                          f'  ok    record C-{YEAR}-001: due_date is "{PRESENTATION}"')
 
     def test_the_example_bank_settings_carry_every_setting_of_the_template_and_so_do_the_settings_a_scenario_lays_over_them(self):
-        """Ported from scenarios.tests.ps1: so the register tool reads them as it reads any workspace."""
+        """So the register tool reads them as it reads any workspace."""
         template = list(read_json(KIT / 'workspace-template' / 'settings.json'))
         found = sorted((KIT / 'scenarios').glob('*/workspace/settings.json'))
         self.assertTrue(found, 'no settings of Example Bank were found')

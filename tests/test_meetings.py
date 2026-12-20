@@ -1,14 +1,11 @@
 """Today's meetings on the day page, and the brief of a meeting: read from the calendar snapshot,
 state/calendar.json, that the morning routine writes. A meeting is tied to its exact occurrence; a
-watch list only suggests its subjects, and the agent's note names those the PO confirmed. Ported from
-meetings.tests.ps1."""
+watch list only suggests its subjects, and the agent's note names those the PO confirmed."""
 import re
-import subprocess
 import unittest
 
-from helpers import (KIT, applied, new_workspace, po, read_json, record_operation, set_proposal, snapshot, subject_operation,
-                     workspace_with_subject, write_json)
-from test_morning import block_order, first_match, read_page
+from helpers import (KIT, block_order, commit_all, first_match, new_workspace, po, read_json, read_page, record_operation, set_proposal,
+                     snapshot, subject_operation, succeeded, workspace_with_subject, write_json)
 
 # Monday 2 March 2026.
 MORNING = '2026-03-02T07:12:00+01:00'
@@ -72,7 +69,7 @@ def meetings_workspace(test):
         c(title='Confirm the test scope', subject='line 1', owner='the PO', owed_to='the tech lead', due_date='2026-03-02'),
         record_operation('decision', title='Choose the pilot scope', subject='line 2', needed_from='the sponsor', needed_by='2026-03-06'),
         record_operation('decision', title='Choose the hosting', subject='line 3', needed_from='the architect')]})
-    applied(test, workspace, '-Today', '2026-03-02')
+    succeeded(test, workspace, 'apply', '-Today', '2026-03-02')
     set_calendar(workspace, TODAYS_MEETINGS)
     return workspace
 
@@ -83,26 +80,19 @@ def set_notes(workspace, *notes):
 
 
 class MeetingsTests(unittest.TestCase):
-    def morning(self, workspace, *args):
-        run = po(workspace, 'morning', *args, '-Now', MORNING)
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
-        return run
-
     def brief(self, workspace, *args):
         return po(workspace, 'brief', *args, '-Now', MORNING)
 
     def test_the_template_declares_the_calendar_off_and_the_settings_hold_the_working_hours_of_the_po_09_00_to_18_00(self):
-        """Ported from meetings.tests.ps1."""
         template = KIT / 'workspace-template'
 
         self.assertEqual('off', read_json(template / 'connections.json')['calendar']['mode'], 'calendar mode')
         self.assertEqual([{'from': '09:00', 'to': '18:00'}], read_json(template / 'settings.json')['working_hours'], 'working hours')
 
     def test_with_the_calendar_off_the_day_holds_no_meeting_and_its_sources_say_the_calendar_was_not_read_and_the_bar_says_it_is_off(self):
-        """Ported from meetings.tests.ps1."""
         workspace = workspace_with_subject(self)
 
-        run = self.morning(workspace)
+        run = succeeded(self, workspace, 'morning', '-Now', MORNING)
 
         page = read_page(workspace)
         self.assertEqual('first owe owed decisions messages backlog start sort', block_order(page), 'blocks of the page, in order')
@@ -113,10 +103,9 @@ class MeetingsTests(unittest.TestCase):
         self.assertRegex(run.stdout, "(?im)^Today's meetings not read: calendar$", 'what morning prints')
 
     def test_the_meetings_of_today_are_blocks_of_the_day_by_start_time_each_with_its_duration_and_morning_counts_them_with_the_time_they_take(self):
-        """Ported from meetings.tests.ps1."""
         workspace = meetings_workspace(self)
 
-        run = self.morning(workspace)
+        run = succeeded(self, workspace, 'morning', '-Now', MORNING)
 
         page = read_page(workspace)
         self.assertEqual('09:30 11:00 14:00', ' '.join(re.findall('<li class="stop k-meeting[^"]*" data-block="[^"]+" data-start="([0-9:]+)"', page)), 'meetings of today, in order')
@@ -128,20 +117,18 @@ class MeetingsTests(unittest.TestCase):
         self.assertRegex(page, '(?i)<span class="src"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Calendar read at 07:05</span>', 'the bar')
 
     def test_the_units_of_the_time_booked_are_words_of_the_labels_as_every_other_word_the_register_tool_prints(self):
-        """Ported from meetings.tests.ps1."""
         workspace = meetings_workspace(self)
         path = workspace / 'tools' / 'labels' / 'en.json'
         labels = read_json(path)
         labels['morning']['meetings'].update(minutes='{0} minutes', hours='{0} hours', hours_minutes='{0} hours {1}')
         write_json(path, labels)
-        subprocess.run(['git', '-C', str(workspace), 'commit', '-q', '-am', 'Labels with long units'], check=True)
+        commit_all(workspace, 'Labels with long units')
 
-        run = self.morning(workspace)
+        run = succeeded(self, workspace, 'morning', '-Now', MORNING)
 
         self.assertRegex(run.stdout, "(?im)^Today's meetings 3 meeting\\(s\\), 2 hours booked\\. Open a line for its brief\\.$", 'the time booked')
 
     def test_the_free_time_of_the_day_is_the_time_no_meeting_takes_tentative_ones_included_and_the_gap_between_two_working_windows_is_lunch(self):
-        """Ported from meetings.tests.ps1."""
         workspace = meetings_workspace(self)
         gaps = lambda page: ', '.join(f'{kind} {start}-{end}' for kind, start, end in
                                       re.findall('<li class="stop k-(gap|break)[^"]*" data-block="[^"]+" data-start="([0-9:]+)" data-end="([0-9:]+)"', page))
@@ -159,7 +146,6 @@ class MeetingsTests(unittest.TestCase):
                          'free time within 10:00 to 12:00 and 14:00 to 18:00, lunch between them')
 
     def test_a_day_without_meetings_is_a_day_without_a_meeting_block_and_morning_prints_none(self):
-        """Ported from meetings.tests.ps1."""
         workspace = meetings_workspace(self)
         set_calendar(workspace, [TODAYS_MEETINGS[3]])
 
@@ -169,7 +155,6 @@ class MeetingsTests(unittest.TestCase):
         self.assertRegex(run.stdout, "(?im)^Today's meetings none$", 'what morning prints')
 
     def test_on_a_day_of_absence_the_page_says_so_in_one_sentence_in_place_of_the_day_in_the_pos_language(self):
-        """Ported from meetings.tests.ps1."""
         workspace = meetings_workspace(self)
         set_calendar(workspace, TODAYS_MEETINGS, [{'date': '2026-03-02', 'title': 'Leave'}])
 
@@ -184,7 +169,6 @@ class MeetingsTests(unittest.TestCase):
             self.assertNotRegex(day, '(?i)class="stop', f'a block on the day in {language}')
 
     def test_a_calendar_snapshot_read_on_an_earlier_day_is_not_read_today_for_the_day_and_for_the_bar(self):
-        """Ported from meetings.tests.ps1."""
         workspace = meetings_workspace(self)
         set_calendar(workspace, TODAYS_MEETINGS, read_at='2026-02-27T07:05:00+01:00')
 
@@ -196,7 +180,7 @@ class MeetingsTests(unittest.TestCase):
         self.assertRegex(page, '(?i)<span class="src fail"><svg class="i" aria-hidden="true"><use href="#i-warn"/></svg>Not read: calendar</span>', 'the bar')
 
     def test_a_watch_list_only_suggests_the_subjects_of_a_meeting_its_brief_imports_their_work_once_the_agents_note_names_them(self):
-        """Ported from meetings.tests.ps1: as the PO confirmed."""
+        """As the PO confirmed."""
         workspace = meetings_workspace(self)
 
         po(workspace, 'morning', '-Now', MORNING)
@@ -221,11 +205,10 @@ class MeetingsTests(unittest.TestCase):
         self.assertRegex(panel(page, '11:00'), '(?i)<dt>Subjects</dt><dd>Subject association unconfirmed</dd>', 'a meeting no note names')
 
     def test_a_watch_list_suggests_a_meetings_subject_by_whole_words_only_whatever_the_case(self):
-        """Ported from meetings.tests.ps1: the keyword AI names no daily, the tech lead no tech leader."""
+        """The keyword AI names no daily, the tech lead no tech leader."""
         workspace = workspace_with_subject(self)
         set_proposal(workspace, {'operations': [subject_operation(title='AI assistant', watch_list={'people': ['the tech lead'], 'keywords': ['AI']})]})
-        run = po(workspace, 'apply', '-Today', '2026-03-02')
-        self.assertEqual(0, run.returncode, f'exit code when recording the subject, with output: {run.stdout}')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
         set_calendar(workspace, [
             meeting('2026-03-02T09:30', '2026-03-02T09:45', 'Daily of the branch staff', ['the tech leader']),
             meeting('2026-03-02T11:00', '2026-03-02T12:00', 'ai pilot review', ['the sponsor']),
@@ -240,7 +223,6 @@ class MeetingsTests(unittest.TestCase):
         self.assertEqual('AI assistant', candidates('14:00'), 'the person among the attendees')
 
     def test_a_meeting_with_a_client_bank_shows_the_bank_its_brief_holds_the_work_of_the_subjects_the_note_names_late_work_in_red(self):
-        """Ported from meetings.tests.ps1."""
         workspace = meetings_workspace(self)
         set_notes(workspace, {'start': '2026-03-02T14:00:00+01:00', 'title': 'Credit memo pilot check-in', 'subject_ids': ['credit-memo-drafting']})
 
@@ -261,14 +243,13 @@ class MeetingsTests(unittest.TestCase):
                                                                '</span> <span class="id">C-2026-002</span></li>', 'a late commitment of the brief')
 
     def test_the_agents_notes_give_a_meeting_its_sentence_on_what_matters_and_each_decision_what_it_still_lacks(self):
-        """Ported from meetings.tests.ps1."""
         workspace = meetings_workspace(self)
         set_notes(workspace,
                   {'start': '2026-03-02T14:00:00+01:00', 'title': 'Credit memo pilot check-in', 'subject_ids': ['credit-memo-drafting'],
                    'key': 'They will ask for the pilot scope [D-2026-001], still undecided.', 'lacks': {'D-2026-001': "The sponsor's position"}},
                   {'start': '2026-03-02T09:30:00+01:00', 'title': 'Another meeting', 'key': 'Not this one.'})
 
-        self.morning(workspace)
+        succeeded(self, workspace, 'morning', '-Now', MORNING)
 
         page = read_page(workspace)
         self.assertRegex(panel(page, '14:00'), '(?i)<p class="d-key">They will ask for the pilot scope \\[D-2026-001\\], still undecided\\.</p>', 'the sentence on what matters')
@@ -276,12 +257,11 @@ class MeetingsTests(unittest.TestCase):
         self.assertNotRegex(panel(page, '09:30'), '(?i)d-key', 'a note goes to the meeting of another title')
 
     def test_notes_that_cite_a_record_missing_or_superseded_are_left_off_the_page_which_says_why_and_morning_prints_it(self):
-        """Ported from meetings.tests.ps1."""
         workspace = meetings_workspace(self)
         set_notes(workspace, {'start': '2026-03-02T14:00:00+01:00', 'title': 'Credit memo pilot check-in',
                               'key': 'Ask for the memos [C-2026-099].', 'lacks': {'D-2026-007': 'Everything'}})
 
-        run = self.morning(workspace)
+        run = succeeded(self, workspace, 'morning', '-Now', MORNING)
 
         page = read_page(workspace)
         self.assertNotRegex(panel(page, '14:00'), '(?i)d-key|Still lacks', 'a note of the refused notes is shown')
@@ -291,15 +271,14 @@ class MeetingsTests(unittest.TestCase):
                          'what morning prints')
 
     def test_brief_prints_the_brief_of_a_meeting_of_the_snapshot_for_the_chat(self):
-        """Ported from meetings.tests.ps1: of today by its time, of another day by its date and time, and
+        """Of today by its time, of another day by its date and time, and
         every meeting of a day by its date."""
         workspace = meetings_workspace(self)
         set_notes(workspace, {'start': '2026-03-02T14:00:00+01:00', 'title': 'Credit memo pilot check-in', 'subject_ids': ['credit-memo-drafting'],
                               'key': 'They will ask for the pilot scope.', 'lacks': {'D-2026-001': "The sponsor's position"}})
 
-        run = self.brief(workspace, '14:00')
+        run = succeeded(self, workspace, 'brief', '14:00', '-Now', MORNING)
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertEqual('\n'.join([
             'Calendar read at 2026-03-02T07:05:00+01:00.',
             'Calendar occurrence: 2026-03-02T14:00:00+01:00; native ID: unavailable; exact start/title only.',
@@ -313,13 +292,11 @@ class MeetingsTests(unittest.TestCase):
             'Decisions awaited:',
             "- Choose the pilot scope [D-2026-001]: from the sponsor, by 2026-03-06. Still lacks: The sponsor's position"]) + '\n', run.stdout, 'the brief of the 14:00')
 
-        run = self.brief(workspace, '2026-03-03', '10:00')
-        self.assertEqual(0, run.returncode, f'exit code for another day, with output: {run.stdout}')
+        run = succeeded(self, workspace, 'brief', '2026-03-03', '10:00', '-Now', MORNING)
         self.assertRegex(run.stdout, '(?im)^2026-03-03 10:00-11:00 KYC review, accepted\\.$', 'the meeting of another day, its subject not confirmed so its bank unknown')
         self.assertRegex(run.stdout, '(?im)^Subject association unconfirmed\\. Discovery candidates: KYC document reader$', 'its subject only suggested')
 
-        run = self.brief(workspace, '2026-03-03')
-        self.assertEqual(0, run.returncode, f'exit code for another day without a time, with output: {run.stdout}')
+        run = succeeded(self, workspace, 'brief', '2026-03-03', '-Now', MORNING)
         self.assertRegex(run.stdout, '(?im)^2026-03-03 10:00-11:00 KYC review, accepted\\.', 'with a date and no time, every meeting of that day')
 
         run = self.brief(workspace)
@@ -327,7 +304,6 @@ class MeetingsTests(unittest.TestCase):
         self.assertRegex(run.stdout, '(?im)^Subjects: none of your subjects$', 'a meeting no note names')
 
     def test_brief_for_a_start_and_an_identifier_prepares_the_brief_of_that_one_occurrence_and_refuses_one_missing_or_that_two_meetings_match(self):
-        """Ported from meetings.tests.ps1."""
         workspace = meetings_workspace(self)
         twin = lambda identifier: dict(meeting('2026-03-02T16:00', '2026-03-02T16:30', 'Pilot sync', ['the tech lead']), id=identifier)
         set_calendar(workspace, [*TODAYS_MEETINGS, twin('sync-a'), twin('sync-b')])
@@ -335,15 +311,13 @@ class MeetingsTests(unittest.TestCase):
                               'key': 'Only the second sync.'})
         before = snapshot(workspace)
 
-        run = self.brief(workspace, '--start', '2026-03-02T16:00:00+01:00', '--meeting-id', 'sync-b')
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
+        run = succeeded(self, workspace, 'brief', '--start', '2026-03-02T16:00:00+01:00', '--meeting-id', 'sync-b', '-Now', MORNING)
         self.assertRegex(run.stdout, '(?im)^Calendar occurrence: 2026-03-02T16:00:00\\+01:00; native ID: sync-b\\.$', 'the occurrence asked')
         self.assertRegex(run.stdout, '(?im)^What matters: Only the second sync\\.$', 'its note')
         self.assertRegex(run.stdout, '(?im)^- Confirm the test scope \\[C-2026-004\\]', 'the work of its subject')
         self.assertNotRegex(run.stdout, '(?i)sync-a', 'the other occurrence of the same start and title')
 
-        run = self.brief(workspace, '--start', '2026-03-02T16:00:00+01:00', '--meeting-id', 'sync-a')
-        self.assertEqual(0, run.returncode, f'exit code for the other one, with output: {run.stdout}')
+        run = succeeded(self, workspace, 'brief', '--start', '2026-03-02T16:00:00+01:00', '--meeting-id', 'sync-a', '-Now', MORNING)
         self.assertNotRegex(run.stdout, '(?i)Only the second sync|C-2026-004', 'the note of the other occurrence borrowed')
 
         for case in (('--start', '2026-03-02T16:00:00+01:00', '--title', 'Pilot sync'),
@@ -352,12 +326,10 @@ class MeetingsTests(unittest.TestCase):
             run = self.brief(workspace, *case)
             self.assertEqual(1, run.returncode, f"exit code for {' '.join(case)}, with output: {run.stdout}")
             self.assertRegex(run.stdout, '(?i)The exact calendar occurrence is missing or ambiguous', f"what brief says for {' '.join(case)}")
-        run = self.brief(workspace, '--start', '2026-03-02T14:00:00+01:00', '--title', 'Credit memo pilot check-in')
-        self.assertEqual(0, run.returncode, f'exit code for a unique occurrence without an identifier, with output: {run.stdout}')
+        run = succeeded(self, workspace, 'brief', '--start', '2026-03-02T14:00:00+01:00', '--title', 'Credit memo pilot check-in', '-Now', MORNING)
         self.assertEqual(before, snapshot(workspace), 'files of the workspace')
 
     def test_brief_says_when_no_meeting_starts_at_the_time_asked_or_when_the_calendar_is_not_read_and_writes_nothing(self):
-        """Ported from meetings.tests.ps1."""
         workspace = meetings_workspace(self)
         before = snapshot(workspace)
 

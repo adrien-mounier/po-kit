@@ -3,11 +3,10 @@ until their tickets correct them (#59, user story 35): a line named in hexadecim
 as a JSON list, a value nested past the depth ConvertTo-Json wrote, and a connection written as a
 text, which PowerShell gave a length."""
 import json
-import subprocess
 import sys
 import unittest
 
-from helpers import new_workspace, register
+from helpers import git, new_workspace, register
 
 sys.dont_write_bytecode = True
 NOW = '2026-03-02T09:15:00+01:00'
@@ -36,8 +35,8 @@ class KeptDepartureTests(unittest.TestCase):
         path.write_text(json.dumps(value), encoding='utf-8')
 
     def commit(self):
-        subprocess.run(['git', '-C', str(self.ws), 'add', '-A', '--', '.', ':(exclude)state'], check=True)
-        subprocess.run(['git', '-C', str(self.ws), 'commit', '-qm', 'Fixture'], check=True)
+        git(self.ws, 'add', '-A', '--', '.', ':(exclude)state')
+        git(self.ws, 'commit', '-qm', 'Fixture')
 
     def register(self, *args):
         done = register(self.ws, *args, '-Now', NOW)

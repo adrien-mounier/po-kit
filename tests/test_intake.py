@@ -1,13 +1,8 @@
-"""The intake of AI use cases: a request becomes a subject under Later, pending, with an intake card.
-Ported from intake.tests.ps1."""
-import subprocess
+"""The intake of AI use cases: a request becomes a subject under Later, pending, with an intake card."""
 import unittest
 
-from helpers import (KIT, applied, assert_refused, new_workspace, po, read_json, set_proposal, snapshot, subject_operation,
-                     write_file, write_json)
-from test_check import read_check_report
-from test_subject import set_settings
-from test_view import read_view
+from helpers import (KIT, assert_refused, commit_all, edit_json, new_workspace, po, read_check_report, read_json, read_view, set_proposal,
+                     snapshot, subject_operation, succeeded, write_file, write_json)
 
 MORNING = '2026-03-02T09:15:00+01:00'
 CARD = 'views/intake/complaint-triage-assistant.md'
@@ -22,14 +17,10 @@ def intake_operation(**fields):
     return subject_operation(**{**intake, **fields})
 
 
-def commit_all(workspace, message):
-    subprocess.run(['git', '-C', str(workspace), 'commit', '-q', '-am', message], check=True)
-
-
 def workspace_with_banks(test, *banks):
     """A workspace whose settings list these client banks, committed."""
     workspace = new_workspace(test)
-    set_settings(workspace, banks=list(banks))
+    edit_json(workspace / 'settings.json', lambda settings: settings.update(banks=list(banks)))
     commit_all(workspace, 'Client banks')
     return workspace
 
@@ -38,7 +29,7 @@ def intake_workspace(test, *operations):
     """A workspace whose settings list Harbour Bank, and whose register holds these subjects."""
     workspace = workspace_with_banks(test, 'Harbour Bank')
     set_proposal(workspace, {'operations': list(operations)})
-    applied(test, workspace, '-Today', '2026-03-02')
+    succeeded(test, workspace, 'apply', '-Today', '2026-03-02')
     return workspace
 
 
@@ -48,23 +39,21 @@ def read_card(workspace):
 
 class IntakeTests(unittest.TestCase):
     def test_a_subject_records_whether_the_work_changes_yes_no_or_unknown_with_one_sentence_any_other_answer_is_refused(self):
-        """Ported from intake.tests.ps1."""
         workspace = new_workspace(self)
         set_proposal(workspace, {'operations': [subject_operation(work_changes='maybe')]})
         assert_refused(self, workspace, r"Line 1: field 'work_changes' is 'maybe'; allowed: yes, no, unknown\.")
 
         set_proposal(workspace, {'operations': [subject_operation(work_changes='yes', work_changes_reason='The analysts review a draft instead of writing from scratch.')]})
-        applied(self, workspace, '-Today', '2026-03-02')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
         subject = read_json(workspace / 'register' / 'subjects' / 'mobile-onboarding.json')
         self.assertEqual('yes', subject['work_changes'], 'work changes')
         self.assertEqual('The analysts review a draft instead of writing from scratch.', subject['work_changes_reason'], 'its sentence')
 
     def test_a_subject_recorded_before_the_intake_without_its_parts_or_the_work_changes_answer_still_passes_the_check(self):
-        """Ported from intake.tests.ps1."""
         workspace = new_workspace(self)
         set_proposal(workspace, {'operations': [subject_operation()]})
-        applied(self, workspace, '-Today', '2026-03-02')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
         path = workspace / 'register' / 'subjects' / 'mobile-onboarding.json'
         old = read_json(path)
         for field in ('work_changes', 'work_changes_reason', 'problem', 'requested_by', 'data_needed', 'expected_gain'):
@@ -72,17 +61,15 @@ class IntakeTests(unittest.TestCase):
         write_json(path, old)
         commit_all(workspace, 'A subject of an older workspace')
 
-        run = po(workspace, 'check', '-Today', '2026-03-02')
+        run = succeeded(self, workspace, 'check', '-Today', '2026-03-02')
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertRegex(run.stdout, r'(?i)Check: 0 error\(s\)', 'summary')
 
     def test_a_request_taken_in_records_its_intake_parts_the_problem_who_asks_the_data_needed_and_the_expected_gain(self):
-        """Ported from intake.tests.ps1."""
         workspace = workspace_with_banks(self, 'Harbour Bank', 'North Bank')
         set_proposal(workspace, {'operations': [intake_operation()]})
 
-        applied(self, workspace, '-Today', '2026-03-02')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
         subject = read_json(workspace / 'register' / 'subjects' / 'complaint-triage-assistant.json')
         self.assertEqual('Complaints wait three days before anyone reads them.', subject['problem'], 'problem')
@@ -91,27 +78,23 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual('Every complaint routed within one hour.', subject['expected_gain'], 'expected gain')
 
     def test_check_warns_of_a_subject_under_later_pending_whose_intake_parts_are_incomplete_and_names_the_parts_missing(self):
-        """Ported from intake.tests.ps1."""
         workspace = intake_workspace(self, intake_operation(), intake_operation(title='Credit memo drafting', banks=None, data_needed=None),
                                      # Not an intake: under Now, or under Later with another clearance.
                                      subject_operation(title='Mobile onboarding', clearance='pending'),
                                      subject_operation(title='Paper statements', horizon='later'))
 
-        run = po(workspace, 'check', '-Today', '2026-03-02')
+        succeeded(self, workspace, 'check', '-Today', '2026-03-02')
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         report = read_check_report(workspace)
         self.assertRegex(report, r'### Subject under Later, pending, with an incomplete intake\r?\n\r?\n'
                                  r'- Credit memo drafting \[credit-memo-drafting\] \(missing: client bank, data needed\)\r?\n', 'the warning')
         self.assertNotRegex(report, '(?i)complaint-triage-assistant|mobile-onboarding|paper-statements', 'a subject warned of wrongly')
 
     def test_view_intake_writes_the_intake_card_of_a_subject_stamped_as_a_view_its_five_parts_whether_the_work_changes_and_its_clearance(self):
-        """Ported from intake.tests.ps1."""
         workspace = intake_workspace(self, intake_operation(work_changes='yes', work_changes_reason='Care agents stop sorting complaints by hand.'))
 
-        run = po(workspace, 'view', 'intake', 'complaint-triage-assistant', '-Now', MORNING)
+        run = succeeded(self, workspace, 'view', 'intake', 'complaint-triage-assistant', '-Now', MORNING)
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertRegex(run.stdout, r'(?i)views\\intake\\complaint-triage-assistant\.md', 'output')
         card = read_card(workspace)
         self.assertRegex(card, r'^# Intake card: Complaint triage assistant \[complaint-triage-assistant\]\n\n> Generated: 2026-03-02T09:15:00\+01:00\.\n', 'title and stamp')
@@ -121,39 +104,32 @@ class IntakeTests(unittest.TestCase):
                      '## Does the way people work change?\n\nYes: Care agents stop sorting complaints by hand.', '## Clearance\n\nPending\n'):
             self.assertIn(part, card, 'a part of the card')
         self.assertNotEqual(0xEF, (workspace / CARD).read_bytes()[0], 'the card opens with a byte order mark')
-        verify = po(workspace, 'verify', CARD)
-        self.assertEqual(0, verify.returncode, f'verify of the card, with output: {verify.stdout}')
+        succeeded(self, workspace, 'verify', CARD)
 
     def test_a_part_missing_from_the_intake_card_is_shown_as_not_given_never_left_out_and_so_is_the_work_changes_answer(self):
-        """Ported from intake.tests.ps1."""
         workspace = intake_workspace(self, intake_operation(banks=None, data_needed=None))
 
-        run = po(workspace, 'view', 'intake', 'complaint-triage-assistant', '-Now', MORNING)
+        succeeded(self, workspace, 'view', 'intake', 'complaint-triage-assistant', '-Now', MORNING)
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         card = read_card(workspace)
         self.assertIn('## Client bank\n\nnot given\n', card, 'the client bank')
         self.assertIn('## Data needed\n\nnot given\n', card, 'the data needed')
         self.assertIn('## Does the way people work change?\n\nnot given\n', card, 'the work changes answer')
 
     def test_view_intake_in_french_writes_the_card_from_the_french_template_and_labels_what_the_record_says_is_not_translated(self):
-        """Ported from intake.tests.ps1."""
         workspace = intake_workspace(self, intake_operation(data_needed=None, work_changes='unknown'))
 
-        run = po(workspace, 'view', 'intake', 'complaint-triage-assistant', 'fr', '-Now', MORNING)
+        succeeded(self, workspace, 'view', 'intake', 'complaint-triage-assistant', 'fr', '-Now', MORNING)
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         card = read_card(workspace)
         self.assertIn('\nnon renseigné\n', card, 'a part not given')
         self.assertIn('\nInconnu\n', card, 'the work changes answer')
         self.assertIn('\nEn attente\n', card, 'the clearance')
         self.assertIn('\nComplaints wait three days before anyone reads them.\n', card, 'the problem, as recorded')
         self.assertIn('\n> Génération : 2026-03-02', card, 'the stamp in French')
-        verify = po(workspace, 'verify', CARD)
-        self.assertEqual(0, verify.returncode, f'verify of the card, with output: {verify.stdout}')
+        succeeded(self, workspace, 'verify', CARD)
 
     def test_view_intake_of_a_subject_the_register_does_not_hold_or_without_a_subject_is_refused_and_writes_nothing(self):
-        """Ported from intake.tests.ps1."""
         workspace = intake_workspace(self, intake_operation())
         before = snapshot(workspace)
 
@@ -164,7 +140,6 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(before, snapshot(workspace), 'files of the workspace')
 
     def test_a_template_of_the_organisation_in_the_workspace_replaces_the_kits_for_that_workspace_the_kits_stays_in_tools(self):
-        """Ported from intake.tests.ps1."""
         workspace = intake_workspace(self, intake_operation())
         kit_template = workspace / 'tools' / 'templates' / 'intake-en.md'
         kit_before = kit_template.read_bytes()
@@ -172,9 +147,8 @@ class IntakeTests(unittest.TestCase):
                    '# Use case request {title} [{id}]\n\n{stamp}\n\nPain: {problem}\nBank: {banks}\nRequester: {requested_by}\n'
                    'Data: {data_needed}\nValue: {expected_gain}\nNew way of working: {work_changes}\nGo-ahead: {clearance}\n')
 
-        run = po(workspace, 'view', 'intake', 'complaint-triage-assistant', '-Now', MORNING)
+        succeeded(self, workspace, 'view', 'intake', 'complaint-triage-assistant', '-Now', MORNING)
 
-        self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         card = read_card(workspace)
         self.assertRegex(card, r'^# Use case request Complaint triage assistant \[complaint-triage-assistant\]\n', 'the title of the organisation')
         self.assertIn('\nRequester: the head of customer care of Harbour Bank\nData: Two years', card, 'the parts, as the organisation lays them out')
@@ -182,7 +156,6 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(kit_before, kit_template.read_bytes(), "the kit's template")
 
     def test_the_kit_ships_an_intake_card_template_in_every_language_it_has_labels_for_each_written_as_utf_8_without_a_byte_order_mark(self):
-        """Ported from intake.tests.ps1."""
         tools = KIT / 'workspace-template' / 'tools'
         for language in (tools / 'labels').glob('*.json'):
             path = tools / 'templates' / f'intake-{language.stem}.md'
@@ -190,7 +163,6 @@ class IntakeTests(unittest.TestCase):
             self.assertNotEqual(0xEF, path.read_bytes()[0], f"the template in '{language.stem}' opens with a byte order mark")
 
     def test_the_workspace_rules_say_where_a_template_of_the_organisation_goes_that_it_replaces_the_kits_there_only_and_that_every_new_subject_gets_the_work_changes_question(self):
-        """Ported from intake.tests.ps1."""
         rules = (KIT / 'workspace-template' / 'AGENTS.md').read_text(encoding='utf-8')
 
         self.assertRegex(rules, r'(?i)A template of the organisation goes in `templates/intake-<language>\.md` in this workspace', 'where the template of the organisation goes')
@@ -199,13 +171,12 @@ class IntakeTests(unittest.TestCase):
         self.assertRegex(rules, '(?i)For every new subject, a request or not, ask whether the way people work changes', 'the work changes question')
 
     def test_a_refused_request_is_closed_with_its_reason_in_its_history_and_leaves_the_portfolio_view(self):
-        """Ported from intake.tests.ps1."""
         workspace = intake_workspace(self, intake_operation())
         set_proposal(workspace, {'operations': [{'op': 'update', 'id': 'complaint-triage-assistant', 'interpreted': False,
                                                  'source': {'where': 'conversation with the PO', 'read_on': '2026-03-09'},
                                                  'fields': {'status': 'closed', 'notes': 'Refused on 2026-03-09: the complaint mails cannot leave Harbour Bank.'}}]})
 
-        applied(self, workspace, '-Today', '2026-03-09')
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-09')
 
         subject = read_json(workspace / 'register' / 'subjects' / 'complaint-triage-assistant.json')
         self.assertEqual('closed', subject['status'], 'status')
@@ -214,7 +185,6 @@ class IntakeTests(unittest.TestCase):
         self.assertNotIn('complaint-triage-assistant', read_view(workspace), 'the refused request is still in the portfolio view')
 
     def test_a_template_that_leaves_out_a_part_of_the_card_is_refused_with_the_parts_it_lacks_and_writes_nothing(self):
-        """Ported from intake.tests.ps1."""
         workspace = intake_workspace(self, intake_operation())
         write_file(workspace / 'templates' / 'intake-en.md', '# {title} [{id}]\n\n{stamp}\n\n{problem} {banks} {requested_by} {expected_gain} {clearance}\n')
         before = snapshot(workspace)

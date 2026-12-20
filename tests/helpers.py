@@ -15,8 +15,10 @@ holds that commit. A test of what only the new kit does is marked @new_kit_only,
 """
 import atexit
 from functools import cache, partial
+import html
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -63,7 +65,8 @@ if OLD:
 
 def new_kit_only(why):
     """Marks a test of what only the new kit does (the Mac, the new lock, the time zone table, the
-    UTF-8 guard, a command written in Python): it is skipped when the tests drive the old kit."""
+    UTF-8 guard, a command written in Python): it is skipped when the tests drive the old kit. why
+    says why the old kit cannot pass it."""
     return unittest.skipIf(OLD, f'new kit only: {why}')
 
 
@@ -86,8 +89,39 @@ def made_workspace(workspace):
     for args in (['init', '-q', '-b', 'main'], ['config', 'user.name', 'PO Kit tests'],
                  ['config', 'user.email', 'tests@example.com'], ['config', 'core.autocrlf', 'false'],
                  ['add', '-A'], ['commit', '-q', '-m', 'Empty workspace']):
-        subprocess.run(['git', '-C', str(workspace), *args], check=True)
+        git(workspace, *args)
     return workspace
+
+
+# --- Git --------------------------------------------------------------------------------------
+
+def git(folder, *args, check=True, env=None):
+    """Runs git in a folder, as whoever the tests commit as unless env says otherwise, and gives back
+    what it printed. The test fails when git does, unless check=False."""
+    return subprocess.run(['git', '-C', str(folder), *map(str, args)], capture_output=True, encoding='utf-8', check=check,
+                          env=env or dict(os.environ, **IDENTITY)).stdout
+
+
+def commit_all(workspace, message):
+    """Commits every change to a file the workspace already tracks, as the PO would by hand."""
+    git(workspace, 'commit', '-q', '-am', message)
+
+
+def committed(workspace):
+    """The files the last commit of the workspace holds."""
+    return git(workspace, 'show', '--name-only', '--format=', 'HEAD').splitlines()
+
+
+def unsaved(workspace, *paths):
+    """What git status says is left out of the last commit, under the paths given or everywhere, the
+    day page aside: through the launcher, a save ends by writing the day page again, after its commit."""
+    return [line for line in git(workspace, 'status', '--porcelain', '--untracked-files=all', '--', *paths).splitlines()
+            if not line.endswith('views/morning.html')]
+
+
+def register_state(workspace):
+    """The register state as the history of the workspace names the register of its last commit."""
+    return git(workspace, 'rev-parse', 'HEAD:register').strip()[:12]
 
 
 # --- Running the kit --------------------------------------------------------------------------
@@ -158,6 +192,37 @@ def write_json(path, value):
     write_file(path, json.dumps(value, ensure_ascii=False, indent=2))
 
 
+def edit_json(path, change):
+    """Changes a JSON file by hand, as the PO would: change receives its content, and changes it in place."""
+    content = read_json(path)
+    change(content)
+    write_json(path, content)
+
+
+def mail_from_a_folder(workspace):
+    """Declares the mail as read from a folder, as the PO would in the connections."""
+    edit_json(Path(workspace) / 'connections.json', lambda connections: connections.update(mail={'mode': 'folder', 'folder': 'exports\\mail'}))
+
+
+def record(workspace, path):
+    """A record of the register, by its path under register/: record(workspace, 'risks/R-2026-001.json')."""
+    return read_json(Path(workspace) / 'register' / path)
+
+
+def subject_record(workspace, name='mobile-onboarding'):
+    return record(workspace, f'subjects/{name}.json')
+
+
+def record_files(workspace):
+    """The record files of the register, as paths from the workspace, in their order."""
+    return sorted(path.relative_to(workspace).as_posix() for path in (Path(workspace) / 'register').rglob('*.json'))
+
+
+def records_written(workspace):
+    """The identifiers of the records of the register, in order, on one line."""
+    return ' '.join(sorted((path.stem for path in (Path(workspace) / 'register').rglob('*.json')), key=str.lower))
+
+
 def snapshot(folder, leave_out=LAUNCHER_FILES):
     """Every file under a folder, as its path relative to it, with its bytes: git's own folder aside,
     and by default the launcher's own files. Two snapshots equal: nothing was written."""
@@ -219,11 +284,18 @@ def add_inbox_note(workspace, name, text='Steering committee of Example Bank: th
     write_file(Path(workspace) / 'inbox' / name, text)
 
 
-def applied(test, workspace, *args):
-    """Applies the pending proposal through the launcher, and fails the test unless it is applied."""
-    run = po(workspace, 'apply', *args)
-    test.assertEqual(0, run.returncode, f'exit code of apply, with output: {run.stdout}')
+def succeeded(test, workspace, *args, **options):
+    """Runs a command through the launcher, as po does, and fails the test unless it succeeds:
+    succeeded(test, workspace, 'apply', '-Today', '2026-03-02')."""
+    run = po(workspace, *args, **options)
+    test.assertEqual(0, run.returncode, f'exit code of {args[0]}, with output: {run.stdout}')
     return run
+
+
+def exported(test, workspace, since, now='2026-03-10T09:15:00+01:00'):
+    """What export prints for the period that starts on a day, by default on the Tuesday of
+    workspace_with_week's second collect; the test fails unless it succeeds."""
+    return succeeded(test, workspace, 'export', since, '-Now', now).stdout
 
 
 def assert_refused(test, workspace, *reasons):
@@ -246,7 +318,7 @@ def workspace_with_subject(test):
     """A workspace whose register holds one subject: mobile-onboarding."""
     workspace = new_workspace(test)
     set_proposal(workspace, {'operations': [subject_operation()]})
-    applied(test, workspace, '-Today', '2026-03-02')
+    succeeded(test, workspace, 'apply', '-Today', '2026-03-02')
     return workspace
 
 
@@ -273,14 +345,11 @@ def built_week():
     folder = Path(tempfile.mkdtemp(prefix='po-kit-tests-week-'))
     atexit.register(shutil.rmtree, folder, ignore_errors=True)
     built = made_workspace(folder / 'workspace')
-    connections = read_json(built / 'connections.json')
-    connections['mail'] = {'mode': 'folder', 'folder': 'exports\\mail'}
-    write_json(built / 'connections.json', connections)
-    settings = read_json(built / 'settings.json')
-    settings['objectives'] = [{'number': 1, 'title': 'Halve the time to open an account'},
-                              {'number': 3, 'title': 'Bring the branch network on board'},
-                              {'number': 5, 'title': 'Retire the paper statements'}]
-    write_json(built / 'settings.json', settings)
+    mail_from_a_folder(built)
+    edit_json(built / 'settings.json', lambda settings: settings.update(objectives=[
+        {'number': 1, 'title': 'Halve the time to open an account'},
+        {'number': 3, 'title': 'Bring the branch network on board'},
+        {'number': 5, 'title': 'Retire the paper statements'}]))
 
     commitment, decision, risk = (partial(record_operation, kind) for kind in ('commitment', 'decision', 'risk'))
     set_proposal(built, {
@@ -324,3 +393,86 @@ def built_week():
     if second.returncode:
         raise AssertionError(f'exit code of the second apply of the week, with output: {second.stdout}')
     return built
+
+
+# --- Reading what the kit wrote ---------------------------------------------------------------
+
+def read_view(workspace, name='portfolio.md'):
+    """A view of the workspace as written, by its name under views/: the portfolio view by default."""
+    return (Path(workspace) / 'views' / name).read_text(encoding='utf-8')
+
+
+def rows(view, heading):
+    """The subjects a view shows under a heading: one line per subject, its cells joined by ' | '.
+    Nothing when the heading is absent or has no table."""
+    under, found = False, []
+    for line in view.splitlines():
+        if line.startswith('#'):
+            under = line == f'## {heading}'
+        elif under and line.startswith('|'):
+            found.append(' | '.join(cell.strip() for cell in line.strip('|').split('|')))
+    # A table opens with its header and the line under it.
+    return '\n'.join(found[2:])
+
+
+def read_check_report(workspace):
+    return read_view(workspace, 'check-report.md')
+
+
+def section(export, heading):
+    """The lines an export holds under a heading, the empty ones left out."""
+    under, found = False, []
+    for line in export.splitlines():
+        if line.startswith('## '):
+            under = line == f'## {heading}'
+        elif under and line:
+            found.append(line)
+    return '\n'.join(found)
+
+
+# --- The day page, views/morning.html ---------------------------------------------------------
+# A pattern starts with (?i) where PowerShell's -match ignored case; [regex]::Matches minded it.
+
+def read_page(workspace):
+    return read_view(workspace, 'morning.html')
+
+
+def first_match(pattern, text):
+    """What a pattern matches first in a text, or '' as PowerShell's $Matches left nothing."""
+    found = re.search(pattern, text)
+    return found[0] if found else ''
+
+
+def block(page, name):
+    """The HTML of one block of the page, found by its identifier; '' when it is absent."""
+    return first_match(f'(?is)<section class="block pg" id="{name}".*?</section>', page)
+
+
+def block_order(page):
+    return ' '.join(re.findall('<section class="block pg" id="([a-z]+)"', page))
+
+
+def count(html_block):
+    """The counts that open a block, as text. The link to the source limits of the block is not a count."""
+    found = re.search('(?is)<span class="count">(.*?)</span></h2>', html_block)
+    if found:
+        counts = re.sub('(?i)(?: \u00B7 |, )?<a class="coverage-link".*?</a>', '', found[1])
+        return html.unescape(re.sub(r'\s+', ' ', re.sub('<[^>]+>', '', counts)).strip())
+    return None
+
+
+def text(html_text):
+    """Some HTML as a reader sees it: its tags as spaces, its spaces as one."""
+    return html.unescape(re.sub(r'\s+', ' ', re.sub('<[^>]+>', ' ', html_text)).strip())
+
+
+def row(html_text, record):
+    """The HTML of the line that names a record."""
+    return first_match(f'(?is)<li class="row[^"]*">(?:(?!</li>).)*&middot; <span class="ref-id">{record}</span>.*?</li>', html_text)
+
+
+def button(html_text):
+    """The label and the request of the first button of some HTML."""
+    found = re.search('(?i)<button class="ask[^"]*" type="button" data-ask="([^"]*)"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>'
+                      '<span class="lbl">([^<]*)</span></button>', html_text)
+    return html.unescape(f'{found[2]} | {found[1]}') if found else None
