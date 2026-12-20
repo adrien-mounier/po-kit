@@ -27,6 +27,8 @@ def to_double(value):
 
 def round_double(value, places=0):
     """[Math]::Round of a double, half away from zero, as .NET Framework computes it: in doubles."""
+    if not math.isfinite(value):
+        return value
     power = 10.0 ** places
     scaled = value * power
     whole = math.trunc(scaled)
@@ -75,8 +77,10 @@ def free_days(r, calendar, day):
     total = lambda stretches: float(sum(s['end'] - s['start'] for s in stretches))
     every = total(free_time(r, meetings))
     accepted = total(free_time(r, [m for m in meetings if differs(field(m, 'status'), 'tentative', True)]))
-    # ponytail: working hours that hold no time divide by zero, where .NET went on with NaN.
-    return (every + accepted) / 2 / total(free_time(r, []))
+    hours = total(free_time(r, []))
+    # Working hours that hold no time give NaN, as .NET divides: the morning then keeps it in
+    # state/free-time.json and stops at the workload view, an old fault kept until a ticket of its own.
+    return (every + accepted) / 2 / hours if hours else math.nan
 
 
 def usable_share(r):
