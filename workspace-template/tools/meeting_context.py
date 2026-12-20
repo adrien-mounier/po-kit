@@ -8,10 +8,14 @@ time zone (notes.calendar_snapshot), and notes the agent's notes on meetings tha
 accepted. A command imports it after register: import meeting_context. Standard library only.
 """
 import re
+import subprocess
+import sys
 
-from register import differs, field, holds, matches, piped, ps_equal, read_timestamp, sort_object, text_of, trim, truthy, unique
+from register import (TOOLS, WORKSPACE, differs, field, holds, matches, piped, ps_equal, read_json, read_timestamp, sort_object, text_of,
+                      trim, truthy, unique)
 from notes import same_moment
 from records import member
+from views import web_encode
 
 
 def moment(value):
@@ -127,3 +131,28 @@ def meeting_brief(r, meeting, records, notes, meetings):
         'scope_basis': scope['basis'],
         'candidate_subjects': scope['candidates'],
     }
+
+
+def weekly_meeting_links(r, meeting, meetings, language):
+    """What the day page shows under the PO's weekly: the links to today's weekly presentation and
+    notes once their preparation verifies, or else the request to prepare it. None for any other
+    meeting. Whether it verifies is asked once per run."""
+    if not is_weekly(r, meeting, meetings):
+        return None
+    said = read_json(TOOLS / 'weekly' / 'labels' / f'{language}.json')
+    word = lambda name: web_encode(text_of(field(said, name)))
+    if getattr(r, 'weekly_link_date', None) != r.today:
+        r.weekly_link_date, r.weekly_links_valid = r.today, False
+        if (WORKSPACE / 'views' / 'weekly' / r.today / 'manifest.json').exists():
+            done = subprocess.run([sys.executable, '-B', str(TOOLS / 'weekly' / 'tool.py'), '--workspace', str(WORKSPACE), 'verify', r.today],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding='utf-8', errors='replace')
+            # The register tool in PowerShell stopped the whole morning at the first line the weekly's
+            # verify wrote to its errors, so at every verify that fails: an old fault, kept until a
+            # ticket of its own corrects it.
+            if done.stderr:
+                raise RuntimeError(done.stderr.splitlines()[0])
+            r.weekly_links_valid = done.returncode == 0
+    if r.weekly_links_valid:
+        return (f'<p class="weekly-links"><a href="weekly/{r.today}/presentation.html" target="_blank" rel="noopener">{word("open_presentation")}</a> &middot; '
+                f'<a href="weekly/{r.today}/notes.html" target="_blank" rel="noopener">{word("open_notes")}</a></p>')
+    return f'<p class="weekly-links">{word("weekly_missing")} <button class="ask" type="button" data-ask="{word("weekly_request")}">{word("prepare_weekly")}</button></p>'
