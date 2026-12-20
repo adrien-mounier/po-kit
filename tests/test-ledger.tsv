@@ -12,11 +12,11 @@
 #
 # A test is named as the runner names it, module.Class.method: test_kit.KitTests.test_...
 
-alerts.tests.ps1	backlog alerts checks the alerts of state\backlog-alerts.json, lists them, and names the refinement session near whose tickets not ready to list	pending
-alerts.tests.ps1	backlog alerts refuses the file whole, saying why: a decision missing, superseded or no decision, a ticket updated within the delay of a stale ticket, a ticket its own duplicate, a dependency without the ticket it waits for, and any field that names who works on a ticket	pending
-alerts.tests.ps1	the delay of a stale ticket is delays_in_days.ticket of the settings, 60 days in the template, and the words that show a refinement session in a meeting title are refinement_words, "refinement" and "backlog grooming" in the template, whatever the case	pending
-alerts.tests.ps1	the morning page counts the backlog alerts: a red line per ticket open for work a decision dropped, then the duplicates, the tickets not ready for the refinement session near and the stale ones, folded	pending
-alerts.tests.ps1	without backlog alerts the block says the agent wrote none; alerts refused leave the block saying they could not be written, and morning prints why	pending
+alerts.tests.ps1	backlog alerts checks the alerts of state\backlog-alerts.json, lists them, and names the refinement session near whose tickets not ready to list	replaced by	test_alerts.AlertsTests.test_backlog_alerts_checks_the_alerts_lists_them_and_names_the_refinement_session_near_whose_tickets_not_ready_to_list
+alerts.tests.ps1	backlog alerts refuses the file whole, saying why: a decision missing, superseded or no decision, a ticket updated within the delay of a stale ticket, a ticket its own duplicate, a dependency without the ticket it waits for, and any field that names who works on a ticket	replaced by	test_alerts.AlertsTests.test_backlog_alerts_refuses_the_file_whole_saying_why
+alerts.tests.ps1	the delay of a stale ticket is delays_in_days.ticket of the settings, 60 days in the template, and the words that show a refinement session in a meeting title are refinement_words, "refinement" and "backlog grooming" in the template, whatever the case	replaced by	test_alerts.AlertsTests.test_the_delay_of_a_stale_ticket_and_the_words_that_show_a_refinement_session_are_settings
+alerts.tests.ps1	the morning page counts the backlog alerts: a red line per ticket open for work a decision dropped, then the duplicates, the tickets not ready for the refinement session near and the stale ones, folded	replaced by	test_alerts.AlertsTests.test_the_morning_page_counts_the_backlog_alerts
+alerts.tests.ps1	without backlog alerts the block says the agent wrote none; alerts refused leave the block saying they could not be written, and morning prints why	replaced by	test_alerts.AlertsTests.test_without_backlog_alerts_the_block_says_the_agent_wrote_none_and_alerts_refused_could_not_be_written
 
 backlog.tests.ps1	backlog check accepts a change proposal that creates a ticket and edits the text of another	pending
 backlog.tests.ps1	backlog show gives one change as the exact text before and after, lines kept, and writes nothing but the fingerprint of that text on the change	pending
@@ -158,18 +158,18 @@ intake.tests.ps1	the workspace rules say where a template of the organisation go
 intake.tests.ps1	a refused request is closed with its reason in its history, and leaves the portfolio view	replaced by	test_intake.IntakeTests.test_a_refused_request_is_closed_with_its_reason_in_its_history_and_leaves_the_portfolio_view
 intake.tests.ps1	a template that leaves out a part of the card is refused, with the parts it lacks, and writes nothing	replaced by	test_intake.IntakeTests.test_a_template_that_leaves_out_a_part_of_the_card_is_refused_with_the_parts_it_lacks_and_writes_nothing
 
-items.tests.ps1	Do first opens the white sheet, left of the meetings, and the blocks follow in the order of the spec	pending
-items.tests.ps1	Do first shows the actions the agent wrote, numbered, each with one line of why and a filled button: a record's own button, or the one an action gives	pending
-items.tests.ps1	an action about a record no longer awaited gets no button that says it is still awaited: the action's own button, or a neutral one	pending
-items.tests.ps1	the reference of a line shows its subject and its identifier apart, so that a long subject is cut and the identifier never is	pending
-items.tests.ps1	a commitment of the PO to start today or late to start, not started, is always among the actions: first, in the page's words, when the agent left it out	pending
-items.tests.ps1	an item has its button once, in its highest block: elsewhere its line keeps its place with a pointer to that block	pending
-items.tests.ps1	a commitment under Start soon and not in Do first keeps its button there, and What you owe points to it	pending
-items.tests.ps1	a file of items that cites a missing or superseded record is refused: Do first and the messages say they could not be written, and morning prints why	pending
-items.tests.ps1	an action that names no record and gives no button and request is refused	pending
-items.tests.ps1	without the agent's file, the blocks of the agent say it wrote nothing for them	pending
-items.tests.ps1	the messages awaiting the PO's reply are a line each, the oldest first, with who asked, where and a button to draft the reply; a source not read is said	pending
-items.tests.ps1	a reminder is offered for what is owed late, a nudge for what is due within three working days with no sign of progress; morning prints them	pending
+items.tests.ps1	Do first opens the white sheet, left of the meetings, and the blocks follow in the order of the spec	replaced by	test_items.ItemsTests.test_do_first_opens_the_white_sheet_left_of_the_meetings_and_the_blocks_follow_in_the_order_of_the_spec
+items.tests.ps1	Do first shows the actions the agent wrote, numbered, each with one line of why and a filled button: a record's own button, or the one an action gives	replaced by	test_items.ItemsTests.test_do_first_shows_the_actions_the_agent_wrote_numbered_each_with_one_line_of_why_and_a_filled_button
+items.tests.ps1	an action about a record no longer awaited gets no button that says it is still awaited: the action's own button, or a neutral one	replaced by	test_items.ItemsTests.test_an_action_about_a_record_no_longer_awaited_gets_no_button_that_says_it_is_still_awaited
+items.tests.ps1	the reference of a line shows its subject and its identifier apart, so that a long subject is cut and the identifier never is	replaced by	test_items.ItemsTests.test_the_reference_of_a_line_shows_its_subject_and_its_identifier_apart
+items.tests.ps1	a commitment of the PO to start today or late to start, not started, is always among the actions: first, in the page's words, when the agent left it out	replaced by	test_items.ItemsTests.test_a_commitment_of_the_po_to_start_today_or_late_to_start_not_started_is_always_among_the_actions
+items.tests.ps1	an item has its button once, in its highest block: elsewhere its line keeps its place with a pointer to that block	replaced by	test_items.ItemsTests.test_an_item_has_its_button_once_in_its_highest_block_elsewhere_its_line_keeps_its_place_with_a_pointer_to_that_block
+items.tests.ps1	a commitment under Start soon and not in Do first keeps its button there, and What you owe points to it	replaced by	test_items.ItemsTests.test_a_commitment_under_start_soon_and_not_in_do_first_keeps_its_button_there_and_what_you_owe_points_to_it
+items.tests.ps1	a file of items that cites a missing or superseded record is refused: Do first and the messages say they could not be written, and morning prints why	replaced by	test_items.ItemsTests.test_a_file_of_items_that_cites_a_missing_or_superseded_record_is_refused
+items.tests.ps1	an action that names no record and gives no button and request is refused	replaced by	test_items.ItemsTests.test_an_action_that_names_no_record_and_gives_no_button_and_request_is_refused
+items.tests.ps1	without the agent's file, the blocks of the agent say it wrote nothing for them	replaced by	test_items.ItemsTests.test_without_the_agents_file_the_blocks_of_the_agent_say_it_wrote_nothing_for_them
+items.tests.ps1	the messages awaiting the PO's reply are a line each, the oldest first, with who asked, where and a button to draft the reply; a source not read is said	replaced by	test_items.ItemsTests.test_the_messages_awaiting_the_pos_reply_are_a_line_each_the_oldest_first
+items.tests.ps1	a reminder is offered for what is owed late, a nudge for what is due within three working days with no sign of progress; morning prints them	replaced by	test_items.ItemsTests.test_a_reminder_is_offered_for_what_is_owed_late_a_nudge_for_what_is_due_within_three_working_days_with_no_sign_of_progress
 
 kit.tests.ps1	the workspace template has the full layout, and a new workspace starts empty	replaced by	test_kit.KitTests.test_the_workspace_template_has_the_full_layout_and_a_new_workspace_starts_empty
 kit.tests.ps1	the default settings hold the delays, the validation mode, the languages, the cap, a short list of kinds of task, and empty gates, objectives, client banks and sponsor	replaced by	test_kit.KitTests.test_the_default_settings_hold_the_delays_the_validation_mode_the_languages_the_cap_the_kinds_of_task_and_empty_gates_objectives_banks_and_sponsor
@@ -193,39 +193,39 @@ launcher.tests.ps1	a project folder listed is tied to exactly one subject; one t
 launcher.tests.ps1	the workspace rules tell the agent to start every command through the launcher, by its full path, from any folder	replaced by	test_launcher.OneWorkspaceTests.test_the_workspace_rules_tell_the_agent_to_start_every_command_through_the_launcher_by_its_full_path_from_any_folder
 launcher.tests.ps1	the workspace resolution says how a session opened in any folder finds the workspace, starts its commands and keeps to the subject of a project folder	replaced by	test_launcher.OneWorkspaceTests.test_the_workspace_resolution_says_how_a_session_opened_in_any_folder_finds_the_workspace_starts_its_commands_and_keeps_to_the_subject_of_a_project_folder
 
-meetings.tests.ps1	the template declares the calendar off, and the settings hold the working hours of the PO, 09:00 to 18:00	pending
-meetings.tests.ps1	with the calendar off, the day holds no meeting and its sources say the calendar was not read, and the bar says it is off	pending
-meetings.tests.ps1	the meetings of today are blocks of the day by start time, each with its duration, and morning counts them with the time they take	pending
-meetings.tests.ps1	the units of the time booked are words of the labels, as every other word the register tool prints	pending
-meetings.tests.ps1	the free time of the day is the time no meeting takes, tentative ones included, and the gap between two working windows is lunch	pending
-meetings.tests.ps1	a day without meetings is a day without a meeting block, and morning prints none	pending
-meetings.tests.ps1	on a day of absence the page says so in one sentence in place of the day, in the PO's language	pending
-meetings.tests.ps1	a calendar snapshot read on an earlier day is not read today, for the day and for the bar	pending
-meetings.tests.ps1	a watch list only suggests the subjects of a meeting: its brief imports their work once the agent's note names them, as the PO confirmed	pending
-meetings.tests.ps1	a watch list suggests a meeting's subject by whole words only, whatever the case: the keyword AI names no daily, the tech lead no tech leader	pending
-meetings.tests.ps1	a meeting with a client bank shows the bank; its brief holds the work of the subjects the note names, late work in red	pending
-meetings.tests.ps1	the agent's notes give a meeting its sentence on what matters and each decision what it still lacks	pending
-meetings.tests.ps1	notes that cite a record missing or superseded are left off the page, which says why, and morning prints it	pending
-meetings.tests.ps1	brief prints the brief of a meeting of the snapshot for the chat: of today by its time, of another day by its date and time, and every meeting of a day by its date	pending
-meetings.tests.ps1	brief for a start and an identifier prepares the brief of that one occurrence, and refuses one that is missing or that two meetings match	pending
-meetings.tests.ps1	brief says when no meeting starts at the time asked, or when the calendar is not read, and writes nothing	pending
+meetings.tests.ps1	the template declares the calendar off, and the settings hold the working hours of the PO, 09:00 to 18:00	replaced by	test_meetings.MeetingsTests.test_the_template_declares_the_calendar_off_and_the_settings_hold_the_working_hours_of_the_po_09_00_to_18_00
+meetings.tests.ps1	with the calendar off, the day holds no meeting and its sources say the calendar was not read, and the bar says it is off	replaced by	test_meetings.MeetingsTests.test_with_the_calendar_off_the_day_holds_no_meeting_and_its_sources_say_the_calendar_was_not_read_and_the_bar_says_it_is_off
+meetings.tests.ps1	the meetings of today are blocks of the day by start time, each with its duration, and morning counts them with the time they take	replaced by	test_meetings.MeetingsTests.test_the_meetings_of_today_are_blocks_of_the_day_by_start_time_each_with_its_duration_and_morning_counts_them_with_the_time_they_take
+meetings.tests.ps1	the units of the time booked are words of the labels, as every other word the register tool prints	replaced by	test_meetings.MeetingsTests.test_the_units_of_the_time_booked_are_words_of_the_labels_as_every_other_word_the_register_tool_prints
+meetings.tests.ps1	the free time of the day is the time no meeting takes, tentative ones included, and the gap between two working windows is lunch	replaced by	test_meetings.MeetingsTests.test_the_free_time_of_the_day_is_the_time_no_meeting_takes_tentative_ones_included_and_the_gap_between_two_working_windows_is_lunch
+meetings.tests.ps1	a day without meetings is a day without a meeting block, and morning prints none	replaced by	test_meetings.MeetingsTests.test_a_day_without_meetings_is_a_day_without_a_meeting_block_and_morning_prints_none
+meetings.tests.ps1	on a day of absence the page says so in one sentence in place of the day, in the PO's language	replaced by	test_meetings.MeetingsTests.test_on_a_day_of_absence_the_page_says_so_in_one_sentence_in_place_of_the_day_in_the_pos_language
+meetings.tests.ps1	a calendar snapshot read on an earlier day is not read today, for the day and for the bar	replaced by	test_meetings.MeetingsTests.test_a_calendar_snapshot_read_on_an_earlier_day_is_not_read_today_for_the_day_and_for_the_bar
+meetings.tests.ps1	a watch list only suggests the subjects of a meeting: its brief imports their work once the agent's note names them, as the PO confirmed	replaced by	test_meetings.MeetingsTests.test_a_watch_list_only_suggests_the_subjects_of_a_meeting_its_brief_imports_their_work_once_the_agents_note_names_them
+meetings.tests.ps1	a watch list suggests a meeting's subject by whole words only, whatever the case: the keyword AI names no daily, the tech lead no tech leader	replaced by	test_meetings.MeetingsTests.test_a_watch_list_suggests_a_meetings_subject_by_whole_words_only_whatever_the_case
+meetings.tests.ps1	a meeting with a client bank shows the bank; its brief holds the work of the subjects the note names, late work in red	replaced by	test_meetings.MeetingsTests.test_a_meeting_with_a_client_bank_shows_the_bank_its_brief_holds_the_work_of_the_subjects_the_note_names_late_work_in_red
+meetings.tests.ps1	the agent's notes give a meeting its sentence on what matters and each decision what it still lacks	replaced by	test_meetings.MeetingsTests.test_the_agents_notes_give_a_meeting_its_sentence_on_what_matters_and_each_decision_what_it_still_lacks
+meetings.tests.ps1	notes that cite a record missing or superseded are left off the page, which says why, and morning prints it	replaced by	test_meetings.MeetingsTests.test_notes_that_cite_a_record_missing_or_superseded_are_left_off_the_page_which_says_why_and_morning_prints_it
+meetings.tests.ps1	brief prints the brief of a meeting of the snapshot for the chat: of today by its time, of another day by its date and time, and every meeting of a day by its date	replaced by	test_meetings.MeetingsTests.test_brief_prints_the_brief_of_a_meeting_of_the_snapshot_for_the_chat
+meetings.tests.ps1	brief for a start and an identifier prepares the brief of that one occurrence, and refuses one that is missing or that two meetings match	replaced by	test_meetings.MeetingsTests.test_brief_for_a_start_and_an_identifier_prepares_the_brief_of_that_one_occurrence_and_refuses_one_missing_or_that_two_meetings_match
+meetings.tests.ps1	brief says when no meeting starts at the time asked, or when the calendar is not read, and writes nothing	replaced by	test_meetings.MeetingsTests.test_brief_says_when_no_meeting_starts_at_the_time_asked_or_when_the_calendar_is_not_read_and_writes_nothing
 
-morning.tests.ps1	morning writes views\morning.html: one self-contained file, UTF-8 without a byte order mark, its blocks in order	pending
-morning.tests.ps1	each line is in its block, the earliest date first: what the PO owes, what is owed to the PO, the decisions awaited from the PO and from others	pending
-morning.tests.ps1	each block opens on its counts, and the command prints them, one block per line	pending
-morning.tests.ps1	a late line is red with a warning icon and how late it is, a line due today or this week amber with a clock icon and its word, a later line neither	pending
-morning.tests.ps1	each line carries a button that copies a request for the agent: a reminder for what is owed late, a nudge for what is owed within three working days	pending
-morning.tests.ps1	a block that holds nothing, its sources all read, is its heading and none on one line	pending
-morning.tests.ps1	when the last collect did not read a source, each block says so, empty or not, and so does the bar	pending
-morning.tests.ps1	the bar is the stamp of the page: the date, when it was written, the sources read and by which collect, those not read or off, and the register state	pending
-morning.tests.ps1	To sort is one count line that opens in place: the pending proposal, each unclassified item and each stale subject	pending
-morning.tests.ps1	the lines due later than this week fold beyond a short list, while late, today and this-week lines never fold	pending
-morning.tests.ps1	the labels are in the default language of the settings, and another language can be asked for; what the records say is not translated	pending
-morning.tests.ps1	what a record says is shown as text: markup or a place of the page in a title stays as written	pending
-morning.tests.ps1	morning replaces the page at each run, and apply commits it with the rest of the views	pending
+morning.tests.ps1	morning writes views\morning.html: one self-contained file, UTF-8 without a byte order mark, its blocks in order	replaced by	test_morning.MorningTests.test_morning_writes_views_morning_html_one_self_contained_file_utf8_without_a_byte_order_mark_its_blocks_in_order
+morning.tests.ps1	each line is in its block, the earliest date first: what the PO owes, what is owed to the PO, the decisions awaited from the PO and from others	replaced by	test_morning.MorningTests.test_each_line_is_in_its_block_the_earliest_date_first
+morning.tests.ps1	each block opens on its counts, and the command prints them, one block per line	replaced by	test_morning.MorningTests.test_each_block_opens_on_its_counts_and_the_command_prints_them_one_block_per_line
+morning.tests.ps1	a late line is red with a warning icon and how late it is, a line due today or this week amber with a clock icon and its word, a later line neither	replaced by	test_morning.MorningTests.test_a_late_line_is_red_a_line_due_today_or_this_week_amber_a_later_line_neither
+morning.tests.ps1	each line carries a button that copies a request for the agent: a reminder for what is owed late, a nudge for what is owed within three working days	replaced by	test_morning.MorningTests.test_each_line_carries_a_button_that_copies_a_request_for_the_agent
+morning.tests.ps1	a block that holds nothing, its sources all read, is its heading and none on one line	replaced by	test_morning.MorningTests.test_a_block_that_holds_nothing_its_sources_all_read_is_its_heading_and_none_on_one_line
+morning.tests.ps1	when the last collect did not read a source, each block says so, empty or not, and so does the bar	replaced by	test_morning.MorningTests.test_when_the_last_collect_did_not_read_a_source_each_block_says_so_empty_or_not_and_so_does_the_bar
+morning.tests.ps1	the bar is the stamp of the page: the date, when it was written, the sources read and by which collect, those not read or off, and the register state	replaced by	test_morning.MorningTests.test_the_bar_is_the_stamp_of_the_page
+morning.tests.ps1	To sort is one count line that opens in place: the pending proposal, each unclassified item and each stale subject	replaced by	test_morning.MorningTests.test_to_sort_is_one_count_line_that_opens_in_place
+morning.tests.ps1	the lines due later than this week fold beyond a short list, while late, today and this-week lines never fold	replaced by	test_morning.MorningTests.test_the_lines_due_later_than_this_week_fold_beyond_a_short_list_while_late_today_and_this_week_lines_never_fold
+morning.tests.ps1	the labels are in the default language of the settings, and another language can be asked for; what the records say is not translated	replaced by	test_morning.MorningTests.test_the_labels_are_in_the_default_language_of_the_settings_and_another_language_can_be_asked_for
+morning.tests.ps1	what a record says is shown as text: markup or a place of the page in a title stays as written	replaced by	test_morning.MorningTests.test_what_a_record_says_is_shown_as_text_markup_or_a_place_of_the_page_in_a_title_stays_as_written
+morning.tests.ps1	morning replaces the page at each run, and apply commits it with the rest of the views	replaced by	test_morning.MorningTests.test_morning_replaces_the_page_at_each_run_and_apply_commits_it_with_the_rest_of_the_views
 
-morning-fixes.tests.ps1	morning message and collection times use the PO timezone across midnight	pending
-morning-fixes.tests.ps1	morning keeps a question dated today on a subject without follow-up, the daily review asks it today, and a later date needs the PO's agreement	pending
+morning-fixes.tests.ps1	morning message and collection times use the PO timezone across midnight	replaced by	test_morning_fixes.MorningFixesTests.test_morning_message_and_collection_times_use_the_po_timezone_across_midnight
+morning-fixes.tests.ps1	morning keeps a question dated today on a subject without follow-up, the daily review asks it today, and a later date needs the PO's agreement	replaced by	test_morning_fixes.MorningFixesTests.test_morning_keeps_a_question_dated_today_on_a_subject_without_follow_up_and_a_later_date_needs_the_pos_agreement
 
 pending-provenance.tests.ps1	an archived note remains findable for a plain line and the interpreted line still awaiting approval	replaced by	test_pending_provenance.PendingProvenanceTests.test_an_archived_note_remains_findable_for_a_plain_line_and_the_interpreted_line_still_awaiting_approval
 
@@ -422,17 +422,17 @@ settle.tests.ps1	a collect that filed no note, read no source and held nothing u
 settle.tests.ps1	a collect with accents is previewed and settled with its accents intact, in files written as UTF-8 without a byte order mark	pending
 settle.tests.ps1	what a proposal says of its collect is validated like its operations: one reason per problem	pending
 
-start.tests.ps1	a commitment of the PO enters Start soon when its latest start, its due date minus its adjusted effort in working days minus a margin of one day, falls within a lead of two working days	pending
-start.tests.ps1	a task started is not late to start: past its latest start it shows as started, and late only once past its due date	pending
-start.tests.ps1	every task of Start soon is shown, none folded, whatever the meetings of the day; one whose latest start is next week is not amber	pending
-start.tests.ps1	the free time of a day is its working hours minus its meetings, a tentative one counting half, a day of absence none, times a usable share of 70%	pending
-start.tests.ps1	a day that does not fit is marked in words, an icon and red, and so are its week and the block	pending
-start.tests.ps1	a week with a day that does not fit by less than a quarter of a day says so in red, and never that nothing does not fit	pending
-start.tests.ps1	the workload says how many open commitments of the PO it leaves out, and why: no estimate or no due date	pending
-start.tests.ps1	the free time of a day goes first to the task due first	pending
-start.tests.ps1	when a day does not fit, the page proposes one way out: start a task earlier, then drop or hand over a task marked optional, then ask to move a due date	pending
-start.tests.ps1	morning keeps the free time of each day it is run, and the usable share is learned from the real efforts of the PO's done tasks once they span ten working days of it	pending
-start.tests.ps1	the margin and the lead are settings	pending
+start.tests.ps1	a commitment of the PO enters Start soon when its latest start, its due date minus its adjusted effort in working days minus a margin of one day, falls within a lead of two working days	replaced by	test_start.StartTests.test_a_commitment_of_the_po_enters_start_soon_when_its_latest_start_falls_within_a_lead_of_two_working_days
+start.tests.ps1	a task started is not late to start: past its latest start it shows as started, and late only once past its due date	replaced by	test_start.StartTests.test_a_task_started_is_not_late_to_start_past_its_latest_start_it_shows_as_started_and_late_only_once_past_its_due_date
+start.tests.ps1	every task of Start soon is shown, none folded, whatever the meetings of the day; one whose latest start is next week is not amber	replaced by	test_start.StartTests.test_every_task_of_start_soon_is_shown_none_folded_whatever_the_meetings_of_the_day
+start.tests.ps1	the free time of a day is its working hours minus its meetings, a tentative one counting half, a day of absence none, times a usable share of 70%	replaced by	test_start.StartTests.test_the_free_time_of_a_day_is_its_working_hours_minus_its_meetings_times_a_usable_share_of_70_percent
+start.tests.ps1	a day that does not fit is marked in words, an icon and red, and so are its week and the block	replaced by	test_start.StartTests.test_a_day_that_does_not_fit_is_marked_in_words_an_icon_and_red_and_so_are_its_week_and_the_block
+start.tests.ps1	a week with a day that does not fit by less than a quarter of a day says so in red, and never that nothing does not fit	replaced by	test_start.StartTests.test_a_week_with_a_day_that_does_not_fit_by_less_than_a_quarter_of_a_day_says_so_in_red_and_never_that_nothing_does_not_fit
+start.tests.ps1	the workload says how many open commitments of the PO it leaves out, and why: no estimate or no due date	replaced by	test_start.StartTests.test_the_workload_says_how_many_open_commitments_of_the_po_it_leaves_out_and_why_no_estimate_or_no_due_date
+start.tests.ps1	the free time of a day goes first to the task due first	replaced by	test_start.StartTests.test_the_free_time_of_a_day_goes_first_to_the_task_due_first
+start.tests.ps1	when a day does not fit, the page proposes one way out: start a task earlier, then drop or hand over a task marked optional, then ask to move a due date	replaced by	test_start.StartTests.test_when_a_day_does_not_fit_the_page_proposes_one_way_out
+start.tests.ps1	morning keeps the free time of each day it is run, and the usable share is learned from the real efforts of the PO's done tasks once they span ten working days of it	replaced by	test_start.StartTests.test_morning_keeps_the_free_time_of_each_day_it_is_run_and_the_usable_share_is_learned_from_the_real_efforts_of_the_pos_done_tasks
+start.tests.ps1	the margin and the lead are settings	replaced by	test_start.StartTests.test_the_margin_and_the_lead_are_settings
 
 steering.tests.ps1	steering <date> writes the deck of that committee, views\steering\<date>.html: six slides in a fixed order, one per landscape page, readable with no script and no network	pending
 steering.tests.ps1	the portfolio slide ranks the scored subjects by value times feasibility with risk, the AI Act mark and whether the work changes beside the score, then names those not scored	pending
