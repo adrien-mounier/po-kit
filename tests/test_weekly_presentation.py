@@ -1,6 +1,6 @@
 """The weekly presentation of #44: its model, its pages and the register tool's weekly command,
 on the fictional workspace of tests/fixtures/weekly_issue44.py. The persistence cases run the
-register tool under Windows PowerShell, and the weekly tool through uv, as the work machine does."""
+workspace's register tool, which starts the weekly tool."""
 from copy import deepcopy
 from html import unescape
 import json
@@ -10,7 +10,7 @@ import subprocess
 import sys
 import unittest
 
-from helpers import KIT_ROOT, new_workspace
+from helpers import IDENTITY, KIT, KIT_ROOT, install, new_workspace, register
 
 TOOLS = KIT_ROOT / "workspace-template" / "tools"
 # The tests import the weekly tool from the template: leave no bytecode in it for installs to copy.
@@ -59,11 +59,10 @@ def install_fixture(test):
 
 
 def reg(ws, *args, now=NOW, success=True):
-    result = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-File", str(ws / "tools/register.ps1"), *args, "-Now", now],
-                            capture_output=True, encoding="utf-8", errors="replace")
+    result = register(ws, *args, "-Now", now)
     if (result.returncode == 0) != success:
-        raise AssertionError(result.stdout + result.stderr)
-    return result.stdout + result.stderr
+        raise AssertionError(result.stdout)
+    return result.stdout
 
 
 def demo_synthesis(prep, capacity=None):
@@ -383,11 +382,8 @@ class PersistenceContract(unittest.TestCase):
         protected += [self.ws / "settings.json", self.ws / "connections.json"]
         before = {p: p.read_bytes() for p in protected}
         skills = self.ws.parent / "skills"
-        env = dict(os.environ, GIT_AUTHOR_NAME="PO Kit tests", GIT_COMMITTER_NAME="PO Kit tests",
-                   GIT_AUTHOR_EMAIL="tests@example.com", GIT_COMMITTER_EMAIL="tests@example.com")
-        result = subprocess.run(["powershell.exe", "-NoProfile", "-File", str(KIT_ROOT / "install.ps1"), "-Workspace", str(self.ws), "-SkillsFolder", str(skills)],
-                                capture_output=True, encoding="utf-8", errors="replace", env=env)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = install(KIT, "-Workspace", self.ws, "-SkillsFolder", skills, env=dict(os.environ, **IDENTITY))
+        self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual({p: p.read_bytes() for p in protected}, before)
         self.assertIn("weekly prepare", (skills / "weekly/SKILL.md").read_text(encoding="utf-8"))
         self.kit.verify("2026-11-24")

@@ -13,6 +13,9 @@ import unittest
 from helpers import KIT_ROOT
 from morning_fixture import MORNING
 
+if sys.platform != 'win32':
+    raise unittest.SkipTest('It loads functions of the register tool in Windows PowerShell, until #76 rewrites it for the Python one.')
+
 TOOLS = KIT_ROOT / "workspace-template" / "tools"
 
 SCOPE_HARNESS = r"""

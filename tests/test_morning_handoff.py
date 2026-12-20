@@ -9,7 +9,6 @@ import json
 import os
 from pathlib import Path
 import re
-import subprocess
 import tempfile
 import threading
 import unittest
@@ -17,7 +16,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from helpers import KIT_ROOT
+from helpers import IDENTITY, KIT, KIT_ROOT, install
 from morning_fixture import NOW, Fixture, event, operation, plan, write
 import model
 import render
@@ -281,11 +280,8 @@ class KitIntegration(unittest.TestCase):
         # A reinstall of the kit leaves the PO's plan, progress and settings as they are.
         owned = {name: (self.ws / name).read_bytes() for name in (model.PLAN, model.PROGRESS, "settings.json")}
         skills = self.ws.parent / "skills"
-        env = dict(os.environ, GIT_AUTHOR_NAME="PO Kit tests", GIT_COMMITTER_NAME="PO Kit tests",
-                   GIT_AUTHOR_EMAIL="tests@example.com", GIT_COMMITTER_EMAIL="tests@example.com")
-        result = subprocess.run(["powershell.exe", "-NoProfile", "-File", str(KIT_ROOT / "install.ps1"), "-Workspace", str(self.ws), "-SkillsFolder", str(skills)],
-                                capture_output=True, encoding="utf-8", errors="replace", env=env)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = install(KIT, "-Workspace", self.ws, "-SkillsFolder", skills, env=dict(os.environ, **IDENTITY))
+        self.assertEqual(result.returncode, 0, result.stdout)
         self.assertTrue(all((self.ws / name).read_bytes() == contents for name, contents in owned.items()))
         f.launch("morning")
         self.assertIn('class="stop k-task is-done" data-block="scope"', self.page())
@@ -529,7 +525,7 @@ class ChangesSinceThePlan(unittest.TestCase):
         del weekly["skipped"]
         write(f.plan_file, replan)
         refused = f.launch("dayplan", "preview", f.plan_file, success=False)
-        self.assertIn("must match a calendar meeting", refused.stdout + refused.stderr)
+        self.assertIn("must match a calendar meeting", refused.stdout)
 
     def test_a_meeting_drawn_from_the_calendar_never_takes_the_id_of_a_plan_block(self):
         f = self.fixture

@@ -4,7 +4,7 @@ import json
 import subprocess
 import sys
 
-from helpers import KIT_ROOT, new_workspace
+from helpers import KIT_ROOT, new_workspace, po, register as run_register
 
 # The tests import the day page's tools from the template: leave no bytecode in it for installs.
 sys.dont_write_bytecode = True
@@ -38,11 +38,10 @@ def operation(kind, title, **fields):
 
 def register(ws, *args, success=True, now=NOW):
     """Runs the register tool of the workspace directly, as the tests of the kit do."""
-    result = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-File", str(ws / "tools/register.ps1"), *map(str, args), "-Now", now],
-                            capture_output=True, encoding="utf-8", errors="replace")
+    result = run_register(ws, *args, "-Now", now)
     if (result.returncode == 0) != success:
-        raise AssertionError(result.stdout + result.stderr)
-    return result.stdout + result.stderr
+        raise AssertionError(result.stdout)
+    return result.stdout
 
 
 class Fixture:
@@ -93,10 +92,9 @@ class Fixture:
 
     def launch(self, *args, success=True, at=NOW):
         """Runs a command through the workspace's launcher, as the agent does."""
-        command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-File", str(self.ws / "tools/po.ps1"), *map(str, args), "-Now", at]
-        result = subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace")
+        result = po(self.ws, *args, "-Now", at)
         if success and result.returncode:
-            raise AssertionError(result.stdout + result.stderr)
+            raise AssertionError(result.stdout)
         if not success and not result.returncode:
             raise AssertionError("Expected a failed fixture operation: " + result.stdout)
         return result

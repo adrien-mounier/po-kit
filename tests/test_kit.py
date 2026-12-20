@@ -1,0 +1,200 @@
+"""What the kit ships: the empty workspace template and its defaults, the routines, and the names no
+file of the kit may hold. Ported from kit.tests.ps1. A pattern starts with (?i) where PowerShell's
+-match, which ignores case, found it."""
+import re
+import subprocess
+import unittest
+
+from helpers import KIT, new_workspace, read_json, temporary_folder, write_file
+
+TEMPLATE = KIT / 'workspace-template'
+
+# Two checks over every file of the kit. The products are named by their role (the mail, the chat,
+# the calendar, the tracker) everywhere; the agents are named nowhere a routine or a tool of the
+# workspace can say it, since both run unchanged on every machine. The redaction of the work
+# machine's export left its placeholders in angle brackets; none may remain.
+# A name that is also a common word (an exchange, the outlook) is caught with its capital only.
+PRODUCTS = r'\b((?i:Gmail|Jira|Azure DevOps|Microsoft Teams|Mattermost|Webex|Google Chat|WhatsApp|Google Calendar|Microsoft Graph)|Outlook|Exchange|Slack|Teams|Graph)\b'
+AGENTS = r'(?i)\b(Claude|Codex|Copilot|Gemini|MCP)\b'
+# CSS writes a value of type URL as type(<url>): that one is no placeholder.
+PLACEHOLDERS = r'(?<!type\()<(HOME|KIT|WORKSPACE|account-id|host|internal-tool|mail-connector|port|tracker-connector|url)>'
+# The files that hold these lists: this one, and the PowerShell file it was ported from.
+HOLDING_THE_LISTS = ('tests/test_kit.py', 'tests/kit.tests.ps1')
+
+
+def text_of(path):
+    return path.read_text(encoding='utf-8')
+
+
+def named(root, files, pattern):
+    """Each match of the pattern in the files under a root, as "file: match"."""
+    return [f'{file}: {match.group(0)}' for file in files
+            for match in re.finditer(pattern, (root / file).read_bytes().decode('utf-8', 'replace'))]
+
+
+def kit_files():
+    """Every file of the kit, tracked or new, but those that hold the lists."""
+    listed = subprocess.run(['git', '-C', str(KIT), 'ls-files', '--cached', '--others', '--exclude-standard'],
+                            capture_output=True, encoding='utf-8', check=True).stdout.splitlines()
+    return [file for file in listed if file not in HOLDING_THE_LISTS]
+
+
+class KitTests(unittest.TestCase):
+    def test_the_workspace_template_has_the_full_layout_and_a_new_workspace_starts_empty(self):
+        workspace = new_workspace(self)
+        tracked = subprocess.run(['git', '-C', str(workspace), 'ls-files'], capture_output=True, encoding='utf-8', check=True).stdout.splitlines()
+        for folder in ('inbox/done', 'register/subjects', 'register/commitments', 'register/decisions', 'register/risks',
+                       'register/benefits', 'views/weekly', 'state', 'tools'):
+            self.assertTrue((TEMPLATE / folder).is_dir(), f'the template lacks the folder {folder}')
+            # Version control keeps a folder only when it holds a file.
+            self.assertTrue(any(file.startswith(folder + '/') for file in tracked), f'version control would lose the folder {folder}')
+        for file in ('settings.json', 'connections.json', 'tools/register.ps1'):
+            self.assertTrue((TEMPLATE / file).is_file(), f'the template lacks the file {file}')
+        self.assertEqual([], list((workspace / 'register').rglob('*.json')), 'records in a new workspace')
+        self.assertFalse((workspace / 'state' / 'proposal.json').exists(), 'a new workspace has a pending proposal')
+
+    def test_the_default_settings_hold_the_delays_the_validation_mode_the_languages_the_cap_the_kinds_of_task_and_empty_gates_objectives_banks_and_sponsor(self):
+        settings = read_json(TEMPLATE / 'settings.json')
+
+        self.assertEqual(1, settings['format_version'])
+        self.assertEqual({'subject': 7, 'inbox_note': 2, 'source': 3},
+                         {name: settings['delays_in_days'][name] for name in ('subject', 'inbox_note', 'source')})
+        self.assertEqual('interpreted', settings['validation_mode'])
+        self.assertEqual(('en', 'en'), (settings['languages']['default'], settings['languages']['sponsor']))
+        cap = settings['per_source_cap']
+        self.assertTrue(type(cap) is int and cap > 0, f'the per-source cap is not a positive number: {cap!r}')
+        self.assertEqual([], settings['gates'])
+        self.assertEqual([], settings['objectives'])
+        self.assertEqual([], settings['banks'], 'client banks')
+        self.assertEqual(['steering pack', 'intake review', 'ticket refinement', 'client meeting preparation'], settings['task_kinds'])
+        self.assertEqual({'name': '', 'email': ''}, {name: settings['sponsor'][name] for name in ('name', 'email')})
+
+    def test_the_default_connections_read_notes_from_a_folder_which_is_always_the_inbox_and_set_mail_tracker_and_chat_to_off(self):
+        connections = read_json(TEMPLATE / 'connections.json')
+
+        self.assertEqual({'notes': 'folder', 'mail': 'off', 'tracker': 'off', 'chat': 'off'},
+                         {source: connections[source]['mode'] for source in ('notes', 'mail', 'tracker', 'chat')})
+
+    def test_every_routine_is_a_folder_that_an_agent_loads_as_a_skill_its_skill_file_opens_with_its_name_and_a_description(self):
+        routines = [folder for folder in (KIT / 'routines').iterdir() if folder.is_dir()]
+        self.assertTrue(routines, 'the kit ships no routine')
+        for routine in routines:
+            with self.subTest(routine=routine.name):
+                opening = re.match(r'(?s)---\r?\n(.+?)\r?\n---\r?\n', text_of(routine / 'SKILL.md'))
+                self.assertIsNotNone(opening, 'the routine does not open with its name and description between two lines of three dashes')
+                self.assertRegex(opening.group(1), rf'(?im)^name: {re.escape(routine.name)}\s*$')
+                self.assertRegex(opening.group(1), r'(?im)^description: \S')
+
+    def test_every_file_beside_the_routines_is_a_reference_they_share_named_with_the_kits_prefix(self):
+        references = [path.name for path in (KIT / 'routines').iterdir() if path.is_file()]
+        self.assertIn('po-kit-workspace-resolution.md', references)
+        self.assertEqual([], [name for name in references if not re.fullmatch(r'po-kit-[a-z0-9]+(-[a-z0-9]+)*\.md', name)],
+                         'files beside the routines without the prefix')
+
+    def test_no_file_of_the_kit_names_a_mail_chat_calendar_or_tracker_product_and_no_routine_and_no_tool_of_the_workspace_names_an_agent(self):
+        files = kit_files()
+        self.assertTrue('routines/collect/SKILL.md' in files and 'workspace-template/tools/register.ps1' in files, 'the files of the kit were not found')
+        self.assertEqual([], named(KIT, files, PRODUCTS), 'products named')
+        self.assertEqual([], named(KIT, [file for file in files if re.match(r'(routines|workspace-template/tools)/', file)], AGENTS), 'agents named')
+
+    def test_no_file_of_the_kit_holds_a_placeholder_the_redaction_of_the_work_machine_left(self):
+        self.assertEqual([], named(KIT, kit_files(), PLACEHOLDERS), 'placeholders left')
+
+    def test_the_two_checks_catch_every_product_agent_and_placeholder_of_a_fixture_built_to_break_them_and_no_ordinary_word_tag_or_usage_text(self):
+        fixture = temporary_folder(self)
+        write_file(fixture / 'products.md', '\n'.join((
+            'Read the mail in Outlook, the tickets in jira and the chat in Teams, through the Microsoft Graph; a thread on Slack; an Exchange mailbox. Ask Claude or the MCP server.',
+            'Not products: three teams, the outlook for March, an exchange with the sponsor, some slack in the plan, a graph of the week, po-teams-retrieval.md.')))
+        write_file(fixture / 'placeholders.md', '\n'.join((
+            'Read <WORKSPACE>/projects/<subject>/documentation/<source>.md through the <tracker-connector> and the <mail-connector>, or <internal-tool>/Codex,',
+            'at https://<host>:<port>/<url> with <account-id>, under <HOME> and <KIT>.',
+            'Not placeholders: <workspace>/tools/register.ps1, install.ps1 -Workspace <folder>, <div class="day">, <a href="#">, <url-list>, <Host>, attr(data-u type(<url>)).')))
+        files = ['products.md', 'placeholders.md']
+
+        self.assertEqual(['products.md: Outlook', 'products.md: jira', 'products.md: Teams', 'products.md: Microsoft Graph',
+                          'products.md: Slack', 'products.md: Exchange'], named(fixture, files, PRODUCTS))
+        self.assertEqual(['products.md: Claude', 'products.md: MCP', 'placeholders.md: Codex'], named(fixture, files, AGENTS))
+        found = named(fixture, files, PLACEHOLDERS)
+        self.assertEqual([], [match for match in found if not match.startswith('placeholders.md: ')], 'placeholders found in the file of products')
+        self.assertEqual('<WORKSPACE> <tracker-connector> <mail-connector> <internal-tool> <host> <port> <url> <account-id> <HOME> <KIT>',
+                         ' '.join(match.removeprefix('placeholders.md: ') for match in found))
+
+    def test_the_default_settings_give_the_daily_review_a_target_length_of_30_minutes_and_the_workspace_rules_say_so(self):
+        self.assertEqual(30, read_json(TEMPLATE / 'settings.json')['briefing_minutes'])
+        self.assertRegex(text_of(TEMPLATE / 'AGENTS.md'), '(?i)`briefing_minutes`: as `30`, the length the daily review aims at')
+
+    def test_the_workspace_rules_keep_the_open_questions_list_in_the_state_as_a_fallback_that_every_routine_asks_at_the_right_moment_not_a_queue(self):
+        rules = text_of(TEMPLATE / 'AGENTS.md')
+
+        for pattern in (r'state/questions\.json',
+                        r'"questions": \[ \{ "about": "[^"]+", "question": "[^"]+", "recommended": "[^"]+", "added": "\d{4}-\d\d-\d\d" \}',
+                        'An answered question leaves the list', 'a fallback, not a queue', 'two questions at most'):
+            self.assertRegex(rules, '(?i)' + pattern)
+
+    def test_the_daily_review_holds_the_dialogue_and_the_morning_offers_it_and_asks_nothing_of_its_own(self):
+        # One question at a time, the exact question that waits kept, the day plan as a table, the
+        # weekly prepared ahead, a close refused while a question waits.
+        daily = text_of(KIT / 'routines' / 'daily' / 'SKILL.md')
+        preparation = text_of(KIT / 'routines' / 'po-kit-day-preparation.md')
+        morning = text_of(KIT / 'routines' / 'morning' / 'SKILL.md')
+
+        for pattern in ('Run the maintained `prepare` command on invocation', 'Ask one material question at a time',
+                        'record it through `dialogue waiting`', 'Silence, elapsed time or a partial page supplies no answer',
+                        r'Use \[capture\]\(\.\./capture/SKILL\.md\) as outcomes become established',
+                        'use `-DeferMorning` for register/day-plan saves', r'Use two columns, \*\*Time\*\* and \*\*Activity\*\*',
+                        'Give lunch, breaks and buffers their own rows'):
+            self.assertRegex(daily, '(?i)' + pattern)
+        for pattern in ('propose a dedicated PO-and-agent block before the meeting, with a concrete date, start/end and purpose',
+                        'Completion refuses a waiting checkpoint until its actual answer/deferral is recorded',
+                        'Read the tracker as mail and chat are read'):
+            self.assertRegex(preparation, '(?i)' + pattern)
+        self.assertRegex(morning, '(?i)offer the daily review')
+        self.assertNotRegex(morning, '(?i)ok or next, more, skip, later, stop|## 6\\. The briefing', 'the morning still holds a briefing of its own')
+        self.assertNotRegex(daily + preparation, '(?i)grill|tracker checks|booking helper',
+                            "the daily refers to a skill of another machine or the work machine's own helpers")
+
+    def test_the_workspace_rules_say_how_the_settings_list_the_gates_the_objectives_and_the_client_banks(self):
+        rules = text_of(TEMPLATE / 'AGENTS.md')
+
+        for pattern in (r'`gates`: .*\["architecture review", "security review"\]', r'`objectives`: .*\{ "number": 1, "title": "[^"]+" \}',
+                        r'`banks`: .*\["Harbour Bank", "North Bank"\]', 'view bank Harbour Bank'):
+            self.assertRegex(rules, '(?i)' + pattern)
+
+    def test_the_workspace_rules_say_how_the_connections_declare_a_source_off_read_from_a_folder_or_read_through_a_connector_whose_every_search_is_proven(self):
+        rules = text_of(TEMPLATE / 'AGENTS.md')
+
+        for pattern in (r'\{ "mode": "off" \}', r'\{ "mode": "folder", "folder": "[^"]+" \}', r'\{ "mode": "connector", "connector": "[^"]+" \}',
+                        'A connector that answers proves no search: each search it makes for a watch list is proven once, with its date and evidence, through `readiness capability`',
+                        'a search never proven, or proven unsupported, is not made, nor replaced by a wider read',
+                        r'"verified": \{ "result": "ok", "on": "\d{4}-\d\d-\d\d" \}', '"result": "failed"'):
+            self.assertRegex(rules, '(?i)' + pattern)
+
+    def test_the_workspace_rules_name_the_weekly_synthesis_as_the_one_view_the_agent_drafts_and_say_how_the_connections_allow_a_mail_draft_and_where_the_settings_name_the_sponsor(self):
+        rules = text_of(TEMPLATE / 'AGENTS.md')
+
+        for pattern in (r'weekly synthesis, `views/weekly/<date>\.md`, is the one view you draft', '`verify`',
+                        r'\{ "mode": "connector", "connector": "[^"]+", "drafts": true \}',
+                        r'`sponsor`: .*\{ "name": "[^"]+", "email": "[^"]+" \}', r'`languages`: .*\{ "default": "en", "sponsor": "fr" \}'):
+            self.assertRegex(rules, '(?i)' + pattern)
+
+    def test_the_weekly_routine_ships_a_template_of_the_seven_blocks_in_every_language_of_the_kit_with_value_delivered_after_progress_and_commitments(self):
+        # Each opens with the title the portfolio view carries in that language.
+        languages = sorted((TEMPLATE / 'tools' / 'labels').glob('*.json'))
+        self.assertEqual(['en', 'fr'], [language.stem for language in languages])
+        for language in languages:
+            with self.subTest(language=language.stem):
+                path = KIT / 'routines' / 'weekly' / f'template-{language.stem}.md'
+                self.assertTrue(path.is_file(), 'the weekly routine has no template in this language')
+                self.assertNotEqual(0xEF, path.read_bytes()[0], 'the template opens with a byte order mark')
+                blocks = [line for line in text_of(path).splitlines() if line.startswith('# ')]
+                self.assertEqual(7, len(blocks), ' | '.join(blocks))
+                self.assertEqual(f"# {read_json(language)['portfolio']['title']}", blocks[0])
+                if language.stem == 'en':
+                    self.assertEqual(['# Portfolio view', '# Progress and commitments', '# Value delivered', '# Proposed priorities',
+                                      '# Blockers and decisions expected from the sponsor', '# Team capacity', '# Not covered this week'], blocks)
+                if language.stem == 'fr':
+                    self.assertEqual(['# Avancement et engagements', '# Valeur apportée'], blocks[1:3])
+
+
+if __name__ == '__main__':
+    unittest.main()

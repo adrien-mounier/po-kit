@@ -10,7 +10,7 @@ import subprocess
 import sys
 import unittest
 
-from helpers import KIT_ROOT, new_workspace
+from helpers import KIT_ROOT, new_workspace, po, register
 
 sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location('review', KIT_ROOT / 'workspace-template/tools/review.py')
@@ -62,16 +62,15 @@ class Workflows(unittest.TestCase):
 
     def helper(self, *args, success=True):
         """Runs the workspace's helper by its full path, as a routine does: global arguments first."""
-        result = subprocess.run(['uv.exe', 'run', '--no-project', 'python', str(self.ws / 'tools/review.py'), *args],
+        result = subprocess.run([sys.executable, '-B', str(self.ws / 'tools/review.py'), *args],
                                 capture_output=True, text=True, encoding='utf-8', errors='replace')
         self.assertEqual(success, result.returncode == 0, result.stdout + result.stderr)
         return json.loads(result.stdout) if success else result.stdout + result.stderr
 
     def reg(self, *args, success=True, now=NOW):
-        result = subprocess.run(['powershell.exe', '-NoProfile', '-File', str(self.ws / 'tools/register.ps1'), *args, '-Now', now],
-                                capture_output=True, text=True, encoding='utf-8', errors='replace')
-        self.assertEqual(success, result.returncode == 0, result.stdout + result.stderr)
-        return result.stdout + result.stderr
+        result = register(self.ws, *args, '-Now', now)
+        self.assertEqual(success, result.returncode == 0, result.stdout)
+        return result.stdout
 
     # --- context ----------------------------------------------------------------------------------
 
@@ -413,7 +412,9 @@ class Workflows(unittest.TestCase):
         review.write(draft, {'operations': [operation('commitment', 'Authorised', owner='the PO')]})
         self.helper('append', str(draft), '--expected-proposal-hash', self.helper('context')['proposal_sha256'])
         self.assertFalse((self.ws / 'views/morning.html').exists())
-        output = review.run('powershell.exe', '-NoProfile', '-File', str(self.ws / 'tools/po.ps1'), 'apply', 'preserve', '2', '-Now', NOW)
+        run = po(self.ws, 'apply', 'preserve', '2', '-Now', NOW)
+        self.assertEqual(0, run.returncode, run.stdout)
+        output = run.stdout
         self.assertIn('Applied and committed', output)
         receipt = review.read(self.ws / 'state/morning-update.json')
         self.assertEqual(('apply', 'saved'), (receipt['operation'], receipt['phase']))

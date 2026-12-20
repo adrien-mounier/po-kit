@@ -1,66 +1,42 @@
-"""The launcher, tools/po.ps1, and its lock, tools/operation_lock.py: every command of the kit starts
-through the launcher, from any folder, and one operation at a time runs on a workspace."""
+"""The launcher, tools/po.py, and its lock, tools/operation_lock.py: every command of the kit starts
+through the launcher, from any folder, and one operation at a time runs on a workspace. Then the one
+workspace, ported from launcher.tests.ps1: how a session opened in any folder finds the workspace and
+starts its commands, and the project folders a subject may be tied to."""
 import importlib.util
-import os
 import subprocess
 import sys
-import tempfile
 import time
 import unittest
-from pathlib import Path
 
-from helpers import new_workspace
+from helpers import KIT, new_kit_only, new_workspace, po, read_json, register, snapshot, temporary_folder, write_json
+from test_operation_lock import HOLD
 
 sys.dont_write_bytecode = True
-
-
-def launch(workspace, *args, cwd=None, env=None):
-    """Runs the launcher of a workspace once, as the agent would, by its full path."""
-    return subprocess.run(
-        ['powershell.exe', '-NoProfile', '-NonInteractive', '-File', str(workspace / 'tools' / 'po.ps1'), *args],
-        capture_output=True, text=True, encoding='utf-8', errors='replace', cwd=cwd, env=env)
-
-
-def register(workspace, *args):
-    """Runs the register tool of a workspace directly, for comparison."""
-    return subprocess.run(
-        ['powershell.exe', '-NoProfile', '-NonInteractive', '-File', str(workspace / 'tools' / 'register.ps1'), *args],
-        capture_output=True, text=True, encoding='utf-8', errors='replace')
+RUNNING = 'A PO Kit operation is running on this workspace. Nothing was done. Run the command again once it has ended.'
 
 
 class LauncherTests(unittest.TestCase):
     def setUp(self):
         self.workspace = new_workspace(self)
-        elsewhere = tempfile.TemporaryDirectory(prefix='po-kit-tests-elsewhere-')
-        self.addCleanup(elsewhere.cleanup)
-        self.elsewhere = elsewhere.name
+        self.elsewhere = temporary_folder(self)
 
     def test_from_any_folder_the_launcher_runs_a_command_of_the_register_tool_and_gives_back_its_output_and_exit_code(self):
         # A command that succeeds, then one that fails: both write nothing.
         for args, code in ((['backlog', 'template', 'fr'], 0), (['preview'], 1)):
-            run = launch(self.workspace, *args, cwd=self.elsewhere)
+            run = po(self.workspace, *args, cwd=self.elsewhere)
             direct = register(self.workspace, *args)
-            self.assertEqual(code, run.returncode, run.stdout + run.stderr)
+            self.assertEqual(code, run.returncode, run.stdout)
             self.assertEqual(direct.returncode, run.returncode)
             self.assertTrue(run.stdout.strip())
             self.assertEqual(direct.stdout, run.stdout)
         self.assertIn('No proposal is pending.', run.stdout)
 
     def hold(self, *args):
-        """Starts an operation through the launcher that runs until the test releases it: a command
-        added to this workspace only. It returns once the operation holds the lock."""
-        (self.workspace / 'tools' / 'commands' / 'hold.ps1').write_text(
-            "# Holds the operation until state\\release exists. A test command.\n"
-            "if ($Arguments -contains 'nested') {\n"
-            "    & powershell.exe -NoProfile -NonInteractive -File (Join-Path $Tools 'po.ps1') backlog template\n"
-            "    \"nested exit $LASTEXITCODE\"\n"
-            "}\n"
-            "[IO.File]::WriteAllText((Join-Path $Workspace 'state\\held'), '')\n"
-            "while (-not (Test-Path (Join-Path $Workspace 'state\\release'))) { Start-Sleep -Milliseconds 100 }\n",
-            encoding='ascii')
-        process = subprocess.Popen(
-            ['powershell.exe', '-NoProfile', '-NonInteractive', '-File', str(self.workspace / 'tools' / 'po.ps1'), 'hold', *args],
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
+        """Starts an operation through the launcher that runs until the test releases it: a command in
+        Python added to this workspace only. It returns once the operation holds the lock."""
+        (self.workspace / 'tools' / 'commands' / 'hold.py').write_text(HOLD, encoding='ascii')
+        process = subprocess.Popen([sys.executable, '-B', str(self.workspace / 'tools' / 'po.py'), 'hold', *args],
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
         self.addCleanup(lambda: process.poll() is None and process.kill())
         self.addCleanup(lambda: (self.workspace / 'state' / 'release').write_text(''))
         deadline = time.monotonic() + 60
@@ -75,13 +51,13 @@ class LauncherTests(unittest.TestCase):
         output, _ = process.communicate(timeout=60)
         return process.returncode, output
 
+    @new_kit_only('the new lock, held by a command written in Python')
     def test_an_operation_started_while_another_runs_is_refused_and_does_nothing(self):
         holding = self.hold()
 
-        run = launch(self.workspace, 'check', cwd=self.elsewhere)
+        run = po(self.workspace, 'check', cwd=self.elsewhere)
         self.assertEqual(1, run.returncode)
-        self.assertEqual('A PO Kit operation is running on this workspace. Nothing was done. '
-                         'Run the command again once it has ended.', run.stdout.strip())
+        self.assertEqual(RUNNING, run.stdout.strip())
         self.assertFalse((self.workspace / 'views' / 'check-report.md').exists())
 
         with self.assertRaisesRegex(FileExistsError, 'A PO Kit operation is running on this workspace'):
@@ -89,16 +65,17 @@ class LauncherTests(unittest.TestCase):
                 pass
 
         self.assertEqual(0, self.release(holding)[0])
-        self.assertEqual(0, launch(self.workspace, 'check').returncode)
+        self.assertEqual(0, po(self.workspace, 'check').returncode)
         self.assertTrue((self.workspace / 'views' / 'check-report.md').exists())
 
     def test_the_file_the_lock_leaves_is_never_saved_in_the_history_of_the_workspace(self):
-        launch(self.workspace, 'check')
+        po(self.workspace, 'check')
         self.assertTrue((self.workspace / 'state' / 'operation.lock').exists())
         status = subprocess.run(['git', '-C', str(self.workspace), 'status', '--porcelain', '--untracked-files=all'],
                                 capture_output=True, text=True, check=True).stdout
         self.assertNotIn('operation.lock', status)
 
+    @new_kit_only('the new lock, held by a command written in Python')
     def test_a_command_the_running_operation_starts_itself_is_let_through(self):
         # Started by an operation of the launcher.
         code, output = self.release(self.hold('nested'))
@@ -108,20 +85,21 @@ class LauncherTests(unittest.TestCase):
 
         # Started by an operation of a tool in Python, with the environment the lock gives.
         with operation_lock(self.workspace) as env:
-            self.assertEqual(0, launch(self.workspace, 'check', env=env).returncode)
-            refused = launch(self.workspace, 'check', env={k: v for k, v in env.items() if k != 'PO_KIT_LOCK_TOKEN'})
+            self.assertEqual(0, po(self.workspace, 'check', env=env).returncode)
+            refused = po(self.workspace, 'check', env={k: v for k, v in env.items() if k != 'PO_KIT_LOCK_TOKEN'})
             self.assertEqual(1, refused.returncode)
             self.assertIn('A PO Kit operation is running', refused.stdout)
-            stranger = launch(self.workspace, 'check', env=dict(env, PO_KIT_LOCK_TOKEN='0' * 32))
+            stranger = po(self.workspace, 'check', env=dict(env, PO_KIT_LOCK_TOKEN='0' * 32))
             self.assertEqual(1, stranger.returncode)
 
+    @new_kit_only('the new lock, held by a command written in Python')
     def test_a_crash_leaves_nothing_that_blocks_the_next_operation(self):
         # An operation of the launcher, killed while it runs.
         holding = self.hold()
         holding.kill()
         holding.wait(timeout=60)
-        holding.stdout.close()  # the register tool it started still runs, until the test ends
-        run = launch(self.workspace, 'check')
+        holding.stdout.close()  # the register tool it started still runs, until the test releases it
+        run = po(self.workspace, 'check')
         self.assertEqual(0, run.returncode, run.stdout)
 
         # An operation of a tool in Python, killed while it holds the lock.
@@ -134,13 +112,21 @@ class LauncherTests(unittest.TestCase):
             stdout=subprocess.PIPE, text=True)
         self.addCleanup(lambda: python.poll() is None and python.kill())
         self.assertEqual('held', python.stdout.readline().strip())
-        self.assertEqual(1, launch(self.workspace, 'check').returncode)
+        self.assertEqual(1, po(self.workspace, 'check').returncode)
         python.kill()
         python.communicate(timeout=60)
         self.assertTrue((self.workspace / 'state' / 'operation.lock').exists())
-        self.assertEqual(0, launch(self.workspace, 'check').returncode)
+        self.assertEqual(0, po(self.workspace, 'check').returncode)
         with operation_lock(self.workspace):
             pass
+
+        # The command the killed launcher started ends before the workspace goes: once it is gone,
+        # the command would wait for ever.
+        (self.workspace / 'state' / 'release').write_text('')
+        deadline = time.monotonic() + 60
+        while (self.workspace / 'state' / 'held').exists():
+            self.assertLess(time.monotonic(), deadline, 'the command the launcher started never ended')
+            time.sleep(0.1)
 
 
 def operation_lock(workspace):
@@ -149,6 +135,70 @@ def operation_lock(workspace):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module.operation_lock(workspace)
+
+
+class OneWorkspaceTests(unittest.TestCase):
+    def test_a_workspace_with_no_project_folder_listed_runs_as_before_the_setting_is_there_empty(self):
+        workspace = new_workspace(self)
+        settings = read_json(workspace / 'settings.json')
+
+        self.assertEqual([], settings['project_folders'], 'project folders listed by default')
+        run = po(workspace, 'check')
+        self.assertEqual(0, run.returncode, f'exit code of check, with output: {run.stdout}')
+
+    def test_a_project_folder_listed_is_tied_to_exactly_one_subject_one_tied_to_two_or_listed_without_its_one_subject_is_refused_and_nothing_is_done(self):
+        # The same folder written another way: on Windows with backslashes, in capitals and with a
+        # final separator; on a Mac, which has no drive and reads a backslash as a letter, in
+        # capitals and with a final separator.
+        root, other_way = ('C:/projects', 'C:\\projects\\Credit-Memo\\') if sys.platform == 'win32' else ('/projects', '/projects/Credit-Memo/')
+        workspace = new_workspace(self)
+        settings = read_json(workspace / 'settings.json')
+        settings['project_folders'] = [{'folder': f'{root}/mobile-onboarding', 'subject': 'mobile-onboarding'},
+                                       {'folder': f'{root}/credit-memo', 'subject': 'credit-memo'},
+                                       {'folder': f'{root}/credit-memo/annex', 'subject': 'credit-memo'}]
+        write_json(workspace / 'settings.json', settings)
+        run = po(workspace, 'check')
+        self.assertEqual(0, run.returncode, f'exit code of check with one subject per folder, with output: {run.stdout}')
+
+        cases = (
+            ('the same folder, two subjects', rf"The project folder '{root}/credit-memo' is tied to two subjects, branch-finder and credit-memo\.",
+             [{'folder': f'{root}/credit-memo', 'subject': 'credit-memo'}, {'folder': other_way, 'subject': 'branch-finder'}]),
+            ('a folder under the folder of another subject', rf"The project folder '{root}/credit-memo/branch' is tied to two subjects, credit-memo and branch-finder\.",
+             [{'folder': f'{root}/credit-memo', 'subject': 'credit-memo'}, {'folder': f'{root}/credit-memo/branch', 'subject': 'branch-finder'}]),
+            ('two subjects in one entry', 'Each project folder gives its folder and the one subject it is tied to',
+             [{'folder': f'{root}/credit-memo', 'subject': ['credit-memo', 'branch-finder']}]),
+            ('no subject', 'Each project folder gives its folder and the one subject it is tied to', [{'folder': f'{root}/credit-memo'}]))
+        for why, says, folders in cases:
+            settings['project_folders'] = folders
+            write_json(workspace / 'settings.json', settings)
+            before = snapshot(workspace)
+            for command in ('check', 'preview', 'morning'):
+                with self.subTest(why=why, command=command):
+                    run = po(workspace, command)
+                    self.assertEqual(1, run.returncode, f'exit code, with output: {run.stdout}')
+                    self.assertRegex(run.stdout, rf'(?i){says}.* Nothing was done\. It is project_folders in settings\.json\.')
+                    self.assertEqual(before, snapshot(workspace), 'files of the workspace')
+
+    def test_the_workspace_rules_tell_the_agent_to_start_every_command_through_the_launcher_by_its_full_path_from_any_folder(self):
+        rules = (KIT / 'workspace-template' / 'AGENTS.md').read_text(encoding='utf-8')
+
+        # With a forward slash, the command runs the same in a Unix-style shell, which eats a backslash.
+        for pattern in ('Start every command through the launcher', r'powershell -NoProfile -File <workspace>/tools/po\.ps1 <command>',
+                        'when it says an operation is running, nothing was done',
+                        'During a daily review, `-DeferMorning` at the end of a save saves and verifies now and leaves the page to the next `morning`',
+                        'the save holds but the day page could not be written, correct the cause it gives and run `morning` again; never run the save again',
+                        '`morningview start` shows the day page through a small server on this machine',
+                        r'`project_folders`: .*\[\{ "folder": "[^"]+", "subject": "[^"]+" \}\]`, empty by default'):
+            self.assertRegex(rules, '(?i)' + pattern)
+
+    def test_the_workspace_resolution_says_how_a_session_opened_in_any_folder_finds_the_workspace_starts_its_commands_and_keeps_to_the_subject_of_a_project_folder(self):
+        resolution = (KIT / 'routines' / 'po-kit-workspace-resolution.md').read_text(encoding='utf-8')
+
+        for pattern in ('whatever folder the session was opened in', 'the path the PO gave you', 'the agent instructions a project folder keeps',
+                        'then each folder above it', r'powershell -NoProfile -File <workspace>/tools/po\.ps1 <command>',
+                        '`project_folders`.*you write to the register about that subject only'):
+            self.assertRegex(resolution, '(?i)' + pattern)
+        self.assertNotRegex(resolution, '(?i)parent folder|configuration of a parent', 'the resolution still relies on a parent folder')
 
 
 if __name__ == '__main__':
