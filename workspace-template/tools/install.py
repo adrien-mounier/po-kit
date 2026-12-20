@@ -122,9 +122,23 @@ def copy_replacing(source, target):
         else:
             os.remove(target)
     if os.path.isdir(source):
-        shutil.copytree(source, target)
+        shutil.copytree(source, target, copy_function=copy_marked)
     else:
-        shutil.copy2(source, target)
+        copy_marked(source, target)
+
+
+def copy_marked(source, target):
+    """A file copied with its dates and, on Windows, with the mark of a file downloaded from the
+    internet, its stream Zone.Identifier, which the execution policy reads: Python's own copy keeps
+    that mark from Python 3.12 only, and uv may pick an older one."""
+    shutil.copy2(source, target)
+    if os.name == 'nt':
+        try:
+            mark = Path(f'{source}:Zone.Identifier').read_bytes()
+        except OSError:
+            return target
+        Path(f'{target}:Zone.Identifier').write_bytes(mark)
+    return target
 
 
 def committer_known(folder):
@@ -198,7 +212,7 @@ def main():
     # --- The workspace --------------------------------------------------------------------------
 
     if not os.path.exists(WORKSPACE) or (os.path.isdir(WORKSPACE) and not os.listdir(WORKSPACE)):
-        shutil.copytree(TEMPLATE, WORKSPACE, dirs_exist_ok=True)
+        shutil.copytree(TEMPLATE, WORKSPACE, dirs_exist_ok=True, copy_function=copy_marked)
         git('init', '-q')
         # The history keeps every file exactly as it was written.
         git('config', 'core.autocrlf', 'false')
@@ -243,7 +257,7 @@ def main():
     # A file beside the routines is a reference they share; it goes beside them, under its own
     # name, which carries the kit's prefix.
     for reference in (entry for entry in listed if entry.is_file()):
-        shutil.copy2(reference.path, os.path.join(SKILLS, reference.name))
+        copy_marked(reference.path, os.path.join(SKILLS, reference.name))
 
     # --- The register tool must run here --------------------------------------------------------
     # What the installed register tool answers to one harmless run: preview writes nothing. On
