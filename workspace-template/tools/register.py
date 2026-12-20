@@ -55,9 +55,11 @@ def given_arguments():
 
 def print_utf8():
     """Agents read what the kit prints as UTF-8, whatever the console's code page; each line is out
-    before a program the run starts prints its own."""
+    before a program the run starts prints its own. A Python program the run starts prints UTF-8
+    too, what it says when it stops included."""
     sys.stdout.reconfigure(encoding='utf-8', line_buffering=True)
     sys.stderr.reconfigure(encoding='utf-8')
+    os.environ['PYTHONIOENCODING'] = 'utf-8'
 
 
 def write_host(*lines):

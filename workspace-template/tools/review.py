@@ -307,6 +307,11 @@ class Review:
 
 
 def main():
+    # What it prints is UTF-8 whatever the console, what it says when it stops included; and so is
+    # what a program it starts prints.
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+    os.environ["PYTHONIOENCODING"] = "utf-8"
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--from", dest="origin", default=os.getcwd())
     parser.add_argument("--subject", action="append", default=[])
@@ -353,8 +358,6 @@ def main():
             result = helper.append(args.draft, args.expected_proposal_hash, env)
         else:
             result = helper.calendar_window(args.at)
-    # The plan is printed as UTF-8 whatever the console, as source_readiness.py does.
-    sys.stdout.reconfigure(encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
