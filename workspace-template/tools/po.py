@@ -25,7 +25,7 @@ import threading
 
 sys.dont_write_bytecode = True
 from operation_lock import operation_lock
-from register import crashed, given_arguments, print_utf8
+from register import crashed, given_arguments, print_utf8, through_windows_powershell
 
 TOOLS = Path(os.path.abspath(__file__)).parent
 WORKSPACE = TOOLS.parent
@@ -81,7 +81,9 @@ def operation(command, forward, clock, is_save, defer_morning, env):
             print('The save receipt could not be started. Nothing was done.')
             return 1
         receipt = json.loads(started.stdout)
-    code = subprocess.run([*REGISTER, *forward], env=env).returncode
+    # The register tool gets its arguments as the launcher in PowerShell handed them over, through
+    # powershell.exe, which reads its command line as git does.
+    code = subprocess.run([*REGISTER, *through_windows_powershell(forward, 'git')], env=env).returncode
     if receipt:
         finish = ['finish-update', '--id', receipt['id'], '--code', str(code)] + (['--defer-render'] if defer_morning else [])
         finished = subprocess.run([*MODEL, *finish], stdout=subprocess.PIPE, encoding='utf-8', env=env)
@@ -92,7 +94,7 @@ def operation(command, forward, clock, is_save, defer_morning, env):
             finished = json.loads(finished.stdout)
             if finished.get('render_deferred'):
                 print('Saved and verified. The day page is not written again yet: run morning before showing it as current.')
-            if finished.get('should_render') and subprocess.run([*REGISTER, 'morning', *clock], env=env).returncode:
+            if finished.get('should_render') and subprocess.run([*REGISTER, 'morning', *through_windows_powershell(clock, 'git')], env=env).returncode:
                 subprocess.run([*MODEL, 'render-failed'], stdout=subprocess.DEVNULL, env=env)
                 print('The save holds, but the day page could not be written. Correct the cause above and run '
                       'morning again; do not run the save again.')

@@ -940,7 +940,7 @@ class Morning:
         proposal = WORKSPACE / 'state' / 'proposal.json'
         if proposal.exists():
             try:
-                operations = len([o for o in piped(field(read_json(proposal), 'operations')) if o is not None])
+                operations = len([o for o in piped(records.member(read_json(proposal), 'operations')) if o is not None])
             except Exception:
                 operations = 0
             counts.append(html(said('count_proposal')))

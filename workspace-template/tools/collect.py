@@ -351,6 +351,11 @@ def ready_scope(r, source, identifier):
     connection = field(field(state, 'connections'), source)
     given = field(r.connections, source)
     current = {name: value for name, value in (given.items() if isinstance(given, dict) else ()) if name != 'verified'}
+    if isinstance(given, str):
+        # A connection written as a text has the one property PowerShell gave a text, its length in
+        # UTF-16 units, so the scope is refused as changed (kept from the register tool in PowerShell, #59).
+        # ponytail: a connection written as a list had the properties of an array; not copied.
+        current = {'Length': len(given.encode('utf-16-le')) // 2}
     if ps_json(current, True) != ps_json(field(connection, 'configuration'), True):
         raise Refused('Connection configuration changed; run readiness refresh and retest the required searches.')
     # A folder of exported files is searched by the kit itself, matched files only: nothing to prove.

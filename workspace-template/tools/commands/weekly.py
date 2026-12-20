@@ -22,7 +22,7 @@ import sys
 from types import SimpleNamespace
 
 from register import (TOOLS, WORKSPACE, as_written, assert_register_committed, each, field, git, matches, read_all_text, read_json,
-                      read_timestamp, sort_object, Stop, stop, text_of, truthy, write_text)
+                      read_timestamp, sort_object, Stop, stop, text_of, through_windows_powershell, truthy, write_text)
 import meeting_context
 import notes
 import records
@@ -35,9 +35,10 @@ class Refused(Exception):
 
 
 def tool(*args):
-    """Runs the weekly's tool with the Python of this run; what it prints reaches the PO as it is."""
+    """Runs the weekly's tool with the Python of this run, with its arguments as Windows PowerShell
+    handed them over; what it prints reaches the PO as it is."""
     sys.stdout.flush()
-    return subprocess.run([sys.executable, '-B', str(TOOLS / 'weekly' / 'tool.py'), '--workspace', str(WORKSPACE), *args],
+    return subprocess.run([sys.executable, '-B', str(TOOLS / 'weekly' / 'tool.py'), '--workspace', str(WORKSPACE), *through_windows_powershell(args)],
                           env=dict(os.environ, PYTHONIOENCODING='utf-8')).returncode
 
 

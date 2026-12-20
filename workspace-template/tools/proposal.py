@@ -271,7 +271,9 @@ def pending_proposal(r):
     reasons = []
     operations = []
     try:
-        operations = [operation for operation in piped(field(read_json(collect.PROPOSAL), 'operations')) if operation is not None]
+        # A proposal written as a list gives the operations of each of its items, as .operations read
+        # it in the register tool in PowerShell (kept, #59).
+        operations = [operation for operation in piped(records.member(read_json(collect.PROPOSAL), 'operations')) if operation is not None]
     except (OSError, ValueError):
         reasons.append('The proposal is not valid JSON written as UTF-8.')
     if not reasons:

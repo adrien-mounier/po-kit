@@ -28,4 +28,4 @@ def run(r):
         if collect.active_scopes(views.source_readiness(), source):
             stop('This source has scoped watches; use select <source> <matches.json> <scope-id> from readiness refresh.')
         batch = collect.select_collection_batch(r, source, read_json(path))
-    print(ps_json(batch))
+    print(ps_json(batch, depth=10))

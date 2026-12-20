@@ -14,7 +14,6 @@ syntheses stored since the last apply.
                    the same, and the whole collect is settled: only once every part of it was
                    processed and the PO authorised it
 """
-from decimal import Decimal
 import os
 from pathlib import Path
 import re
@@ -22,8 +21,8 @@ import subprocess
 import sys
 import unicodedata
 
-from register import (SPACE, WORKSPACE, Stop, assert_register_committed, assign, field, git, holds, matches, piped, read_json, stop,
-                      text_of, trim, truthy, write_host, write_json)
+from register import (SPACE, WORKSPACE, Stop, assert_register_committed, assign, field, git, holds, matches, piped, ps_number, read_json, stop,
+                      text_of, through_windows_powershell, truthy, write_host, write_json)
 import collect
 import proposal
 import records
@@ -115,8 +114,9 @@ def push_to_backup():
 
 
 def line_index(line):
-    """Where a line kept is among the operations: a text kept is a line by the number it holds."""
-    return (line if isinstance(line, int) else int(Decimal(trim(line)))) - 1
+    """Where a line kept is among the operations: a text kept is a line by the number it holds, as
+    Windows PowerShell read one: 0x3 is line 3 (kept from the register tool in PowerShell, #59)."""
+    return (line if isinstance(line, int) else int(ps_number(line))) - 1
 
 
 # What the run rewrites outside the register, kept as it is before the first write.
@@ -294,8 +294,7 @@ def run(r):
         # The commit takes every view: a weekly synthesis stored since the last apply, under
         # views/weekly, is saved and pushed with the rest. The next synthesis starts its period from it.
         git('add', '-A', 'views')
-        # An empty message body never reached git, as Windows PowerShell 5.1 passed the arguments.
-        git('commit', '-q', '-m', f'Apply proposal: {len(operations) - len(left)} operation(s)', *[word for word in ('-m', '\n'.join(applied)) if word])
+        git('commit', *through_windows_powershell(['-q', '-m', f'Apply proposal: {len(operations) - len(left)} operation(s)', '-m', '\n'.join(applied)], 'git'))
     except BaseException as failed:
         # A refusal says why first; then the run is undone and says so.
         if isinstance(failed, Stop):
@@ -307,7 +306,9 @@ def run(r):
             return 1
         raise
 
-    if waiting or (truthy(envelope) and truthy(field(envelope, 'collected_at'))):
+    # A proposal written as a list gives the collect of each of its items, as $envelope.collected_at
+    # read it (kept from the register tool in PowerShell, #59).
+    if waiting or (truthy(envelope) and truthy(records.member(envelope, 'collected_at'))):
         # The lines that wait become the pending proposal, numbered again from 1. Each one still names
         # its subject, and an update its record: by the identifier it received, or by the new number of
         # the line that creates it. A settled collect leaves the proposal; one preserve did not settle

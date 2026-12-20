@@ -201,12 +201,34 @@ def ps_equal(a, b, case=False):
         return a == truthy(b)
     if is_number(a):
         if isinstance(b, str):
-            try:
-                b = Decimal(trim(b))
-            except ArithmeticError:
-                return False
+            b = ps_number(b)
         return (is_number(b) or isinstance(b, bool)) and a == b
     return a is b
+
+
+PS_NUMBER = re.compile(r'([+-]?)(?:0x([0-9a-f]+)|((?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:e[+-]?[0-9]+)?))(l|d)?(kb|mb|gb|tb|pb)?', re.IGNORECASE)
+
+
+def ps_number(text):
+    """The number a text holds as Windows PowerShell read one: white space around it, a sign, then
+    digits with a point or an exponent, or hexadecimal ones after 0x, a whole number of 32 bits, or 64
+    past them, so that 0xffffffff is -1; then the type l or d, and a multiplier kb to pb. None when it
+    holds none. Kept from the register tool in PowerShell (#59): "apply 0x3" names line 3."""
+    found = PS_NUMBER.fullmatch(trim(text))
+    if not found:
+        return None
+    sign, hexadecimal, digits, kind, multiplier = found.groups()
+    if hexadecimal:
+        value = int(hexadecimal, 16)
+        bits = 32 if value < 2 ** 32 and (kind or '').lower() != 'l' else 64
+        if value >= 2 ** bits:
+            return None
+        number = Decimal(value - 2 ** bits if value >= 2 ** (bits - 1) else value)
+    else:
+        number = Decimal(digits)
+    if multiplier:
+        number *= 1024 ** ('kmgtp'.index(multiplier[0].lower()) + 1)
+    return -number if sign == '-' else number
 
 
 def matches(value, b, case=False):
@@ -443,7 +465,7 @@ def write_text(path, text):
 
 
 def write_json(path, value):
-    write_text(path, json_text(value) + '\n')
+    write_text(path, json_text(within_depth(value, 20)) + '\n')
 
 
 def json_text(value, indent=''):
@@ -489,12 +511,10 @@ def assign(value, name, new):
 JS_ESCAPES = {'"': '\\"', '\\': '\\\\', '\b': '\\b', '\t': '\\t', '\n': '\\n', '\f': '\\f', '\r': '\\r'}
 
 
-def ps_json(value, compress=False):
-    """A value as ConvertTo-Json writes it, -Compress or in that shell's wide layout, its lines ended
-    by a line feed for print to end them."""
-    # ponytail: no -Depth: past its 10 or 20 levels the shell wrote a nested group as its type name,
-    # which no matched metadata reaches.
-    compact = js_value(value)
+def ps_json(value, compress=False, depth=20):
+    """A value as ConvertTo-Json -Depth writes it, -Compress or in that shell's wide layout, its lines
+    ended by a line feed for print to end them."""
+    compact = js_value(within_depth(value, depth))
     if compress or not compact.startswith(('{', '[')):
         return compact
     out = [compact[0]]
@@ -520,6 +540,30 @@ def js_value(value):
     if isinstance(value, dict):
         return '{' + ','.join(f'{js_value(text_of(key))}:{js_value(item)}' for key, item in value.items()) + '}'
     return '"' + ''.join(JS_ESCAPES.get(c) or (f'\\u{ord(c):04x}' if c < ' ' or c in "<>&'\x85\u2028\u2029" else c) for c in text_of(value)) + '"'
+
+
+def within_depth(value, depth, level=0):
+    """A value as ConvertTo-Json -Depth took it: a group or a list nested deeper than the depth is
+    written as its text. Kept from the register tool in PowerShell (#59)."""
+    if isinstance(value, (dict, list)) and level > depth:
+        return ps_text(value)
+    if isinstance(value, dict):
+        return {name: within_depth(item, depth, level + 1) for name, item in value.items()}
+    if isinstance(value, list):
+        return [within_depth(item, depth, level + 1) for item in value]
+    return value
+
+
+def ps_text(value, inner=False):
+    """The text Windows PowerShell made of a value read from JSON: a group as @{name=value; ...}, a
+    list as its items joined by spaces; inside either, a group is nothing and a list its type name."""
+    # ponytail: a group the register tool built itself, rather than read, came out as its type name,
+    # System.Collections.Hashtable; none of those reaches 10 levels.
+    if isinstance(value, dict):
+        return '' if inner or not value else '@{' + '; '.join(f'{name}={ps_text(item, True)}' for name, item in value.items()) + '}'
+    if isinstance(value, list):
+        return 'System.Object[]' if inner else ' '.join(ps_text(item, True) for item in value)
+    return text_of(value)
 
 
 # The wide layout, as the shell lays the compact text out: a field's value goes on after its name,
@@ -596,6 +640,60 @@ def js_string(text, i, out):
         i += 1
     out.append(text[start:])
     return len(text) - 1
+
+
+# --- Programs started -----------------------------------------------------------------------------
+
+def through_windows_powershell(args, reader='python'):
+    """The arguments a program received when the register tool in PowerShell started it with these, on
+    every system. Windows PowerShell 5.1 wrote each on the program's command line, between quotes when
+    it held white space outside quotes, its own quotes and backslashes left as they were, and left an
+    empty one out; the program then split that line by its own rules. Python and uv read two quotes
+    inside quotes as one quote; git and powershell.exe, reader 'git', read them as one quote that ends
+    the quoted part. An old fault, kept until its ticket corrects it (#92): a quote in an argument that
+    holds a space is lost, or splits the argument in two."""
+    line = ' '.join(f'"{word}"' if needs_quotes(word) else word for word in args if word != '')
+    found, i = [], 0
+    while i < len(line):
+        if line[i] in ' \t':
+            i += 1
+            continue
+        word, quoted = '', False
+        while i < len(line) and (quoted or line[i] not in ' \t'):
+            if line[i] == '\\':
+                end = len(line) - len(line[i:].lstrip('\\'))
+                slashes = end - i
+                if line[end:end + 1] == '"':
+                    # Backslashes before a quote: one for two, and an odd one makes the quote a quote.
+                    word += '\\' * (slashes // 2) + '"' * (slashes % 2)
+                    i = end + slashes % 2
+                else:
+                    word += line[i:end]
+                    i = end
+            elif line[i] == '"':
+                if quoted and line[i + 1:i + 2] == '"':
+                    word += '"'
+                    i += 2
+                    quoted = reader == 'python'
+                else:
+                    quoted = not quoted
+                    i += 1
+            else:
+                word += line[i]
+                i += 1
+        found.append(word)
+    return found
+
+
+def needs_quotes(text):
+    """Windows PowerShell 5.1's test: white space outside the quotes the text holds."""
+    quotes = 0
+    for c in text:
+        if c == '"':
+            quotes += 1
+        elif c.isspace() and quotes % 2 == 0:
+            return True
+    return False
 
 
 # --- Git ------------------------------------------------------------------------------------------

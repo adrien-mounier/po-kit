@@ -12,13 +12,12 @@ import re
 import subprocess
 import sys
 
-from register import stop
+from register import stop, through_windows_powershell
 
 
 def run(r):
     action = r.arguments[0] if r.arguments else 'refresh'
-    # An empty argument never reached the program, as Windows PowerShell 5.1 passed them.
-    given = [word for word in [action, *r.arguments[1:]] if word != '']
+    given = through_windows_powershell([action, *r.arguments[1:]])
     sys.stdout.flush()
     done = subprocess.run([sys.executable, '-B', str(r.tools / 'source_readiness.py'), '--workspace', str(r.workspace), '--now', r.now, *given],
                           stdout=subprocess.PIPE)
