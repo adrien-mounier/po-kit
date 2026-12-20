@@ -1,0 +1,602 @@
+"""Runs the kit's scenarios: in each one the agent follows a routine on the fictional workspace of
+Example Bank, then the expected facts are checked against what the workspace holds. No model grades
+the result. From a clone of the kit:
+
+    python scenarios/run.py -Agent "<command>" [scenario ...] [-Keep]
+
+  -Agent     the command that starts the agent of this machine in non-interactive mode. It is
+             started in the scenario's workspace and reads its prompt on standard input.
+  scenario   the scenarios to run: the name of a folder beside this file, or the path of a
+             scenario folder. Every scenario beside this file when none is named.
+  -Keep      keeps the temporary folder of the run even when every scenario passed.
+
+On Windows, scenarios\\run.ps1 starts it with the same arguments.
+
+Each scenario starts the agent once, and the agent costs money: the tests of the kit, which are
+free, are tests\\run.ps1 and the Python tests.
+
+The command is the machine's own. On the machine where the kit is built the agent is Claude Code,
+started without that machine's plugins, hooks and connectors, with the tools a routine needs and a
+spending limit per scenario:
+  -Agent "claude -p --model haiku --output-format json --no-session-persistence --setting-sources project --strict-mcp-config --allowedTools Read,Write,Edit,Glob,Grep,Bash,PowerShell --max-budget-usd 0.25"
+A scenario that checks the agent's transcript (a "transcript" fact, below) needs the command to
+print every step, not only the answer: for Claude Code, --output-format stream-json --verbose in
+place of --output-format json. A fact on what the agent printed, ../agent-output.txt, reads its
+final answer only, whichever the command: never a routine or a file the agent read on the way.
+
+A scenario is a folder that holds scenario.json:
+  { "routine": "subject",    the routine to follow: the name of a folder under routines
+    "collected": { ... },    when the scenario starts after a collect: the proposal of that
+                             collect, which the register tool applies before the agent starts
+    "pending": { ... },      when the scenario starts with a proposal pending: it is left as
+                             state/proposal.json once the collected proposal is applied
+    "plan": { ... },         when the scenario starts with a day plan the PO agreed: the plan,
+                             previewed then agreed through the workspace's launcher, after the
+                             scenario's own files (its calendar snapshot among them)
+    "prompt": "...",         all that the PO says: nobody answers a question of the agent
+    "expect": [ ... ] }      the expected facts
+and, when the scenario needs them, a folder workspace: its own files (notes for the inbox, a
+pending proposal, settings of its own), laid over the Example Bank workspace. Mail, tickets and
+chat messages are supplied there as folders of exported files, exports/mail, exports/tracker and
+exports/chat, with the connections that declare them and, in state/last-collect.json, how far an
+earlier collect read them.
+
+An expected fact is one of:
+  { "record": "<identifier>" }                                    the register holds the record
+  { "record": "<identifier>", "absent": true }                    it does not
+  { "record": "<identifier>", "field": "<path>", "is": <value> }  the record holds this value
+  { "records": "subjects", "count": 4 }                           how many records a folder of the register holds
+  { "file": "<path>" }                                            the workspace holds the file
+  { "file": "<path>", "absent": true }                            it does not
+  { "file": "<path>", "field": "<path>", "is": <value> }          the file, read as JSON, holds this value
+  { "file": "<path>", "line": "<text>" }                          a line of the file contains the text
+  { "file": "<path>", "line": "<text>", "absent": true }          no line of the file does
+  { "file": "<path>", "match": "<pattern>" }                      a line of the file matches this regular expression,
+                                                                  with its case unless the pattern says (?i)
+  { "file": "<path>", "lines": ["<text>", "<text>"] }             lines of the file contain these texts, in this
+                                                                  order, each on a line further down than the one before
+  { "verified": "<path>" }                                        the register tool's verify passes on this stored view
+  { "exported": "<path>", "since": "<date>" }                     every record this stored view cites is in what the
+                                                                  register tool's export prints for the period since that date
+  { "printed": "<command>", "line": "<text>" }                    a line of what the register tool prints for this command,
+                                                                  as "export {today}", contains the text
+  { "transcript": "<text>", "absent": true }                      no line of the agent's transcript contains the text: the
+                                                                  agent never ran, listed, opened or said it
+  { "transcript": "<text>" }                                      a line of the transcript does
+  { "any": [ <fact>, <fact> ] }                                   one of these facts holds
+A file is named from the workspace: the pending proposal is state/proposal.json, the portfolio view
+is views/portfolio.md. The final answer of the agent is ../agent-output.txt, beside the workspace:
+the "result" of the last line the command printed when that line is JSON that gives one, as Claude
+Code prints with --output-format json or stream-json, or else all it printed. All it printed is
+../agent-transcript.txt, and it is the transcript when the command prints every step as a line of
+JSON (for Claude Code, --output-format stream-json --verbose): what the agent ran, listed and
+opened, then its answer. A path in it is read with slashes, however the agent wrote it. When the
+command printed its answer only, there is no transcript, and every transcript fact fails, saying
+so. A path to a field goes down with dots, and into a list with a position from 0, or from -1 for
+the last: watch_list.people, history[0].field, history[-1].new. A value or a text is compared
+exactly: a text with its case, a list with its order. Name the fields of a group one by one.
+
+The register tool numbers a commitment, a decision or a risk in the year it is recorded, and files a
+note under the month it is processed. Anywhere in scenario.json, in the files of the scenario's
+workspace folder, in their names and in example-bank/register.proposal.json, {year}, {month} and
+{today} stand for those of the day of the run, as 2026, 2026-03 and 2026-03-02: the record
+C-{year}-002, the file inbox/done/{month}/workshop.md, a meeting of the calendar that starts at
+{today}T14:00:00+01:00. {workday+N} stands for the Nth working day, Monday to Friday, after the day
+of the run: a due date of {workday+3}; {workday-N} for the Nth before it: yesterday's meeting at
+{workday-1}T10:00:00+01:00.
+
+For each scenario, in a temporary folder of its own, the runner:
+1. installs the kit: a workspace and a skills folder, as the installer does on any machine;
+2. lays the Example Bank workspace over it: the files under example-bank/workspace, the register
+   that example-bank/register.proposal.json describes, applied by the register tool on the day of
+   the run, then the scenario's own files, then the proposal the scenario gives as collected,
+   applied the same way, then the day plan it gives as agreed;
+3. starts the agent in the workspace, with a prompt that names the routine and gives what the PO
+   says. What the agent prints is kept beside the workspace, in agent-transcript.txt, and its final
+   answer in agent-output.txt;
+4. checks each expected fact, and that the register holds only what the register tool committed.
+Nothing outside that temporary folder is touched. When a fact fails, the folder is kept and the
+exit code is 1. The kit's programs are started with the Python this runner runs on. Standard
+library only.
+
+ponytail: a run lasts as long as its agent. Give the agent's own command its limits (turns,
+budget); add a timeout here if an agent ever hangs.
+"""
+from datetime import datetime, timedelta
+from decimal import Decimal
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+from typing import NamedTuple
+import uuid
+
+sys.dont_write_bytecode = True
+HERE = Path(os.path.abspath(__file__)).parent
+KIT = HERE.parent
+EXAMPLE_BANK = HERE / 'example-bank'
+INSTALLER = KIT / 'workspace-template' / 'tools' / 'install.py'
+RUN_DAY = datetime.now()
+# The installer and the register tool commit as whoever git knows on the machine, which may know
+# nobody. In a scenario the commits are those of a fictional PO.
+IDENTITY = {'GIT_AUTHOR_NAME': 'PO Kit scenarios', 'GIT_COMMITTER_NAME': 'PO Kit scenarios',
+            'GIT_AUTHOR_EMAIL': 'scenarios@example.com', 'GIT_COMMITTER_EMAIL': 'scenarios@example.com'}
+
+
+class Fact(NamedTuple):
+    """Step 4, for one expected fact: what it expects, in words, whether the workspace agrees, and
+    what the workspace holds when it does not."""
+    what: str
+    holds: bool
+    found: str
+
+
+def say(line=''):
+    """Prints a line as the runner in Windows PowerShell did: UTF-8, a line feed after it, and a line
+    break inside it kept as it is."""
+    sys.stdout.write(line + '\n')
+
+
+# --- Text and JSON, as Windows PowerShell 5.1 read and wrote them ---------------------------------
+
+BOMS = ((b'\xef\xbb\xbf', 'utf-8'), (b'\xff\xfe\x00\x00', 'utf-32-le'), (b'\x00\x00\xfe\xff', 'utf-32-be'),
+        (b'\xff\xfe', 'utf-16-le'), (b'\xfe\xff', 'utf-16-be'))
+
+
+def read_text(path):
+    """A text file as Windows reads it: in the encoding its byte order mark names, UTF-8 without
+    one, a byte that is not UTF-8 read as a replacement character."""
+    data = Path(path).read_bytes()
+    for bom, encoding in BOMS:
+        if data.startswith(bom):
+            return data[len(bom):].decode(encoding, 'replace')
+    return data.decode('utf-8', 'replace')
+
+
+def lines_of(text):
+    """The lines of a text: a line ends at a carriage return, a line feed or both, and the last line
+    end opens no line."""
+    lines = re.split('\r\n|\r|\n', text)
+    return lines[:-1] if lines[-1] == '' else lines
+
+
+def write_text(path, text):
+    """UTF-8 without a byte order mark, its line ends as given."""
+    Path(path).write_bytes(text.encode('utf-8'))
+
+
+def read_json(text):
+    """JSON read by value: a number keeps the form it is written in (1.50), and a name given twice in
+    two cases is refused. A text with nothing in it holds nothing."""
+    if not text.strip():
+        return None
+    return json.loads(text, parse_float=lambda number: float(number) if 'e' in number.lower() else Decimal(number),
+                      object_pairs_hook=json_object)
+
+
+def json_object(pairs):
+    seen = {}
+    for name, _ in pairs:
+        first = seen.setdefault(name.casefold(), name)
+        if first != name:
+            raise ValueError('Cannot convert the JSON string because a dictionary that was converted from the string '
+                             f"contains the duplicated keys '{first}' and '{name}'.")
+    return dict(pairs)
+
+
+ESCAPES = {'"': '\\"', '\\': '\\\\', '\b': '\\b', '\f': '\\f', '\n': '\\n', '\r': '\\r', '\t': '\\t'}
+
+
+def json_text(value, indent=False, at=''):
+    """JSON as Windows PowerShell 5.1 wrote it: <, >, & and ' escaped, a number in the form it was
+    read in; on one line, as a fact's value is reported, or laid out with indent."""
+    if isinstance(value, (dict, list)):
+        inner = at + '    '
+        if isinstance(value, dict):
+            parts = [f'{json_text(name)}:{" " if indent else ""}{json_text(item, indent, inner)}' for name, item in value.items()]
+        else:
+            parts = [json_text(item, indent, inner) for item in value]
+        ends = '{}' if isinstance(value, dict) else '[]'
+        if not indent or not parts:
+            return ends[0] + ','.join(parts) + ends[1]
+        return ends[0] + '\n' + ',\n'.join(inner + part for part in parts) + '\n' + at + ends[1]
+    if value is None:
+        return 'null'
+    if isinstance(value, bool):
+        return 'true' if value else 'false'
+    if isinstance(value, float):
+        number = repr(value)
+        return number[:-2] if number.endswith('.0') else number.replace('e', 'E')
+    if isinstance(value, (int, Decimal)):
+        return str(value)
+    return '"' + ''.join(ESCAPES.get(c) or (f'\\u{ord(c):04x}' if c < ' ' or c in "<>&'" else c) for c in value) + '"'
+
+
+def field(value, name):
+    """A field by its name in any case: None when it is absent, or when the value holds no fields."""
+    if isinstance(value, dict):
+        for key, found in value.items():
+            if key.casefold() == name.casefold():
+                return found
+    return None
+
+
+def has(value, name):
+    return isinstance(value, dict) and any(key.casefold() == name.casefold() for key in value)
+
+
+def text_of(value):
+    """A value as Windows PowerShell wrote it into a sentence."""
+    if value is None:
+        return ''
+    if isinstance(value, bool):
+        return str(value)
+    if isinstance(value, list):
+        return ' '.join(text_of(item) for item in value)
+    return str(value)
+
+
+def truthy(value):
+    """Whether Windows PowerShell took the value for true."""
+    if isinstance(value, list):
+        return truthy(value[0]) if len(value) == 1 else bool(value)
+    return isinstance(value, dict) or bool(value)
+
+
+def as_list(value):
+    return value if isinstance(value, list) else [] if value is None else [value]
+
+
+# --- The run ------------------------------------------------------------------------------------
+
+def set_run_date(text):
+    """The text with {year}, {month} and {today} written as those of the day of the run, and
+    {workday+N} as the Nth working day after it, {workday-N} before it."""
+    for part, form in (('{year}', '%Y'), ('{month}', '%Y-%m'), ('{today}', '%Y-%m-%d')):
+        text = text.replace(part, RUN_DAY.strftime(form))
+
+    def workday(found):
+        at, step = RUN_DAY.date(), -1 if found[1] == '-' else 1
+        left = int(found[2])
+        while left > 0:
+            at += timedelta(days=step)
+            if at.weekday() < 5:
+                left -= 1
+        return at.isoformat()
+    return re.sub(r'\{workday([+-])(\d+)\}', workday, text)
+
+
+def run_kit(program, *args):
+    """Runs a program of the kit once, as the PO or the agent would, with the Python this runner runs
+    on. Returns its output (standard output and errors together) and its exit code. An empty
+    argument is left out, as Windows PowerShell left it out."""
+    done = subprocess.run([sys.executable, '-B', str(program), *(arg for arg in args if arg != '')],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    return '\n'.join(lines_of(done.stdout.decode('utf-8', 'replace'))), done.returncode
+
+
+def register(workspace, *args):
+    return run_kit(os.path.join(workspace, 'tools', 'register.py'), *args)
+
+
+def files_under(folder):
+    """Every file under a folder, as Windows lists them; a folder that is not there stops the run."""
+    if not os.path.isdir(folder):
+        raise RuntimeError(f"Cannot find path '{folder}' because it does not exist.")
+    for parent, folders, files in os.walk(folder):
+        folders.sort(key=str.upper)
+        for name in sorted(files, key=str.upper):
+            yield os.path.join(parent, name)
+
+
+def new_example_bank_workspace(folder, scenario, collected, pending):
+    """Steps 1 and 2: the workspace of the scenario, in <folder>/workspace, and the routines in
+    <folder>/skills. collected is the proposal the scenario gives as collected, if any, and pending
+    the one it leaves pending."""
+    workspace = os.path.join(folder, 'workspace')
+    output, code = run_kit(INSTALLER, '-Workspace', workspace, '-SkillsFolder', os.path.join(folder, 'skills'))
+    if code:
+        raise RuntimeError(f'the kit did not install: {output}')
+    shutil.copytree(EXAMPLE_BANK / 'workspace', workspace, dirs_exist_ok=True)
+    # Its dates that must stay ahead of the run, as a due date, are written as {workday+N}.
+    proposal = os.path.join(workspace, 'state', 'proposal.json')
+    write_text(proposal, set_run_date(read_text(EXAMPLE_BANK / 'register.proposal.json')))
+    output, code = register(workspace, 'apply')
+    if code:
+        raise RuntimeError(f'the register of Example Bank was refused: {output}')
+    own = os.path.join(scenario, 'workspace')
+    if os.path.exists(own):
+        shutil.copytree(own, workspace, dirs_exist_ok=True)
+        for file in list(files_under(own)):
+            copy = os.path.join(workspace, os.path.relpath(file, own))
+            text = read_text(copy)
+            dated = set_run_date(text)
+            if dated != text:
+                write_text(copy, dated)
+            # A name may be dated too, as a chat message's "{workday-1} 0915 the tech lead.txt".
+            named = os.path.join(os.path.dirname(copy), set_run_date(os.path.basename(copy)))
+            if named != copy:
+                os.replace(copy, named)
+    if truthy(collected):
+        write_text(proposal, json_text(collected, indent=True))
+        output, code = register(workspace, 'apply')
+        if code:
+            raise RuntimeError(f'the proposal the scenario gives as collected was refused: {output}')
+    if truthy(pending):
+        write_text(proposal, json_text(pending, indent=True))
+
+
+def approve_day_plan(workspace, plan):
+    """The day plan the PO agreed before the scenario starts, as the daily review agrees one:
+    dayplan preview, then dayplan agree with the hashes it gave, through the launcher."""
+    file = os.path.join(workspace, 'day-plan.agreed.json')
+    write_text(file, json_text(plan, indent=True))
+    launcher = os.path.join(workspace, 'tools', 'po.py')
+    output, code = run_kit(launcher, 'dayplan', 'preview', file)
+    if code:
+        raise RuntimeError(f'the day plan the scenario gives was refused: {output}')
+    shown = read_json(output)
+    output, code = run_kit(launcher, 'dayplan', 'agree', file, '--candidate', text_of(field(shown, 'candidate_hash')),
+                           '--expected-plan', text_of(field(shown, 'expected_plan')), '--source', 'the PO, at the daily review')
+    os.remove(file)
+    if code:
+        raise RuntimeError(f'the day plan the scenario gives was not agreed: {output}')
+
+
+def start_agent(folder, prompt, agent):
+    """Step 3: runs the agent's command in the workspace, the prompt on its standard input, and
+    returns its exit code. The command line is handed over as it was given, quotes included. All the
+    command printed is kept in agent-transcript.txt, and its final answer in agent-output.txt."""
+    given, printed, out, errors = (os.path.join(folder, name) for name in
+                                   ('prompt.txt', 'agent-transcript.txt', 'agent-output.txt', 'agent-errors.txt'))
+    write_text(given, prompt)
+    # On Windows through cmd.exe, as the agent's command is written for it; elsewhere through sh.
+    command = f'cmd.exe /d /s /c "{agent}"' if os.name == 'nt' else agent
+    with open(given, 'rb') as stdin, open(printed, 'wb') as stdout, open(errors, 'wb') as stderr:
+        code = subprocess.run(command, shell=os.name != 'nt', cwd=os.path.join(folder, 'workspace'),
+                              stdin=stdin, stdout=stdout, stderr=stderr).returncode
+    # The final answer is the "result" of the last line when that line is JSON that gives one, as
+    # Claude Code prints with --output-format json or stream-json; otherwise all that was printed.
+    lines = [line for line in lines_of(read_text(printed)) if line.strip()]
+    answer = None
+    if lines:
+        try:
+            answer = field(read_json(lines[-1]), 'result')
+        except (ValueError, RecursionError):
+            pass
+    if isinstance(answer, str):
+        write_text(out, answer + '\n')
+    else:
+        shutil.copyfile(printed, out)
+    return code
+
+
+def field_json(document, path):
+    """The value a JSON document holds at a path, written as JSON on one line."""
+    value = document
+    for step in path.split('.'):
+        found = re.fullmatch(r'([^\[\]]+)(\[(-?[0-9]+)\])?\n?', step)
+        if not found:
+            raise RuntimeError(f"'{path}' is not a path to a field")
+        if isinstance(value, list):
+            # A name given to a list reads that field of each of its items.
+            each = [field(item, found[1]) for item in value if has(item, found[1])]
+            value = each[0] if len(each) == 1 else each or None
+        else:
+            value = field(value, found[1])
+        if found[2]:
+            items, at = as_list(value), int(found[3])
+            value = items[at] if -len(items) <= at < len(items) else None
+    return json_text(value)
+
+
+def check(fact, workspace):
+    """Step 4, for one expected fact."""
+    if truthy(field(fact, 'any')):
+        each = [check(one, workspace) for one in as_list(field(fact, 'any'))]
+        return Fact(', or '.join(one.what for one in each), any(one.holds for one in each), '; '.join(one.found for one in each))
+    records = text_of(field(fact, 'records'))
+    if truthy(field(fact, 'records')):
+        count = sum(1 for file in files_under(os.path.join(workspace, 'register', records)) if file.lower().endswith('.json'))
+        return Fact(f'register/{records} holds {text_of(field(fact, "count"))} record(s)', count == field(fact, 'count'), f'{count} record(s)')
+    verified = text_of(field(fact, 'verified'))
+    if truthy(field(fact, 'verified')):
+        output, code = register(workspace, 'verify', verified)
+        return Fact(f'the register tool verifies {verified}', code == 0, output)
+    exported, since = text_of(field(fact, 'exported')), text_of(field(fact, 'since'))
+    if truthy(field(fact, 'exported')):
+        # verify passes on any record that is not superseded, in the period or not. A view cites a
+        # record by its identifier in square brackets, and the export prints a record the same way.
+        what = f'every record that {exported} cites is in the export since {since}'
+        view = os.path.join(workspace, exported)
+        if not os.path.isfile(view):
+            return Fact(what, False, 'nothing: it is absent')
+        output, code = register(workspace, 'export', since)
+        if code:
+            return Fact(what, False, output)
+        cited = (part.strip() for found in re.finditer(r'\[([^\[\]]*)\]', read_text(view)) for part in found[1].split(','))
+        outside = list(dict.fromkeys(record for record in cited if record and f'[{record}]' not in output))
+        return Fact(what, not outside, f'not in the export: {", ".join(outside)}')
+    printed, line = text_of(field(fact, 'printed')), text_of(field(fact, 'line'))
+    if truthy(field(fact, 'printed')):
+        output, code = register(workspace, *printed.split(' '))
+        lines = [each for each in output.split('\n') if line in each]
+        return Fact(f'what the register tool prints for {printed} has a line containing "{line}"', code == 0 and bool(lines),
+                    'no such line' if code == 0 else output)
+    transcript, absent = text_of(field(fact, 'transcript')), truthy(field(fact, 'absent'))
+    if truthy(field(fact, 'transcript')):
+        # The transcript is what the agent printed when its command prints every step as a line of
+        # JSON: what it ran, listed and opened, and its answer. A path in it may be written with
+        # backslashes, escaped in JSON: they are read as slashes.
+        what = f'the transcript of the agent has {"no" if absent else "a"} line containing "{transcript}"'
+        steps = [each for each in lines_of(read_text(os.path.join(os.path.dirname(workspace), 'agent-transcript.txt'))) if each.strip()]
+        if len(steps) < 2 or any(not (each.strip().startswith('{') and each.strip().endswith('}')) for each in steps):
+            return Fact(what, False, "no transcript: the agent's command printed its answer only; for Claude Code, give it --output-format stream-json --verbose")
+        lines = [each for each in (step.replace('\\\\', '/') for step in steps) if transcript in each]
+        if absent:
+            # A line of a transcript can be long: what was found is the text with what surrounds it.
+            around = ('...' + each[max(0, each.find(transcript) - 100):][:200 + len(transcript)] + '...' for each in lines)
+            return Fact(what, not lines, '\n'.join(around))
+        return Fact(what, bool(lines), 'no such line')
+
+    if truthy(field(fact, 'record')):
+        # An identifier is the file name of its record, wherever the register files it.
+        name = f'record {text_of(field(fact, "record"))}'
+        wanted = f'{text_of(field(fact, "record"))}.json'.lower()
+        path = next((file for file in files_under(os.path.join(workspace, 'register')) if os.path.basename(file).lower() == wanted), None)
+    elif truthy(field(fact, 'file')):
+        name = f'file {text_of(field(fact, "file"))}'
+        path = os.path.join(workspace, text_of(field(fact, 'file')).lstrip('\\/'))
+        if not os.path.isfile(path):
+            path = None
+    else:
+        raise RuntimeError('an expected fact names a record, a file, records, a view to verify, a view against the export, a command '
+                           f'whose output to read, a text of the transcript or facts of which one must hold: {json_text(fact)}')
+
+    every = lines_of(read_text(path)) if path else []
+    if has(fact, 'field'):
+        expected = json_text(field(fact, 'is'))
+        found = field_json(read_json(read_text(path)), text_of(field(fact, 'field'))) if path else 'nothing: it is absent'
+        return Fact(f'{name}: {text_of(field(fact, "field"))} is {expected}', found == expected, found)
+    if has(fact, 'lines'):
+        # Each text is looked for further down than the line that holds the text before it.
+        texts = as_list(field(fact, 'lines'))
+        at, missing = -1, None
+        for text in texts:
+            at += 1
+            while at < len(every) and text_of(text) not in every[at]:
+                at += 1
+            if at >= len(every):
+                missing = text
+                break
+        quoted = ', '.join(f'"{text_of(text)}"' for text in texts)
+        return Fact(f'{name} has lines containing, in this order: {quoted}', bool(path) and not truthy(missing),
+                    f'no line containing "{text_of(missing)}" further down' if path else 'nothing: it is absent')
+    if has(fact, 'match'):
+        pattern = text_of(field(fact, 'match'))
+        lines = [each for each in every if re.search(pattern, each)]
+        return Fact(f'{name} has a line matching /{pattern}/', bool(lines), 'no such line' if path else 'nothing: it is absent')
+    if has(fact, 'line'):
+        lines = [each for each in every if line in each]
+        if absent:
+            return Fact(f'{name} has no line containing "{line}"', not lines, '\n'.join(lines))
+        return Fact(f'{name} has a line containing "{line}"', bool(lines), 'no such line' if path else 'nothing: it is absent')
+    if absent:
+        return Fact(f'{name} is absent', not path, 'it is there')
+    return Fact(f'{name} is there', bool(path), 'it is absent')
+
+
+def invoke_scenario(scenario, folder, agent):
+    """Runs one scenario in its temporary folder, and returns the expected facts, each checked. All
+    are checked before any is reported: a scenario that cannot be checked reports why, alone."""
+    definition = read_json(set_run_date(read_text(os.path.join(scenario, 'scenario.json'))))
+    new_example_bank_workspace(folder, scenario, field(definition, 'collected'), field(definition, 'pending'))
+    workspace = os.path.join(folder, 'workspace')
+    if truthy(field(definition, 'plan')):
+        approve_day_plan(workspace, field(definition, 'plan'))
+    routine = os.path.join(folder, 'skills', text_of(field(definition, 'routine')), 'SKILL.md')
+    if not os.path.exists(routine):
+        raise RuntimeError(f"the kit has no routine '{text_of(field(definition, 'routine'))}'")
+
+    code = start_agent(folder, f'Follow the routine written in this file: {routine}\n\nThe PO says:\n{text_of(field(definition, "prompt"))}\n', agent)
+
+    facts = [Fact('the agent ran to its end', code == 0, f'exit code {code}, and what it printed is in {folder}')]
+    facts += [check(fact, workspace) for fact in as_list(field(definition, 'expect'))]
+    outside = subprocess.run(['git', '-C', workspace, 'status', '--porcelain', '--untracked-files=all', 'register'],
+                             stdout=subprocess.PIPE).stdout.decode('utf-8', 'replace').splitlines()
+    facts.append(Fact('the register holds only what the register tool committed', not outside, '; '.join(outside)))
+    return facts
+
+
+def given_arguments():
+    """The arguments of the run. The forwarding shim run.ps1 hands them over whole, as JSON in
+    PO_KIT_ARGS: passed on its command line, the quotes inside the agent's command would be lost."""
+    given = os.environ.pop('PO_KIT_ARGS', None)
+    return json.loads(given) if given is not None else sys.argv[1:]
+
+
+def parse(args):
+    """-Agent, -Keep and the scenarios: -Agent and -Keep anywhere, in any case, or shortened, as
+    Windows PowerShell has always bound them."""
+    agent, keep, scenarios = '', False, []
+    given = iter(args)
+    for word in given:
+        name = word[1:].casefold() if word.startswith('-') and len(word) > 1 else ''
+        if name and 'agent'.startswith(name):
+            agent = next(given, '')
+        elif name and 'keep'.startswith(name):
+            keep = True
+        else:
+            scenarios.append(word)
+    return agent, keep, scenarios
+
+
+def temporary_folder():
+    """The temporary folder of the machine, as Windows gives it to every program: TMP first."""
+    return (os.environ.get('TMP') if os.name == 'nt' else None) or tempfile.gettempdir()
+
+
+def remove(folder):
+    """A folder removed whole, the read-only files git keeps among them."""
+    for parent, _, files in os.walk(folder):
+        for name in files:
+            os.chmod(os.path.join(parent, name), stat.S_IWRITE)
+    shutil.rmtree(folder)
+
+
+def main():
+    # What is printed reaches the agent as UTF-8, whatever the console's code page; each line is
+    # out before a program the runner starts prints its own.
+    sys.stdout.reconfigure(encoding='utf-8', newline='', line_buffering=True)
+    sys.stderr.reconfigure(encoding='utf-8')
+    agent, keep, scenarios = parse(given_arguments())
+    os.environ.update(IDENTITY)
+    if not agent:
+        say('Give the command that starts the agent of this machine in non-interactive mode:')
+        say('  powershell -NoProfile -File scenarios\\run.ps1 -Agent "<command>" [scenario ...]')
+        return 1
+    if not scenarios:
+        scenarios = [entry.name for entry in sorted(os.scandir(HERE), key=lambda entry: entry.name.upper())
+                     if entry.is_dir() and os.path.exists(os.path.join(entry.path, 'scenario.json'))]
+
+    root = os.path.join(temporary_folder(), 'po-kit-scenarios-' + uuid.uuid4().hex[:8])
+    passed = 0
+    for scenario in scenarios:
+        folder = os.path.abspath(scenario) if os.path.isdir(scenario) else os.path.join(HERE, scenario)
+        name = os.path.basename(folder)
+        say()
+        say(name)
+        failed = 0
+        try:
+            if not os.path.exists(os.path.join(folder, 'scenario.json')):
+                raise RuntimeError(f"no scenario '{scenario}': a scenario is a folder that holds scenario.json")
+            for fact in invoke_scenario(folder, os.path.join(root, name), agent):
+                if fact.holds:
+                    say(f'  ok    {fact.what}')
+                else:
+                    failed += 1
+                    say(f'  FAIL  {fact.what}')
+                    say(f'        found: {fact.found}')
+        except Exception as error:
+            failed += 1
+            say(f'  FAIL  {error}')
+        if not failed:
+            passed += 1
+
+    say()
+    say(f'{len(scenarios)} scenario(s): {passed} passed, {len(scenarios) - passed} failed')
+    if os.path.exists(root):
+        if passed == len(scenarios) and not keep:
+            remove(root)
+        else:
+            say(f'Kept: {root}')
+    return 0 if passed == len(scenarios) else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
