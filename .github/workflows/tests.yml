@@ -11,7 +11,9 @@ on:
   workflow_dispatch:
 concurrency:
   group: tests-${{ github.ref }}
-  cancel-in-progress: true
+  # On a spec's integration branch every merge is checked to the end: a run there is never cancelled,
+  # and the next push waits for it. Elsewhere a newer push cancels the older run.
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/heads/spec/') }}
 jobs:
   windows:
     runs-on: windows-latest
