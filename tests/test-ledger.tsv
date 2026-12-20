@@ -229,22 +229,22 @@ morning-fixes.tests.ps1	morning keeps a question dated today on a subject withou
 
 pending-provenance.tests.ps1	an archived note remains findable for a plain line and the interpreted line still awaiting approval	pending
 
-plain.tests.ps1	apply plain records the plain facts and keeps the interpreted lines pending, where preview shows them numbered from 1	pending
-plain.tests.ps1	a plain fact attached to the subject that an interpreted line creates waits with it, and is recorded under that subject once the PO accepts	pending
-plain.tests.ps1	a line that waits is recorded later with every value it held: a list of one item, a group of fields, an apostrophe	pending
-plain.tests.ps1	a plain update waits with the interpreted update of the same record, so that what is recorded without asking never breaks a rule of the check	pending
-plain.tests.ps1	the PO's own change to a subject is recorded and the scores proposed for it wait, though both update the same subject, when the change holds on its own	pending
-plain.tests.ps1	a plain fact that updates or supersedes a record waits when a line that waits does so too, whatever their order	pending
-plain.tests.ps1	the collect is settled once, when the plain facts are applied: applying the lines that wait later files no note and moves no cutoff	pending
-plain.tests.ps1	a morning collect over lines that still wait carries them first, unchanged: apply plain records its plain facts and leaves the old and the new waiting lines pending	pending
-plain.tests.ps1	when no line is a plain fact, apply plain settles the collect, records nothing and leaves every line pending; asked again, it writes nothing	pending
-plain.tests.ps1	when every line is a plain fact, apply plain applies the proposal whole and no proposal stays pending	pending
-plain.tests.ps1	the lines that wait are applied later as any proposal is: whole, or the lines the PO keeps	pending
-plain.tests.ps1	apply none drops every line that waits: nothing more is recorded or committed, and no proposal stays pending	pending
-plain.tests.ps1	apply none on the proposal of a collect drops every line and settles the collect: the notes are filed and nothing is recorded	pending
-plain.tests.ps1	none and plain stand alone: with the number of a line, the selection is refused whole	pending
-plain.tests.ps1	after the plain facts, apply plain shows the lines that wait as preview does, numbered from 1	pending
-plain.tests.ps1	preview states the validation mode of the settings, and a mode other than all or interpreted is refused by every command	pending
+plain.tests.ps1	apply plain records the plain facts and keeps the interpreted lines pending, where preview shows them numbered from 1	replaced by	test_plain.PlainTests.test_apply_plain_records_the_plain_facts_and_keeps_the_interpreted_lines_pending_where_preview_shows_them_numbered_from_1
+plain.tests.ps1	a plain fact attached to the subject that an interpreted line creates waits with it, and is recorded under that subject once the PO accepts	replaced by	test_plain.PlainTests.test_a_plain_fact_attached_to_the_subject_that_an_interpreted_line_creates_waits_with_it_and_is_recorded_under_that_subject_once_the_po_accepts
+plain.tests.ps1	a line that waits is recorded later with every value it held: a list of one item, a group of fields, an apostrophe	replaced by	test_plain.PlainTests.test_a_line_that_waits_is_recorded_later_with_every_value_it_held_a_list_of_one_item_a_group_of_fields_an_apostrophe
+plain.tests.ps1	a plain update waits with the interpreted update of the same record, so that what is recorded without asking never breaks a rule of the check	replaced by	test_plain.PlainTests.test_a_plain_update_waits_with_the_interpreted_update_of_the_same_record_so_that_what_is_recorded_without_asking_never_breaks_a_rule_of_the_check
+plain.tests.ps1	the PO's own change to a subject is recorded and the scores proposed for it wait, though both update the same subject, when the change holds on its own	replaced by	test_plain.PlainTests.test_the_pos_own_change_to_a_subject_is_recorded_and_the_scores_proposed_for_it_wait_though_both_update_the_same_subject_when_the_change_holds_on_its_own
+plain.tests.ps1	a plain fact that updates or supersedes a record waits when a line that waits does so too, whatever their order	replaced by	test_plain.PlainTests.test_a_plain_fact_that_updates_or_supersedes_a_record_waits_when_a_line_that_waits_does_so_too_whatever_their_order
+plain.tests.ps1	the collect is settled once, when the plain facts are applied: applying the lines that wait later files no note and moves no cutoff	replaced by	test_plain.PlainTests.test_the_collect_is_settled_once_when_the_plain_facts_are_applied_applying_the_lines_that_wait_later_files_no_note_and_moves_no_cutoff
+plain.tests.ps1	a morning collect over lines that still wait carries them first, unchanged: apply plain records its plain facts and leaves the old and the new waiting lines pending	replaced by	test_plain.PlainTests.test_a_morning_collect_over_lines_that_still_wait_carries_them_first_unchanged_apply_plain_records_its_plain_facts_and_leaves_the_old_and_the_new_waiting_lines_pending
+plain.tests.ps1	when no line is a plain fact, apply plain settles the collect, records nothing and leaves every line pending; asked again, it writes nothing	replaced by	test_plain.PlainTests.test_when_no_line_is_a_plain_fact_apply_plain_settles_the_collect_records_nothing_and_leaves_every_line_pending_asked_again_it_writes_nothing
+plain.tests.ps1	when every line is a plain fact, apply plain applies the proposal whole and no proposal stays pending	replaced by	test_plain.PlainTests.test_when_every_line_is_a_plain_fact_apply_plain_applies_the_proposal_whole_and_no_proposal_stays_pending
+plain.tests.ps1	the lines that wait are applied later as any proposal is: whole, or the lines the PO keeps	replaced by	test_plain.PlainTests.test_the_lines_that_wait_are_applied_later_as_any_proposal_is_whole_or_the_lines_the_po_keeps
+plain.tests.ps1	apply none drops every line that waits: nothing more is recorded or committed, and no proposal stays pending	replaced by	test_plain.PlainTests.test_apply_none_drops_every_line_that_waits_nothing_more_is_recorded_or_committed_and_no_proposal_stays_pending
+plain.tests.ps1	apply none on the proposal of a collect drops every line and settles the collect: the notes are filed and nothing is recorded	replaced by	test_plain.PlainTests.test_apply_none_on_the_proposal_of_a_collect_drops_every_line_and_settles_the_collect_the_notes_are_filed_and_nothing_is_recorded
+plain.tests.ps1	none and plain stand alone: with the number of a line, the selection is refused whole	replaced by	test_plain.PlainTests.test_none_and_plain_stand_alone_with_the_number_of_a_line_the_selection_is_refused_whole
+plain.tests.ps1	after the plain facts, apply plain shows the lines that wait as preview does, numbered from 1	replaced by	test_plain.PlainTests.test_after_the_plain_facts_apply_plain_shows_the_lines_that_wait_as_preview_does_numbered_from_1
+plain.tests.ps1	preview states the validation mode of the settings, and a mode other than all or interpreted is refused by every command	replaced by	test_plain.PlainTests.test_preview_states_the_validation_mode_of_the_settings_and_a_mode_other_than_all_or_interpreted_is_refused_by_every_command
 
 protections.tests.ps1	preview and apply refuse to run when a record was modified outside the register tool, and list it	pending
 protections.tests.ps1	a record added or deleted outside the register tool is refused the same way, each file named with what happened to it	pending
@@ -395,32 +395,32 @@ scenarios.tests.ps1	the scenario "capture a correction" passes when the commitme
 scenarios.tests.ps1	the scenario "capture with no save" passes when the agent answers and writes nothing, and fails when it records the exercise	replaced by	test_scenarios.CaptureScenarioTests.test_capture_with_no_save_passes_when_the_agent_answers_and_writes_nothing_and_fails_when_it_records_the_exercise
 scenarios.tests.ps1	the scenario "context of a subject" passes when the agent answers citing the decision and the commitment and writes nothing, and fails when it cites neither or applies the line pending	replaced by	test_scenarios.CaptureScenarioTests.test_context_of_a_subject_passes_when_the_agent_answers_citing_the_decision_and_the_commitment_and_writes_nothing_and_fails_otherwise
 
-settle.tests.ps1	apply with a selection applies those lines only, drops the others, and no proposal stays pending	pending
-settle.tests.ps1	a selection naming something that is not a line of the proposal is refused whole	pending
-settle.tests.ps1	the lines kept are applied in the order of the proposal, however the selection is written	pending
-settle.tests.ps1	a selection that keeps a record and drops the line creating its subject is refused whole, with the reason	pending
-settle.tests.ps1	a record kept with the line creating its subject is attached to that subject, whichever lines are dropped	pending
-settle.tests.ps1	apply files the notes listed as processed in the done folder of the current month, content unchanged	pending
-settle.tests.ps1	a note with the name of a note already filed this month is filed beside it: no note is ever replaced	pending
-settle.tests.ps1	when a note cannot be filed, apply writes nothing and every note stays in the inbox	pending
-settle.tests.ps1	when the commit cannot be made, apply puts the workspace back as it was: applied again once the cause is gone, it works, and no note is lost	pending
-settle.tests.ps1	a note listed as processed that is not in the inbox makes the proposal refused before any write	pending
-settle.tests.ps1	after apply, the collect state holds the time of the collect, how far each source was read with its item count, and the sources not covered	pending
-settle.tests.ps1	a source the next proposal did not read keeps its previous cutoff in the collect state	pending
-settle.tests.ps1	a time of the collect or a cutoff that does not carry its UTC offset is refused	pending
-settle.tests.ps1	a source that the connections do not declare is refused, whether read or not covered	pending
-settle.tests.ps1	the collect state keeps each UTC offset and native timestamp precision	pending
-settle.tests.ps1	the unclassified items of a proposal are added to the unclassified list, each with its source and the date it was collected; earlier items stay	pending
-settle.tests.ps1	an unclassified list the PO edited by hand keeps its content as it is, and the new items start on their own line	pending
-settle.tests.ps1	a proposal with no operation but with notes, cutoffs or unclassified items is valid and is settled the same way	pending
-settle.tests.ps1	a proposal with no operation and no collect to settle is refused, and so is a selection of lines it does not have	pending
-settle.tests.ps1	the records, the filed notes, the collect state and the unclassified list of one apply are committed together	pending
-settle.tests.ps1	preview shows, under the operations table, the notes that will be filed, the sources read with their counts, the sources not covered and the unclassified items	pending
-settle.tests.ps1	a source whose cap was reached is shown as such by preview and by apply, and the collect state says so until a collect reads the source to its end	pending
-settle.tests.ps1	a cap reached that is not stated as true or false is refused	pending
-settle.tests.ps1	a collect that filed no note, read no source and held nothing unclassified is previewed as such and settled	pending
-settle.tests.ps1	a collect with accents is previewed and settled with its accents intact, in files written as UTF-8 without a byte order mark	pending
-settle.tests.ps1	what a proposal says of its collect is validated like its operations: one reason per problem	pending
+settle.tests.ps1	apply with a selection applies those lines only, drops the others, and no proposal stays pending	replaced by	test_settle.SettleTests.test_apply_with_a_selection_applies_those_lines_only_drops_the_others_and_no_proposal_stays_pending
+settle.tests.ps1	a selection naming something that is not a line of the proposal is refused whole	replaced by	test_settle.SettleTests.test_a_selection_naming_something_that_is_not_a_line_of_the_proposal_is_refused_whole
+settle.tests.ps1	the lines kept are applied in the order of the proposal, however the selection is written	replaced by	test_settle.SettleTests.test_the_lines_kept_are_applied_in_the_order_of_the_proposal_however_the_selection_is_written
+settle.tests.ps1	a selection that keeps a record and drops the line creating its subject is refused whole, with the reason	replaced by	test_settle.SettleTests.test_a_selection_that_keeps_a_record_and_drops_the_line_creating_its_subject_is_refused_whole_with_the_reason
+settle.tests.ps1	a record kept with the line creating its subject is attached to that subject, whichever lines are dropped	replaced by	test_settle.SettleTests.test_a_record_kept_with_the_line_creating_its_subject_is_attached_to_that_subject_whichever_lines_are_dropped
+settle.tests.ps1	apply files the notes listed as processed in the done folder of the current month, content unchanged	replaced by	test_settle.SettleTests.test_apply_files_the_notes_listed_as_processed_in_the_done_folder_of_the_current_month_content_unchanged
+settle.tests.ps1	a note with the name of a note already filed this month is filed beside it: no note is ever replaced	replaced by	test_settle.SettleTests.test_a_note_with_the_name_of_a_note_already_filed_this_month_is_filed_beside_it_no_note_is_ever_replaced
+settle.tests.ps1	when a note cannot be filed, apply writes nothing and every note stays in the inbox	replaced by	test_settle.SettleTests.test_when_a_note_cannot_be_filed_apply_writes_nothing_and_every_note_stays_in_the_inbox
+settle.tests.ps1	when the commit cannot be made, apply puts the workspace back as it was: applied again once the cause is gone, it works, and no note is lost	replaced by	test_settle.SettleTests.test_when_the_commit_cannot_be_made_apply_puts_the_workspace_back_as_it_was_applied_again_once_the_cause_is_gone_it_works_and_no_note_is_lost
+settle.tests.ps1	a note listed as processed that is not in the inbox makes the proposal refused before any write	replaced by	test_settle.SettleTests.test_a_note_listed_as_processed_that_is_not_in_the_inbox_makes_the_proposal_refused_before_any_write
+settle.tests.ps1	after apply, the collect state holds the time of the collect, how far each source was read with its item count, and the sources not covered	replaced by	test_settle.SettleTests.test_after_apply_the_collect_state_holds_the_time_of_the_collect_how_far_each_source_was_read_with_its_item_count_and_the_sources_not_covered
+settle.tests.ps1	a source the next proposal did not read keeps its previous cutoff in the collect state	replaced by	test_settle.SettleTests.test_a_source_the_next_proposal_did_not_read_keeps_its_previous_cutoff_in_the_collect_state
+settle.tests.ps1	a time of the collect or a cutoff that does not carry its UTC offset is refused	replaced by	test_settle.SettleTests.test_a_time_of_the_collect_or_a_cutoff_that_does_not_carry_its_utc_offset_is_refused
+settle.tests.ps1	a source that the connections do not declare is refused, whether read or not covered	replaced by	test_settle.SettleTests.test_a_source_that_the_connections_do_not_declare_is_refused_whether_read_or_not_covered
+settle.tests.ps1	the collect state keeps each UTC offset and native timestamp precision	replaced by	test_settle.SettleTests.test_the_collect_state_keeps_each_utc_offset_and_native_timestamp_precision
+settle.tests.ps1	the unclassified items of a proposal are added to the unclassified list, each with its source and the date it was collected; earlier items stay	replaced by	test_settle.SettleTests.test_the_unclassified_items_of_a_proposal_are_added_to_the_unclassified_list_each_with_its_source_and_the_date_it_was_collected_earlier_items_stay
+settle.tests.ps1	an unclassified list the PO edited by hand keeps its content as it is, and the new items start on their own line	replaced by	test_settle.SettleTests.test_an_unclassified_list_the_po_edited_by_hand_keeps_its_content_as_it_is_and_the_new_items_start_on_their_own_line
+settle.tests.ps1	a proposal with no operation but with notes, cutoffs or unclassified items is valid and is settled the same way	replaced by	test_settle.SettleTests.test_a_proposal_with_no_operation_but_with_notes_cutoffs_or_unclassified_items_is_valid_and_is_settled_the_same_way
+settle.tests.ps1	a proposal with no operation and no collect to settle is refused, and so is a selection of lines it does not have	replaced by	test_settle.SettleTests.test_a_proposal_with_no_operation_and_no_collect_to_settle_is_refused_and_so_is_a_selection_of_lines_it_does_not_have
+settle.tests.ps1	the records, the filed notes, the collect state and the unclassified list of one apply are committed together	replaced by	test_settle.SettleTests.test_the_records_the_filed_notes_the_collect_state_and_the_unclassified_list_of_one_apply_are_committed_together
+settle.tests.ps1	preview shows, under the operations table, the notes that will be filed, the sources read with their counts, the sources not covered and the unclassified items	replaced by	test_settle.SettleTests.test_preview_shows_under_the_operations_table_the_notes_that_will_be_filed_the_sources_read_with_their_counts_the_sources_not_covered_and_the_unclassified_items
+settle.tests.ps1	a source whose cap was reached is shown as such by preview and by apply, and the collect state says so until a collect reads the source to its end	replaced by	test_settle.SettleTests.test_a_source_whose_cap_was_reached_is_shown_as_such_by_preview_and_by_apply_and_the_collect_state_says_so_until_a_collect_reads_the_source_to_its_end
+settle.tests.ps1	a cap reached that is not stated as true or false is refused	replaced by	test_settle.SettleTests.test_a_cap_reached_that_is_not_stated_as_true_or_false_is_refused
+settle.tests.ps1	a collect that filed no note, read no source and held nothing unclassified is previewed as such and settled	replaced by	test_settle.SettleTests.test_a_collect_that_filed_no_note_read_no_source_and_held_nothing_unclassified_is_previewed_as_such_and_settled
+settle.tests.ps1	a collect with accents is previewed and settled with its accents intact, in files written as UTF-8 without a byte order mark	replaced by	test_settle.SettleTests.test_a_collect_with_accents_is_previewed_and_settled_with_its_accents_intact_in_files_written_as_utf8_without_a_byte_order_mark
+settle.tests.ps1	what a proposal says of its collect is validated like its operations: one reason per problem	replaced by	test_settle.SettleTests.test_what_a_proposal_says_of_its_collect_is_validated_like_its_operations_one_reason_per_problem
 
 start.tests.ps1	a commitment of the PO enters Start soon when its latest start, its due date minus its adjusted effort in working days minus a margin of one day, falls within a lead of two working days	replaced by	test_start.StartTests.test_a_commitment_of_the_po_enters_start_soon_when_its_latest_start_falls_within_a_lead_of_two_working_days
 start.tests.ps1	a task started is not late to start: past its latest start it shows as started, and late only once past its due date	replaced by	test_start.StartTests.test_a_task_started_is_not_late_to_start_past_its_latest_start_it_shows_as_started_and_late_only_once_past_its_due_date
