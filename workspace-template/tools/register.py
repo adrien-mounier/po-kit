@@ -672,8 +672,8 @@ def through_windows_powershell(args, reader='python'):
     every system. Windows PowerShell 5.1 wrote each on the program's command line, between quotes when
     it held white space outside quotes, its own quotes and backslashes left as they were, and left an
     empty one out; the program then split that line by its own rules. Python and uv read two quotes
-    inside quotes as one quote; git and powershell.exe, reader 'git', read them as one quote that ends
-    the quoted part. An old fault, kept until its ticket corrects it (#92): a quote in an argument that
+    inside quotes as one quote; powershell.exe, and git before Git for Windows 2.56, reader 'git',
+    read them as one quote that ends the quoted part. An old fault, kept until its ticket corrects it (#92): a quote in an argument that
     holds a space is lost, or splits the argument in two."""
     line = ' '.join(f'"{word}"' if needs_quotes(word) else word for word in args if word != '')
     found, i = [], 0

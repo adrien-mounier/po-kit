@@ -4,7 +4,6 @@ quotes without minding the quotes inside it, and left an empty one out: the prog
 "sync" review" as "Weekly sync review". An old fault, kept until its ticket corrects it (#92)."""
 import json
 import os
-import shlex
 import subprocess
 import sys
 import tempfile
@@ -22,15 +21,16 @@ CORPUS = ['Weekly "sync" review', 'say "hi"', '', 'a""b c', 'a ""b c', 'Harbour 
           'end s\\', '"North Bank" pilot', 'team "big mail', "Réunion d'équipe → démo", 'x\\"y z', 'a\\\\"b c d',
           'tab\there', 'two\nlines', '\\"x y', 'x "y""z" w', '"" ""', 'plain', 'a""""b c']
 # Prints what Windows PowerShell 5.1 handed each program: Python, which uv starts in the same way,
-# and git, which reads its command line as powershell.exe does.
-PROBE = r"""param([string]$Words, [string]$Python, [string]$Reader)
+# and powershell.exe, which the launcher in PowerShell started the register tool through. Git read
+# its command line as powershell.exe does until Git for Windows 2.56, which reads it as Python does.
+PROBE = r"""param([string]$Words, [string]$Python, [string]$Reader, [string]$Echo)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
 $list = [IO.File]::ReadAllText($Words, [Text.Encoding]::UTF8) | ConvertFrom-Json
 foreach ($word in $list) {
     $fromPython = & $Python $Reader 'start' $word 'end'
-    $fromGit = & git rev-parse --sq-quote 'start' $word 'end'
-    [Console]::Out.WriteLine((ConvertTo-Json -Compress -InputObject @("$fromPython", ($fromGit -join "`n"))))
+    $fromPowerShell = & powershell.exe -NoProfile -NonInteractive -File $Echo 'start' $word 'end'
+    [Console]::Out.WriteLine((ConvertTo-Json -Compress -InputObject @("$fromPython", "$fromPowerShell")))
 }
 """
 
@@ -44,18 +44,21 @@ class ArgumentTests(unittest.TestCase):
         (folder / 'probe.ps1').write_text(PROBE, encoding='ascii')
         (folder / 'reader.py').write_text('import json, sys\nprint(json.dumps(sys.argv[1:]))\n', encoding='ascii')
         (folder / 'words.json').write_text(json.dumps(CORPUS), encoding='utf-8')
+        (folder / 'echo.ps1').write_text("[Console]::OutputEncoding = New-Object Text.UTF8Encoding $false\n"
+                                         "[Console]::Out.WriteLine((ConvertTo-Json -Compress -InputObject @($args)))\n", encoding='ascii')
 
         done = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-File', str(folder / 'probe.ps1'),
-                               '-Words', str(folder / 'words.json'), '-Python', sys.executable, '-Reader', str(folder / 'reader.py')],
+                               '-Words', str(folder / 'words.json'), '-Python', sys.executable, '-Reader', str(folder / 'reader.py'),
+                               '-Echo', str(folder / 'echo.ps1')],
                               capture_output=True)
 
         self.assertEqual(0, done.returncode, done.stderr.decode('utf-8', 'replace'))
         handed = [json.loads(line) for line in done.stdout.decode('utf-8').splitlines()]
         self.assertEqual(len(CORPUS), len(handed))
-        for word, (python, git) in zip(CORPUS, handed):
+        for word, (python, powershell) in zip(CORPUS, handed):
             with self.subTest(word=word):
                 self.assertEqual(json.loads(python), through_windows_powershell(['start', word, 'end']))
-                self.assertEqual(shlex.split(git), through_windows_powershell(['start', word, 'end'], 'git'))
+                self.assertEqual(json.loads(powershell), through_windows_powershell(['start', word, 'end'], 'git'))
 
     def test_the_launcher_hands_the_register_tool_a_date_with_quotes_as_windows_powershell_did(self):
         workspace = new_workspace(self)

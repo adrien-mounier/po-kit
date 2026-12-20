@@ -25,7 +25,7 @@ import threading
 
 sys.dont_write_bytecode = True
 from operation_lock import operation_lock
-from register import crashed, given_arguments, print_utf8, through_windows_powershell
+from register import crashed, given_arguments, print_utf8, through_windows_powershell, write_host
 
 TOOLS = Path(os.path.abspath(__file__)).parent
 WORKSPACE = TOOLS.parent
@@ -62,13 +62,13 @@ def launch():
     command = words[0] if words else ''
     is_save = command == 'apply' or (command == 'dayplan' and words[1:2] in (['agree'], ['progress']))
     if defer_morning and not is_save:
-        print('-DeferMorning goes with a save only: apply, dayplan agree or dayplan progress. Nothing was done. To write the day page, run morning.')
+        write_host('-DeferMorning goes with a save only: apply, dayplan agree or dayplan progress. Nothing was done. To write the day page, run morning.')
         return 1
     with ExitStack() as held:
         try:
             env = held.enter_context(operation_lock(WORKSPACE, let_through=os.environ.get('PO_KIT_LOCK_TOKEN')))
         except FileExistsError as running:
-            print(running)
+            write_host(str(running))
             return 1
         return operation(command, forward, clock, is_save, defer_morning, env)
 
@@ -78,7 +78,7 @@ def operation(command, forward, clock, is_save, defer_morning, env):
     if is_save:
         started = subprocess.run([*MODEL, 'begin-update', '--operation', command], stdout=subprocess.PIPE, encoding='utf-8', env=env)
         if started.returncode:
-            print('The save receipt could not be started. Nothing was done.')
+            write_host('The save receipt could not be started. Nothing was done.')
             return 1
         receipt = json.loads(started.stdout)
     # The register tool gets its arguments as the launcher in PowerShell handed them over, through
@@ -88,15 +88,15 @@ def operation(command, forward, clock, is_save, defer_morning, env):
         finish = ['finish-update', '--id', receipt['id'], '--code', str(code)] + (['--defer-render'] if defer_morning else [])
         finished = subprocess.run([*MODEL, *finish], stdout=subprocess.PIPE, encoding='utf-8', env=env)
         if finished.returncode:
-            print('The command ran, but what it saved could not be verified. Look at state/morning-update.json '
+            write_host('The command ran, but what it saved could not be verified. Look at state/morning-update.json '
                   'and the last commit of the register before running it again.')
         else:
             finished = json.loads(finished.stdout)
             if finished.get('render_deferred'):
-                print('Saved and verified. The day page is not written again yet: run morning before showing it as current.')
+                write_host('Saved and verified. The day page is not written again yet: run morning before showing it as current.')
             if finished.get('should_render') and subprocess.run([*REGISTER, 'morning', *through_windows_powershell(clock, 'git')], env=env).returncode:
                 subprocess.run([*MODEL, 'render-failed'], stdout=subprocess.DEVNULL, env=env)
-                print('The save holds, but the day page could not be written. Correct the cause above and run '
+                write_host('The save holds, but the day page could not be written. Correct the cause above and run '
                       'morning again; do not run the save again.')
     elif command == 'morning' and code:
         subprocess.run([*MODEL, 'render-failed'], stdout=subprocess.DEVNULL, env=env)
