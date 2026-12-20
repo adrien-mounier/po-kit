@@ -20,7 +20,7 @@ then each identifier concerned, once.
 import os
 import re
 
-from register import assert_register_committed, read_all_text, stop
+from register import assert_register_committed, given_path, read_all_text, stop
 import views
 
 
@@ -29,10 +29,7 @@ def run(r):
     assert_register_committed()
     historical = '--historical' in r.arguments
     given = next((argument for argument in r.arguments if argument != '--historical'), '')
-    # On Windows a path is absolute when it names its drive, as Split-Path -IsAbsolute read it: any
-    # other, one that starts with a slash included, is from the workspace.
-    absolute = re.match('[A-Za-z]:', given) if os.name == 'nt' else given.startswith('/')
-    path = given if absolute else os.path.join(r.workspace, given.lstrip('\\/'))
+    path = given_path(r.workspace, given)
     if not os.path.isfile(path):
         stop('verify takes the path of a stored view, from the workspace or absolute'
              + (f", and there is no file at '{given}'" if given else '') + ': verify views\\weekly\\2026-03-10.md')

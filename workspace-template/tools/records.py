@@ -153,10 +153,12 @@ def complete_value(definition, value):
     if kind == 'list':
         return [complete_value(field(definition, 'items'), item) for item in each(value)]
     if value is None:
-        return field(definition, 'default')
-    if kind == 'timestamp':
+        value = field(definition, 'default')
+    elif kind == 'timestamp':
         return format_timestamp(read_timestamp(value))
-    return value
+    # A list where the definition holds no list came out of the register tool in PowerShell as its
+    # items: none, the one item, or the items.
+    return (None if not value else value[0] if len(value) == 1 else value) if isinstance(value, list) else value
 
 
 def find_record(identifier):
