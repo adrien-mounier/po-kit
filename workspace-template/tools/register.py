@@ -389,6 +389,20 @@ def json_text(value, indent=''):
     return json.dumps(value, ensure_ascii=False)
 
 
+def as_written(value):
+    """A value as a Python program read it back from the JSON Windows PowerShell wrote for it: a
+    number keeps its value, and a double with no fraction is a whole number."""
+    if isinstance(value, dict):
+        return {name: as_written(item) for name, item in value.items()}
+    if isinstance(value, list):
+        return [as_written(item) for item in value]
+    if isinstance(value, Decimal):
+        return json.loads(str(value))
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    return value
+
+
 # --- Git ------------------------------------------------------------------------------------------
 
 def git(*args):
@@ -490,6 +504,14 @@ def is_iso_date(text):
     except ValueError:
         return False
     return True
+
+
+def parse_day(text):
+    """A date written yyyy-mm-dd, as [DateTime]::ParseExact reads it: anything else ends the run."""
+    text = text_of(text)
+    if not re.fullmatch('[0-9]{4}-[0-9]{2}-[0-9]{2}', text):
+        raise ValueError(f"String '{text}' was not recognized as a valid DateTime.")
+    return date.fromisoformat(text)
 
 
 # --- Run the command ------------------------------------------------------------------------------

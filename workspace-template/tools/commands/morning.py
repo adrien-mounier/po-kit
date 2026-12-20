@@ -57,17 +57,15 @@ each open question with its age, for the daily review.
 
 The French words of the review header are written as the register tool in PowerShell wrote them.
 """
-from datetime import date, timedelta
-from decimal import Decimal
-import json
+from datetime import timedelta
 import math
 import re
 import sys
 import traceback
 
-from register import (NEWLINE, SPACE, TOOLS, WORKSPACE, assert_register_committed, compare, differs, display_timestamp, each, field, git,
-                      holds, matches, piped, ps_format, read_all_text, read_json, read_timestamp, sort_object, stop, text_of, trim, truthy,
-                      unique, workspace_moment, write_json)
+from register import (NEWLINE, SPACE, TOOLS, WORKSPACE, as_written, assert_register_committed, compare, differs, display_timestamp, each, field,
+                      git, holds, matches, parse_day, piped, ps_format, read_all_text, read_json, read_timestamp, sort_object, stop, text_of, trim,
+                      truthy, unique, workspace_moment, write_json)
 import meeting_context
 import notes
 import records
@@ -88,14 +86,6 @@ def say(*lines):
     sys.stdout.flush()
     sys.stdout.buffer.write(''.join(line + NEWLINE for line in lines).encode('utf-8'))
     sys.stdout.buffer.flush()
-
-
-def parse_day(text):
-    """A date written yyyy-mm-dd, as [DateTime]::ParseExact reads it: anything else ends the run."""
-    text = text_of(text)
-    if not re.fullmatch('[0-9]{4}-[0-9]{2}-[0-9]{2}', text):
-        raise ValueError(f"String '{text}' was not recognized as a valid DateTime.")
-    return date.fromisoformat(text)
 
 
 def icon(name, kind='i'):
@@ -119,20 +109,6 @@ def script_json(value):
     if isinstance(value, dict):
         return '{' + ','.join(f'{text(name)}:{script_json(item)}' for name, item in value.items()) + '}'
     return text(text_of(value))
-
-
-def as_written(value):
-    """A value as the day page's render read it back from the JSON Windows PowerShell wrote for it: a
-    number keeps its value, and a double with no fraction is a whole number."""
-    if isinstance(value, dict):
-        return {name: as_written(item) for name, item in value.items()}
-    if isinstance(value, list):
-        return [as_written(item) for item in value]
-    if isinstance(value, Decimal):
-        return json.loads(str(value))
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
-    return value
 
 
 def read_lines(path):
