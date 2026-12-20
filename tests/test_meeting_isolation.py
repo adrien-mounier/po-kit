@@ -1,5 +1,6 @@
-"""Fast regressions at the real meeting-scope seam; all evidence is fictional."""
-from pathlib import Path
+"""Fast regressions at the real meeting-scope seam; all evidence is fictional. The scope of a meeting
+is checked through brief, run by the launcher on a workspace of Example Bank as the agent asks it; the
+meeting contexts of the day page through the Python of the morning."""
 from copy import deepcopy
 import importlib.util
 import json
@@ -7,65 +8,14 @@ import html
 import re
 import subprocess
 import sys
-import tempfile
+from types import SimpleNamespace
 import unittest
 
-from helpers import KIT_ROOT
+from helpers import KIT_ROOT, new_workspace, po, read_json, record_operation, set_proposal, subject_operation, write_json
 from morning_fixture import MORNING
 
-if sys.platform != 'win32':
-    raise unittest.SkipTest('It loads functions of the register tool in Windows PowerShell, until #76 rewrites it for the Python one.')
-
 TOOLS = KIT_ROOT / "workspace-template" / "tools"
-
-SCOPE_HARNESS = r"""
-param([string]$Tools, [string]$Cases)
-$ErrorActionPreference = 'Stop'
-function Import-Function([string]$Path, [string]$Name) {
-    $tokens = $null; $errors = $null
-    $ast = [Management.Automation.Language.Parser]::ParseFile($Path, [ref]$tokens, [ref]$errors)
-    if ($errors) { throw 'Cannot parse the real function source.' }
-    $found = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -ceq $Name }, $true)
-    if (-not $found) { throw "Missing actual function: $Name" }
-    . ([scriptblock]::Create($found.Extent.Text.Replace("function $Name", "function script:$Name")))
-}
-$register = Join-Path $Tools 'register.ps1'
-foreach ($name in 'Read-Timestamp', 'Test-TitleWords', 'Get-MeetingBrief') { Import-Function $register $name }
-Import-Function (Join-Path $Tools 'weekly/shared.ps1') 'Test-WeeklyMeeting'
-. (Join-Path $Tools 'meeting-context.ps1')
-# Find-Record is a filesystem dependency, not the scope resolver under test.
-function Find-Record([string]$Id) {
-    $record = @($script:Records | Where-Object { $_.id -ceq $Id }) | Select-Object -First 1
-    if ($record) { @{ type = $record.type; record = $record } }
-}
-$script:Records = @(
-    [pscustomobject]@{ type='subject'; id='loan'; title='Fictional loan'; status='active'; horizon='now'; watch_list=[pscustomobject]@{ people=@('Shared contact'); keywords=@('Architecture') } },
-    [pscustomobject]@{ type='subject'; id='assistant'; title='Fictional assistant'; status='active'; horizon='next' },
-    [pscustomobject]@{ type='subject'; id='closed'; title='Closed subject'; status='superseded' },
-    [pscustomobject]@{ type='commitment'; id='C-1'; title='Loan input'; subject='loan'; status='open' },
-    [pscustomobject]@{ type='commitment'; id='C-2'; title='assistant input'; subject='assistant'; status='open' },
-    [pscustomobject]@{ type='decision'; id='D-1'; title='Loan decision'; subject='loan'; status='pending' },
-    [pscustomobject]@{ type='decision'; id='D-2'; title='assistant decision'; subject='assistant'; status='pending' }
-)
-$Now = '2030-12-02T18:00:00+07:00'
-$results = @(foreach ($case in (Get-Content -LiteralPath $Cases -Raw -Encoding UTF8 | ConvertFrom-Json)) {
-    $Settings = $case.settings
-    $calendar = [pscustomobject]@{ meetings = @($case.calendar) }
-    $brief = Get-MeetingBrief $case.meeting $script:Records @($case.notes)
-    [ordered]@{
-        name = $case.name
-        subjects = @($brief.subjects | ForEach-Object { $_.id })
-        commitments = @($brief.commitments | ForEach-Object { $_.id })
-        decisions = @($brief.decisions | ForEach-Object { $_.id })
-        candidates = @($brief.candidate_subjects | ForEach-Object { $_.id })
-        basis = $brief.scope_basis
-        weekly = [bool](Test-WeeklyMeeting $case.meeting)
-        note_key = $brief.note.key
-        validation = @(Test-MeetingNotes @($case.notes) @($case.calendar))
-    }
-})
-ConvertTo-Json -InputObject $results -Depth 12 -Compress
-"""
+NOW = "2030-12-02T18:00:00+07:00"
 
 
 def meeting(title="Unrelated team weekly", start="2030-12-02T16:00:00+07:00", **fields):
@@ -73,30 +23,72 @@ def meeting(title="Unrelated team weekly", start="2030-12-02T16:00:00+07:00", **
                 status="unanswered", attendees=["Team invitee"], **fields)
 
 
-def scenario(name, value, notes=(), calendar=None, **settings):
-    return dict(name=name, meeting=value, notes=list(notes),
+def scenario(name, value, notes=(), calendar=None, ask=("16:00",), **settings):
+    """A meeting, the agent's notes, the calendar snapshot (the meeting alone by default), what brief is
+    asked and the settings of a case."""
+    return dict(name=name, meeting=value, notes=list(notes), ask=list(ask),
                 calendar=calendar if calendar is not None else [value], settings=dict(banks=[], **settings))
 
 
-def run_scope(cases):
-    with tempfile.TemporaryDirectory(prefix="po-meeting-scope-") as folder:
-        directory = Path(folder)
-        harness, inputs = directory / "probe.ps1", directory / "cases.json"
-        harness.write_text(SCOPE_HARNESS, encoding="utf-8")
-        inputs.write_text(json.dumps(cases, ensure_ascii=True), encoding="utf-8")
-        result = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-File", str(harness),
-                                 "-Tools", str(TOOLS), "-Cases", str(inputs)], capture_output=True,
-                                encoding="utf-8", errors="replace")
-        if result.returncode:
-            raise AssertionError(result.stdout + result.stderr)
-        return {item["name"]: item for item in json.loads(result.stdout)}
+def occurrence(identifier):
+    """What brief is asked for the one occurrence a calendar identifier gives at 16:00."""
+    return ("--start", "2030-12-02T16:00:00+07:00", "--meeting-id", identifier)
+
+
+def scope_workspace(cls):
+    """A workspace of Example Bank whose register holds:
+      mobile-onboarding     now; watches Shared contact and the keyword Architecture
+      branch-kiosks-pilot   next
+      paper-statements      superseded, as an old register may hold it: the register tool supersedes no subject
+      C-2030-001, D-2030-001  open and pending on mobile-onboarding
+      C-2030-002, D-2030-002  open and pending on branch-kiosks-pilot"""
+    workspace = new_workspace(SimpleNamespace(addCleanup=cls.addClassCleanup))
+    connections = read_json(workspace / "connections.json")
+    connections["calendar"] = {"mode": "folder", "folder": "exports/calendar"}
+    write_json(workspace / "connections.json", connections)
+    set_proposal(workspace, {"operations": [
+        subject_operation(watch_list={"people": ["Shared contact"], "keywords": ["Architecture"]}),
+        subject_operation(title="Branch kiosks pilot", horizon="next"),
+        subject_operation(title="Paper statements", horizon="later"),
+        record_operation("commitment", title="Send the onboarding figures", subject="line 1"),
+        record_operation("commitment", title="Order the kiosks", subject="line 2"),
+        record_operation("decision", title="Choose the pilot branches", subject="line 1"),
+        record_operation("decision", title="Fund the kiosk maintenance", subject="line 2")]})
+    run = po(workspace, "apply", "-Now", NOW)
+    if run.returncode:
+        raise AssertionError(f"exit code of the apply of the register, with output: {run.stdout}")
+    closed = workspace / "register" / "subjects" / "paper-statements.json"
+    write_json(closed, dict(read_json(closed), status="superseded"))
+    subprocess.run(["git", "-C", str(workspace), "commit", "-q", "-am", "A subject superseded"], check=True)
+    return workspace
+
+
+def brief_scope(workspace, settings, case):
+    """What brief prints of the scope of the meetings it was asked: the subjects, the commitments and
+    the decisions they import, their discovery candidates, whether their subjects are unconfirmed, and
+    whether the agent's notes were refused."""
+    write_json(workspace / "settings.json", dict(settings, **case["settings"]))
+    write_json(workspace / "state" / "calendar.json", {"read_at": NOW, "from": "2030-12-02", "to": "2030-12-13", "meetings": case["calendar"], "absences": []})
+    write_json(workspace / "state" / "morning.json", {"meetings": case["notes"]})
+    run = po(workspace, "brief", *case["ask"], "-Now", NOW)
+    if run.returncode:
+        raise AssertionError(f"exit code of brief for {case['name']}, with output: {run.stdout}")
+    said = run.stdout
+    return dict(subjects=sorted(s for line in re.findall("(?m)^Subjects: (.*)$", said) for s in re.findall(r"\[([^\]]+)\]", line)),
+                commitments=re.findall(r"(?m)^- .*\[(C-\d{4}-\d{3})\]", said),
+                decisions=re.findall(r"(?m)^- .*\[(D-\d{4}-\d{3})\]", said),
+                candidates=[c for line in re.findall(r"(?m)^Subject association unconfirmed\. Discovery candidates: (.*)$", said) for c in line.split(", ") if c],
+                unconfirmed="Subject association unconfirmed." in said,
+                refused="Not verified: state\\morning.json." in said)
 
 
 class MeetingScopeIsolation(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        workspace = scope_workspace(cls)
+        settings = read_json(workspace / "settings.json")
         ebk = meeting()
-        explicit = dict(start=ebk["start"], title=ebk["title"], subject_ids=["assistant"], key="assistant scope")
+        explicit = dict(start=ebk["start"], title=ebk["title"], subject_ids=["branch-kiosks-pilot"], key="Kiosks scope")
         other = meeting(id="other-event")
         native = meeting(id="selected-event")
         native_note = dict(explicit, meeting_id="selected-event")
@@ -109,22 +101,21 @@ class MeetingScopeIsolation(unittest.TestCase):
                  scenario("kind_weekly", meeting("PO review", kind="weekly")),
                  scenario("explicit", ebk, [explicit]),
                  scenario("empty_weekly", meeting(kind="weekly"), [dict(explicit, subject_ids=[])]),
-                 scenario("discovery", meeting("Architecture")),
-                 scenario("native_scope", native, [native_note], calendar=[native, other]),
-                 scenario("other_scope", other, [native_note], calendar=[native, other]),
-                 scenario("ambiguous_legacy", native, [explicit], calendar=[native, other]),
-                 scenario("recurrence", meeting(start="2030-12-03T16:00:00+07:00", id="selected-event"), [native_note]),
+                 # A shared stakeholder is only a retrieval hint, never a confirmed meeting scope.
+                 scenario("discovery", dict(meeting("Architecture"), attendees=["Shared contact"])),
+                 scenario("native_scope", native, [native_note], calendar=[native, other], ask=occurrence("selected-event")),
+                 scenario("other_scope", other, [native_note], calendar=[native, other], ask=occurrence("other-event")),
+                 scenario("ambiguous_legacy", native, [explicit], calendar=[native, other], ask=occurrence("selected-event")),
+                 scenario("recurrence", meeting(start="2030-12-03T16:00:00+07:00", id="selected-event"), [native_note], ask=("2030-12-03", "16:00")),
                  scenario("duplicate_notes", ebk, [explicit, dict(explicit)]),
-                 scenario("superseded", ebk, [dict(explicit, subject_ids=["closed"])]),
+                 scenario("superseded", ebk, [dict(explicit, subject_ids=["paper-statements"])]),
+                 # Asked at 16:00, brief gives both meetings of the one identifier: neither is an occurrence.
                  scenario("duplicate_native_weekly", duplicate_other,
                           calendar=[duplicate_native, duplicate_other], weekly_meeting_ids=["collision"]),
                  scenario("duplicate_native_note", duplicate_other,
-                          [dict(start=duplicate_other["start"], title=duplicate_other["title"], meeting_id="collision", subject_ids=["assistant"])],
+                          [dict(start=duplicate_other["start"], title=duplicate_other["title"], meeting_id="collision", subject_ids=["branch-kiosks-pilot"])],
                           calendar=[duplicate_native, duplicate_other])]
-        # A shared stakeholder is only a retrieval hint, never a confirmed meeting scope.
-        cases[7]["meeting"]["attendees"] = ["Shared contact"]
-        cases[7]["calendar"] = [cases[7]["meeting"]]
-        cls.results = run_scope(cases)
+        cls.results = {case["name"]: brief_scope(workspace, settings, case) for case in cases}
 
     def assert_no_portfolio(self, name):
         result = self.results[name]
@@ -136,42 +127,42 @@ class MeetingScopeIsolation(unittest.TestCase):
         for name in ("default", "configured_words", "French"):
             with self.subTest(name=name):
                 self.assert_no_portfolio(name)
-                self.assertFalse(self.results[name]["weekly"])
+                self.assertTrue(self.results[name]["unconfirmed"], f"{name} is taken for the PO's weekly")
 
     def test_native_id_and_explicit_kind_identify_the_po_weekly(self):
         for name in ("native_weekly", "kind_weekly"):
             with self.subTest(name=name):
-                self.assertTrue(self.results[name]["weekly"])
-                self.assertEqual(["loan", "assistant"], self.results[name]["subjects"])
+                self.assertFalse(self.results[name]["unconfirmed"], f"{name} is not taken for the PO's weekly")
+                self.assertEqual(["branch-kiosks-pilot", "mobile-onboarding"], self.results[name]["subjects"])
 
     def test_explicit_scope_and_explicit_empty_override_aggregation(self):
-        self.assertEqual(["assistant"], self.results["explicit"]["subjects"])
-        self.assertEqual(["C-2"], self.results["explicit"]["commitments"])
-        self.assertEqual(["D-2"], self.results["explicit"]["decisions"])
+        self.assertEqual(["branch-kiosks-pilot"], self.results["explicit"]["subjects"])
+        self.assertEqual(["C-2030-002"], self.results["explicit"]["commitments"])
+        self.assertEqual(["D-2030-002"], self.results["explicit"]["decisions"])
         self.assert_no_portfolio("empty_weekly")
 
     def test_shared_people_and_keywords_are_only_discovery_candidates(self):
         self.assert_no_portfolio("discovery")
-        self.assertEqual(["loan"], self.results["discovery"]["candidates"])
+        self.assertEqual(["Mobile onboarding"], self.results["discovery"]["candidates"])
 
     def test_scope_uses_native_occurrence_id_when_available(self):
-        self.assertEqual(["assistant"], self.results["native_scope"]["subjects"])
+        self.assertEqual(["branch-kiosks-pilot"], self.results["native_scope"]["subjects"])
         self.assert_no_portfolio("other_scope")
         self.assert_no_portfolio("recurrence")
 
     def test_ambiguous_legacy_identity_never_selects_a_note(self):
         self.assert_no_portfolio("ambiguous_legacy")
-        self.assertTrue(self.results["ambiguous_legacy"]["validation"])
+        self.assertTrue(self.results["ambiguous_legacy"]["refused"])
 
     def test_duplicate_notes_and_superseded_scope_are_rejected(self):
-        self.assertTrue(self.results["duplicate_notes"]["validation"])
-        self.assertTrue(self.results["superseded"]["validation"])
+        self.assertTrue(self.results["duplicate_notes"]["refused"])
+        self.assertTrue(self.results["superseded"]["refused"])
 
     def test_duplicate_native_identity_cannot_authorise_scope_or_weekly(self):
         self.assert_no_portfolio("duplicate_native_weekly")
-        self.assertFalse(self.results["duplicate_native_weekly"]["weekly"])
+        self.assertTrue(self.results["duplicate_native_weekly"]["unconfirmed"])
         self.assert_no_portfolio("duplicate_native_note")
-        self.assertTrue(self.results["duplicate_native_note"]["validation"])
+        self.assertTrue(self.results["duplicate_native_note"]["refused"])
 
 
 def projection(value, subjects=(), basis="unconfirmed", note=None):
