@@ -51,7 +51,7 @@ class LauncherTests(unittest.TestCase):
         output, _ = process.communicate(timeout=60)
         return process.returncode, output
 
-    @new_kit_only('the new lock, held by a command written in Python')
+    @new_kit_only('the new lock: the test holds it with a command written in Python, which the old register tool cannot run')
     def test_an_operation_started_while_another_runs_is_refused_and_does_nothing(self):
         holding = self.hold()
 
@@ -75,7 +75,7 @@ class LauncherTests(unittest.TestCase):
                                 capture_output=True, text=True, check=True).stdout
         self.assertNotIn('operation.lock', status)
 
-    @new_kit_only('the new lock, held by a command written in Python')
+    @new_kit_only('the new lock: the test holds it with a command written in Python, which the old register tool cannot run')
     def test_a_command_the_running_operation_starts_itself_is_let_through(self):
         # Started by an operation of the launcher.
         code, output = self.release(self.hold('nested'))
@@ -92,7 +92,7 @@ class LauncherTests(unittest.TestCase):
             stranger = po(self.workspace, 'check', env=dict(env, PO_KIT_LOCK_TOKEN='0' * 32))
             self.assertEqual(1, stranger.returncode)
 
-    @new_kit_only('the new lock, held by a command written in Python')
+    @new_kit_only('the new lock: the test holds it with a command written in Python, which the old register tool cannot run')
     def test_a_crash_leaves_nothing_that_blocks_the_next_operation(self):
         # An operation of the launcher, killed while it runs.
         holding = self.hold()

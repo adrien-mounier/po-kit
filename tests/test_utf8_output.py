@@ -69,7 +69,8 @@ def start(program, *args, cwd=None, env=None):
                                   env=dict(CONSOLE, **(env or {})), cwd=cwd))
 
 
-@new_kit_only('the UTF-8 guard')
+@new_kit_only("the UTF-8 guard of #70 on the kit's programs in Python: the old launcher, register tool and installer were "
+              "in PowerShell, and printed in the console's code page")
 class Utf8OutputTests(unittest.TestCase):
     def setUp(self):
         workspace = new_workspace(self)
@@ -185,7 +186,8 @@ class Utf8OutputTests(unittest.TestCase):
         self.assertIn(f"no scenario '{TITLE}'", printed.out, printed)
 
 
-@new_kit_only('the UTF-8 guard')
+@new_kit_only("the UTF-8 guard of #70 on the kit's programs in Python: the old launcher, register tool and installer were "
+              "in PowerShell, and printed in the console's code page")
 class EveryProgramTests(unittest.TestCase):
     def test_every_program_of_the_kit_is_checked_above_or_says_why_not(self):
         found = {path.relative_to(KIT_ROOT).as_posix() for folder in ('workspace-template', 'scenarios')

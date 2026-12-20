@@ -23,7 +23,8 @@ def start(program, *args, env=None):
     return subprocess.run([sys.executable, '-B', str(program), *map(str, args)], capture_output=True, env=dict(os.environ, **(env or {})))
 
 
-@new_kit_only("a listed difference: one line where Windows PowerShell printed its error with the script's line")
+@new_kit_only("a listed difference: the new kit says an unexpected error in one line, where the old tool printed "
+              "Windows PowerShell's error with the line of the script and where it stood")
 class CrashTests(unittest.TestCase):
     def assertOneLine(self, done, holds):
         said = done.stderr.decode('utf-8', 'replace')

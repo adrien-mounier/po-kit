@@ -31,7 +31,8 @@ def run(r):
 '''
 
 
-@new_kit_only('the new lock')
+@new_kit_only("the new lock, the system's own file lock: each test holds it with a command written in Python, which the "
+              'old register tool cannot run')
 class OperationLockTests(unittest.TestCase):
     def setUp(self):
         self.workspace = new_workspace(self)

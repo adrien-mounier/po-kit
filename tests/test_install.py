@@ -544,7 +544,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(1, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertFalse(skills.exists(), 'a skills folder was created')
 
-    @new_kit_only('the installer checks for git')
+    @new_kit_only('the check for git, new in #69: the old installer ran git without looking for it first')
     def test_on_a_machine_without_git_the_installer_stops_before_it_writes_anything_and_says_the_kit_needs_it(self):
         path = os.pathsep.join(folder for folder in os.environ['PATH'].split(os.pathsep)
                                if folder and not any((Path(folder) / name).is_file() for name in ('git', 'git.exe')))
@@ -558,7 +558,7 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse(workspace.exists(), 'a workspace was created')
         self.assertFalse(skills.exists(), 'a skills folder was created')
 
-    @new_kit_only('the UTF-8 guard')
+    @new_kit_only("the UTF-8 guard: the old installer, in PowerShell, printed in the console's code page, which garbles an accent")
     def test_a_workspace_whose_folder_names_hold_accents_installs_and_the_installer_prints_them_whole(self):
         root = temporary_folder(self)
         workspace, skills = root / "Réunion d'équipe" / 'espace PO', root / 'compétences'

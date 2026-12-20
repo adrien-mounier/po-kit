@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import KIT_ROOT, new_kit_only, new_workspace
+from helpers import KIT_ROOT, new_kit_only, new_workspace, po, read_json, set_proposal, write_json
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(KIT_ROOT / 'workspace-template' / 'tools'))
@@ -35,8 +35,9 @@ foreach ($word in $list) {
 """
 
 
-@new_kit_only("the new tool's reproduction of the arguments Windows PowerShell 5.1 handed on")
 class ArgumentTests(unittest.TestCase):
+    @new_kit_only("it checks the new tool's reproduction of the arguments Windows PowerShell 5.1 handed on; the old tool "
+                  'handed them through Windows PowerShell 5.1 itself, and has no reproduction to check')
     @unittest.skipUnless(os.name == 'nt', 'Windows PowerShell 5.1 runs on Windows only')
     def test_the_kit_hands_a_program_what_windows_powershell_handed_it(self):
         temporary = tempfile.TemporaryDirectory(prefix='po-kit-tests-arguments ')
@@ -64,24 +65,22 @@ class ArgumentTests(unittest.TestCase):
     def test_the_launcher_hands_the_register_tool_a_date_with_quotes_as_windows_powershell_did(self):
         workspace = new_workspace(self)
 
-        done = subprocess.run([sys.executable, '-B', str(workspace / 'tools' / 'po.py'), 'check', '-Today', '2026 "03" 02', '-Now', NOW],
-                              capture_output=True)
+        done = po(workspace, 'check', '-Today', '2026 "03" 02', '-Now', NOW)
 
-        self.assertIn("The date given as today must be an ISO date (yyyy-mm-dd), not '2026 03 02'.", done.stdout.decode('utf-8'))
+        self.assertIn("The date given as today must be an ISO date (yyyy-mm-dd), not '2026 03 02'.", done.stdout)
 
     def test_apply_commits_a_source_name_with_quotes_as_windows_powershell_handed_it_to_git(self):
         workspace = new_workspace(self)
-        connections = json.loads((workspace / 'connections.json').read_text(encoding='utf-8'))
+        connections = read_json(workspace / 'connections.json')
         connections['squad "pilot" chat'] = {'mode': 'off'}
-        (workspace / 'connections.json').write_text(json.dumps(connections), encoding='utf-8')
+        write_json(workspace / 'connections.json', connections)
         subprocess.run(['git', '-C', str(workspace), 'commit', '-qam', 'A chat of the squad'], check=True)
-        (workspace / 'state' / 'proposal.json').write_text(json.dumps({
-            'collected_at': NOW, 'sources_read': [], 'sources_not_covered': ['squad "pilot" chat'],
-            'notes_processed': [], 'unclassified': [], 'operations': []}), encoding='utf-8')
+        set_proposal(workspace, {'collected_at': NOW, 'sources_read': [], 'sources_not_covered': ['squad "pilot" chat'],
+                                 'notes_processed': [], 'unclassified': [], 'operations': []})
 
-        done = subprocess.run([sys.executable, '-B', str(workspace / 'tools' / 'po.py'), 'apply', '-Now', NOW], capture_output=True)
+        done = po(workspace, 'apply', '-Now', NOW)
 
-        self.assertEqual(0, done.returncode, done.stdout.decode('utf-8', 'replace'))
+        self.assertEqual(0, done.returncode, done.stdout)
         body = subprocess.run(['git', '-C', str(workspace), 'log', '-1', '--format=%b'], capture_output=True, encoding='utf-8').stdout
         self.assertEqual(['settle the collect of 2026-03-02T08:30:00+01:00', 'not covered: squad pilot chat'], body.strip().splitlines())
 

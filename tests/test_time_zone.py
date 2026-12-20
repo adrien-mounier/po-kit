@@ -20,7 +20,7 @@ def at(text):
     return datetime.fromisoformat(text)
 
 
-@new_kit_only('the time zone module and its table')
+@new_kit_only('the time zone module and its table, new in the kit in Python: the old kit has neither')
 class FixedMoments(unittest.TestCase):
     def assertTime(self, zone, moment, expected):
         # The same instant is not enough: the wall clock and the offset are what the PO sees.
@@ -77,7 +77,7 @@ class FixedMoments(unittest.TestCase):
                 self.assertTime(zone, '2026-03-02T08:30:00.500000+03:00', '2026-03-02T08:30:00.500000+03:00')
 
 
-@new_kit_only('the time zone module and its table')
+@new_kit_only('the time zone module and its table, new in the kit in Python: the old kit has neither')
 class Now(unittest.TestCase):
     def test_an_empty_setting_keeps_the_machines_clock(self):
         before = datetime.now().astimezone()
@@ -92,7 +92,7 @@ class Now(unittest.TestCase):
         self.assertLess(abs((now - before).total_seconds()), 5)
 
 
-@new_kit_only('the time zone module and its table')
+@new_kit_only('the time zone module and its table, new in the kit in Python: the old kit has neither')
 @unittest.skipUnless(sys.platform == 'win32', "the kit's current clock runs on Windows only")
 class AgreesWithTheCurrentClock(unittest.TestCase):
     # Mid-January and mid-July, each hemisphere's two seasons; just after Europe's clocks went
@@ -121,7 +121,7 @@ class AgreesWithTheCurrentClock(unittest.TestCase):
                     self.assertEqual(time_zone.po_time(name, at(moment)).isoformat(), expected)
 
 
-@new_kit_only('the time zone module and its table')
+@new_kit_only('the time zone module and its table, new in the kit in Python: the old kit has neither')
 @unittest.skipIf(sys.platform == 'win32', 'on Windows, the agreement with the current clock covers the table')
 class TheTableOnAMac(unittest.TestCase):
     def test_every_zone_of_the_table_is_in_the_macs_zone_data(self):
