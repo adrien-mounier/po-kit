@@ -8,12 +8,13 @@ import subprocess
 import sys
 import unittest
 
-from helpers import new_workspace
+from helpers import new_kit_only, new_workspace
 
 sys.dont_write_bytecode = True
 NOW = '2026-03-02T08:30:00+01:00'
 
 
+@new_kit_only('the time zone table: the day page knows every zone the kit knows')
 class DayPageZoneTests(unittest.TestCase):
     def page_zone(self, zone):
         """The zone the day page shows its hours in, once morning wrote it with that setting."""

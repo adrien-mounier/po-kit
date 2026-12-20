@@ -1,4 +1,4 @@
-"""The shared helpers of the Python tests: a temporary workspace like the one helpers.ps1 builds, the
+"""The shared helpers of the tests: a temporary workspace like the one the PowerShell tests built, the
 old kit taken from the repository's history, and a refused proposal through the launcher."""
 import subprocess
 import unittest

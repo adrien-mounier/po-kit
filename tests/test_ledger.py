@@ -1,6 +1,6 @@
 """The test ledger, test-ledger.tsv: what became of each case of the PowerShell suite in the Python
-tests. The suite's own output at 6cd5bf9, powershell-cases.txt, lists its 538 cases; it stays when
-the PowerShell tests leave. The check fails while a case has no row, a row names a case the suite
+tests. The suite's own output at 6cd5bf9, powershell-cases.txt, lists its 538 cases; it stayed when
+the PowerShell tests left. The check fails while a case has no row, a row names a case the suite
 never ran or a Python test that does not exist, or a case is pending once its file has left tests/."""
 import ast
 from functools import cache

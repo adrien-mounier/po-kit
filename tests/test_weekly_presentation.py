@@ -12,7 +12,7 @@ import unittest
 
 from helpers import IDENTITY, KIT, KIT_ROOT, install, new_workspace, register
 
-TOOLS = KIT_ROOT / "workspace-template" / "tools"
+TOOLS = KIT / "workspace-template" / "tools"
 # The tests import the weekly tool from the template: leave no bytecode in it for installs to copy.
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(TOOLS))
@@ -68,7 +68,7 @@ def reg(ws, *args, now=NOW, success=True):
 def demo_synthesis(prep, capacity=None):
     """Only a fictional test synthesis; the routine has the agent fill the template."""
     fr = prep["settings"]["languages"]["sponsor"] == "fr"
-    template = (KIT_ROOT / "routines/weekly" / ("template-fr.md" if fr else "template-en.md")).read_text(encoding="utf-8")
+    template = (KIT / "routines/weekly" / ("template-fr.md" if fr else "template-en.md")).read_text(encoding="utf-8")
     headings = re.findall(r"^# (.+)$", template, re.M)
     records = prep["records"]
     commitments = [r for r in records if r["type"] == "commitment" and r["status"] == "open"]

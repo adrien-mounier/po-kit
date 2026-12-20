@@ -4,16 +4,16 @@ import subprocess
 import sys
 import unittest
 
-from helpers import new_workspace
+from helpers import new_workspace, program
 
 sys.dont_write_bytecode = True
 
 
 class LauncherLineTests(unittest.TestCase):
     def test_a_message_of_the_launcher_ends_with_a_line_feed_alone(self):
-        workspace = new_workspace(self)
+        tools = new_workspace(self) / 'tools'
 
-        done = subprocess.run([sys.executable, '-B', str(workspace / 'tools' / 'po.py'), 'check', '-DeferMorning'], capture_output=True)
+        done = subprocess.run([*program(tools / 'po.py', tools / 'po.ps1'), 'check', '-DeferMorning'], capture_output=True)
 
         self.assertEqual(1, done.returncode)
         self.assertEqual(b'-DeferMorning goes with a save only: apply, dayplan agree or dayplan progress. Nothing was done. '

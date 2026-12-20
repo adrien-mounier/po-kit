@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import KIT_ROOT, new_workspace
+from helpers import KIT_ROOT, new_kit_only, new_workspace
 
 sys.dont_write_bytecode = True
 NOW = '2026-03-02T08:30:00+01:00'
@@ -23,6 +23,7 @@ def start(program, *args, env=None):
     return subprocess.run([sys.executable, '-B', str(program), *map(str, args)], capture_output=True, env=dict(os.environ, **(env or {})))
 
 
+@new_kit_only("a listed difference: one line where Windows PowerShell printed its error with the script's line")
 class CrashTests(unittest.TestCase):
     def assertOneLine(self, done, holds):
         said = done.stderr.decode('utf-8', 'replace')

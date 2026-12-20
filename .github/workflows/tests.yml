@@ -1,9 +1,7 @@
-# Runs the kit's tests on a cloud Windows machine and on a cloud Mac at every push.
-# The Windows job is the kit as it runs today, under Windows PowerShell 5.1, then its Python tests
-# under uv: it must pass both.
-# The Mac job is expected to fail until the kit is made portable; it shows how far that is. Its
-# PowerShell suite fails there; its Python tests drive the kit in Python and are expected to pass,
-# each test of Windows alone skipping itself.
+# Runs the kit's tests, in Python under uv, on a cloud Windows machine and on a cloud Mac at every
+# push. The Windows job must pass.
+# The Mac job may still fail: the kit fails some of its tests there (#104); each test of Windows
+# alone skips itself. It becomes required once the kit runs on a Mac (#81).
 name: tests
 on:
   push:
@@ -25,10 +23,6 @@ jobs:
           version: '0.11.28'
           enable-cache: false
       - shell: cmd
-        run: powershell -NoProfile -File tests\run.ps1
-      # The Python tests run even when the PowerShell suite failed, so that both results show.
-      - if: ${{ !cancelled() }}
-        shell: cmd
         run: uv run --no-project python -m unittest discover -s tests -v
   mac:
     runs-on: macos-latest
@@ -40,7 +34,5 @@ jobs:
         with:
           version: '0.11.28'
           enable-cache: false
-      - run: pwsh -NoProfile -File tests/run.ps1
       # On the Python the kit is to run on, never an older one the Mac carries.
-      - if: ${{ !cancelled() }}
-        run: uv run --no-project --python 3.12 python -m unittest discover -s tests -v
+      - run: uv run --no-project --python 3.12 python -m unittest discover -s tests -v

@@ -10,10 +10,10 @@ import subprocess
 import sys
 import unittest
 
-from helpers import KIT_ROOT, new_workspace, po, register
+from helpers import KIT, new_workspace, po, register
 
 sys.dont_write_bytecode = True
-spec = importlib.util.spec_from_file_location('review', KIT_ROOT / 'workspace-template/tools/review.py')
+spec = importlib.util.spec_from_file_location('review', KIT / 'workspace-template/tools/review.py')
 review = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(review)
 NOW = '2026-11-17T09:00:00+07:00'

@@ -12,9 +12,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import KIT_ROOT
+from helpers import KIT, KIT_ROOT
 
-RENDERER = KIT_ROOT / 'workspace-template' / 'tools' / 'weekly' / 'email_visual.py'
+RENDERER = KIT / 'workspace-template' / 'tools' / 'weekly' / 'email_visual.py'
 EXAMPLE = KIT_ROOT / 'tests' / 'fixtures' / 'weekly' / 'email-slide-input.json'
 PACKAGES = {'pymupdf': 'pymupdf', 'pptx': 'python-pptx', 'reportlab': 'reportlab'}
 HAS_PACKAGES = all(importlib.util.find_spec(module) for module in PACKAGES)

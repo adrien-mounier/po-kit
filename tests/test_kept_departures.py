@@ -7,7 +7,7 @@ import subprocess
 import sys
 import unittest
 
-from helpers import new_workspace
+from helpers import new_workspace, register
 
 sys.dont_write_bytecode = True
 NOW = '2026-03-02T09:15:00+01:00'
@@ -40,8 +40,8 @@ class KeptDepartureTests(unittest.TestCase):
         subprocess.run(['git', '-C', str(self.ws), 'commit', '-qm', 'Fixture'], check=True)
 
     def register(self, *args):
-        done = subprocess.run([sys.executable, '-B', str(self.ws / 'tools' / 'register.py'), *args, '-Now', NOW], capture_output=True)
-        return done.returncode, done.stdout.decode('utf-8').replace('\r\n', '\n')
+        done = register(self.ws, *args, '-Now', NOW)
+        return done.returncode, done.stdout
 
     def test_a_line_named_in_hexadecimal_is_a_line_of_the_proposal(self):
         self.write('state/proposal.json', {'operations': [subject('Mobile onboarding'), subject('Branch finder')]})

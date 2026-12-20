@@ -9,7 +9,7 @@ import itertools
 import sys
 import unittest
 
-from helpers import KIT_ROOT
+from helpers import KIT_ROOT, new_kit_only
 
 sys.dont_write_bytecode = True
 TOOLS = KIT_ROOT / 'workspace-template' / 'tools'
@@ -56,6 +56,7 @@ def user_locale():
     return name.value
 
 
+@new_kit_only('the Mac: the register tool in Python sorts as Windows does')
 @unittest.skipUnless(sys.platform == 'win32', 'The order to match is the one Windows gives.')
 class SameOrderAsWindows(unittest.TestCase):
     def setUp(self):

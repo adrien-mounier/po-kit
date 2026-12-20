@@ -11,10 +11,10 @@ import sys
 from types import SimpleNamespace
 import unittest
 
-from helpers import KIT_ROOT, new_workspace, po, read_json, record_operation, set_proposal, subject_operation, write_json
+from helpers import KIT, new_workspace, po, read_json, record_operation, set_proposal, subject_operation, write_json
 from morning_fixture import MORNING
 
-TOOLS = KIT_ROOT / "workspace-template" / "tools"
+TOOLS = KIT / "workspace-template" / "tools"
 NOW = "2030-12-02T18:00:00+07:00"
 
 

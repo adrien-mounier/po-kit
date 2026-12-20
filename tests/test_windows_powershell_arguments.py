@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import KIT_ROOT, new_workspace
+from helpers import KIT_ROOT, new_kit_only, new_workspace
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(KIT_ROOT / 'workspace-template' / 'tools'))
@@ -35,6 +35,7 @@ foreach ($word in $list) {
 """
 
 
+@new_kit_only("the new tool's reproduction of the arguments Windows PowerShell 5.1 handed on")
 class ArgumentTests(unittest.TestCase):
     @unittest.skipUnless(os.name == 'nt', 'Windows PowerShell 5.1 runs on Windows only')
     def test_the_kit_hands_a_program_what_windows_powershell_handed_it(self):

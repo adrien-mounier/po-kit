@@ -4,11 +4,11 @@ import json
 import subprocess
 import sys
 
-from helpers import KIT_ROOT, new_workspace, po, register as run_register
+from helpers import KIT, new_workspace, po, register as run_register
 
 # The tests import the day page's tools from the template: leave no bytecode in it for installs.
 sys.dont_write_bytecode = True
-MORNING = KIT_ROOT / "workspace-template" / "tools" / "morning"
+MORNING = KIT / "workspace-template" / "tools" / "morning"
 if str(MORNING) not in sys.path:
     sys.path.insert(0, str(MORNING))
 

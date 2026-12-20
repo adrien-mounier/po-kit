@@ -14,7 +14,7 @@ import subprocess
 import sys
 import unittest
 
-from helpers import KIT_ROOT, new_workspace
+from helpers import KIT_ROOT, new_kit_only, new_workspace
 
 sys.dont_write_bytecode = True
 TITLE = "Réunion d'équipe → démo"
@@ -69,6 +69,7 @@ def start(program, *args, cwd=None, env=None):
                                   env=dict(CONSOLE, **(env or {})), cwd=cwd))
 
 
+@new_kit_only('the UTF-8 guard')
 class Utf8OutputTests(unittest.TestCase):
     def setUp(self):
         workspace = new_workspace(self)
@@ -184,6 +185,7 @@ class Utf8OutputTests(unittest.TestCase):
         self.assertIn(f"no scenario '{TITLE}'", printed.out, printed)
 
 
+@new_kit_only('the UTF-8 guard')
 class EveryProgramTests(unittest.TestCase):
     def test_every_program_of_the_kit_is_checked_above_or_says_why_not(self):
         found = {path.relative_to(KIT_ROOT).as_posix() for folder in ('workspace-template', 'scenarios')

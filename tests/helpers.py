@@ -1,4 +1,4 @@
-"""Shared by the Python tests, as helpers.ps1 is by the PowerShell ones. Standard library only.
+"""Shared by the tests. Standard library only.
 
 Run every Python test of the kit, from its root:
 
@@ -55,6 +55,10 @@ def old_kit():
 
 # The kit under test: the one a workspace is made from, and whose installer runs.
 KIT = old_kit() if OLD else KIT_ROOT
+if OLD:
+    # The old kit's Python wrote its bytecode into the workspace, where a snapshot of the workspace
+    # counts it; the new kit writes none.
+    os.environ['PYTHONDONTWRITEBYTECODE'] = '1'
 
 
 def new_kit_only(why):
@@ -88,13 +92,17 @@ def made_workspace(workspace):
 
 # --- Running the kit --------------------------------------------------------------------------
 
+def program(new, old):
+    """The command that starts a program of the kit under test: the new kit's, in Python, with the
+    Python the tests run on; the old kit's, in PowerShell, through Windows PowerShell. For a test
+    that reads what was printed byte for byte; any other starts the program through start."""
+    return ['powershell.exe', '-NoProfile', '-NonInteractive', '-File', str(old)] if OLD else [sys.executable, '-B', str(new)]
+
+
 def start(new, old, *args, **options):
-    """Starts a program of the kit under test once: the new kit's, in Python, with the Python the
-    tests run on; the old kit's, in PowerShell, through Windows PowerShell. Gives back what it
-    printed, its errors in place among the rest, as stdout, and its exit code, as returncode.
-    options go to subprocess.run: cwd, env."""
-    command = ['powershell.exe', '-NoProfile', '-NonInteractive', '-File', str(old)] if OLD else [sys.executable, '-B', str(new)]
-    return subprocess.run([*command, *map(str, args)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    """Starts a program of the kit under test once. Gives back what it printed, its errors in place
+    among the rest, as stdout, and its exit code, as returncode. options go to subprocess.run: cwd, env."""
+    return subprocess.run([*program(new, old), *map(str, args)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           encoding='utf-8', errors='replace', **options)
 
 

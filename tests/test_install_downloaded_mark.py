@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import KIT_ROOT
+from helpers import KIT, OLD, install
 
 sys.dont_write_bytecode = True
 IDENTITY = {'GIT_AUTHOR_NAME': 'PO Kit tests', 'GIT_COMMITTER_NAME': 'PO Kit tests',
@@ -27,8 +27,11 @@ class DownloadedMarkTests(unittest.TestCase):
         root = Path(temporary.name)
         # A clone of the kit, as the PO downloads it.
         kit = root / 'kit'
-        shutil.copytree(KIT_ROOT / 'workspace-template', kit / 'workspace-template', ignore=shutil.ignore_patterns('__pycache__'))
-        shutil.copytree(KIT_ROOT / 'routines', kit / 'routines')
+        shutil.copytree(KIT / 'workspace-template', kit / 'workspace-template', ignore=shutil.ignore_patterns('__pycache__'))
+        shutil.copytree(KIT / 'routines', kit / 'routines')
+        if OLD:
+            # The old kit's installer lies at its root.
+            shutil.copy2(KIT / 'install.ps1', kit)
         env = dict(os.environ, **IDENTITY)
         for args in (['init', '-q'], ['add', '-A'], ['commit', '-q', '-m', 'Kit']):
             subprocess.run(['git', '-C', str(kit), *args], check=True, env=env)
@@ -40,10 +43,9 @@ class DownloadedMarkTests(unittest.TestCase):
         for source in marked:
             Path(f'{source}:Zone.Identifier').write_bytes(MARK)
 
-        done = subprocess.run([sys.executable, '-B', str(kit / 'workspace-template' / 'tools' / 'install.py'),
-                               '-Workspace', str(root / 'workspace'), '-SkillsFolder', str(root / 'skills')], capture_output=True, env=env)
+        done = install(kit, '-Workspace', root / 'workspace', '-SkillsFolder', root / 'skills', env=env)
 
-        self.assertEqual(0, done.returncode, done.stdout.decode('utf-8', 'replace') + done.stderr.decode('utf-8', 'replace'))
+        self.assertEqual(0, done.returncode, done.stdout)
         for installed in marked.values():
             self.assertEqual(MARK, Path(f'{installed}:Zone.Identifier').read_bytes() if Path(f'{installed}:Zone.Identifier').exists() else None,
                              f'{installed} lost the mark of a downloaded file')

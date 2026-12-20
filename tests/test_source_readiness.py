@@ -8,9 +8,9 @@ import sys
 import tempfile
 import unittest
 
-from helpers import KIT_ROOT
+from helpers import KIT
 
-spec = importlib.util.spec_from_file_location("readiness", KIT_ROOT / "workspace-template/tools/source_readiness.py")
+spec = importlib.util.spec_from_file_location("readiness", KIT / "workspace-template/tools/source_readiness.py")
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 NOW = "2026-11-18T09:00:00+07:00"
@@ -170,7 +170,7 @@ class SourceReadiness(unittest.TestCase):
         self.subject["title"] = "Refonte de l'entrée en relation"
         m.write(self.path, self.subject)
         env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHONIO") and k != "PYTHONUTF8"}
-        run = subprocess.run([sys.executable, str(KIT_ROOT / "workspace-template/tools/source_readiness.py"),
+        run = subprocess.run([sys.executable, str(KIT / "workspace-template/tools/source_readiness.py"),
                               "--workspace", str(self.ws), "--now", NOW, "refresh"], capture_output=True, env=env)
         self.assertEqual(run.returncode, 0, run.stderr.decode("utf-8", "replace"))
         self.assertIn("Refonte de l'entrée en relation", run.stdout.decode("utf-8"))
