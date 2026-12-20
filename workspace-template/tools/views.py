@@ -357,10 +357,15 @@ def usable_steering_deck(path):
 # --- HTML -----------------------------------------------------------------------------------------
 
 def html_encode(value):
-    """A value on one line, as format_value gives it, made safe to put in an HTML page, as .NET's
-    WebUtility writes it: an apostrophe as &#39;, a character from U+00A0 to U+00FF by its number."""
+    """A value on one line, as format_value gives it, made safe to put in an HTML page."""
+    return web_encode(records.format_value(value))
+
+
+def web_encode(text):
+    """A text made safe to put in an HTML page, as .NET's WebUtility writes it: an apostrophe as
+    &#39;, a character from U+00A0 to U+00FF by its number."""
     named = {'<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;'}
-    return ''.join(named.get(c) or (f'&#{ord(c)};' if '\xa0' <= c <= '\xff' else c) for c in records.format_value(value))
+    return ''.join(named.get(c) or (f'&#{ord(c)};' if '\xa0' <= c <= '\xff' else c) for c in text)
 
 
 ENTITIES = dict(name2codepoint, apos=39)
@@ -380,3 +385,31 @@ def html_decode(text):
             return chr(number) if 0 < number <= 0xFFFF and not entity[1:].lstrip().startswith('-') else match[0]
         return chr(ENTITIES[entity]) if entity in ENTITIES else match[0]
     return re.sub('&([^;&]*);', decoded, text)
+
+
+# --- Dates in the language of a view --------------------------------------------------------------
+# The names .NET gives the days and the months in the culture of each language of tools/labels,
+# culture in its morning group: Sunday first.
+
+DAY_NAMES = {'en-GB': (('Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'),
+                       ('Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday')),
+             'fr-FR': (('dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'),
+                       ('dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'))}
+MONTH_NAMES = {'en-GB': (('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'),
+                         ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')),
+               'fr-FR': (('janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'),
+                         ('janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'))}
+
+
+def format_date(day, pattern, culture):
+    """A date as .NET writes it with a custom format in a culture: "ddd d" is "Thu 26", "jeu. 26" in
+    French; "d MMM yyyy" is "27 Feb 2026"."""
+    def part(found):
+        letters = found[0]
+        count = len(letters)
+        if letters[0] == 'd':
+            return f'{day.day:0{min(count, 2)}d}' if count < 3 else DAY_NAMES[culture][count > 3][(day.weekday() + 1) % 7]
+        if letters[0] == 'M':
+            return f'{day.month:0{count}d}' if count < 3 else MONTH_NAMES[culture][count > 3][day.month - 1]
+        return f'{day.year % 100:02d}' if count < 3 else f'{day.year:0{count}d}'
+    return re.sub('d+|M+|y+', part, pattern)
