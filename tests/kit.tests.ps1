@@ -84,8 +84,8 @@ function Find-Named([string]$Root, [string[]]$Files, [string]$Pattern) {
 }
 
 function Get-KitFiles {
-    # Every file of the kit, tracked or new, but this one, which holds the lists.
-    @(git -C $KitRoot ls-files --cached --others --exclude-standard) -ne 'tests/kit.tests.ps1'
+    # Every file of the kit, tracked or new, but the two that hold the lists: this one and its Python port.
+    @(git -C $KitRoot ls-files --cached --others --exclude-standard) -notmatch '^tests/(kit\.tests\.ps1|test_kit\.py)$'
 }
 
 Test 'no file of the kit names a mail, chat, calendar or tracker product, and no routine and no tool of the workspace names an agent' {
