@@ -101,10 +101,3 @@ function Get-MeetingScope($Meeting, $Records, $Notes) {
     # Discovery candidates do not import commitments or decisions without a confirmed scope.
     @{ subjects = @(); candidates = $candidates; basis = 'unconfirmed'; note = $note }
 }
-
-function Get-MeetingScopeHtml($Brief, [string]$Language) {
-    if ($Brief.scope_basis -cne 'unconfirmed') { return }
-    $label = if ($Language -ceq 'fr') { 'Association au sujet a confirmer' } else { 'Subject association unconfirmed' }
-    $titles = @($Brief.candidate_subjects | ForEach-Object { $_.title }) -join ', '
-    "<dt>$(Html $label)</dt><dd>$(Html $(if ($titles) { $titles } else { $label }))</dd>"
-}

@@ -10,9 +10,9 @@ Each command is one file under tools/commands: adding a command means adding a f
 Python, commands/<name>.py, says what it does on its first line and defines run(r): r holds the run,
 as r.workspace, r.tools, r.settings, r.connections, r.today, r.now and r.arguments, its own
 arguments. run returns the exit code, or nothing for success. It ends a failed run with stop(...),
-and finds the other helpers of the register tool here, by import register. A command with no Python
-file yet runs on the register tool in PowerShell, tools/register.ps1, kept beside this one until
-every command has its Python file.
+and finds the other helpers of the register tool here, by import register. Every command of the kit
+is in Python; a command file written in PowerShell, commands/<name>.ps1, still runs, through the
+small runner kept in tools/register.ps1 until the switch to Python of the start (#59, phase 3).
 """
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -714,8 +714,8 @@ def run(args):
     check_project_folders(field(settings, 'project_folders'))
 
     if not in_python.exists():
-        # ponytail: Windows only, as the register tool in PowerShell; it leaves once every command
-        # has its Python file.
+        # A command file written in PowerShell, through the runner of tools/register.ps1.
+        # ponytail: Windows only; it leaves with the switch to Python of the start (#59, phase 3).
         return subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-File', str(TOOLS / 'register.ps1'), *args],
                               env=dict(os.environ, PO_KIT_LEGACY_REGISTER='1')).returncode
     spec = importlib.util.spec_from_file_location(f'commands.{command}', in_python)
