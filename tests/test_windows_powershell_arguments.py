@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import KIT_ROOT, edit_json, git, new_kit_only, new_workspace, po, set_proposal, succeeded
+from helpers import KIT_ROOT, commit_all, edit_json, git, new_kit_only, new_workspace, po, set_proposal, succeeded
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(KIT_ROOT / 'workspace-template' / 'tools'))
@@ -72,7 +72,7 @@ class ArgumentTests(unittest.TestCase):
     def test_apply_commits_a_source_name_with_quotes_as_windows_powershell_handed_it_to_git(self):
         workspace = new_workspace(self)
         edit_json(workspace / 'connections.json', lambda connections: connections.update({'squad "pilot" chat': {'mode': 'off'}}))
-        git(workspace, 'commit', '-qam', 'A chat of the squad')
+        commit_all(workspace, 'A chat of the squad')
         set_proposal(workspace, {'collected_at': NOW, 'sources_read': [], 'sources_not_covered': ['squad "pilot" chat'],
                                  'notes_processed': [], 'unclassified': [], 'operations': []})
 

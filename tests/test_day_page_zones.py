@@ -7,7 +7,7 @@ import re
 import sys
 import unittest
 
-from helpers import edit_json, git, new_kit_only, new_workspace, read_page, register
+from helpers import commit_all, edit_json, new_kit_only, new_workspace, read_page, register
 
 sys.dont_write_bytecode = True
 NOW = '2026-03-02T08:30:00+01:00'
@@ -18,7 +18,7 @@ class DayPageZoneTests(unittest.TestCase):
         """The zone the day page shows its hours in, once morning wrote it with that setting."""
         workspace = new_workspace(self)
         edit_json(workspace / 'settings.json', lambda settings: settings.update(timezone=zone))
-        git(workspace, 'commit', '-qam', 'Time zone')
+        commit_all(workspace, 'Time zone')
 
         done = register(workspace, 'morning', '-Now', NOW)
 
