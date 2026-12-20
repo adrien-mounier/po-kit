@@ -1,0 +1,70 @@
+"""selectbatch: selects every scope a daily review enumerated in one call, with one cap per source.
+It writes no register, proposal, source cursor or message body.
+
+    selectbatch <manifest> -Now <the review's preparation cutoff>
+
+The manifest names the review's preparation and cutoff, and one batch per scope: its source, its
+scope and generation, whether its enumeration is complete with the detail of its paging, and the
+file of what its search matched (metadata). A scope reached once its source's cap is spent is
+deferred, with no receipt.
+"""
+import os
+
+from register import assign, differs, field, given_path, holds, piped, ps_json, read_json, stop, text_of, trim, truthy
+import collect
+import views
+
+
+def run(r):
+    given = text_of(r.arguments[0]) if r.arguments else ''
+    if not given:
+        stop('selectbatch requires a preparation-bound metadata manifest.')
+    path = given_path(r.workspace, given)
+    manifest = read_json(path)
+    review = read_json(r.workspace / 'state' / 'daily-review.json')
+    if (not truthy(review) or differs(field(manifest, 'preparation_id'), field(review, 'id'), True)
+            or views.ticks(field(manifest, 'cutoff')) != views.ticks(field(review, 'preparation_cutoff'))
+            or views.ticks(r.now) != views.ticks(field(manifest, 'cutoff'))):
+        stop('Use this review ID and its exact preparation cutoff with -Now.')
+    seen = []
+    inputs = []
+    for batch in piped(field(manifest, 'batches')):
+        scope = field(batch, 'scope')
+        # A scope is told apart as a key of a hashtable: a text whatever its case, any other value by
+        # its type and value.
+        key = scope.casefold() if isinstance(scope, str) else (type(scope).__name__, text_of(scope))
+        if not holds(['mail', 'chat', 'tracker'], field(batch, 'source'), True) or not truthy(scope) or key in seen:
+            stop('Provide each matched mail/chat/tracker scope exactly once.')
+        seen.append(key)
+        try:
+            ready = collect.ready_scope(r, field(batch, 'source'), scope)
+        except collect.Refused as refused:
+            stop(str(refused))
+        if (not [subject for subject in piped(field(ready, 'subjects')) if holds(field(review, 'scope'), subject, True)]
+                or differs(field(batch, 'generation'), field(ready, 'generation'), True)):
+            stop('This scope is outside the preparation or belongs to an obsolete generation.')
+        complete = field(batch, 'complete')
+        if not isinstance(complete, bool) or not complete or not trim(text_of(field(batch, 'detail'))):
+            stop('Enumeration must be complete with factual paging/version limits; retain incomplete reads as partial coverage.')
+        inputs.append((batch, read_json(given_path(os.path.dirname(path), text_of(field(batch, 'metadata'))))))
+
+    cap = collect.per_source_cap(field(r.settings, 'per_source_cap'))
+    # Each group in the order the shell's hashtables gave their fields.
+    totals = {'chat': 0, 'mail': 0, 'tracker': 0}
+    results = []
+    for batch, matched in inputs:
+        source = text_of(field(batch, 'source'))
+        remaining = cap - totals[source]
+        if remaining <= 0:
+            results.append({'scope': field(batch, 'scope'), 'status': 'deferred', 'detail': 'Per-source cap exhausted; no receipt or cursor advance.',
+                            'source': field(batch, 'source'), 'metadata': field(batch, 'metadata')})
+            continue
+        # The cap of this scope is what its source has left.
+        assign(r.settings, 'per_source_cap', remaining)
+        selection = collect.select_scope_batch(r, source, text_of(field(batch, 'scope')), matched)
+        totals[source] += len(selection['selected'])
+        results.append({'selected': selection['selected'], 'scope': field(batch, 'scope'), 'source': field(batch, 'source'),
+                        'scope_read': selection['scope_read'], 'detail': field(batch, 'detail'),
+                        'status': 'partial' if selection['scope_read']['cap_reached'] else 'selected'})
+    print(ps_json({'cutoff': field(manifest, 'cutoff'), 'totals': totals, 'batches': results, 'per_source_cap': cap,
+                   'collection_settled': False, 'preparation_id': field(review, 'id')}))

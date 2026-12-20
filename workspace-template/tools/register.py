@@ -60,6 +60,14 @@ def print_utf8():
     sys.stderr.reconfigure(encoding='utf-8')
 
 
+def write_host(*lines):
+    """Lines as Write-Host printed them in the register tool in PowerShell, as a refusal prints them:
+    each ended with a line feed alone, where print ends a line with the system's line end."""
+    sys.stdout.flush()
+    sys.stdout.buffer.write(''.join(f'{line}\n' for line in lines).encode('utf-8'))
+    sys.stdout.buffer.flush()
+
+
 # --- Files ----------------------------------------------------------------------------------------
 
 def read_json(path):
@@ -357,6 +365,14 @@ def read_all_text(path):
     return data.decode('utf-8', errors='replace')
 
 
+def given_path(base, given):
+    """A path given on the command line: as it is when absolute, else from base. On Windows a path is
+    absolute when it names its drive, as Split-Path -IsAbsolute read it: any other, one that starts
+    with a slash included, is from base, as Join-Path joined it."""
+    absolute = re.match('[A-Za-z]:', given) if os.name == 'nt' else given.startswith('/')
+    return given if absolute else os.path.join(base, given.lstrip('\\/'))
+
+
 def read_po_file(name):
     """settings.json or connections.json: a file of the workspace that the PO edits by hand, read
     before the command runs. When it cannot be read, the run ends with the reason."""
@@ -401,6 +417,132 @@ def as_written(value):
     if isinstance(value, float) and value.is_integer():
         return int(value)
     return value
+
+
+def assign(value, name, new):
+    """Sets a field of what read_json read, under the name it already has in any case; a field it
+    lacks stops the run, as setting one did in the register tool in PowerShell."""
+    for key in value if isinstance(value, dict) else ():
+        if key.casefold() == name.casefold():
+            value[key] = new
+            return
+    raise RuntimeError(f"The property '{name}' cannot be found on this object. Verify that the property exists and can be set.")
+
+
+# ConvertTo-Json in Windows PowerShell 5.1: what select and selectbatch print, and the compact text
+# by which the register tool in PowerShell told two values apart (a number keeps its form, 1.50, and
+# the fields of a group their order).
+
+JS_ESCAPES = {'"': '\\"', '\\': '\\\\', '\b': '\\b', '\t': '\\t', '\n': '\\n', '\f': '\\f', '\r': '\\r'}
+
+
+def ps_json(value, compress=False):
+    """A value as ConvertTo-Json writes it, -Compress or in that shell's wide layout, its lines ended
+    by a line feed for print to end them."""
+    # ponytail: no -Depth: past its 10 or 20 levels the shell wrote a nested group as its type name,
+    # which no matched metadata reaches.
+    compact = js_value(value)
+    if compress or not compact.startswith(('{', '[')):
+        return compact
+    out = [compact[0]]
+    (js_group if compact[0] == '{' else js_list)(compact, 1, out, '', 0)
+    return ''.join(out)
+
+
+def js_value(value):
+    if value is None:
+        return 'null'
+    if isinstance(value, bool):
+        return 'true' if value else 'false'
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, Decimal):
+        return format(value, 'f')
+    if isinstance(value, float):
+        # .NET's round trip: fifteen significant digits when they read back, else seventeen.
+        text = '%.15g' % value
+        return '0' if value == 0 else (text if float(text) == value else '%.17g' % value).replace('e', 'E')
+    if isinstance(value, list):
+        return '[' + ','.join(js_value(item) for item in value) + ']'
+    if isinstance(value, dict):
+        return '{' + ','.join(f'{js_value(text_of(key))}:{js_value(item)}' for key, item in value.items()) + '}'
+    return '"' + ''.join(JS_ESCAPES.get(c) or (f'\\u{ord(c):04x}' if c < ' ' or c in "<>&'\x85\u2028\u2029" else c) for c in text_of(value)) + '"'
+
+
+# The wide layout, as the shell lays the compact text out: a field's value goes on after its name,
+# and what it holds is indented to the column after that name.
+
+def js_list(text, i, out, pad, spaces):
+    out.append('\n')
+    inner = pad + ' ' * spaces + '    '
+    head = True
+    while i < len(text):
+        c = text[i]
+        if c in '{[':
+            out.append(inner + c)
+            i = (js_group if c == '{' else js_list)(text, i + 1, out, inner, 0)
+            head = False
+        elif c == ']':
+            out.append('\n' + pad + ' ' * spaces + c)
+            return i
+        elif c == ',':
+            out.append(',\n')
+            head = True
+        else:
+            out.append(inner + c if head else c)
+            if c == '"':
+                i = js_string(text, i + 1, out)
+            head = False
+        i += 1
+    return len(text) - 1
+
+
+def js_group(text, i, out, pad, spaces):
+    out.append('\n')
+    inner = pad + ' ' * spaces + '    '
+    head, before_value, count = True, True, 0
+    while i < len(text):
+        c = text[i]
+        if c in '{[':
+            out.append(c)
+            i = (js_group if c == '{' else js_list)(text, i + 1, out, inner, count)
+            head = False
+        elif c == '}':
+            out.append('\n' + pad + ' ' * spaces + c)
+            return i
+        elif c == ':':
+            out.append(':  ')
+            count += 3
+            before_value = False
+        elif c == ',':
+            out.append(',\n')
+            head, before_value, count = True, True, 0
+        else:
+            out.append(inner + c if head else c)
+            if c == '"':
+                end = js_string(text, i + 1, out)
+                if before_value:
+                    # Counted as .NET counts a text, in UTF-16 units.
+                    count = len(text[i:end + 1].encode('utf-16-le')) // 2
+                i = end
+            head = False
+        i += 1
+    return len(text) - 1
+
+
+def js_string(text, i, out):
+    """Copies a quoted text to its closing quote, and gives where that quote is."""
+    start = i
+    while i < len(text):
+        if text[i] == '\\':
+            i += 2
+            continue
+        if text[i] == '"':
+            out.append(text[start:i + 1])
+            return i
+        i += 1
+    out.append(text[start:])
+    return len(text) - 1
 
 
 # --- Git ------------------------------------------------------------------------------------------
@@ -612,11 +754,7 @@ def main():
     try:
         return run(given_arguments())
     except Stop as stopped:
-        # A refusal ends each line with a line feed alone, as Write-Host did in the register tool in
-        # PowerShell, where what a command prints ends with the system's line end.
-        sys.stdout.flush()
-        sys.stdout.buffer.write(''.join(f'{line}\n' for line in stopped.lines).encode('utf-8'))
-        sys.stdout.buffer.flush()
+        write_host(*stopped.lines)
         return 1
 
 
