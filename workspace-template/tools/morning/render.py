@@ -14,6 +14,10 @@ import model
 from meetings import MeetingContexts, occurrence_key, planned_occurrence
 
 HERE = Path(__file__).resolve().parent
+# The kit's table of zones lies one folder up, in tools/time_zone.py.
+if str(HERE.parent) not in sys.path:
+    sys.path.append(str(HERE.parent))
+from time_zone import USUAL_NAME
 
 
 def h(value):
@@ -168,10 +172,10 @@ def disclose_limits(section, key, labels):
     return result, warnings
 
 
-def timezone_name(windows_zone):
-    return {"SE Asia Standard Time": "Asia/Bangkok", "Romance Standard Time": "Europe/Paris",
-            "W. Europe Standard Time": "Europe/Berlin", "GMT Standard Time": "Europe/London",
-            "UTC": "UTC"}.get(windows_zone)
+def timezone_name(zone):
+    """The usual name of the PO's zone, for the page's clock: a Windows name by the kit's table, a
+    usual name as it is; None for no zone, and the page keeps the offset of the moment."""
+    return USUAL_NAME.get(str(zone or "").casefold())
 
 
 def linked_work(state, labels, heading):
