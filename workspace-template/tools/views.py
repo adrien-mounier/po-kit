@@ -15,8 +15,8 @@ import os
 import re
 import subprocess
 
-from register import (TOOLS, WORKSPACE, display_timestamp, each, field, git, holds, listed_files, matches, ps_format, read_json,
-                      read_timestamp, read_all_text, sort_object, stop, text_of, trim, trim_end, truthy, unique)
+from register import (NEWLINE, TOOLS, WORKSPACE, display_timestamp, each, field, git, holds, listed_files, matches, ps_format, read_json,
+                      read_timestamp, read_all_text, sort_object, stop, text_of, trim, trim_end, truthy, unique, write_text)
 import records
 
 
@@ -154,6 +154,17 @@ def write_table(header, rows):
     return table
 
 
+def table_row(cells):
+    """The cells of a row of a table, each on one line and its bars escaped, so that the table holds."""
+    return [records.LINE_BREAK.sub(' ', text_of(cell)).replace('|', '\\|') for cell in cells]
+
+
+def subject_title(subject):
+    """A subject as a row names it: its title, its identifier, and its client banks when it names any."""
+    banks = field(subject, 'banks')
+    return f"{text_of(field(subject, 'title'))} [{text_of(field(subject, 'id'))}]" + (f' ({records.format_value(banks)})' if truthy(banks) else '')
+
+
 def format_clearance(subject, clearance, by, on):
     """The clearance of a subject in words, on one line. A cleared subject also says who cleared it
     and when, as far as its record gives them: by and on are the words for it, with {0} where the
@@ -191,6 +202,35 @@ def active_subjects(bank=None):
             if matches(field(subject, 'status'), 'active', True) and (not bank or not truthy(field(subject, 'banks')) or holds(field(subject, 'banks'), bank, True))]
 
 
+def score(subject):
+    """Value times feasibility, as the register tool in PowerShell multiplied them: numbers by value, a
+    text on the right read as the number it holds, a text or a list on the left repeated; any other
+    pair stops the run."""
+    value, feasibility = field(subject, 'value_score'), field(subject, 'feasibility_score')
+    if isinstance(value, (str, list)):
+        return value * records.to_int(feasibility)
+    if records.is_number(value):
+        if isinstance(feasibility, bool):
+            feasibility = int(feasibility)
+        elif isinstance(feasibility, str):
+            given = trim(feasibility)
+            feasibility = int(given) if re.fullmatch('[+-]?[0-9]+', given) else float(given)
+        if records.is_number(feasibility):
+            return float(value) * float(feasibility) if isinstance(value, float) or isinstance(feasibility, float) else value * feasibility
+    raise RuntimeError(f"The operation '{text_of(value)} * {text_of(feasibility)}' is not defined.")
+
+
+def ranked_subjects(bank=None):
+    """The active subjects as the ranked portfolio orders them: those with both a value and a
+    feasibility score by value times feasibility, highest first, ties by value, then title
+    (scored); the others by title (others)."""
+    subjects = active_subjects(bank)
+    scored = lambda subject: field(subject, 'value_score') is not None and field(subject, 'feasibility_score') is not None
+    title = lambda subject: text_of(field(subject, 'title'))
+    return {'scored': sort_object([s for s in subjects if scored(s)], (score, True), (lambda s: field(s, 'value_score'), True), title),
+            'others': sort_object([s for s in subjects if not scored(s)], title)}
+
+
 def portfolio_horizons(labels, bank=None):
     """The portfolio view below its title and its stamp, as lines: every active subject under its
     horizon. export prints these lines too, for the weekly synthesis that opens with them. Given a
@@ -217,16 +257,28 @@ def portfolio_horizons(labels, bank=None):
         for subject in (s for s in subjects if matches(field(s, 'horizon'), horizon, True)):
             get = lambda name: field(subject, name)
             clearance = format_clearance(subject, field(field(portfolio, 'clearances'), text_of(get('clearance'))), words('cleared_by'), words('cleared_on'))
-            counted = benefits.get(text_of(get('id')).casefold())
+            # ponytail: the register tool in PowerShell stopped on a subject without identifier, and
+            # counted a subject whose identifier is a list by each of its items; kept, as above.
+            if get('id') is None:
+                raise RuntimeError('Index operation failed; the array index evaluated to null.')
+            counted = ([benefits.get(text_of(item).casefold()) for item in get('id')] if isinstance(get('id'), list)
+                       else benefits.get(text_of(get('id')).casefold()))
             # A date that is not confirmed is not shown, so that the view never promises it. The
             # banks of a subject follow its title; a subject that names none concerns everyone.
-            title = (f"{text_of(get('title'))} [{text_of(get('id'))}]" + (f" ({records.format_value(get('banks'))})" if truthy(get('banks')) else '')
-                     + (', ' + ps_format(words('benefits'), counted) if counted else ''))
+            title = subject_title(subject) + (', ' + ps_format(words('benefits'), counted) if truthy(counted) else '')
             cells = [title, field(field(portfolio, 'kinds'), text_of(get('kind'))), clearance,
                      text_of(get('next_date')) if truthy(get('next_date_confirmed')) else '', text_of(get('next_step'))]
-            rows.append([records.LINE_BREAK.sub(' ', text_of(cell)).replace('|', '\\|') for cell in cells])
+            rows.append(table_row(cells))
         lines += write_table([words('subject'), words('kind'), words('clearance'), words('next_date'), words('next_step')], rows) if rows else [words('no_subject')]
     return lines
+
+
+def write_portfolio_view(r, labels, bank=None):
+    """Writes the portfolio view, views/portfolio.md: its title, its stamp, then its horizons. Given a
+    client bank, the view keeps to its subjects, and its stamp says so. view writes it, and apply
+    after every write."""
+    lines = [f"# {text_of(field(field(labels, 'portfolio'), 'title'))}", ''] + stamp(r, labels, bank) + portfolio_horizons(labels, bank)
+    write_text(WORKSPACE / 'views' / 'portfolio.md', NEWLINE.join(lines) + NEWLINE)
 
 
 # --- The records a text cites ---------------------------------------------------------------------

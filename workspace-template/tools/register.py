@@ -157,8 +157,12 @@ def is_number(value):
 
 
 def ps_format(template, *args):
-    """A label with its {0}, {1}... filled in, as -f fills them."""
-    return re.sub(r'\{\{|\}\}|\{([0-9]+)\}', lambda m: text_of(args[int(m[1])]) if m[1] else m[0][0], template)
+    """A label with its {0}, {1}... filled in, as -f fills them: a list given alone fills them with its
+    items, and a list among them is written as .NET names its type."""
+    if len(args) == 1 and isinstance(args[0], list):
+        args = args[0]
+    filled = lambda value: 'System.Object[]' if isinstance(value, list) else text_of(value)
+    return re.sub(r'\{\{|\}\}|\{([0-9]+)\}', lambda m: filled(args[int(m[1])]) if m[1] else m[0][0], template)
 
 
 def same_text(a, b):
