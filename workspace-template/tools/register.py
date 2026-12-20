@@ -24,6 +24,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import unicodedata
 from types import SimpleNamespace
 from typing import NamedTuple
 
@@ -241,7 +242,49 @@ def culture_compare(a, b):
         result = _compare_string(None, 0x08000001, a, -1, b, -1, None, None, 0)
         if result:
             return result - 2
-    return (a.casefold() > b.casefold()) - (a.casefold() < b.casefold())
+    a, b = word_sort_key(a), word_sort_key(b)
+    return (a > b) - (a < b)
+
+
+# Off Windows, texts are ordered by word_sort_key, which gives Windows' order for Latin text as Windows
+# 11 sorts in English (United States), probed character by character: the letters whatever their
+# accents and case; then the accents; case never; then the hyphens and apostrophes, which Windows'
+# word sort leaves out at first. Spaces, punctuation and symbols come before digits, and digits before
+# letters, spaces and symbols in this order:
+SYMBOLS = (' \xa0\t\n\x0b\x0c\r!"#$%&()*,./:;?@[\\]^_`{|}~\xa1\xa6\xa8\xaf\xb4\xb8\xbf‘’‚‛“”„‟‹›\xa2\xa3\xa4\xa5€'
+           '+<=>\xb1\xab\xbb\xd7\xf7\xa7\xa9\xac\xae\xb0\xb6\xb7…†‡•')
+# Left out at first, then weighed where they stand, the earlier the heavier, in this order.
+WORD_SORT = "'-\u2212\u2010\u2011\u2027\u2043\u2012\u2013\u2014\u2015"
+# The weight of each accent, added up on a letter that carries two; a letter without one weighs 2.
+ACCENTS = {'\u0301': 14, '\u0300': 15, '\u0307': 16, '\u0302': 18, '\u0308': 19, '\u030c': 20, '\u0306': 21, '\u0304': 23,
+           '\u0303': 25, '\u030a': 26, '\u0328': 27, '\u0327': 28, '\u030b': 29, '\u0309': 65, '\u031b': 80, '\u0323': 88, '\u0331': 100}
+# Letters read as two, and letters read as another with an accent of their own.
+EXPANDED = {'œ': 'oe', 'æ': 'ae', 'ß': 'ss', 'þ': 'th', 'ĳ': 'ij'}
+MARKED = {'ø': ('o', 33), 'ł': ('l', 31), 'đ': ('d', 30), 'ð': ('d', 104), 'ı': ('i', 4), 'ħ': ('h', 30), 'ŀ': ('l', 17),
+          '\u202f': (' ', 10)}
+
+
+def word_sort_key(text):
+    # ponytail: Latin text only. Another script, a digit or letter outside a to z and 0 to 9 once
+    # its accents are set apart, and a symbol outside SYMBOLS come after their kind in code order,
+    # where Windows has an order of its own; Windows set to French reads accents from the end of a
+    # word. Probe CompareStringEx on Windows to add one.
+    primary, accents, apart = [], [], []
+    for c in unicodedata.normalize('NFD', text).lower():
+        if unicodedata.combining(c):
+            if accents:
+                accents[-1] += ACCENTS.get(c, 2) - 2
+        elif c in WORD_SORT:
+            apart.append((-len(primary), WORD_SORT.index(c)))
+        elif unicodedata.category(c) != 'Cf':  # a soft hyphen or a mark of direction weighs nothing
+            for unit in EXPANDED.get(c, c):
+                base, accent = MARKED.get(unit, (unit, 2))
+                primary.append((0, SYMBOLS.index(base)) if base in SYMBOLS else (1, ord(base)) if base in '0123456789abcdefghijklmnopqrstuvwxyz'
+                               else (2, ord(base)) if base.isalnum() else (0, len(SYMBOLS) + ord(base)))
+                accents.append(accent)
+    while accents and accents[-1] == 2:
+        accents.pop()
+    return primary, accents, apart
 
 
 if sys.platform == 'win32':
