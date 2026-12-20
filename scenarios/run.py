@@ -554,7 +554,17 @@ def main():
     # out before a program the runner starts prints its own.
     sys.stdout.reconfigure(encoding='utf-8', newline='', line_buffering=True)
     sys.stderr.reconfigure(encoding='utf-8')
-    agent, keep, scenarios = parse(given_arguments())
+    try:
+        return run(given_arguments())
+    except Exception as error:
+        # An unexpected error ends the run as Windows PowerShell's error ended the old runner's: its
+        # message on one line of the error output, and a failure code.
+        print(re.sub(r'\s*[\r\n]+\s*', ' ', str(error)).strip() or type(error).__name__, file=sys.stderr)
+        return 1
+
+
+def run(args):
+    agent, keep, scenarios = parse(args)
     os.environ.update(IDENTITY)
     if not agent:
         say('Give the command that starts the agent of this machine in non-interactive mode:')

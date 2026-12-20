@@ -39,6 +39,7 @@ import sys
 import tempfile
 
 sys.dont_write_bytecode = True
+from register import crashed
 KIT = Path(os.path.abspath(__file__)).parents[2]
 TEMPLATE = KIT / 'workspace-template'
 # What the kit owns in a workspace: tools/, the Markdown files at the top of the template (the
@@ -159,13 +160,20 @@ def write_text(path, text, mode='w'):
 
 
 def main():
-    global WORKSPACE, SKILLS
     # What is printed reaches the agent as UTF-8, whatever the console's code page; each line is
     # out before a program the installer starts prints its own. A Python program it starts prints
     # UTF-8 too, which is how the installer reads it.
     sys.stdout.reconfigure(encoding='utf-8', newline='', line_buffering=True)
     sys.stderr.reconfigure(encoding='utf-8')
     os.environ['PYTHONIOENCODING'] = 'utf-8'
+    try:
+        return install()
+    except Exception as error:
+        return crashed(error)
+
+
+def install():
+    global WORKSPACE, SKILLS
     WORKSPACE, SKILLS = locations(given_arguments())
     if not WORKSPACE or not SKILLS:
         stop('Give both locations:', USAGE)

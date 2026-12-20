@@ -63,6 +63,14 @@ def print_utf8():
     os.environ['PYTHONIOENCODING'] = 'utf-8'
 
 
+def crashed(error):
+    """An unexpected error ends the run as Windows PowerShell's error ended the old tool's: its message
+    on one line of the error output, and a failure code. A listed difference: PowerShell also named
+    the line of the script that failed."""
+    print(re.sub(r'\s*[\r\n]+\s*', ' ', str(error)).strip() or type(error).__name__, file=sys.stderr)
+    return 1
+
+
 def write_host(*lines):
     """Lines as Write-Host printed them in the register tool in PowerShell, as a refusal prints them:
     each ended with a line feed alone, where print ends a line with the system's line end."""
@@ -801,6 +809,8 @@ def main():
     except Stop as stopped:
         write_host(*stopped.lines)
         return 1
+    except Exception as error:
+        return crashed(error)
 
 
 if __name__ == '__main__':

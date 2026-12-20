@@ -25,7 +25,7 @@ import threading
 
 sys.dont_write_bytecode = True
 from operation_lock import operation_lock
-from register import given_arguments, print_utf8
+from register import crashed, given_arguments, print_utf8
 
 TOOLS = Path(os.path.abspath(__file__)).parent
 WORKSPACE = TOOLS.parent
@@ -35,6 +35,13 @@ MODEL = [sys.executable, '-B', str(TOOLS / 'morning' / 'model.py'), '--workspace
 
 def main():
     print_utf8()
+    try:
+        return launch()
+    except Exception as error:
+        return crashed(error)
+
+
+def launch():
     args = given_arguments()
     follow_shim()
     # No bytecode is written in the workspace, by this run or by a program it starts.

@@ -70,7 +70,10 @@ if sys.platform == 'win32':
             error = ctypes.get_last_error()
             if error in (32, 33):  # held by another operation
                 return None
-            raise ctypes.WinError(error)
+            # The error names the file, as the system names it on a Mac.
+            failed = ctypes.WinError(error)
+            failed.filename = str(path)
+            raise failed
         return handle
 
     def write(handle, data):

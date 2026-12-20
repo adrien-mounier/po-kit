@@ -366,3 +366,7 @@ if __name__ == "__main__":
         main()
     except (ValueError, FileExistsError, KeyError) as error:
         sys.exit(str(error))
+    except Exception as error:
+        # Any other error in one line too, as the register tool says it.
+        from register import crashed
+        sys.exit(crashed(error))
