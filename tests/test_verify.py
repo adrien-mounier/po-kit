@@ -1,5 +1,6 @@
 """verify: the safeguard that stops a stored view citing a record that is missing or superseded."""
 import re
+import sys
 import unittest
 
 from helpers import (exported, git, po, read_view, record_operation, set_proposal, snapshot, subject_operation, succeeded,
@@ -41,6 +42,16 @@ class VerifyTests(unittest.TestCase):
         self.assertRegex(run.stdout, r'(?i)^Verified: views/weekly/2026-03-10\.md\b', 'output')
         self.assertRegex(run.stdout, r'(?i)\b6 record\(s\)', 'records cited, each counted once')
         self.assertEqual(before, snapshot(workspace), 'files of the workspace')
+
+    @unittest.skipUnless(sys.platform == 'win32', 'a path written with backslashes is a Windows path')
+    def test_verify_takes_a_path_written_with_backslashes_the_form_its_refusal_shows_on_windows(self):
+        workspace = workspace_with_week(self)
+        set_stored_view(workspace, ['# Weekly synthesis', '', *exported_stamp(self, workspace), '', 'The kiosks are ordered for 16 April [C-2026-003].'])
+
+        run = succeeded(self, workspace, 'verify', r'views\weekly\2026-03-10.md')
+
+        self.assertRegex(run.stdout, r'(?i)^Verified: views\\weekly\\2026-03-10\.md\b', 'output')
+        self.assertRegex(run.stdout, r'(?i)\b1 record\(s\)', 'records cited')
 
     def test_verify_reads_as_text_what_square_brackets_hold_that_is_no_record_identifier_a_ticket_reference_in_a_title_in_the_portfolio_view_and_in_a_synthesis(self):
         workspace = workspace_with_week(self)
