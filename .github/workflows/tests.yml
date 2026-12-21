@@ -17,6 +17,9 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
+        # The old kit's tests take a58ecd6 from the history.
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: '0.11.28'
