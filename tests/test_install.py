@@ -12,8 +12,8 @@ import subprocess
 import sys
 import unittest
 
-from helpers import (IDENTITY, KIT, OLD, committed, git, install, new_kit_only, read_json, set_proposal, snapshot, subject_operation, succeeded,
-                     temporary_folder, without_identity, write_file, write_json)
+from helpers import (IDENTITY, KIT, OLD, OLD_KIT_ENV, git, install, new_kit_only, old_kit, program, read_json, register_state, set_proposal, snapshot,
+                     subject_operation, succeeded, temporary_folder, without_identity, write_file, write_json)
 
 sys.dont_write_bytecode = True
 
@@ -371,26 +371,33 @@ class InstallerTests(unittest.TestCase):
                          'files the kit does not own in the commit of the update')
         self.assertEqual(story.status_before, git(story.workspace, 'status', '--porcelain'), 'changes the PO has not saved yet')
 
-    @new_kit_only('the start in Python, new at the switch (#81): the old kit ships its launcher and register tool in PowerShell')
-    def test_an_update_of_a_workspace_installed_before_the_switch_to_python_removes_its_powershell_files_and_its_commands_still_run(self):
+    @new_kit_only('the update to the kit in Python, new at the switch (#81)')
+    def test_an_update_of_a_workspace_the_old_kit_installed_keeps_every_file_of_the_po_leaves_no_powershell_in_its_tools_and_its_commands_run_through_the_new_start(self):
+        # A workspace as the PO has it before the switch: installed by the old kit, a subject saved
+        # through its launcher, and a file of the PO's own.
         workspace, skills = install_target(self)
-        self.assertEqual(0, installed(KIT, workspace, skills).returncode, 'first installation')
-        # The tools as the kit installed them before the switch: the register tool in PowerShell
-        # alone, as the old kit had it, and the other PowerShell files beside it.
-        tools = workspace / 'tools'
-        (tools / 'register.py').unlink()
-        for name in ('po.ps1', 'register.ps1', 'clock.ps1', 'meeting-context.ps1', 'weekly/shared.ps1', 'weekly/workload-functions.ps1'):
-            write_file(tools / name, '# A file of the kit in Windows PowerShell 5.1.\n')
-        git(workspace, 'add', '-A')
-        git(workspace, 'commit', '-q', '-m', 'Install PO Kit a58ecd6')
+
+        def through_the_old_kit(script, *args):
+            run = subprocess.run([*program(None, script, in_powershell=True), *map(str, args)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                 encoding='utf-8', errors='replace', env=dict(os.environ, **IDENTITY, **OLD_KIT_ENV))
+            self.assertEqual(0, run.returncode, f'exit code of {script.name}, with output: {run.stdout}')
+
+        through_the_old_kit(old_kit() / 'install.ps1', '-Workspace', workspace, '-SkillsFolder', skills)
+        set_proposal(workspace, {'operations': [subject_operation()]})
+        through_the_old_kit(workspace / 'tools' / 'po.ps1', 'apply', '-Today', '2026-03-02')
+        write_file(workspace / 'notes of the PO' / 'steering committee.md', 'The sponsor wants the demo moved to April.\n')
+        mine, register, status = data_snapshot(workspace), register_state(workspace), git(workspace, 'status', '--porcelain')
+        self.assertIn('register/subjects/mobile-onboarding.json', mine, 'the subject the old kit saved')
 
         run = installed(KIT, workspace, skills)
 
         self.assertEqual(0, run.returncode, f'exit code of the update, with output: {run.stdout}')
-        self.assertEqual([], sorted(path.relative_to(workspace).as_posix() for path in workspace.rglob('*.ps1')), 'PowerShell files left')
-        self.assertTrue({'tools/po.ps1', 'tools/register.ps1', 'tools/register.py'} <= set(committed(workspace)), 'the commit of the update')
-        self.assertEqual('', git(workspace, 'status', '--porcelain'), 'changes left unsaved in the workspace')
-        succeeded(self, workspace, 'check')
+        self.assertEqual([], sorted(path.relative_to(workspace).as_posix() for path in (workspace / 'tools').rglob('*.ps1')), 'PowerShell files left in tools')
+        self.assertEqual(mine, data_snapshot(workspace), "files the kit does not own")
+        self.assertEqual(register, register_state(workspace), 'the register of the last commit')
+        self.assertEqual(status, git(workspace, 'status', '--porcelain'), 'changes the PO has not saved')
+        for command in ('check', 'morning', 'view'):
+            succeeded(self, workspace, command, '-Today', '2026-03-02')
 
     def test_an_update_refuses_a_kit_folder_of_the_workspace_that_is_a_junction_and_leaves_the_folder_it_points_to_as_it_was(self):
         # A junction on Windows; on a Mac, which has none, a link.
