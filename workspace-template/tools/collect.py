@@ -305,8 +305,9 @@ def save_scope_collect(r, collect):
 def resolve_archived_source_path(r, where):
     """The path a source names, moved to where this run filed its note when it names a note of the
     inbox; as given otherwise."""
-    path = where.replace('/', '\\')
-    if path.upper().startswith('INBOX\\'):
+    # Either slash parts the path, as on Windows; a forward one is a separator on a Mac too.
+    path = where.replace('\\', '/')
+    if path.upper().startswith('INBOX/'):
         original = os.path.abspath(os.path.join(WORKSPACE, path))
         filed = getattr(r, 'filed_notes', {}).get(original.casefold())
         if filed:
