@@ -107,15 +107,33 @@ def operation(command, forward, clock, is_save, defer_morning, env):
 def follow_parent():
     """The launcher ends when the program that started it ends, as uv in the start the routines name:
     an agent that kills that program frees the lock, as killing the launcher does."""
+    # ponytail: on Windows a parent the launcher may not open, or whose start it cannot read, is not
+    # watched. Elsewhere the launcher wakes twice a second to look, so it ends up to half a second after
+    # its parent, and any system but Windows is taken for a Mac, where an orphan gets another parent.
+    # A job object, or the system's own end-with-parent signal, if either ever matters.
     parent = os.getppid()
     if sys.platform == 'win32':
         import ctypes
         from ctypes import wintypes
         kernel = ctypes.WinDLL('kernel32', use_last_error=True)
         kernel.OpenProcess.restype = wintypes.HANDLE
+        kernel.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel.GetProcessTimes.argtypes = [wintypes.HANDLE, *[ctypes.POINTER(wintypes.FILETIME)] * 4]
         kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
-        handle = kernel.OpenProcess(0x00100000, False, parent)  # SYNCHRONIZE: to wait for its end
-        if not handle:
+
+        def started(process):
+            """When a process started, in ticks of 100 ns; None when it cannot be told."""
+            times = [wintypes.FILETIME() for _ in range(4)]
+            if kernel.GetProcessTimes(process, *map(ctypes.byref, times)):
+                return times[0].dwHighDateTime << 32 | times[0].dwLowDateTime
+            return None
+
+        # SYNCHRONIZE, to wait for its end, and PROCESS_QUERY_LIMITED_INFORMATION, to read when it started.
+        handle = kernel.OpenProcess(0x00100000 | 0x1000, False, parent)
+        parent_started, own_started = (started(handle) if handle else None), started(kernel.GetCurrentProcess())
+        # The number of a parent that already ended may be another program's now, started after the
+        # launcher: only a parent started before the launcher is watched.
+        if None in (parent_started, own_started) or parent_started >= own_started:
             return
 
         def wait():
