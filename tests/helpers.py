@@ -68,6 +68,9 @@ if OLD:
     # The old kit's Python wrote its bytecode into the workspace, where a snapshot of the workspace
     # counts it; the new kit writes none.
     os.environ['PYTHONDONTWRITEBYTECODE'] = '1'
+    # The old kit starts its Python tools through uv with no Python named, and uv would pick its own:
+    # they run on the Python the tests run on, as the new kit's do, so that what Python prints is the same.
+    os.environ['UV_PYTHON'] = sys.executable
 
 
 def new_kit_only(why):

@@ -30,11 +30,12 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(direct.stdout, run.stdout)
         self.assertIn('No proposal is pending.', run.stdout)
 
-    def hold(self, *args):
+    def hold(self, *args, starter=()):
         """Starts an operation through the launcher that runs until the test releases it: a command in
-        Python added to this workspace only. It returns once the operation holds the lock."""
+        Python added to this workspace only. It returns once the operation holds the lock. starter is
+        the program that starts the launcher, when the launcher is not started directly."""
         (self.workspace / 'tools' / 'commands' / 'hold.py').write_text(HOLD, encoding='ascii')
-        process = subprocess.Popen([sys.executable, '-B', str(self.workspace / 'tools' / 'po.py'), 'hold', *args],
+        process = subprocess.Popen([*starter, sys.executable, '-B', str(self.workspace / 'tools' / 'po.py'), 'hold', *args],
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
         self.addCleanup(lambda: process.poll() is None and process.kill())
         self.addCleanup(lambda: (self.workspace / 'state' / 'release').write_text(''))
@@ -124,6 +125,21 @@ class LauncherTests(unittest.TestCase):
         while (self.workspace / 'state' / 'held').exists():
             self.assertLess(time.monotonic(), deadline, 'the command the launcher started never ended')
             time.sleep(0.1)
+
+    @new_kit_only('the new lock: the test holds it with a command written in Python, which the old register tool cannot run')
+    def test_killing_the_program_that_started_the_launcher_frees_the_lock(self):
+        # The start the routines name is uv, which starts the launcher and waits for it: an agent
+        # that kills the start, at the end of its time limit, kills uv and not the launcher.
+        starter = self.hold(starter=[sys.executable, '-c', 'import subprocess, sys; sys.exit(subprocess.call(sys.argv[1:]))'])
+        starter.kill()
+        starter.wait(timeout=60)
+        starter.stdout.close()  # the launcher and the command it started write to it
+
+        deadline = time.monotonic() + 60
+        while (run := po(self.workspace, 'check')).returncode:
+            self.assertEqual(RUNNING, run.stdout.strip())
+            self.assertLess(time.monotonic(), deadline, 'the launcher outlived the program that started it')
+            time.sleep(0.5)
 
 
 class OneWorkspaceTests(unittest.TestCase):

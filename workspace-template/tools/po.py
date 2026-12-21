@@ -21,6 +21,8 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import threading
+import time
 
 sys.dont_write_bytecode = True
 from operation_lock import operation_lock
@@ -42,6 +44,7 @@ def main():
 
 def launch():
     args = sys.argv[1:]
+    follow_parent()
     # No bytecode is written in the workspace, by this run or by a program it starts.
     os.environ['PYTHONDONTWRITEBYTECODE'] = '1'
     defer_morning = any(word.casefold() == '-defermorning' for word in args)
@@ -99,6 +102,35 @@ def operation(command, forward, clock, is_save, defer_morning, env):
     elif command == 'morning' and code:
         subprocess.run([*MODEL, 'render-failed'], stdout=subprocess.DEVNULL, env=env)
     return code
+
+
+def follow_parent():
+    """The launcher ends when the program that started it ends, as uv in the start the routines name:
+    an agent that kills that program frees the lock, as killing the launcher does."""
+    parent = os.getppid()
+    if sys.platform == 'win32':
+        import ctypes
+        from ctypes import wintypes
+        kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+        kernel.OpenProcess.restype = wintypes.HANDLE
+        kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        handle = kernel.OpenProcess(0x00100000, False, parent)  # SYNCHRONIZE: to wait for its end
+        if not handle:
+            return
+
+        def wait():
+            kernel.WaitForSingleObject(handle, 0xFFFFFFFF)
+    else:
+        # On a Mac a process whose parent ended is given another parent.
+        def wait():
+            while os.getppid() == parent:
+                time.sleep(0.5)
+
+    def end_with_parent():
+        wait()
+        os._exit(1)
+
+    threading.Thread(target=end_with_parent, daemon=True).start()
 
 
 if __name__ == '__main__':

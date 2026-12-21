@@ -51,7 +51,10 @@ SCENARIOS = KIT_ROOT / 'scenarios'
 RUN_DAY = datetime(2026, 3, 2)
 NOW = '2026-03-02T09:00:00+01:00'
 # The commits of both kits carry the clock of the run: one history, one commit name, for the same content.
-ENV = dict(os.environ, **IDENTITY, GIT_AUTHOR_DATE=NOW, GIT_COMMITTER_DATE=NOW, PYTHONDONTWRITEBYTECODE='1')
+# The old kit starts its Python tools through uv with no Python named, and uv would pick its own: they
+# run on the Python this run runs on, as the new kit's do, so that what Python prints is the same.
+ENV = dict(os.environ, **IDENTITY, GIT_AUTHOR_DATE=NOW, GIT_COMMITTER_DATE=NOW, PYTHONDONTWRITEBYTECODE='1',
+           UV_PYTHON=sys.executable)
 
 
 def scenario_runner():
