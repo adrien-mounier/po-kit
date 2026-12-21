@@ -62,15 +62,15 @@ def old_kit():
     return kit
 
 
+# What a program of the old kit runs with. Its Python wrote its bytecode into the workspace, where a
+# snapshot of the workspace counts it; the new kit writes none. It starts its Python tools through uv
+# with no Python named, and uv would pick its own: they run on the Python the tests run on, as the new
+# kit's do, so that what Python prints is the same.
+OLD_KIT_ENV = {'PYTHONDONTWRITEBYTECODE': '1', 'UV_PYTHON': sys.executable}
 # The kit under test: the one a workspace is made from, and whose installer runs.
 KIT = old_kit() if OLD else KIT_ROOT
 if OLD:
-    # The old kit's Python wrote its bytecode into the workspace, where a snapshot of the workspace
-    # counts it; the new kit writes none.
-    os.environ['PYTHONDONTWRITEBYTECODE'] = '1'
-    # The old kit starts its Python tools through uv with no Python named, and uv would pick its own:
-    # they run on the Python the tests run on, as the new kit's do, so that what Python prints is the same.
-    os.environ['UV_PYTHON'] = sys.executable
+    os.environ.update(OLD_KIT_ENV)
 
 
 def new_kit_only(why):
@@ -136,12 +136,12 @@ def register_state(workspace):
 
 # --- Running the kit --------------------------------------------------------------------------
 
-def program(new, old, old_kit=OLD):
-    """The command that starts a program of the kit under test, or of the old kit when old_kit says
-    so: the new kit's, in Python, with the Python the tests run on; the old kit's, in PowerShell,
+def program(new, old, in_powershell=OLD):
+    """The command that starts a program of the kit under test, or of the old kit when in_powershell
+    says so: the new kit's, in Python, with the Python the tests run on; the old kit's, in PowerShell,
     through Windows PowerShell. For a test that reads what was printed byte for byte; any other
     starts the program through start."""
-    return ['powershell.exe', '-NoProfile', '-NonInteractive', '-File', str(old)] if old_kit else [sys.executable, '-B', str(new)]
+    return ['powershell.exe', '-NoProfile', '-NonInteractive', '-File', str(old)] if in_powershell else [sys.executable, '-B', str(new)]
 
 
 def start(new, old, *args, **options):

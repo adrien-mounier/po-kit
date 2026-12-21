@@ -1,7 +1,7 @@
 """The side-by-side run (spec #59, phase 3): the old kit and the kit as it stands, on every fictional
-workspace, compared.
+workspace, compared. tests/test_side_by_side.py runs it, one shard of the workspaces at a time:
 
-    uv run --no-project --python 3.12 python tests/side_by_side.py [--shard 2/8] [--workers 3] [workspace ...]
+    PO_KIT_SIDE_BY_SIDE=2/8 uv run --no-project --python 3.12 python -m unittest discover -s tests -p test_side_by_side.py -k SideBySideTests
 
 Each fictional workspace is built twice, once with the old kit, at the fixed point a58ecd6 taken from
 the repository's history as tests/helpers.py takes it, and once with the kit as it stands; then the
@@ -24,8 +24,8 @@ proposal the workspace leaves pending or else of one of three lines; and one ope
 held lock. The refusals of each command run on the template and on example-bank only: they depend on
 what is given, not on the workspace, and on every workspace they would double the length of the run.
 
-Windows only, where the old kit runs: elsewhere, and in a clone without the fixed point, it stops
-with the reason. Standard library only.
+Windows only, where the old kit runs: elsewhere, and in a clone without the fixed point, the run
+skips with the reason. Standard library only.
 """
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -37,24 +37,20 @@ import os
 from pathlib import Path
 import re
 import shutil
-import stat
 import subprocess
 import sys
 import tempfile
 from typing import NamedTuple
 
 sys.dont_write_bytecode = True
-from helpers import IDENTITY, KIT_ROOT, git, old_kit, operation_lock, program
+from helpers import IDENTITY, KIT_ROOT, OLD_KIT_ENV, git, operation_lock, program, write_file
 
 TABLE = Path(__file__).resolve().parent / 'side-by-side.tsv'
 SCENARIOS = KIT_ROOT / 'scenarios'
 RUN_DAY = datetime(2026, 3, 2)
 NOW = '2026-03-02T09:00:00+01:00'
 # The commits of both kits carry the clock of the run: one history, one commit name, for the same content.
-# The old kit starts its Python tools through uv with no Python named, and uv would pick its own: they
-# run on the Python this run runs on, as the new kit's do, so that what Python prints is the same.
-ENV = dict(os.environ, **IDENTITY, GIT_AUTHOR_DATE=NOW, GIT_COMMITTER_DATE=NOW, PYTHONDONTWRITEBYTECODE='1',
-           UV_PYTHON=sys.executable)
+ENV = dict(os.environ, **IDENTITY, **OLD_KIT_ENV, GIT_AUTHOR_DATE=NOW, GIT_COMMITTER_DATE=NOW)
 
 
 def scenario_runner():
@@ -157,11 +153,6 @@ class Walk:
 
 # --- The workspace -------------------------------------------------------------------------------
 
-def write_text(path, text):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    RUNNER.write_text(path, text)
-
-
 def build(walk, name):
     """Installs the kit into a new workspace and lays the fictional workspace over it, as the
     scenario runner does, at the clock of the run."""
@@ -173,7 +164,7 @@ def build(walk, name):
     bank = SCENARIOS / 'example-bank'
     shutil.copytree(bank / 'workspace', workspace, dirs_exist_ok=True)
     proposal = workspace / 'state' / 'proposal.json'
-    write_text(proposal, RUNNER.set_run_date(RUNNER.read_text(bank / 'register.proposal.json')))
+    write_file(proposal, RUNNER.set_run_date(RUNNER.read_text(bank / 'register.proposal.json')))
     walk.register('apply the register of Example Bank', 'apply')
     if name == 'example-bank':
         return
@@ -185,20 +176,20 @@ def build(walk, name):
             copy = workspace / os.path.relpath(file, own)
             text = RUNNER.read_text(copy)
             if RUNNER.set_run_date(text) != text:
-                write_text(copy, RUNNER.set_run_date(text))
+                write_file(copy, RUNNER.set_run_date(text))
             named = copy.parent / RUNNER.set_run_date(copy.name)
             if named != copy:
                 os.replace(copy, named)
     given = RUNNER.read_json(RUNNER.set_run_date(RUNNER.read_text(scenario / 'scenario.json')))
     collected, pending, plan = (RUNNER.field(given, part) for part in ('collected', 'pending', 'plan'))
     if RUNNER.truthy(collected):
-        write_text(proposal, RUNNER.json_text(collected, indent=True))
+        write_file(proposal, RUNNER.json_text(collected, indent=True))
         walk.register('apply the proposal the scenario gives as collected', 'apply')
     if RUNNER.truthy(pending):
-        write_text(proposal, RUNNER.json_text(pending, indent=True))
+        write_file(proposal, RUNNER.json_text(pending, indent=True))
     if RUNNER.truthy(plan):
         file = workspace / 'day-plan.agreed.json'
-        write_text(file, RUNNER.json_text(plan, indent=True))
+        write_file(file, RUNNER.json_text(plan, indent=True))
         shown = json_of(walk.po('dayplan', 'preview', file))
         walk.po('dayplan', 'agree', file, '--candidate', shown.get('candidate_hash', ''), '--expected-plan', shown.get('expected_plan', ''),
                 '--source', 'the PO, at the daily review')
@@ -237,6 +228,10 @@ def journey(walk, name):
                     ['view', 'intake', 'mobile-onboarding'], ['export', '2026-02-23'], ['steering'], ['steering', '2026-03-09'],
                     ['verify', 'views/steering/2026-03-09.html'], ['backlog', 'check']):
         po(*command)
+    # The portfolio of the first client bank the settings list, where they list one.
+    banks = json.loads((workspace / 'settings.json').read_text(encoding='utf-8')).get('banks') or []
+    if banks:
+        po('view', 'bank', banks[0])
     code = re.search(rb'code: ([0-9A-F]{6})', po('backlog', 'show', '1').stdout)
     code = code[1].decode() if code else '000000'
     for command in (['backlog', 'ready', '1', code], ['backlog', 'apply', '1', code], ['backlog', 'order'], ['backlog', 'template'],
@@ -245,9 +240,11 @@ def journey(walk, name):
 
     # The sources: the plan of the set-up, then the batch of its first scope, and the read of a
     # source by its own cutoff, from matches outside the workspace.
-    scopes = [scope for scope in json_of(po('readiness', 'refresh')).get('scopes', []) if isinstance(scope, dict)]
+    plan = json_of(po('readiness', 'refresh'))
+    scopes = [scope for scope in plan.get('scopes', []) if isinstance(scope, dict)]
+    readiness(walk, plan)
     matches = walk.root / 'matches.json'
-    write_text(matches, json.dumps([{'id': 'm-1', 'when': '2026-02-27T10:00:00+01:00', 'where': 'exports/mail/received/m-1.txt'},
+    write_file(matches, json.dumps([{'id': 'm-1', 'when': '2026-02-27T10:00:00+01:00', 'where': 'exports/mail/received/m-1.txt'},
                                     {'id': 'm-2', 'when': '2026-03-01T16:30:00+01:00', 'where': 'exports/mail/received/m-2.txt'}]))
     if scopes:
         po('select', scopes[0].get('source', ''), matches, scopes[0].get('id', ''))
@@ -258,7 +255,7 @@ def journey(walk, name):
     activity = next((block for block in (shown.get('plan') or {}).get('blocks', []) if block.get('completion') == 'activity'), None)
     if activity:
         progress = walk.root / 'progress.json'
-        write_text(progress, json.dumps({'events': [{'event_id': 'side-1', 'block_id': activity['id'], 'status': 'in_progress',
+        write_file(progress, json.dumps({'events': [{'event_id': 'side-1', 'block_id': activity['id'], 'status': 'in_progress',
                                                      'note': 'A first draft is shared.', 'source': 'the PO, in conversation', 'at': NOW}]}))
         po('dayplan', 'progress', progress, '--expected-plan', shown.get('plan_hash', ''), '--expected-progress', shown.get('progress_hash', ''))
     po('morningview', 'status')
@@ -274,11 +271,11 @@ def journey(walk, name):
         cited = re.findall(r'\[([A-Z]-\d{4}-\d{3})\]', frozen['export'])[:1]
         parts = {0: [frozen['stamp'], '', frozen['portfolio']], 1: [f'Still open: [{each}].' for each in cited],
                  5: ["Le PO n'a rien indiqué sur la capacité de l'équipe." if sponsor == 'fr' else 'The PO provided no statement on team capacity.']}
-        write_text(workspace / 'views' / 'weekly' / '2026-03-02.md',
+        write_file(workspace / 'views' / 'weekly' / '2026-03-02.md',
                    ''.join(f'# {heading}\n\n' + ''.join(f'{line}\n' for line in parts.get(number, [])) + '\n' for number, heading in enumerate(headings)))
         # What the PO said: nothing on capacity, nor anything else. Where a subject moved in the
         # week, the write refuses it for want of a line on what changed, alike for both kits.
-        write_text(workspace / 'state' / 'weekly.json', json.dumps({'run': run, 'capacity': {'none': True}, 'other_points': []}))
+        write_file(workspace / 'state' / 'weekly.json', json.dumps({'run': run, 'capacity': {'none': True}, 'other_points': []}))
     for view in sorted((workspace / 'views' / 'weekly').glob('*.md')):
         po('verify', view.relative_to(workspace).as_posix())
     for command in (['weekly', 'write'], ['weekly', 'verify', '2026-03-02'], ['weekly', 'invalidate', '2026-03-02']):
@@ -287,7 +284,7 @@ def journey(walk, name):
     # The saves, each from the workspace as it now stands, with the proposal it leaves pending, or
     # else with a proposal of three lines.
     if not (workspace / 'state' / 'proposal.json').exists():
-        write_text(workspace / 'state' / 'proposal.json', json.dumps({'operations': [SUBJECT, COMMITMENT, RISK]}, indent=2))
+        write_file(workspace / 'state' / 'proposal.json', json.dumps({'operations': [SUBJECT, COMMITMENT, RISK]}, indent=2))
     for number, save in enumerate([['apply'], ['apply', '-DeferMorning'], ['apply', '1'], ['apply', 'none'], ['apply', 'plain'],
                                    ['apply', 'preserve', '1'], ['apply', 'preserve', 'settle', '1']]):
         po(*save, folder=walk.copy(f'save-{number}'))
@@ -295,9 +292,9 @@ def journey(walk, name):
     # The daily review's preparation selects every scope in one call.
     if scopes:
         review = walk.copy('review')
-        write_text(review / 'state' / 'daily-review.json', json.dumps({'id': 'review-1', 'preparation_cutoff': NOW, 'scope': []}))
+        write_file(review / 'state' / 'daily-review.json', json.dumps({'id': 'review-1', 'preparation_cutoff': NOW, 'scope': []}))
         manifest = walk.root / 'manifest.json'
-        write_text(manifest, json.dumps({'preparation_id': 'review-1', 'cutoff': NOW, 'batches': [
+        write_file(manifest, json.dumps({'preparation_id': 'review-1', 'cutoff': NOW, 'batches': [
             {'source': scope.get('source'), 'scope': scope.get('id'), 'generation': scope.get('generation'), 'complete': True,
              'detail': 'Every page of the search read.', 'metadata': str(matches)} for scope in scopes]}))
         po('selectbatch', manifest, folder=review)
@@ -308,6 +305,30 @@ def journey(walk, name):
         refusals(walk)
 
 
+def readiness(walk, plan):
+    """The answers of the source set-up to its plan, where the plan asks for them: the proof of the
+    first search it needs, a question nobody can answer yet, and a watch suggestion, then refused."""
+    po = walk.po
+    probe = next(iter(plan.get('probes_needed') or []), None)
+    if probe:
+        proof = walk.root / 'proof.json'
+        write_file(proof, json.dumps({**{part: probe.get(part) for part in ('source', 'capability', 'identity')}, 'status': 'supported',
+                                      'evidence': 'A search bounded to last week returned 3 matching items.', 'tested_at': NOW,
+                                      'bounded': True, 'matched_only': True}))
+        po('readiness', 'capability', proof)
+    suggested = plan.get('suggestions') or {}
+    question = next((each for each in plan.get('questions') or [] if each.get('readiness_id', '').removeprefix('source:') not in suggested), None)
+    if question:
+        po('readiness', 'defer', question.get('readiness_id', ''))
+    subject = next(iter(plan.get('documentation') or {}), None)
+    if subject:
+        suggestions = walk.root / 'suggestions.json'
+        write_file(suggestions, json.dumps([{'about': subject, 'field': 'keywords', 'value': 'kiosk pilot', 'reason': 'Named twice in the steering notes.',
+                                             'source': SOURCE}]))
+        suggested = json_of(po('readiness', 'suggest', suggestions)).get('suggestions') or {}
+        po('readiness', 'reject', next((key for key, value in suggested.items() if value.get('value') == 'kiosk pilot'), ''))
+
+
 def refusals(walk):
     """Each refusal of each command: what a routine may give wrong, and the state that stops it."""
     po, workspace = walk.po, walk.workspace
@@ -315,22 +336,28 @@ def refusals(walk):
                     ['check', '-DeferMorning'], ['brief', 'tomorrow'], ['brief', '2026-03-04', '14:00', 'extra'], ['brief', '25:00'],
                     ['brief', '--start', 'x'], ['brief', '--start', '2026-03-02T14:00:00+01:00', '--meeting-id', 'nope'],
                     ['morning', 'de'], ['view', 'de'], ['view', 'intake'], ['view', 'intake', 'no-such-subject'],
-                    ['view', 'ranking', 'bank', 'Nowhere Bank'], ['view', 'objectives', 'bank', 'Harbour Bank'], ['export'],
+                    ['view', 'bank'], ['view', 'ranking', 'bank', 'Nowhere Bank'], ['view', 'objectives', 'bank', 'Harbour Bank'], ['export'],
                     ['export', '2026-02-30'], ['steering', '9 March'], ['backlog'], ['backlog', 'nope'], ['backlog', 'show', '9'],
                     ['backlog', 'apply', '1', 'ABCDEF'], ['backlog', 'template', 'de'], ['verify'], ['verify', 'views/nothing.md'],
                     ['select'], ['select', 'mail', 'no-such-matches.json'], ['selectbatch'], ['selectbatch', 'no-such-manifest.json'],
-                    ['readiness', 'nope'], ['dayplan'], ['dayplan', 'nope'], ['dayplan', 'preview'], ['dayplan', 'preview', 'no-such-plan.json'],
-                    ['dayplan', 'agree', 'no-such-plan.json'], ['morningview'], ['morningview', 'nope'], ['weekly'], ['weekly', 'prepare'],
+                    ['readiness', 'nope'], ['readiness', 'capability'], ['readiness', 'capability', 'no-such-proof.json'],
+                    ['readiness', 'suggest', 'no-such-suggestions.json'], ['readiness', 'defer', 'source:nope'], ['readiness', 'reject', 'source:nope'],
+                    ['dayplan'], ['dayplan', 'nope'], ['dayplan', 'preview'], ['dayplan', 'preview', 'no-such-plan.json'], ['dayplan', 'agree', 'no-such-plan.json'], ['morningview'], ['morningview', 'nope'], ['weekly'], ['weekly', 'prepare'],
                     ['weekly', 'verify'], ['weekly', 'verify', '2026-01-05']):
         po(*command)
+    # The proof of a search of a connection that is not the current one.
+    proof = walk.root / 'stale-proof.json'
+    write_file(proof, json.dumps({'source': 'mail', 'capability': 'mail_keyword', 'identity': 'an earlier connection', 'status': 'supported',
+                                  'evidence': 'A search bounded to last week returned 3 matching items.', 'tested_at': NOW, 'bounded': True}))
+    po('readiness', 'capability', proof)
 
     # A selection the proposal refuses.
     proposal = workspace / 'state' / 'proposal.json'
-    write_text(proposal, json.dumps({'operations': [SUBJECT, COMMITMENT, RISK]}, indent=2))
+    write_file(proposal, json.dumps({'operations': [SUBJECT, COMMITMENT, RISK]}, indent=2))
     for selection in (['4'], ['2'], ['preserve'], ['preserve', '2'], ['none', '1']):
         po('apply', *selection)
     # One refused proposal.
-    write_text(proposal, json.dumps({'operations': [{'op': 'create', 'type': 'subject', 'fields': {'title': '', 'horizon': 'someday'}},
+    write_file(proposal, json.dumps({'operations': [{'op': 'create', 'type': 'subject', 'fields': {'title': '', 'horizon': 'someday'}},
                                                     {'op': 'update', 'id': 'C-2099-001', 'fields': {'notes': 'x'}}]}, indent=2))
     po('preview')
     po('apply')
@@ -340,7 +367,7 @@ def refusals(walk):
     def stopped_by(path, text, *command):
         path = workspace / path
         before = path.read_bytes() if path.exists() else None
-        write_text(path, text)
+        write_file(path, text)
         po(*command)
         path.write_bytes(before) if before is not None else path.unlink()
 
@@ -354,7 +381,7 @@ def refusals(walk):
     stopped_by('state/backlog-order.json', '{"order": []}', 'backlog', 'order')
     stopped_by('state/backlog-changes.json', '{"changes": [{"id": "1"}]}', 'backlog', 'check')
     staged = workspace / 'staged.txt'
-    write_text(staged, 'Staged by hand.\n')
+    write_file(staged, 'Staged by hand.\n')
     git(workspace, 'add', 'staged.txt', env=ENV)
     po('apply')
     git(workspace, 'rm', '-q', '--cached', 'staged.txt', env=ENV)
@@ -464,52 +491,25 @@ def compare(name, old_steps, new_steps, old, new, rows):
     return found
 
 
-def remove(folder):
-    """A folder and all it holds, git's read-only files included."""
-    def writable(function, path, _):
-        os.chmod(path, stat.S_IWRITE)
-        function(path)
-    shutil.rmtree(folder, onexc=writable)
-
-
 def side_by_side(old, new, names, rows=None, workers=1, limit=None, say=print):
     """Walks the journey through each fictional workspace named, with the old kit then the new one,
     and gives back every difference no row lists, and the number of steps and files compared. limit
     stops each walk after that many steps."""
     rows = read_table() if rows is None else rows
-    base = Path(tempfile.mkdtemp(prefix='po-kit-side-by-side-'))
 
     def one(name):
-        root = base / name
-        steps = []
-        for which in (old, new):
-            steps.append(walk(which, name, root, limit))
-            remove(root)
+        # Both kits walk in the same folder, so that a path printed is the same for both: the old
+        # kit's walk is moved aside for the new one's.
+        with tempfile.TemporaryDirectory(prefix='po-kit-side-by-side-') as folder:
+            root = Path(folder) / name
+            steps = [walk(old, name, root, limit)]
+            root.rename(root.with_name('walked by the old kit'))
+            steps.append(walk(new, name, root, limit))
         found = compare(name, *steps, old, new, rows)
         files = len({path for step in steps[0] for path in step.files})
         say(f"{'same' if not found else 'DIFFERS'}  {name}: {len(steps[0])} steps, {files} files", flush=True)
         return found, len(steps[0]), files
 
-    try:
-        with ThreadPoolExecutor(workers) as pool:
-            results = list(pool.map(one, names))
-    finally:
-        remove(base)
+    with ThreadPoolExecutor(workers) as pool:
+        results = list(pool.map(one, names))
     return [d for found, _, _ in results for d in found], sum(r[1] for r in results), sum(r[2] for r in results)
-
-
-def main(args):
-    shard = next((args[at + 1] for at, arg in enumerate(args) if arg == '--shard'), '1/1')
-    workers = int(next((args[at + 1] for at, arg in enumerate(args) if arg == '--workers'), '1'))
-    named = [arg for at, arg in enumerate(args) if not arg.startswith('--') and (at == 0 or args[at - 1] not in ('--shard', '--workers'))]
-    number, count = map(int, shard.split('/'))
-    names = (named or workspaces())[number - 1::count]
-    differences, steps, files = side_by_side(kit(old_kit(), old=True), kit(KIT_ROOT), names, workers=workers)
-    for difference in differences:
-        print(difference)
-    print(f'{len(names)} workspace(s), {steps} steps, {files} files compared: {len(differences)} difference(s) no row of {TABLE.name} lists.')
-    return 1 if differences else 0
-
-
-if __name__ == '__main__':
-    sys.exit(main(sys.argv[1:]))
