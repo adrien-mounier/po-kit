@@ -1,6 +1,6 @@
 """Compares the work machine's export with an install of the kit from this repository.
 
-    uv run --no-project python tests/compare_export.py <export folder>
+    uv run --no-project --python 3.12 python tests/compare_export.py <export folder>
 
 Installs the kit from this repository into a temporary folder, maps each file of the export's
 installed/ tree to the file the install gives under its new name, and prints one line for each:
@@ -22,7 +22,7 @@ from pathlib import Path
 
 KIT_ROOT = Path(__file__).resolve().parent.parent
 ROWS = Path(__file__).resolve().parent / 'export-comparison.tsv'
-REASONS = ('redaction repaired', 'public work merged', 'a name made generic', 'the parent folder removed')
+REASONS = ('redaction repaired', 'public work merged', 'a name made generic', 'the parent folder removed', 'rewritten in Python (step 3)')
 # Written by the installer at every install, with the version it installs: never the same.
 GENERATED = ('installed-by-po-kit.txt', 'kit-version.txt')
 
@@ -35,7 +35,7 @@ def read_rows(path):
             continue
         kind, export_path, value = line.split('\t')[:3]
         if kind not in rows or (kind == 'reason' and value not in REASONS):
-            raise ValueError(f'{path.name}: not a rename and not one of the four reasons: {line}')
+            raise ValueError(f'{path.name}: not a rename and not one of the five reasons: {line}')
         if export_path in rows[kind]:
             raise ValueError(f'{path.name}: two {kind} rows for {export_path}: keep one')
         rows[kind][export_path] = value
@@ -89,9 +89,9 @@ def main(export):
         # The installer commits the new workspace: it needs somebody to commit as.
         env = dict(os.environ, GIT_AUTHOR_NAME='PO Kit comparison', GIT_COMMITTER_NAME='PO Kit comparison',
                    GIT_AUTHOR_EMAIL='comparison@example.com', GIT_COMMITTER_EMAIL='comparison@example.com')
-        run = subprocess.run(['powershell', '-NoProfile', '-File', str(KIT_ROOT / 'install.ps1'),
+        run = subprocess.run([sys.executable, '-B', str(KIT_ROOT / 'workspace-template' / 'tools' / 'install.py'),
                               '-Workspace', str(install / 'workspace'), '-SkillsFolder', str(install / 'skills')],
-                             capture_output=True, text=True, env=env)
+                             capture_output=True, encoding='utf-8', errors='replace', env=env)
         if run.returncode:
             print(run.stdout + run.stderr)
             return 2
@@ -102,5 +102,5 @@ def main(export):
 
 if __name__ == '__main__':
     if len(sys.argv) != 2:
-        sys.exit('Give the path of the export: uv run --no-project python tests/compare_export.py <export folder>')
+        sys.exit('Give the path of the export: uv run --no-project --python 3.12 python tests/compare_export.py <export folder>')
     sys.exit(main(sys.argv[1]))

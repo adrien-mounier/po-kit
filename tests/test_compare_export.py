@@ -1,5 +1,5 @@
 """The comparison of the work machine's export with an install from the repository, on a tiny fake
-export: each of its four statuses, and the failure code."""
+export: each of its four statuses, a file the move to Python replaced, and the failure code."""
 import tempfile
 import unittest
 from pathlib import Path
@@ -68,11 +68,24 @@ class CompareExportTests(unittest.TestCase):
         ], lines)
         self.assertTrue(failed)
 
-    def test_a_reason_that_is_not_one_of_the_four_is_refused(self):
+    def test_a_reason_that_is_not_one_of_the_five_is_refused(self):
         rows = self.root / 'rows.tsv'
         write(rows, 'reason\tskills/daily/SKILL.md\tit looked better\n')
         with self.assertRaisesRegex(ValueError, 'it looked better'):
             read_rows(rows)
+
+    def test_a_file_of_the_export_the_move_to_python_replaced_is_compared_with_its_rewrite_for_the_fifth_reason(self):
+        export, install = self.root / 'export' / 'installed', self.root / 'install'
+        write(export / 'workspace/tools/commands/check.ps1', 'Check the register.\n')
+        write(install / 'workspace/tools/commands/check.py', '"""Check the register."""\n')
+        rows = self.root / 'rows.tsv'
+        write(rows, 'rename\tworkspace/tools/commands/check.ps1\tworkspace/tools/commands/check.py\n'
+                    'reason\tworkspace/tools/commands/check.ps1\trewritten in Python (step 3)\tthe command in Python\n')
+
+        lines, failed = compare(export, install, read_rows(rows))
+
+        self.assertEqual(['differs, rewritten in Python (step 3) (2 lines)\tworkspace/tools/commands/check.ps1 -> workspace/tools/commands/check.py'], lines)
+        self.assertFalse(failed)
 
     def test_two_rows_of_one_kind_for_the_same_path_are_refused_and_a_rename_beside_a_reason_is_not(self):
         rows = self.root / 'rows.tsv'
