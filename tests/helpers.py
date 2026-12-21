@@ -16,6 +16,7 @@ holds that commit. A test of what only the new kit does is marked @new_kit_only,
 import atexit
 from functools import cache, partial
 import html
+import importlib.util
 import json
 import os
 import re
@@ -126,11 +127,12 @@ def register_state(workspace):
 
 # --- Running the kit --------------------------------------------------------------------------
 
-def program(new, old):
-    """The command that starts a program of the kit under test: the new kit's, in Python, with the
-    Python the tests run on; the old kit's, in PowerShell, through Windows PowerShell. For a test
-    that reads what was printed byte for byte; any other starts the program through start."""
-    return ['powershell.exe', '-NoProfile', '-NonInteractive', '-File', str(old)] if OLD else [sys.executable, '-B', str(new)]
+def program(new, old, old_kit=OLD):
+    """The command that starts a program of the kit under test, or of the old kit when old_kit says
+    so: the new kit's, in Python, with the Python the tests run on; the old kit's, in PowerShell,
+    through Windows PowerShell. For a test that reads what was printed byte for byte; any other
+    starts the program through start."""
+    return ['powershell.exe', '-NoProfile', '-NonInteractive', '-File', str(old)] if old_kit else [sys.executable, '-B', str(new)]
 
 
 def start(new, old, *args, **options):
@@ -164,6 +166,15 @@ def install(kit, *args, **options):
 def run_scenarios(kit, *args, **options):
     """Runs the scenario runner of a kit once: run_scenarios(kit, '-Agent', command, scenario)."""
     return start(Path(kit) / 'scenarios' / 'run.py', Path(kit) / 'scenarios' / 'run.ps1', *args, **options)
+
+
+def operation_lock(workspace):
+    """The operation lock of a workspace, held as the daily's helper holds it: by the lock module of
+    the workspace's own tools, old kit or new. with operation_lock(workspace): ..."""
+    spec = importlib.util.spec_from_file_location('operation_lock', Path(workspace) / 'tools' / 'operation_lock.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.operation_lock(workspace)
 
 
 def without_identity(test):

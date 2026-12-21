@@ -2,13 +2,12 @@
 through the launcher, from any folder, and one operation at a time runs on a workspace. Then the one
 workspace: how a session opened in any folder finds the workspace and
 starts its commands, and the project folders a subject may be tied to."""
-import importlib.util
 import subprocess
 import sys
 import time
 import unittest
 
-from helpers import KIT, git, new_kit_only, new_workspace, po, read_json, register, snapshot, succeeded, temporary_folder, write_json
+from helpers import KIT, git, new_kit_only, new_workspace, operation_lock, po, read_json, register, snapshot, succeeded, temporary_folder, write_json
 from test_operation_lock import HOLD
 
 sys.dont_write_bytecode = True
@@ -126,13 +125,6 @@ class LauncherTests(unittest.TestCase):
             self.assertLess(time.monotonic(), deadline, 'the command the launcher started never ended')
             time.sleep(0.1)
 
-
-def operation_lock(workspace):
-    """The lock of the workspace's tools, as the helper takes it: loaded from the workspace."""
-    spec = importlib.util.spec_from_file_location('operation_lock', workspace / 'tools' / 'operation_lock.py')
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.operation_lock(workspace)
 
 
 class OneWorkspaceTests(unittest.TestCase):
