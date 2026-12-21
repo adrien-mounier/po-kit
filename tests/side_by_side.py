@@ -19,10 +19,10 @@ plan it gives as agreed, built as scenarios/run.py builds it, on the day of the 
 two kits walk one after the other in the same folder, so that a path printed is the same for both.
 
 The journey, through the launcher: every command of the register tool with the arguments a routine
-gives it, the saves with and without -DeferMorning, apply by line, none, plain and preserve where a
-proposal is pending, and one operation refused by a held lock. The refusals of each command run on
-the template and on example-bank only: they depend on what is given, not on the workspace, and on
-every workspace they would double the length of the run.
+gives it; the saves, with and without -DeferMorning, by line, none, plain and preserve, of the
+proposal the workspace leaves pending or else of one of three lines; and one operation refused by a
+held lock. The refusals of each command run on the template and on example-bank only: they depend on
+what is given, not on the workspace, and on every workspace they would double the length of the run.
 
 Windows only, where the old kit runs: elsewhere, and in a clone without the fixed point, it stops
 with the reason. Standard library only.
@@ -260,8 +260,8 @@ def journey(walk, name):
         po('dayplan', 'progress', progress, '--expected-plan', shown.get('plan_hash', ''), '--expected-progress', shown.get('progress_hash', ''))
     po('morningview', 'status')
 
-    # The weekly: prepared, its synthesis drafted as the weekly routine drafts it, from the stamp and
-    # the portfolio of the preparation, verified, written, then taken out of use.
+    # The weekly: prepared, its synthesis and its input drafted as the weekly routine drafts them,
+    # from the preparation, verified, written, then taken out of use.
     run = json_of(po('weekly', 'prepare', '2026-02-23')).get('run', '')
     preparation = workspace / 'state' / 'weekly-preparations' / f'{run}.json'
     if run and preparation.exists():
@@ -273,7 +273,9 @@ def journey(walk, name):
                  5: ["Le PO n'a rien indiqué sur la capacité de l'équipe." if sponsor == 'fr' else 'The PO provided no statement on team capacity.']}
         write_text(workspace / 'views' / 'weekly' / '2026-03-02.md',
                    ''.join(f'# {heading}\n\n' + ''.join(f'{line}\n' for line in parts.get(number, [])) + '\n' for number, heading in enumerate(headings)))
-        write_text(workspace / 'state' / 'weekly.json', json.dumps({'run': run, 'capacity': {'none': True}}))
+        # What the PO said: nothing on capacity, nor anything else. Where a subject moved in the
+        # week, the write refuses it for want of a line on what changed, alike for both kits.
+        write_text(workspace / 'state' / 'weekly.json', json.dumps({'run': run, 'capacity': {'none': True}, 'other_points': []}))
     for view in sorted((workspace / 'views' / 'weekly').glob('*.md')):
         po('verify', view.relative_to(workspace).as_posix())
     for command in (['weekly', 'write'], ['weekly', 'verify', '2026-03-02'], ['weekly', 'invalidate', '2026-03-02']):

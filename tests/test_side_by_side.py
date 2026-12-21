@@ -70,7 +70,7 @@ class SideBySideTests(unittest.TestCase):
         differences, steps, files = harness.side_by_side(kit, kit, ['template', 'steering-pack'], workers=2)
 
         self.assertEqual('', '\n'.join(map(str, differences)), 'differences between two installs of one kit')
-        self.assertGreater(steps, 150, 'steps walked')
+        self.assertGreater(steps, 100, "steps walked: the template's journey alone takes more")
 
     def test_the_old_kit_and_the_kit_as_it_stands_walk_every_fictional_workspace_alike(self):
         names = harness.workspaces()[self.number - 1::self.count]

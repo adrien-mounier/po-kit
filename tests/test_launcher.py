@@ -126,7 +126,6 @@ class LauncherTests(unittest.TestCase):
             time.sleep(0.1)
 
 
-
 class OneWorkspaceTests(unittest.TestCase):
     def test_a_workspace_with_no_project_folder_listed_runs_as_before_the_setting_is_there_empty(self):
         workspace = new_workspace(self)
