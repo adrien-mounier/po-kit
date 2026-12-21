@@ -16,10 +16,10 @@ Every example in this repository is fictional: Example Bank and its client banks
   - `state/`: the agent's work in progress: the pending proposal, its open questions, the calendar snapshot, the day plan, the daily review's preparation, the source set-up, the backlog changes and alerts;
   - `settings.json` and `connections.json`: the PO's, edited by hand (below);
   - `workspace-context.md`, when the PO writes one: their role, who decides what, and the local rules of their organisation. The agent reads it before any task; where it and a routine differ it wins, but never over the workspace rules. The kit never writes it.
-- **The register tool**, `tools/register.ps1` in the workspace, is the only writer of the register and the views. It also chooses what a collect opens in a source: the matches of its searches, oldest first, up to the cap, none read twice and none left out (`select`). The agent never edits a record itself: it leaves a proposal, and the tool checks it, refuses it whole if anything is wrong, and writes it once the PO agreed. A record is updated, superseded or closed, never deleted.
-- **The launcher**, `tools/po.ps1`, starts every command of the register tool, from any folder. It lets one operation run at a time on the workspace, and after a save it checks what was saved, then writes the day page again.
-- **The Python tools** under `tools/`: the day page and its day plan, the weekly presentation, the source set-up and the daily's helper. The register tool and the launcher run them through `uv`.
-- **Two languages until step 3 of #45.** The kit holds PowerShell and Python side by side until then, when all of it moves to Python. Python runs through `uv`, with the standard library only; the one-slide visual of the weekly is the single exception, and it says which packages it lacks.
+- **The register tool**, `tools/register.py` in the workspace, is the only writer of the register and the views. It also chooses what a collect opens in a source: the matches of its searches, oldest first, up to the cap, none read twice and none left out (`select`). The agent never edits a record itself: it leaves a proposal, and the tool checks it, refuses it whole if anything is wrong, and writes it once the PO agreed. A record is updated, superseded or closed, never deleted.
+- **The launcher**, `tools/po.py`, starts every command of the register tool, from any folder, as `uv run --no-project --python 3.12 python <workspace>/tools/po.py <command>`: the same line in any shell, on Windows and on a Mac. It lets one operation run at a time on the workspace, and after a save it checks what was saved, then writes the day page again.
+- **The other tools** under `tools/`: the day page and its day plan, the weekly presentation, the source set-up and the daily's helper. The register tool and the launcher start them with the Python they run on.
+- **Python only.** The whole kit is Python, standard library only, started through `uv` with Python 3.12, the version it is tested on; the one-slide visual of the weekly is the single exception, and it says which packages it lacks.
 - **The routines**, under `routines/`, are the skills the agent follows. The installer copies them to the folder where the agent looks for its skills.
 - **The workspace rules**, `AGENTS.md` (and `CLAUDE.md`, the same for another agent), sit in the workspace and bind the agent whatever the routine.
 
@@ -83,18 +83,17 @@ The agent can only spot what it may already read: the PO's notes, what the PO sa
 
 ## Install or update
 
-The kit needs git and `uv` (https://docs.astral.sh/uv/), which starts its Python tools and fetches a Python when the machine has none. Without `uv`, or without git, the installer stops, says which one is missing and installs nothing; it never installs either itself. From a clone of this repository, in Windows PowerShell 5.1:
+The kit needs git and `uv` (https://docs.astral.sh/uv/), which starts its Python tools and fetches a Python when the machine has none. Without `uv`, or without git, the installer stops, says which one is missing and installs nothing; it never installs either itself. From a clone of this repository, in any shell, on Windows or on a Mac:
 
-    powershell -NoProfile -File install.ps1 -Workspace <folder> -SkillsFolder <folder>
+    uv run --no-project --python 3.12 python workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder>
 
-A new or empty folder becomes a workspace. Run again, it replaces only what the kit owns: the tools, the routines and their references, the workspace rules; never the PO's data. It ends by running the register tool and one Python tool once. If the machine's execution policy refuses scripts, the installer stops; ask IT, never bypass it.
+A new or empty folder becomes a workspace. Run again, it replaces only what the kit owns: the tools, the routines and their references, the workspace rules; never the PO's data. It ends by running one Python tool of the workspace once.
 
 ## Tests
 
-- **The kit's tests**, free, one file at a time: `powershell -NoProfile -File tests\run.ps1 <name>`, where `<name>` is a file of `tests\` without `.tests.ps1`.
-- **The kit's Python tests**, free, all at once, from the root of the kit: `uv run --no-project python -m unittest discover -s tests`. A test file is any `tests\test_*.py`; `tests\helpers.py` gives a test a temporary workspace.
-- **The comparison with the work machine's export**, not part of either run: `uv run --no-project python tests\compare_export.py <export folder>` installs the kit into a temporary folder and says, for each file the export installed, whether the install gives it the same, different for a reason listed in `tests\export-comparison.tsv`, different for no listed reason, or not at all.
-- **The scenarios** run the real agent on the Example Bank workspace and check the facts it leaves; they cost money. `powershell -NoProfile -File scenarios\run.ps1 -Agent "<command>" [scenario ...] [-Keep]`. The header of `scenarios\run.py` gives the command used on the build machine. A routine counts as proven on a machine when its scenarios pass there.
+- **The kit's tests**, free, from the root of the kit: `uv run --no-project --python 3.12 python -m unittest discover -s tests`, or one file of them with `-p test_<name>.py` at the end. A test file is any `tests/test_*.py`; `tests/helpers.py` gives a test a temporary workspace.
+- **The comparison with the work machine's export**, not part of the run: `uv run --no-project --python 3.12 python tests/compare_export.py <export folder>` installs the kit into a temporary folder and says, for each file the export installed, whether the install gives it the same, different for a reason listed in `tests\export-comparison.tsv`, different for no listed reason, or not at all.
+- **The scenarios** run the real agent on the Example Bank workspace and check the facts it leaves; they cost money. `uv run --no-project --python 3.12 python scenarios/run.py -Agent "<command>" [scenario ...] [-Keep]`. The header of `scenarios/run.py` gives the command used on the build machine. A routine counts as proven on a machine when its scenarios pass there.
 
 ## Where the decisions are
 

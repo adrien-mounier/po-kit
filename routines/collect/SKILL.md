@@ -29,7 +29,7 @@ Done when no proposal is pending.
 
 1. Read the clock of the machine, once:
 
-       powershell -NoProfile -Command "Get-Date -Format yyyy-MM-ddTHH:mm:sszzz"
+       uv run --no-project --python 3.12 python -c "import datetime; print(datetime.datetime.now().astimezone().isoformat(timespec='seconds'))"
 
    It prints the time of this collect, as `2026-03-02T08:30:00+01:00`. Its first ten characters are today's date.
 2. Text the PO pasted into the conversation becomes a note first. Save it unchanged as `inbox/pasted-<today's date>.md`, as `inbox/pasted-2026-03-02.md`, written as UTF-8 without a byte order mark. When `inbox/` or `inbox/done/<this month>/` already holds that name, end it with `-2`, then `-3`.

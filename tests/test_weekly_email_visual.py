@@ -2,7 +2,7 @@
 standard library. Without them it names what it lacks and fails; nothing else depends on it.
 
 The case with the packages runs only where they are installed, as on the build machine:
-    uv run --no-project --with reportlab --with python-pptx --with pymupdf python -m unittest discover -s tests -p test_weekly_email_visual.py
+    uv run --no-project --python 3.12 --with reportlab --with python-pptx --with pymupdf python -m unittest discover -s tests -p test_weekly_email_visual.py
 """
 import importlib.util
 import json

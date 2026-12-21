@@ -2,7 +2,7 @@
 Example Bank, then the expected facts are checked against what the workspace holds. No model grades
 the result. From a clone of the kit:
 
-    python scenarios/run.py -Agent "<command>" [scenario ...] [-Keep]
+    uv run --no-project --python 3.12 python scenarios/run.py -Agent "<command>" [scenario ...] [-Keep]
 
   -Agent     the command that starts the agent of this machine in non-interactive mode. It is
              started in the scenario's workspace and reads its prompt on standard input.
@@ -10,10 +10,8 @@ the result. From a clone of the kit:
              scenario folder. Every scenario beside this file when none is named.
   -Keep      keeps the temporary folder of the run even when every scenario passed.
 
-On Windows, scenarios\\run.ps1 starts it with the same arguments.
-
 Each scenario starts the agent once, and the agent costs money: the tests of the kit, which are
-free, are tests\\run.ps1 and the Python tests.
+free, are the Python tests.
 
 The command is the machine's own. On the machine where the kit is built the agent is Claude Code,
 started without that machine's plugins, hooks and connectors, with the tools a routine needs and a
@@ -520,13 +518,6 @@ def invoke_scenario(scenario, folder, agent):
     return facts
 
 
-def given_arguments():
-    """The arguments of the run. The forwarding shim run.ps1 hands them over whole, as JSON in
-    PO_KIT_ARGS: passed on its command line, the quotes inside the agent's command would be lost."""
-    given = os.environ.pop('PO_KIT_ARGS', None)
-    return json.loads(given) if given is not None else sys.argv[1:]
-
-
 def parse(args):
     """-Agent, -Keep and the scenarios: -Agent and -Keep anywhere, in any case, or shortened, as
     Windows PowerShell has always bound them."""
@@ -562,7 +553,7 @@ def main():
     sys.stdout.reconfigure(encoding='utf-8', newline='', line_buffering=True)
     sys.stderr.reconfigure(encoding='utf-8')
     try:
-        return run(given_arguments())
+        return run(sys.argv[1:])
     except Exception as error:
         # An unexpected error ends the run as Windows PowerShell's error ended the old runner's: its
         # message on one line of the error output, and a failure code.
@@ -575,7 +566,7 @@ def run(args):
     os.environ.update(IDENTITY)
     if not agent:
         say('Give the command that starts the agent of this machine in non-interactive mode:')
-        say('  powershell -NoProfile -File scenarios\\run.ps1 -Agent "<command>" [scenario ...]')
+        say('  uv run --no-project --python 3.12 python scenarios/run.py -Agent "<command>" [scenario ...]')
         return 1
     if not scenarios:
         scenarios = [entry.name for entry in sorted(os.scandir(HERE), key=lambda entry: entry.name.upper())

@@ -8,7 +8,7 @@ import subprocess
 import sys
 import unittest
 
-from helpers import KIT_ROOT, new_kit_only
+from helpers import KIT_ROOT, new_kit_only, temporary_folder
 
 sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location('time_zone', KIT_ROOT / 'workspace-template/tools/time_zone.py')
@@ -18,6 +18,16 @@ spec.loader.exec_module(time_zone)
 
 def at(text):
     return datetime.fromisoformat(text)
+
+
+# The reference: .NET's own clock of the Windows time zones, through Windows PowerShell 5.1, which the
+# kit's clock answered with before the kit moved to Python. A moment in a zone, to the fraction of a
+# second, with its offset. Written at run time: no file of the kit is in PowerShell.
+CLOCK = '''param([string]$Zone, [string]$At)
+$ErrorActionPreference = 'Stop'
+$local = [TimeZoneInfo]::ConvertTime([DateTimeOffset]::Parse($At), [TimeZoneInfo]::FindSystemTimeZoneById($Zone))
+$local.ToString('yyyy-MM-ddTHH:mm:ss.FFFFFFFzzz', [Globalization.CultureInfo]::InvariantCulture)
+'''
 
 
 @new_kit_only('the time zone module and its table, new in the kit in Python: the old kit has neither')
@@ -93,7 +103,7 @@ class Now(unittest.TestCase):
 
 
 @new_kit_only('the time zone module and its table, new in the kit in Python: the old kit has neither')
-@unittest.skipUnless(sys.platform == 'win32', "the kit's current clock runs on Windows only")
+@unittest.skipUnless(sys.platform == 'win32', ".NET's clock of the Windows time zones runs on Windows only")
 class AgreesWithTheCurrentClock(unittest.TestCase):
     # Mid-January and mid-July, each hemisphere's two seasons; just after Europe's clocks went
     # forward; just after those of the US Pacific coast went back.
@@ -105,7 +115,8 @@ class AgreesWithTheCurrentClock(unittest.TestCase):
         with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
                             r'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Time Zones') as key:
             zones = [winreg.EnumKey(key, index) for index in range(winreg.QueryInfoKey(key)[0])]
-        clock = KIT_ROOT / 'workspace-template/tools/clock.ps1'
+        clock = temporary_folder(self) / 'clock.ps1'
+        clock.write_text(CLOCK, encoding='ascii')
 
         def current(case):
             zone, moment = case

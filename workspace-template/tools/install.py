@@ -1,12 +1,10 @@
 """Installs the PO Kit on this machine, or updates it. One command, run from a clone of the kit:
 
-    python <kit>/workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder>
+    uv run --no-project --python 3.12 python <kit>/workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder>
 
   -Workspace     where the PO's workspace lives. A new or empty folder becomes a workspace: the
                  kit's template, under version control, with a first commit.
   -SkillsFolder  the folder where the agent of this machine looks for its skills.
-
-On Windows, install.ps1 at the root of the kit starts it with the same arguments.
 
 Run again, it replaces what the kit owns with the kit's current version, and nothing else:
   in the workspace       tools/, the rules, AGENTS.md, and the companion file that imports them,
@@ -22,15 +20,12 @@ of a routine without that mark stops the installation, and stays as it is.
 The kit needs uv, which starts its Python tools, and git, which saves the workspace: without either,
 the installer stops before it writes anything, and it never installs them itself.
 
-The last steps run the installed register tool once, then one Python tool of the workspace,
-harmlessly. On Windows, when the machine's execution policy refuses the register tool, the
-installation stops and the PO asks their IT team: the installer never changes or bypasses the
-policy. This file ships in every workspace with the rest of tools/; it is run from the clone of the
-kit, never from a workspace. Standard library only.
+The last step runs one Python tool of the workspace once, harmlessly. This file ships in every
+workspace with the rest of tools/; it is run from the clone of the kit, never from a workspace.
+Standard library only.
 """
 import os
 from pathlib import Path
-import re
 import shutil
 import stat
 import subprocess
@@ -38,7 +33,7 @@ import sys
 import tempfile
 
 sys.dont_write_bytecode = True
-from register import committer_known, crashed, given_arguments, text_lines, write_text
+from register import committer_known, crashed, text_lines, write_text
 KIT = Path(os.path.abspath(__file__)).parents[2]
 TEMPLATE = KIT / 'workspace-template'
 # What the kit owns in a workspace: tools/, the Markdown files at the top of the template (the
@@ -46,7 +41,7 @@ TEMPLATE = KIT / 'workspace-template'
 KIT_OWNED = ['tools', *sorted(path.name for path in TEMPLATE.glob('*.md')), '.gitignore']
 # The mark the installer leaves in each routine folder it installs.
 MARK = 'installed-by-po-kit.txt'
-USAGE = '  powershell -NoProfile -File install.ps1 -Workspace <folder> -SkillsFolder <folder>'
+USAGE = '  uv run --no-project --python 3.12 python workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder>'
 
 
 def say(*lines, end='\n'):
@@ -101,8 +96,7 @@ def is_link(path):
 
 def copy_replacing(source, target):
     """Puts a file or a folder of the kit in place of the one installed before. The old one goes
-    whole, so that a file the kit no longer ships does not linger. A copy keeps what the system
-    marks on a file, as a file downloaded from the internet."""
+    whole, so that a file the kit no longer ships does not linger."""
     allowed = [os.path.abspath(folder).rstrip('\\/') + os.sep for folder in (WORKSPACE, SKILLS)]
     if not any(os.path.abspath(target).upper().startswith(folder.upper()) for folder in allowed):
         stop('Replacement target is outside the declared workspace and skills folder.')
@@ -114,23 +108,9 @@ def copy_replacing(source, target):
         else:
             os.remove(target)
     if os.path.isdir(source):
-        shutil.copytree(source, target, copy_function=copy_marked)
+        shutil.copytree(source, target)
     else:
-        copy_marked(source, target)
-
-
-def copy_marked(source, target):
-    """A file copied with its dates and, on Windows, with the mark of a file downloaded from the
-    internet, its stream Zone.Identifier, which the execution policy reads: Python's own copy keeps
-    that mark from Python 3.12 only, and uv may pick an older one."""
-    shutil.copy2(source, target)
-    if os.name == 'nt':
-        try:
-            mark = Path(f'{source}:Zone.Identifier').read_bytes()
-        except OSError:
-            return target
-        Path(f'{target}:Zone.Identifier').write_bytes(mark)
-    return target
+        shutil.copy2(source, target)
 
 
 def temporary_folder():
@@ -153,7 +133,7 @@ def main():
 
 def install():
     global WORKSPACE, SKILLS
-    WORKSPACE, SKILLS = locations(given_arguments())
+    WORKSPACE, SKILLS = locations(sys.argv[1:])
     if not WORKSPACE or not SKILLS:
         stop('Give both locations:', USAGE)
     # A location may be given relative to the current folder.
@@ -199,11 +179,13 @@ def install():
     # --- The workspace --------------------------------------------------------------------------
 
     if not os.path.exists(WORKSPACE) or (os.path.isdir(WORKSPACE) and not os.listdir(WORKSPACE)):
-        shutil.copytree(TEMPLATE, WORKSPACE, dirs_exist_ok=True, copy_function=copy_marked)
+        shutil.copytree(TEMPLATE, WORKSPACE, dirs_exist_ok=True)
         git('init', '-q')
         # The history keeps every file exactly as it was written.
         git('config', 'core.autocrlf', 'false')
-    elif not os.path.exists(os.path.join(WORKSPACE, '.git')) or not os.path.exists(os.path.join(WORKSPACE, 'tools', 'register.ps1')):
+    # The register tool is in Python since the switch (#59), in PowerShell in a workspace installed before it.
+    elif not os.path.exists(os.path.join(WORKSPACE, '.git')) or not any(
+            os.path.exists(os.path.join(WORKSPACE, 'tools', name)) for name in ('register.py', 'register.ps1')):
         stop(f'{WORKSPACE} holds files and is not a workspace.', 'Give the location of a workspace to update it, or a new or empty folder to create one.')
 
     for name in KIT_OWNED[:-1]:
@@ -244,31 +226,12 @@ def install():
     # A file beside the routines is a reference they share; it goes beside them, under its own
     # name, which carries the kit's prefix.
     for reference in (entry for entry in listed if entry.is_file()):
-        copy_marked(reference.path, os.path.join(SKILLS, reference.name))
-
-    # --- The register tool must run here --------------------------------------------------------
-    # What the installed register tool answers to one harmless run: preview writes nothing. On
-    # Windows, the run meets the machine's own execution policy. An override handed to this
-    # installer is set aside for it: the agent will not have that override, and the installer
-    # neither changes nor bypasses the policy. Windows PowerShell points to this help topic when a
-    # policy keeps it from running a script; the name of the topic is not translated, and line
-    # wrapping may cut it.
-    # ponytail: Windows only, while the register tool is started through Windows PowerShell; it
-    # leaves with the switch to Python of the start (#59, phase 3).
-    register = os.path.join(WORKSPACE, 'tools', 'register.ps1')
-    if os.name == 'nt':
-        policy = {name: value for name, value in os.environ.items() if name.upper() != 'PSEXECUTIONPOLICYPREFERENCE'}
-        answer = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-File', register, 'preview'],
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=policy).stdout.decode('utf-8', 'replace')
-        if re.search('about_Execution_Policies', re.sub(r'\s', '', answer), re.IGNORECASE):
-            stop('The execution policy of this machine refuses to run the register tool:', f'  {register}',
-                 'The kit cannot work here until that script is allowed to run. Ask your IT team to allow it,',
-                 'then run this installer again. The kit never changes or works around the policy.')
+        shutil.copy2(reference.path, os.path.join(SKILLS, reference.name))
 
     # --- The Python tools must run here ---------------------------------------------------------
-    # One harmless run of a Python tool of the workspace, with the Python this installer runs on:
-    # the day plan's model loads and gives its usage. It reads none of the PO's data and writes
-    # nothing, not even bytecode (-B).
+    # One harmless run of a Python tool of the workspace, with the Python this installer runs on, the
+    # one the register tool runs on: the day plan's model loads and gives its usage. It reads none of
+    # the PO's data and writes nothing, not even bytecode (-B).
     tool = subprocess.run([sys.executable, '-B', os.path.join(WORKSPACE, 'tools', 'morning', 'model.py'), '--help'],
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if tool.returncode:

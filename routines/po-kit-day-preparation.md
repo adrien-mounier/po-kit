@@ -6,9 +6,9 @@ Used by the daily review and the morning. Begin with [context](context/SKILL.md)
 
 `state/daily-review.json` is agent preparation metadata, not another register. It stores exact timezone-bearing cutoff, previous cutoff, preparation register commit/tree, source cursors observed at start, coverage, completion/partial status and outcome references; a new preparation archives the previous one in `state/daily-review-history.jsonl`. Existing day-only `last_briefing` remains compatible but is not a search boundary.
 
-```powershell
-uv.exe run --no-project python <workspace>/tools/review.py --from <initial-directory> begin
-uv.exe run --no-project python <workspace>/tools/review.py calendar-window
+```
+uv run --no-project --python 3.12 python <workspace>/tools/review.py --from <initial-directory> begin
+uv run --no-project --python 3.12 python <workspace>/tools/review.py calendar-window
 ```
 
 `begin` resumes an unfinished preparation by default. Reuse its scope/cutoff only when suitable for the request, with unchanged watch identity and sufficient freshness; add newly applied records to the dialogue/report. Use `begin --new` when a later bounded preparation is needed; it archives the prior metadata, including partial status, and preserves prior questions/pending work. Reports requested first may generate from a prepared state; the dialogue can reuse it and refresh afterward. A focused project's request for a portfolio review prepares from the whole portfolio, or the subjects it names with `--subject`, while preserving that project's write boundary.
@@ -19,8 +19,8 @@ The nominal changes interval is previous preparation cutoff to current preparati
 
 Prefer this maintained command over separate context/begin/calendar/plan calls and newly drafted preparation scripts:
 
-```powershell
-uv.exe run --no-project python <workspace>/tools/review.py --from <initial-directory> prepare --budget-seconds 300
+```
+uv run --no-project --python 3.12 python <workspace>/tools/review.py --from <initial-directory> prepare --budget-seconds 300
 ```
 
 It resumes a suitable unfinished preparation and returns a compact receipt with exact cutoffs, remaining preparation budget, changed/selected record IDs and artifact paths, under `state/daily-review/<review id>/`, which stays out of the register's history. Read its full context once; `requests.json` and `source-plan.json` provide the approved scopes of mail, chat and the tracker and their actual settled intervals, and `calendar-window.json` provides the agenda range. It reads no source itself: every read goes through this machine's connections, below. Preparation does not classify bodies, settle collection or render reports. Use `prepare --new` for changed scope/identity or a later necessary interval; do not repeatedly restart a suitable preparation.
@@ -33,17 +33,17 @@ Before chat discovery, recompute remaining seconds from the receipt's `preparati
 
 Select all completely enumerated matched scopes with one launcher call:
 
-```powershell
-powershell -NoProfile -File <workspace>/tools/po.ps1 selectbatch <manifest.json> -Now <preparation-cutoff>
+```
+uv run --no-project --python 3.12 python <workspace>/tools/po.py selectbatch <manifest.json> -Now <preparation-cutoff>
 ```
 
 The manifest is `{ "preparation_id": "from prepare", "cutoff": "exact cutoff", "batches": [{ "source": "mail", "scope": "approved scope ID", "generation": "from source plan", "metadata": "path to matched metadata JSON", "complete": true, "detail": "actual paging receipt and unsupported version limits" }] }`. Relative metadata paths resolve beside the manifest. Incomplete enumeration stays in coverage/continuation, outside this complete-enumeration manifest. Selection enforces one cap per source across batches, preserves the existing selector's exact receipts and emits deferred scopes without a receipt. Only processed selected bodies and an authorised whole-collection apply can settle those receipts; selection itself writes no cursor or record. Keep the returned JSON in a working artifact and expose counts/paths rather than repeatedly printing it.
 
 After asking a material question, retain its exact checkpoint once:
 
-```powershell
-uv.exe run --no-project python <workspace>/tools/review.py dialogue waiting --question "Exact pending question" --question-id "interactive tool ID"
-uv.exe run --no-project python <workspace>/tools/review.py dialogue discussing --resolution "Actual PO answer or explicit deferral"
+```
+uv run --no-project --python 3.12 python <workspace>/tools/review.py dialogue waiting --question "Exact pending question" --question-id "interactive tool ID"
+uv run --no-project --python 3.12 python <workspace>/tools/review.py dialogue discussing --resolution "Actual PO answer or explicit deferral"
 ```
 
 These are preparation metadata, not register decisions. Preserve the existing pending question during an interruption. Completion refuses a waiting checkpoint until its actual answer/deferral is recorded; elapsed time cannot resolve it. Capture agreed outcomes through the usual preview/apply route.
@@ -88,9 +88,9 @@ If the agenda is unavailable, stale, has no upcoming weekly in the checked range
 
 Write an array to a local coverage draft, one entry per configured source including notes and calendar. Each entry has `source`, `status` (`covered`, `partial`, `unavailable`, `unmapped`, `off`, `pending`) and factual `detail`. Covered/partial collection entries add `from` and `through`: the actual effective read/settled interval, never beyond the preparation cutoff. Calendar coverage uses the inspection cutoff in these fields and states the event-date range and actual read time in `detail`; it is agenda coverage, not a message cursor. Preserve capped ranges, unsupported versions, source-as-of and next continuation in detail. A source whose scope the plan still skips is never `covered`: `prepared` refuses it. Nor are mail, chat or the tracker `covered` or `partial` without a collect of them applied after the previous preparation's cutoff, or, before a first preparation, on its day, as the morning's collect is: found and read is not collected, and `prepared` refuses them until the collect is applied, or they are recorded `pending` or `unavailable` with the reason. Their `through` is then that collect's actual cutoff, never later. Then:
 
-```powershell
-uv.exe run --no-project python <workspace>/tools/review.py prepared <coverage.json>
-uv.exe run --no-project python <workspace>/tools/review.py finish complete --ref <working-note-or-record-reference>
+```
+uv run --no-project --python 3.12 python <workspace>/tools/review.py prepared <coverage.json>
+uv run --no-project --python 3.12 python <workspace>/tools/review.py finish complete --ref <working-note-or-record-reference>
 ```
 
 Complete means the review conversation is sufficiently resolved, including a valid no-action outcome; source coverage may still be partial. Use `finish partial` on interruption, after retaining established results and deferred questions. Completion/partial timestamps are separate from preparation. Refresh report notes and render after completion; any report of an unfinished review must show partial status and the actual coverage limits.

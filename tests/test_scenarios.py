@@ -13,7 +13,7 @@ import sys
 import unittest
 import uuid
 
-from helpers import (FIXTURES, KIT, git, read_json, record_operation, run_scenarios, subject_operation, temporary_folder, update_operation,
+from helpers import (FIXTURES, KIT, git, new_kit_only, read_json, record_operation, run_scenarios, subject_operation, temporary_folder, update_operation,
                      write_file, write_json)
 
 sys.dont_write_bytecode = True
@@ -1625,11 +1625,12 @@ class RunnerTests(ScenarioTestCase):
                          r'2 scenario\(s\): 1 passed, 1 failed')
         self.assert_failed(run)
 
+    @new_kit_only('the start in Python, new at the switch (#81): the old runner names its start in Windows PowerShell, scenarios/run.ps1')
     def test_without_the_command_that_starts_the_agent_the_runner_explains_itself_and_runs_nothing(self):
         run = self.scenarios('subject-create')
 
         self.assert_failed(run)
-        self.assert_said(run, r'scenarios\\run\.ps1 -Agent "<command>"')
+        self.assert_said(run, r'uv run --no-project --python 3\.12 python scenarios/run\.py -Agent "<command>"')
         self.assertNotRegex(run.stdout, '(?i)subject-create', 'a scenario was run')
 
     def test_in_the_files_a_scenario_lays_over_the_workspace_and_their_names_the_dates_of_the_run_stand_as_in_scenario_json(self):

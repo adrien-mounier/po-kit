@@ -1,7 +1,6 @@
-# Runs the kit's tests, in Python under uv, on a cloud Windows machine and on a cloud Mac at every
-# push. The Windows job must pass.
-# The Mac job may still fail: the kit fails some of its tests there (#104); each test of Windows
-# alone skips itself. It becomes required once the kit runs on a Mac (#81).
+# Runs the kit's tests, in Python 3.12 under uv, the Python the kit runs on, on a cloud Windows
+# machine and on a cloud Mac at every push. Both jobs must pass; each test of Windows alone skips
+# itself on the Mac.
 name: tests
 on:
   push:
@@ -23,7 +22,7 @@ jobs:
           version: '0.11.28'
           enable-cache: false
       - shell: cmd
-        run: uv run --no-project python -m unittest discover -s tests -v
+        run: uv run --no-project --python 3.12 python -m unittest discover -s tests -v
   # The side-by-side run (#80): the old kit at a58ecd6, taken from the history, and the kit as it
   # stands walk the same journey through every fictional workspace, in shards, on Windows, where the
   # old kit runs. Each shard must pass. The first shard also walks two installs of one kit.
@@ -45,16 +44,15 @@ jobs:
       - shell: cmd
         env:
           PO_KIT_SIDE_BY_SIDE: ${{ matrix.shard }}/8
-        run: uv run --no-project python -m unittest discover -s tests -p test_side_by_side.py -k SideBySideTests -v
+        run: uv run --no-project --python 3.12 python -m unittest discover -s tests -p test_side_by_side.py -k SideBySideTests -v
   mac:
     runs-on: macos-latest
     timeout-minutes: 120
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: '0.11.28'
           enable-cache: false
-      # On the Python the kit is to run on, never an older one the Mac carries.
+      # On the Python the kit runs on, never an older one the Mac carries.
       - run: uv run --no-project --python 3.12 python -m unittest discover -s tests -v

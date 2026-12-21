@@ -2,7 +2,7 @@
 
 Run every Python test of the kit, from its root:
 
-    uv run --no-project python -m unittest discover -s tests
+    uv run --no-project --python 3.12 python -m unittest discover -s tests
 
 A test file is any tests/test_*.py. Adding one needs no change anywhere.
 

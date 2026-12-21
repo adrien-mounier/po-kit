@@ -24,7 +24,6 @@ def planted_kit(test):
     folder = temporary_folder(test) / 'planted kit'
     for part in ('workspace-template', 'routines', 'scenarios'):
         shutil.copytree(KIT_ROOT / part, folder / part, ignore=shutil.ignore_patterns('__pycache__'))
-    shutil.copy2(KIT_ROOT / 'install.ps1', folder)
     records = folder / 'workspace-template' / 'tools' / 'records.py'
     text = records.read_bytes()
     test.assertIn(b"error(s), {count['warning']}", text, 'the sentence to plant the difference in')

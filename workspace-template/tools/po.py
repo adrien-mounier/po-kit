@@ -1,6 +1,6 @@
 """The launcher: every command of the kit starts here, by its full path, from any folder.
 
-    python <workspace>/tools/po.py <command> [arguments] [-DeferMorning]
+    uv run --no-project --python 3.12 python <workspace>/tools/po.py <command> [arguments] [-DeferMorning]
 
 It runs the register tool of the workspace it sits in, and gives back the tool's output and exit
 code. It holds the operation lock of the workspace, state/operation.lock, for the length of the
@@ -21,11 +21,10 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import threading
 
 sys.dont_write_bytecode = True
 from operation_lock import operation_lock
-from register import crashed, given_arguments, print_utf8, through_windows_powershell, write_host
+from register import crashed, print_utf8, through_windows_powershell, write_host
 
 TOOLS = Path(os.path.abspath(__file__)).parent
 WORKSPACE = TOOLS.parent
@@ -42,8 +41,7 @@ def main():
 
 
 def launch():
-    args = given_arguments()
-    follow_shim()
+    args = sys.argv[1:]
     # No bytecode is written in the workspace, by this run or by a program it starts.
     os.environ['PYTHONDONTWRITEBYTECODE'] = '1'
     defer_morning = any(word.casefold() == '-defermorning' for word in args)
@@ -101,28 +99,6 @@ def operation(command, forward, clock, is_save, defer_morning, env):
     elif command == 'morning' and code:
         subprocess.run([*MODEL, 'render-failed'], stdout=subprocess.DEVNULL, env=env)
     return code
-
-
-def follow_shim():
-    """Started by the forwarding shim tools/po.ps1, the launcher ends when the shim does: killing the
-    shim frees the lock, as killing the launcher always did."""
-    shim = os.environ.pop('PO_KIT_SHIM_PID', None)
-    if not shim or sys.platform != 'win32':
-        return
-    import ctypes
-    from ctypes import wintypes
-    kernel = ctypes.WinDLL('kernel32', use_last_error=True)
-    kernel.OpenProcess.restype = wintypes.HANDLE
-    kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
-    handle = kernel.OpenProcess(0x00100000, False, int(shim))  # SYNCHRONIZE: to wait for its end
-    if not handle:
-        os._exit(1)
-
-    def end_with_shim():
-        kernel.WaitForSingleObject(handle, 0xFFFFFFFF)
-        os._exit(1)
-
-    threading.Thread(target=end_with_shim, daemon=True).start()
 
 
 if __name__ == '__main__':

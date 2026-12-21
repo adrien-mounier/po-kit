@@ -23,7 +23,7 @@ A folder of the PO's work outside the workspace, tied to one subject in the sett
 _Avoid_: project workspace, repo, parent folder
 
 **Launcher**:
-The workspace's `tools/po.ps1`, through which every command of the register tool starts, from any folder. It lets one operation run at a time on the workspace, refusing a second while one runs; after a save it checks what the register and the day plan now hold, leaves a save receipt, and writes the day page again.
+The workspace's `tools/po.py`, through which every command of the register tool starts, from any folder, as `uv run --no-project --python 3.12 python <workspace>/tools/po.py <command>` in any shell. It lets one operation run at a time on the workspace, refusing a second while one runs; after a save it checks what the register and the day plan now hold, leaves a save receipt, and writes the day page again.
 _Avoid_: wrapper, runner, entry point
 
 ### The register

@@ -15,7 +15,7 @@ class NewWorkspaceTests(unittest.TestCase):
         workspace = new_workspace(self)
 
         template = snapshot(KIT / 'workspace-template', leave_out=())
-        self.assertIn('tools/register.ps1', template)
+        self.assertIn('tools/definitions/subject.json', template)
         self.assertEqual(template, snapshot(workspace, leave_out=()))
         self.assertEqual(sorted(template), sorted(git(workspace, 'ls-files').splitlines()))
         self.assertEqual('', git(workspace, 'status', '--porcelain'))

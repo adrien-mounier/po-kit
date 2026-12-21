@@ -166,11 +166,12 @@ class OneWorkspaceTests(unittest.TestCase):
                     self.assertRegex(run.stdout, rf'(?i){says}.* Nothing was done\. It is project_folders in settings\.json\.')
                     self.assertEqual(before, snapshot(workspace), 'files of the workspace')
 
+    @new_kit_only('the start in Python, new at the switch (#81): the old rules start the launcher through Windows PowerShell')
     def test_the_workspace_rules_tell_the_agent_to_start_every_command_through_the_launcher_by_its_full_path_from_any_folder(self):
         rules = (KIT / 'workspace-template' / 'AGENTS.md').read_text(encoding='utf-8')
 
         # With a forward slash, the command runs the same in a Unix-style shell, which eats a backslash.
-        for pattern in ('Start every command through the launcher', r'powershell -NoProfile -File <workspace>/tools/po\.ps1 <command>',
+        for pattern in ('Start every command through the launcher', r'uv run --no-project --python 3\.12 python <workspace>/tools/po\.py <command>',
                         'when it says an operation is running, nothing was done',
                         'During a daily review, `-DeferMorning` at the end of a save saves and verifies now and leaves the page to the next `morning`',
                         'the save holds but the day page could not be written, correct the cause it gives and run `morning` again; never run the save again',
@@ -178,11 +179,12 @@ class OneWorkspaceTests(unittest.TestCase):
                         r'`project_folders`: .*\[\{ "folder": "[^"]+", "subject": "[^"]+" \}\]`, empty by default'):
             self.assertRegex(rules, '(?i)' + pattern)
 
+    @new_kit_only('the start in Python, new at the switch (#81): the old resolution starts the launcher through Windows PowerShell')
     def test_the_workspace_resolution_says_how_a_session_opened_in_any_folder_finds_the_workspace_starts_its_commands_and_keeps_to_the_subject_of_a_project_folder(self):
         resolution = (KIT / 'routines' / 'po-kit-workspace-resolution.md').read_text(encoding='utf-8')
 
         for pattern in ('whatever folder the session was opened in', 'the path the PO gave you', 'the agent instructions a project folder keeps',
-                        'then each folder above it', r'powershell -NoProfile -File <workspace>/tools/po\.ps1 <command>',
+                        'then each folder above it', r'uv run --no-project --python 3\.12 python <workspace>/tools/po\.py <command>',
                         '`project_folders`.*you write to the register about that subject only'):
             self.assertRegex(resolution, '(?i)' + pattern)
         self.assertNotRegex(resolution, '(?i)parent folder|configuration of a parent', 'the resolution still relies on a parent folder')

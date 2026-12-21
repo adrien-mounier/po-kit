@@ -3,7 +3,6 @@ output, and fails with exit code 1, as Windows PowerShell's error did in the old
 the move to Python the same errors printed a Python traceback of a dozen lines, which an agent may
 read as the kit being broken. This is a listed difference from the old tool, not a copy: PowerShell
 printed its error with the line of the script that failed."""
-import json
 import os
 import subprocess
 import sys
@@ -71,10 +70,11 @@ class CrashTests(unittest.TestCase):
 
         self.assertOneLine(done, 'workspace')
 
-    def test_the_scenario_runner_says_in_one_line_that_it_cannot_read_its_arguments(self):
-        done = start(KIT_ROOT / 'scenarios' / 'run.py', env={'PO_KIT_ARGS': json.dumps(['-Agent', 'no agent'])[:-1]})
+    def test_the_scenario_runner_says_in_one_line_that_it_cannot_print_the_name_of_a_scenario(self):
+        # A lone surrogate: a name no text in UTF-8 can hold, which the runner prints before it runs the scenario.
+        done = start(KIT_ROOT / 'scenarios' / 'run.py', '-Agent', 'no agent', 'scenario-\udc80')
 
-        self.assertOneLine(done, 'Expecting')
+        self.assertOneLine(done, 'surrogates not allowed')
 
 
 if __name__ == '__main__':

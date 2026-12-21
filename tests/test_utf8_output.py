@@ -26,15 +26,15 @@ TODAY = NOW[:10]
 # Every program of the kit, as the kit starts it. A program the agent or the PO starts prints UTF-8
 # itself; a program the kit starts is given UTF-8 by the program that starts it.
 CHECKED = {
-    'workspace-template/tools/po.py': 'the launcher: the agent starts it, through tools/po.ps1',
+    'workspace-template/tools/po.py': 'the launcher: the agent starts it, through uv',
     'workspace-template/tools/register.py': 'the register tool and its commands: the launcher starts it',
     'workspace-template/tools/morning/model.py': 'the day plan tool: dayplan starts it, and the launcher at a save',
     'workspace-template/tools/morning/runtime.py': 'the day page server: morningview starts it',
     'workspace-template/tools/weekly/tool.py': "the weekly's tool: weekly starts it, and morning to check today's weekly",
     'workspace-template/tools/source_readiness.py': "the source set-up: readiness and apply start it, and the daily's helper",
-    'workspace-template/tools/review.py': "the daily's helper: the agent starts it",
-    'workspace-template/tools/install.py': 'the installer: the PO starts it, through install.ps1',
-    'scenarios/run.py': 'the scenario runner: started through scenarios/run.ps1',
+    'workspace-template/tools/review.py': "the daily's helper: the agent starts it, through uv",
+    'workspace-template/tools/install.py': 'the installer: the PO starts it, through uv',
+    'scenarios/run.py': 'the scenario runner: started through uv',
 }
 NOT_CHECKED = {
     'workspace-template/tools/morning/render.py':
@@ -42,8 +42,7 @@ NOT_CHECKED = {
         'since the day page carries a fingerprint of this file',
     'workspace-template/tools/weekly/email_visual.py':
         "the weekly's one-slide visual, the one program with packages: the agent starts it through uv, and it prints its "
-        'result as ASCII JSON; tools/weekly stays as it is until the switch, since a weekly prepared before an update '
-        'carries a fingerprint of every file there',
+        'result as ASCII JSON',
 }
 
 

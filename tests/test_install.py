@@ -12,7 +12,7 @@ import subprocess
 import sys
 import unittest
 
-from helpers import (IDENTITY, KIT, git, install, new_kit_only, read_json, set_proposal, snapshot, subject_operation, succeeded,
+from helpers import (IDENTITY, KIT, OLD, committed, git, install, new_kit_only, read_json, set_proposal, snapshot, subject_operation, succeeded,
                      temporary_folder, without_identity, write_file, write_json)
 
 sys.dont_write_bytecode = True
@@ -30,8 +30,11 @@ def new_kit(test):
     control. A test changes it at will, and saves it as a version before installing from it."""
     kit = temporary_folder(test) / 'kit'
     kit.mkdir()
-    for part in ('install.ps1', 'workspace-template', 'routines'):
-        (shutil.copytree if (KIT / part).is_dir() else shutil.copy2)(KIT / part, kit / part)
+    for part in ('workspace-template', 'routines'):
+        shutil.copytree(KIT / part, kit / part)
+    if OLD:
+        # The old kit's installer lies at its root.
+        shutil.copy2(KIT / 'install.ps1', kit)
     git(kit, 'init', '-q')
     git(kit, 'config', 'core.autocrlf', 'false')
     return kit
@@ -85,7 +88,7 @@ def updated_workspace(test):
     use, the kit moves to version 2, and the installer is run again."""
     kit = new_kit(test)
     template = kit / 'workspace-template'
-    write_file(template / 'tools' / 'commands' / 'retired.ps1', '# retired: a command that version 2 drops.\n')
+    write_file(template / 'tools' / 'commands' / 'retired.py', '# retired: a command that version 2 drops.\n')
     write_file(kit / 'routines' / 'collect' / 'SKILL.md', '# Collect, version 1\n')
     write_file(kit / 'routines' / 'collect' / 'reference' / 'retired.md', 'A reference that version 2 drops.\n')
     write_file(template / 'tools' / 'weekly' / 'retired.js', '// retired: a file of the weekly layer that version 2 drops.\n')
@@ -128,9 +131,9 @@ def updated_workspace(test):
     write_json(workspace / 'connections.json', connections)
 
     # Version 2 of the kit changes the register tool, the rules, the routines and a default setting.
-    append(template / 'tools' / 'register.ps1', '# Changed by version 2.\r\n')
-    write_file(template / 'tools' / 'commands' / 'added.ps1', '# added: a command that version 2 brings.\n')
-    (template / 'tools' / 'commands' / 'retired.ps1').unlink()
+    append(template / 'tools' / 'register.py', '# Changed by version 2.\r\n')
+    write_file(template / 'tools' / 'commands' / 'added.py', '# added: a command that version 2 brings.\n')
+    (template / 'tools' / 'commands' / 'retired.py').unlink()
     append(template / 'AGENTS.md', '\nA rule added by version 2.\n')
     append(template / '.gitignore', 'state/added-by-version-2.tmp\n')
     defaults = read_json(template / 'settings.json')
@@ -156,7 +159,7 @@ LAYERS_WROTE = ('views/morning.html', 'views/weekly/2026-03-02/presentation.html
                 'state/day-progress.json', 'state/morning-view.json', 'state/morning-update.json', 'state/daily-review.json',
                 'state/daily-review-history.jsonl', 'state/daily-review/review-1/summary.json', 'state/capture-draft.json',
                 'state/chat-map.json', 'state/source-readiness.json', 'state/operation.lock')
-LAYERS_TOOLS = ('po.ps1', 'review.py', 'morning/render.py', 'weekly/model.py', 'source_readiness.py')
+LAYERS_TOOLS = ('po.py', 'review.py', 'morning/render.py', 'weekly/model.py', 'source_readiness.py')
 
 
 class InstallerTests(unittest.TestCase):
@@ -168,7 +171,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         for folder in ('inbox/done', 'register/subjects', 'register/commitments', 'register/decisions', 'register/risks', 'views/weekly', 'state', 'tools'):
             self.assertTrue((workspace / folder).is_dir(), f'the workspace lacks the folder {folder}')
-        for file in ('AGENTS.md', 'settings.json', 'connections.json', 'tools/register.ps1'):
+        for file in ('AGENTS.md', 'settings.json', 'connections.json', 'tools/definitions/subject.json'):
             self.assertTrue((workspace / file).is_file(), f'the workspace lacks the file {file}')
         self.assertTrue((workspace / '.git').exists(), 'the workspace is not under version control')
         self.assertEqual(1, len(git(workspace, 'log', '--format=%H').splitlines()), 'commits of a new workspace')
@@ -188,6 +191,7 @@ class InstallerTests(unittest.TestCase):
         self.assertRegex(run.stdout, '(?i)The day plan cannot be read on purpose')
         self.assertNotRegex(run.stdout, '(?i)The Python tools run on this machine')
 
+    @new_kit_only('the start in Python, new at the switch (#81): the old rules start the launcher through Windows PowerShell')
     def test_the_workspace_rules_come_from_the_kit_and_state_the_five_rules_and_how_to_call_the_register_tool_the_companion_file_imports_them(self):
         workspace, skills = install_target(self)
 
@@ -199,7 +203,7 @@ class InstallerTests(unittest.TestCase):
                         'Outside this workspace you write only a mail draft and, in the tracker, a change the PO approved',
                         'performance or career', '`reported`', '`hypothesis`',
                         # With a forward slash, the command runs the same in a Unix-style shell, which eats a backslash.
-                        r'powershell -NoProfile -File <workspace>/tools/po\.ps1 <command>'):
+                        r'uv run --no-project --python 3\.12 python <workspace>/tools/po\.py <command>'):
             self.assertRegex(rules.read_text(encoding='utf-8'), '(?i)' + pattern)
         self.assertEqual('@AGENTS.md', (workspace / 'CLAUDE.md').read_text(encoding='utf-8').strip(), 'companion file')
 
@@ -361,11 +365,32 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(['Install PO Kit v1', 'Apply proposal: 2 operation(s)', 'Update PO Kit to v2'],
                          git(story.workspace, 'log', '--reverse', '--format=%s').splitlines(), 'history of the workspace')
         committed = git(story.workspace, 'show', '--name-only', '--format=', 'HEAD').split()
-        for file in ('AGENTS.md', '.gitignore', 'tools/register.ps1', 'tools/commands/added.ps1', 'tools/commands/retired.ps1', 'tools/kit-version.txt'):
+        for file in ('AGENTS.md', '.gitignore', 'tools/register.py', 'tools/commands/added.py', 'tools/commands/retired.py', 'tools/kit-version.txt'):
             self.assertIn(file, committed, 'the commit of the update lacks a file')
         self.assertEqual([], [file for file in committed if not (file.startswith('tools/') or file in ('AGENTS.md', 'CLAUDE.md', '.gitignore'))],
                          'files the kit does not own in the commit of the update')
         self.assertEqual(story.status_before, git(story.workspace, 'status', '--porcelain'), 'changes the PO has not saved yet')
+
+    @new_kit_only('the start in Python, new at the switch (#81): the old kit ships its launcher and register tool in PowerShell')
+    def test_an_update_of_a_workspace_installed_before_the_switch_to_python_removes_its_powershell_files_and_its_commands_still_run(self):
+        workspace, skills = install_target(self)
+        self.assertEqual(0, installed(KIT, workspace, skills).returncode, 'first installation')
+        # The tools as the kit installed them before the switch: the register tool in PowerShell
+        # alone, as the old kit had it, and the other PowerShell files beside it.
+        tools = workspace / 'tools'
+        (tools / 'register.py').unlink()
+        for name in ('po.ps1', 'register.ps1', 'clock.ps1', 'meeting-context.ps1', 'weekly/shared.ps1', 'weekly/workload-functions.ps1'):
+            write_file(tools / name, '# A file of the kit in Windows PowerShell 5.1.\n')
+        git(workspace, 'add', '-A')
+        git(workspace, 'commit', '-q', '-m', 'Install PO Kit a58ecd6')
+
+        run = installed(KIT, workspace, skills)
+
+        self.assertEqual(0, run.returncode, f'exit code of the update, with output: {run.stdout}')
+        self.assertEqual([], sorted(path.relative_to(workspace).as_posix() for path in workspace.rglob('*.ps1')), 'PowerShell files left')
+        self.assertTrue({'tools/po.ps1', 'tools/register.ps1', 'tools/register.py'} <= set(committed(workspace)), 'the commit of the update')
+        self.assertEqual('', git(workspace, 'status', '--porcelain'), 'changes left unsaved in the workspace')
+        succeeded(self, workspace, 'check')
 
     def test_an_update_refuses_a_kit_folder_of_the_workspace_that_is_a_junction_and_leaves_the_folder_it_points_to_as_it_was(self):
         # A junction on Windows; on a Mac, which has none, a link.
@@ -381,7 +406,7 @@ class InstallerTests(unittest.TestCase):
         else:
             (workspace / 'tools').symlink_to(outside, target_is_directory=True)
         before = snapshot(outside, leave_out=())
-        write_file(kit / 'workspace-template' / 'tools' / 'commands' / 'added.ps1', '# Added\n')
+        write_file(kit / 'workspace-template' / 'tools' / 'commands' / 'added.py', '# Added\n')
         save_kit(kit, 'v2')
 
         run = installed(kit, workspace, skills)
@@ -486,30 +511,6 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(1, len(git(workspace, 'log', '--format=%H').splitlines()), 'commits of the workspace')
         self.assertEqual('', git(workspace, 'status', '--porcelain'), 'files left out of the first commit')
 
-    @unittest.skipUnless(sys.platform == 'win32', "the execution policy is Windows PowerShell's own")
-    def test_when_the_execution_policy_refuses_the_register_tool_the_installation_stops_and_tells_the_po_to_ask_their_it_team(self):
-        # A machine that runs its own scripts and refuses downloaded ones refuses a register tool
-        # marked as downloaded: the one refusal a test can stage without touching the policy.
-        def policies(command='Get-ExecutionPolicy -List | Out-String'):
-            return subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', command],
-                                  capture_output=True, encoding='utf-8', check=True).stdout
-        own = policies("Get-ExecutionPolicy -List | Where-Object { $_.Scope -ne 'Process' -and $_.ExecutionPolicy -ne 'Undefined' } | "
-                       "Select-Object -First 1 | ForEach-Object { $_.ExecutionPolicy }").strip()
-        if own != 'RemoteSigned':
-            self.skipTest(f"the policy of this machine is '{own}', which does not single out downloaded scripts")
-        before = policies()
-        kit = new_kit(self)
-        Path(f"{kit / 'workspace-template' / 'tools' / 'register.ps1'}:Zone.Identifier").write_bytes(b'[ZoneTransfer]\r\nZoneId=3\r\n')
-        save_kit(kit, 'v1')
-
-        # Started under a bypass, the installer still answers for the policy of the machine.
-        run = installed(kit, *install_target(self), env=dict(os.environ, PSExecutionPolicyPreference='Bypass', **IDENTITY))
-
-        self.assertEqual(1, run.returncode, f'exit code, with output: {run.stdout}')
-        self.assertRegex(run.stdout, '(?i)execution policy')
-        self.assertRegex(run.stdout, '(?i)IT team')
-        self.assertEqual(before, policies(), 'execution policy of the machine')
-
     def test_a_kit_that_is_not_a_clone_has_no_version_to_record_the_installer_says_so_and_installs_nothing(self):
         kit = new_kit(self)
         shutil.rmtree(kit / '.git')
@@ -522,6 +523,7 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse(workspace.exists(), 'a workspace was created')
         self.assertFalse(skills.exists(), 'a skills folder was created')
 
+    @new_kit_only('the start in Python, new at the switch (#81): the old installer names its start in Windows PowerShell, install.ps1')
     def test_without_both_locations_the_installer_explains_itself_and_installs_nothing(self):
         workspace, skills = install_target(self)
         identity = dict(os.environ, **IDENTITY)
@@ -529,7 +531,7 @@ class InstallerTests(unittest.TestCase):
         run = install(KIT, '-Workspace', workspace, env=identity)
 
         self.assertEqual(1, run.returncode, f'exit code, with output: {run.stdout}')
-        self.assertRegex(run.stdout, r'(?i)install\.ps1 -Workspace <folder> -SkillsFolder <folder>')
+        self.assertIn('  uv run --no-project --python 3.12 python workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder>\n', run.stdout)
         self.assertFalse(workspace.exists(), 'a workspace was created')
 
         run = install(KIT, '-SkillsFolder', skills, env=identity)
@@ -561,7 +563,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(0, run.returncode, run.stdout)
         self.assertIn(f'  Workspace: {workspace}\n', run.stdout)
         self.assertIn(f', in {skills}\n', run.stdout)
-        self.assertTrue((workspace / 'tools' / 'register.ps1').is_file(), 'the register tool was not installed')
+        self.assertTrue((workspace / 'tools' / 'register.py').is_file(), 'the register tool was not installed')
 
 
 if __name__ == '__main__':

@@ -10,9 +10,7 @@ Each command is one file under tools/commands: adding a command means adding a f
 Python, commands/<name>.py, says what it does on its first line and defines run(r): r holds the run,
 as r.workspace, r.tools, r.settings, r.connections, r.today, r.now and r.arguments, its own
 arguments. run returns the exit code, or nothing for success. It ends a failed run with stop(...),
-and finds the other helpers of the register tool here, by import register. Every command of the kit
-is in Python; a command file written in PowerShell, commands/<name>.ps1, still runs, through the
-small runner kept in tools/register.ps1 until the switch to Python of the start (#59, phase 3).
+and finds the other helpers of the register tool here, by import register.
 """
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -45,13 +43,6 @@ class Stop(Exception):
 
 def stop(*lines):
     raise Stop(*lines)
-
-
-def given_arguments():
-    """The arguments of the run. A forwarding shim in PowerShell hands them over whole, as JSON in
-    PO_KIT_ARGS: passed on its command line, an empty one and the quotes inside one would be lost."""
-    given = os.environ.pop('PO_KIT_ARGS', None)
-    return json.loads(given) if given is not None else sys.argv[1:]
 
 
 def print_utf8():
@@ -881,8 +872,8 @@ def run(args):
 
     commands = TOOLS / 'commands'
     in_python = commands / f'{command}.py'
-    if not re.fullmatch('[a-z]+', command) or not (in_python.exists() or (commands / f'{command}.ps1').exists()):
-        known = ', '.join(sorted({p.stem for p in commands.iterdir() if p.suffix in ('.py', '.ps1')}))
+    if not re.fullmatch('[a-z]+', command) or not in_python.exists():
+        known = ', '.join(sorted(p.stem for p in commands.iterdir() if p.suffix == '.py'))
         stop(f"Unknown command '{command}'. Commands: {known}.")
     connections = read_po_file('connections.json')
     # The validation mode says what a routine has applied without asking the PO: nothing (all), or
@@ -892,11 +883,6 @@ def run(args):
         stop(f"The validation mode must be 'all' or 'interpreted', not '{mode}'. Nothing was done. It is validation_mode in settings.json.")
     check_project_folders(field(settings, 'project_folders'))
 
-    if not in_python.exists():
-        # A command file written in PowerShell, through the runner of tools/register.ps1.
-        # ponytail: Windows only; it leaves with the switch to Python of the start (#59, phase 3).
-        return subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-File', str(TOOLS / 'register.ps1'), *args],
-                              env=dict(os.environ, PO_KIT_LEGACY_REGISTER='1')).returncode
     module = load_command(command)
     r = SimpleNamespace(workspace=WORKSPACE, tools=TOOLS, settings=settings, connections=connections,
                         today=today, now=now, arguments=arguments)
@@ -937,7 +923,7 @@ def main():
     # No bytecode is written in the workspace, by this run or by a program it starts.
     os.environ['PYTHONDONTWRITEBYTECODE'] = '1'
     try:
-        return run(given_arguments())
+        return run(sys.argv[1:])
     except Stop as stopped:
         write_host(*stopped.lines)
         return 1

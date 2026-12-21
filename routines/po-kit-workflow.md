@@ -8,24 +8,24 @@ The routines live in the agent's skills folder. Use their full paths from a proj
 
 ## Local helper and commands
 
-Run Python through `uv.exe run --no-project python`. The helper works on the workspace whose `tools/` holds it. Global arguments precede the command:
+Run Python through `uv run --no-project --python 3.12 python`. The helper works on the workspace whose `tools/` holds it. Global arguments precede the command:
 
-```powershell
-uv.exe run --no-project python <workspace>/tools/review.py --from <initial-directory> context
-uv.exe run --no-project python <workspace>/tools/review.py --subject mobile-onboarding context --history
+```
+uv run --no-project --python 3.12 python <workspace>/tools/review.py --from <initial-directory> context
+uv run --no-project --python 3.12 python <workspace>/tools/review.py --subject mobile-onboarding context --history
 ```
 
 Read full selected records, including notes. `--history` adds retained field history; use Git history/source evidence when needed. The helper separates applied records, relevant pending lines, other pending count, questions, calendar, source cursors and prior preparation. It does not certify fresh source truth or choose what deserves attention. Targeted search in the subject's project folder should follow the actual question; opening the whole source corpus is unnecessary.
 
-All PO commands use the workspace's launcher, `<workspace>/tools/po.ps1`, by its full path. Helper/launcher calls hold an exclusive Windows kernel file handle throughout the operation. Concurrent writers receive a clear running-operation error; crashes release the handle automatically. The residual ignored lock file cannot block later work. Run shared state edits sequentially; Git index locks retain their separate owner-check rule.
+All PO commands use the workspace's launcher, `<workspace>/tools/po.py`, by its full path. Helper/launcher calls hold an exclusive Windows kernel file handle throughout the operation. Concurrent writers receive a clear running-operation error; crashes release the handle automatically. The residual ignored lock file cannot block later work. Run shared state edits sequentially; Git index locks retain their separate owner-check rule.
 
 ## Preserve pending operations
 
 Prepare new conversation operations in an operations-only JSON draft, `state/capture-draft.json` in the workspace, and delete it once `append` has merged it. The draft's `line N` references name earlier creates within that draft. Merge with the hash returned by context:
 
-```powershell
-uv.exe run --no-project python <workspace>/tools/review.py append <workspace>/state/capture-draft.json --expected-proposal-hash <hash-or-absent>
-powershell -NoProfile -File <workspace>/tools/po.ps1 apply preserve 6 7
+```
+uv run --no-project --python 3.12 python <workspace>/tools/review.py append <workspace>/state/capture-draft.json --expected-proposal-hash <hash-or-absent>
+uv run --no-project --python 3.12 python <workspace>/tools/po.py apply preserve 6 7
 ```
 
 `append` preserves the existing envelope/operations, offsets draft references, previews and restores the original bytes on validation failure. It returns the new line numbers; nothing is applied. Inspect that preview, map every selected line to explicit current authority and apply only those lines. The local `apply preserve` retains the rest, resolves references through applied identifiers or new pending line numbers and refuses dependencies/overlap with held work. Re-retrieve after each application: pending line numbers change.
@@ -42,7 +42,7 @@ Keep `state/questions.json` in the existing format and preserve unrelated questi
 
 ## Completion and reporting
 
-During an active daily review, use the [fast preparation/checkpoint contract](po-kit-day-preparation.md#fast-preparation-and-checkpoints). `po.ps1 apply preserve ... -DeferMorning` and `po.ps1 dayplan ... -DeferMorning` validate/save normally and mark report refresh pending. Explicit `morning` still renders. Update notes and render at a coherent checkpoint or closure, then verify the current register header. Outside a review, capture retains immediate refresh.
+During an active daily review, use the [fast preparation/checkpoint contract](po-kit-day-preparation.md#fast-preparation-and-checkpoints). `po.py apply preserve ... -DeferMorning` and `po.py dayplan ... -DeferMorning` validate/save normally and mark report refresh pending. Explicit `morning` still renders. Update notes and render at a coherent checkpoint or closure, then verify the current register header. Outside a review, capture retains immediate refresh.
 
 State exact applied IDs, proposed-only changes, retained unrelated work and material unknowns. Regenerate morning notes after capture and use the existing renderer through [morning](morning/SKILL.md). A report is a draft. Generic `verify` does not validate the morning HTML; inspect renderer diagnostics and compare its register header against `git -C <workspace> rev-parse HEAD:register`.
 

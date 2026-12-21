@@ -312,6 +312,29 @@ class PersistenceContract(unittest.TestCase):
         self.assertEqual((self.ws / "state/proposal.json").read_bytes(), before)
         self.assertIn(prep["stamp"], (self.ws / "views/weekly/2026-11-24.md").read_text(encoding="utf-8"))
 
+    def test_a_weekly_written_before_the_switch_to_python_still_verifies_and_one_prepared_before_it_is_prepared_again(self):
+        # The weekly's tools as a workspace held them before the switch (#81), which removed its two
+        # helpers in PowerShell: a preparation carries a fingerprint of every file of tools/weekly.
+        helpers = [self.ws / "tools/weekly/shared.ps1", self.ws / "tools/weekly/workload-functions.ps1"]
+        for path in helpers:
+            atomic(path, b"# A helper of the weekly in Windows PowerShell 5.1.\n")
+        run("git", "-C", str(self.ws), "add", "-A")
+        run("git", "-C", str(self.ws), "commit", "-qm", "Install PO Kit before the switch")
+        prep = self.prepare_write()
+        info = json.loads(reg(self.ws, "weekly", "prepare", "2026-11-17").strip())
+
+        for path in helpers:
+            path.unlink()
+        run("git", "-C", str(self.ws), "commit", "-qam", "Update PO Kit")
+
+        self.assertNotEqual(prep["fingerprint"], self.kit.fingerprint(), "the update changed the fingerprint of the weekly's tools")
+        self.assertIn('"verified":true', reg(self.ws, "weekly", "verify", prep["date"]).replace(" ", ""))
+        self.payload["run"] = info["run"]
+        atomic(self.ws / "state/weekly.json", json_bytes(self.payload))
+        self.assertIn("prepare again", reg(self.ws, "weekly", "write", success=False))
+        self.prepare_write()
+        self.assertIn('"verified":true', reg(self.ws, "weekly", "verify", prep["date"]).replace(" ", ""))
+
     def test_a_changed_register_fails_current_verification_and_passes_historical(self):
         prep = self.prepare_write()
         path = self.ws / "register/commitments/2026/C-2026-008.json"

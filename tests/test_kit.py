@@ -47,7 +47,7 @@ class KitTests(unittest.TestCase):
             self.assertTrue((TEMPLATE / folder).is_dir(), f'the template lacks the folder {folder}')
             # Version control keeps a folder only when it holds a file.
             self.assertTrue(any(file.startswith(folder + '/') for file in tracked), f'version control would lose the folder {folder}')
-        for file in ('settings.json', 'connections.json', 'tools/register.ps1'):
+        for file in ('settings.json', 'connections.json', 'tools/definitions/subject.json'):
             self.assertTrue((TEMPLATE / file).is_file(), f'the template lacks the file {file}')
         self.assertEqual([], list((workspace / 'register').rglob('*.json')), 'records in a new workspace')
         self.assertFalse((workspace / 'state' / 'proposal.json').exists(), 'a new workspace has a pending proposal')
@@ -92,7 +92,7 @@ class KitTests(unittest.TestCase):
 
     def test_no_file_of_the_kit_names_a_mail_chat_calendar_or_tracker_product_and_no_routine_and_no_tool_of_the_workspace_names_an_agent(self):
         files = kit_files()
-        self.assertTrue('routines/collect/SKILL.md' in files and 'workspace-template/tools/register.ps1' in files, 'the files of the kit were not found')
+        self.assertTrue('routines/collect/SKILL.md' in files and 'workspace-template/tools/definitions/subject.json' in files, 'the files of the kit were not found')
         self.assertEqual([], named(KIT, files, PRODUCTS), 'products named')
         self.assertEqual([], named(KIT, [file for file in files if re.match(r'(routines|workspace-template/tools)/', file)], AGENTS), 'agents named')
 
@@ -107,7 +107,7 @@ class KitTests(unittest.TestCase):
         write_file(fixture / 'placeholders.md', '\n'.join((
             'Read <WORKSPACE>/projects/<subject>/documentation/<source>.md through the <tracker-connector> and the <mail-connector>, or <internal-tool>/Codex,',
             'at https://<host>:<port>/<url> with <account-id>, under <HOME> and <KIT>.',
-            'Not placeholders: <workspace>/tools/register.ps1, install.ps1 -Workspace <folder>, <div class="day">, <a href="#">, <url-list>, <Host>, attr(data-u type(<url>)).')))
+            'Not placeholders: <workspace>/tools/register.py, install.py -Workspace <folder>, <div class="day">, <a href="#">, <url-list>, <Host>, attr(data-u type(<url>)).')))
         files = ['products.md', 'placeholders.md']
 
         self.assertEqual(['products.md: Outlook', 'products.md: jira', 'products.md: Teams', 'products.md: Microsoft Graph',

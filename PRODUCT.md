@@ -23,7 +23,7 @@ Nothing reaches the register without the PO's yes, and no page changes anything:
 - The morning: the agent collects overnight, writes the morning page around 07:00, then offers the briefing, a short conversation in the chat that settles the day.
 - The PO's working day runs from about 10:00 to 18:00. The page stays open in a browser tab all day and is revisited between meetings. It is not read on a phone.
 - The pages are static HTML files written by the register tool from templates, opened from disk. No server, no network, no font to download.
-- The kit is built here and runs on the PO's work machine under another agent and Windows PowerShell 5.1.
+- The kit is built here and runs on the PO's work machine under another agent, on Windows.
 
 ## Capabilities and Constraints
 

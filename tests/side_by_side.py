@@ -1,7 +1,7 @@
 """The side-by-side run (spec #59, phase 3): the old kit and the kit as it stands, on every fictional
 workspace, compared.
 
-    uv run --no-project python tests/side_by_side.py [--shard 2/8] [--workers 3] [workspace ...]
+    uv run --no-project --python 3.12 python tests/side_by_side.py [--shard 2/8] [--workers 3] [workspace ...]
 
 Each fictional workspace is built twice, once with the old kit, at the fixed point a58ecd6 taken from
 the repository's history as tests/helpers.py takes it, and once with the kit as it stands; then the

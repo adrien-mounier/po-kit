@@ -1,6 +1,6 @@
 """The daily's helper: local context and resumable preparation; register writes remain PO Kit operations.
 
-    uv.exe run --no-project python <workspace>/tools/review.py [--from <folder>] [--subject <id>] <command>
+    uv run --no-project --python 3.12 python <workspace>/tools/review.py [--from <folder>] [--subject <id>] <command>
 
 It works on the workspace whose tools hold it. Its commands are proven by tests/test_workflows.py and,
 for prepare (review_preparation.py) and the question that waits, tests/test_review_performance.py.

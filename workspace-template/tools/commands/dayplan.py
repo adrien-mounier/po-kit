@@ -1,7 +1,7 @@
 """dayplan: proposes, agrees and follows the PO's day plan, state/day-plan.json and
 state/day-progress.json, through tools/morning/model.py, which only these commands write. Preview
 and agreement, and the progress of the day, are kept apart from the records of the register; the
-launcher, tools/po.ps1, holds the operation lock.
+launcher, tools/po.py, holds the operation lock.
 
     dayplan preview <file>
     dayplan agree <file> --candidate <hash> --expected-plan <hash> --source <agreement>

@@ -1,6 +1,6 @@
 # Agreed day plan and captured progress
 
-Start these commands through the workspace's launcher, `tools/po.ps1`, as `AGENTS.md` says, from any folder. Its operation lock and saved-update receipts govern the workspace. Never edit generated `views/morning.html`, `state/day-plan.json` or `state/day-progress.json` directly.
+Start these commands through the workspace's launcher, `tools/po.py`, as `AGENTS.md` says, from any folder. Its operation lock and saved-update receipts govern the workspace. Never edit generated `views/morning.html`, `state/day-plan.json` or `state/day-progress.json` directly.
 
 ## Agree the day during the review
 

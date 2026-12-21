@@ -1,7 +1,7 @@
 """Render a curated weekly email visual as exactly one slide, page and PNG.
 
 The only part of the kit that needs packages beyond the standard library. Run it with them:
-    uv.exe run --no-project --with reportlab --with python-pptx --with pymupdf python email_visual.py <input.json> <output-prefix>
+    uv run --no-project --python 3.12 --with reportlab --with python-pptx --with pymupdf python email_visual.py <input.json> <output-prefix>
 """
 import argparse
 import importlib.util
@@ -16,7 +16,7 @@ MISSING = [package for module, package in (('pymupdf', 'pymupdf'), ('pptx', 'pyt
            if importlib.util.find_spec(module) is None]
 if MISSING:
     sys.exit('The one-slide visual needs these packages, missing here: ' + ', '.join(MISSING) +
-             '. Run it with uv.exe run --no-project --with reportlab --with python-pptx --with pymupdf python email_visual.py <input.json> <output-prefix>.')
+             '. Run it with uv run --no-project --python 3.12 --with reportlab --with python-pptx --with pymupdf python email_visual.py <input.json> <output-prefix>.')
 
 import pymupdf
 from pptx import Presentation

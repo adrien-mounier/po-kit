@@ -410,7 +410,7 @@ def require_launcher(workspace):
     token = os.environ.get("PO_KIT_LOCK_TOKEN")
     held = read(workspace / "state/operation.lock", {})
     if not token or held.get("token") != token:
-        raise ValueError("Save through the workspace's launcher, tools/po.ps1, which owns the operation lock.")
+        raise ValueError("Save through the workspace's launcher, tools/po.py, which owns the operation lock.")
 
 
 def main():
