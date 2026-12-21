@@ -73,7 +73,7 @@ Done when it ends without error and prints no `Not verified`.
 
 ## 5. Tell the PO
 
-Your answer is short:
+Your answer is short, and gives your open questions by their count only, never the text of one nor its guess: the daily review asks them.
 
 1. What the collect did, in one sentence: each record written with its identifier, the notes filed, how many lines wait for the PO, what went to unclassified, what the check found.
 2. Then what the page holds, in two lines, from the counts that `morning` printed: first what is late, due today, and each task to start today by its title as `morning` printed it, and a day that does not fit with the suggestion `morning` printed; then the rest, ending with where the page is, `views/morning.html`, to open in a browser.
