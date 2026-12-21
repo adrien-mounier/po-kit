@@ -1,17 +1,14 @@
 """The steering pack: a deck of six slides that the register tool writes for a steering committee,
 views/steering/<date>.html, from the register and the agent's commentary, and that the morning page
 offers five working days ahead."""
-import atexit
 from functools import cache, partial
 import html
 import re
 import shutil
-import tempfile
 import unittest
-from pathlib import Path
 
-from helpers import (KIT, block, edit_json, made_workspace, new_workspace, po, read_json, read_page, record_operation, set_proposal,
-                     snapshot, subject_operation, succeeded, temporary_folder, update_operation, write_file, write_json)
+from helpers import (KIT, block, edit_json, folder_of_the_run, made_workspace, new_workspace, po, read_json, read_page, record_operation,
+                     set_proposal, snapshot, subject_operation, succeeded, temporary_folder, update_operation, write_file, write_json)
 from test_benefits import benefit_operation, measure_operation
 
 # Monday 2 March 2026; the retail steering committee meets on Monday 9 March, five working days on.
@@ -63,9 +60,7 @@ def scored(title, value, feasibility, **more):
 
 @cache
 def built_steering():
-    folder = Path(tempfile.mkdtemp(prefix='po-kit-tests-steering-'))
-    atexit.register(shutil.rmtree, folder, ignore_errors=True)
-    built = made_workspace(folder / 'workspace')
+    built = made_workspace(folder_of_the_run('po-kit-tests-steering-') / 'workspace')
     edit_json(built / 'settings.json', lambda settings: settings.update(banks=['Harbour Bank', 'North Bank']))
     decision, risk, commitment = (partial(record_operation, kind) for kind in ('decision', 'risk', 'commitment'))
     set_proposal(built, {'operations': [
