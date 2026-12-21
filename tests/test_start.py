@@ -4,7 +4,7 @@ leaves."""
 import re
 import unittest
 
-from helpers import (block, first_match, new_workspace, po, read_json, read_page, record_operation, set_proposal, subject_operation,
+from helpers import (block, first_match, new_workspace, read_json, read_page, record_operation, set_proposal, subject_operation,
                      succeeded, text, update_operation, write_json)
 
 # Monday 2 March 2026: its week runs Mon 2 to Fri 6, the next one Mon 9 to Fri 13.
@@ -237,7 +237,7 @@ class StartTests(unittest.TestCase):
         self.assertRegex(start_block(workspace), '(?i)<p class="free"><b>Left out of the workload:</b> 2 commitment\\(s\\) without an estimate, '
                                                  '1 commitment\\(s\\) without a due date\\.</p>', 'the commitments left out')
 
-        po(workspace, 'morning', 'fr', '-Now', NOW)
+        succeeded(self, workspace, 'morning', 'fr', '-Now', NOW)
 
         self.assertRegex(read_page(workspace), '(?i)<p class="free"><b>Hors de la charge :</b> 2 engagement\\(s\\) sans estimation, '
                                                '1 engagement\\(s\\) sans &#233;ch&#233;ance\\.</p>', 'the commitments left out, in French')
@@ -250,7 +250,7 @@ class StartTests(unittest.TestCase):
             dict(title='Book the committee room', owner='the PO', due_date='2026-03-04', estimated_effort=0.5, started_on='2026-02-27', started_sign='the PO said so')])
         set_calendar(workspace, [])
 
-        po(workspace, 'morning', '-Now', NOW)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
 
         start = start_block(workspace)
         self.assertEqual('0.70 0.70 0.10', day_values(start, ('02', '03', '04'), 'work'), 'work planned')
@@ -262,7 +262,7 @@ class StartTests(unittest.TestCase):
         # Asked to move: the deck fits when it is due Tue 10, with Fri 6 and Mon 9 free.
         workspace = start_workspace(self, [STEERING_DECK])
         set_calendar(workspace, STEERING_WEEK, ['2026-03-05'])
-        po(workspace, 'morning', '-Now', NOW)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
 
         self.assertRegex(start_block(workspace), '(?is)<div class="suggest">\\s*<p><b>Suggestion:</b> ask the sponsor to move Steering committee deck <span class="id">C-2026-001</span> '
                                                  'to Tue 10: then Wed 4 fits\\.</p>\\s*<span class="btns"><button class="ask btn" type="button" data-ask="Draft a request to the sponsor '
@@ -272,7 +272,7 @@ class StartTests(unittest.TestCase):
         # start, and does not fit on Tue 10 with Mon 9 taken all day; begun today, it fits.
         workspace = start_workspace(self, [dict(title='Scoring grid', owner='the PO', due_date='2026-03-11', estimated_effort=2)])
         set_calendar(workspace, ['2026-03-09 10:00 12:00', '2026-03-09 14:00 18:00'])
-        run = po(workspace, 'morning', '-Now', NOW)
+        run = succeeded(self, workspace, 'morning', '-Now', NOW)
 
         start = start_block(workspace)
         self.assertGreater(float(day_value(start, '2026-03-10', 'over') or 0), 0, 'the scoring grid fits')
@@ -286,7 +286,7 @@ class StartTests(unittest.TestCase):
             dict(STEERING_DECK, estimated_effort=0.6, started_on='2026-02-27', started_sign='a draft in the shared folder'),
             dict(title='Branch survey', owner='the PO', owed_to='the branch network', due_date='2026-03-04', estimated_effort=0.5, optional=True)])
         set_calendar(workspace, STEERING_WEEK, ['2026-03-05'])
-        po(workspace, 'morning', '-Now', NOW)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
 
         self.assertTrue(read_json(workspace / 'register' / 'commitments' / '2026' / 'C-2026-002.json')['optional'], 'the commitment marked optional')
         self.assertRegex(start_block(workspace), '(?i)<p><b>Suggestion:</b> drop or hand over Branch survey <span class="id">C-2026-002</span>, which is optional: then Wed 4 fits\\.</p>\\s*'
@@ -309,7 +309,7 @@ class StartTests(unittest.TestCase):
         write_json(workspace / 'state' / 'free-time.json', kept)
         set_calendar(workspace, STEERING_WEEK, ['2026-03-05'])
 
-        po(workspace, 'morning', '-Now', NOW)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
 
         # Fri 27 Feb is not kept: C-2026-002 spans a day of unknown free time, and the share stays.
         self.assertRegex(start_block(workspace), '(?i)70% of the time meetings leave, the share to start with\\.', 'the share with nine days kept')
@@ -317,7 +317,7 @@ class StartTests(unittest.TestCase):
 
         kept['2026-02-27'] = 1
         write_json(workspace / 'state' / 'free-time.json', kept)
-        po(workspace, 'morning', '-Now', NOW)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
 
         start = start_block(workspace)
         self.assertRegex(start, '(?i)50% of the time meetings leave, learned from your past tasks\\.', 'the share learned')
@@ -328,7 +328,7 @@ class StartTests(unittest.TestCase):
             dict(title='Review the target journey', owner='the PO', due_date='2026-03-05', estimated_effort=2),
             dict(title='Brief the branch managers', owner='the PO', due_date='2026-03-09', estimated_effort=1)], start_soon={'margin': 0, 'lead': 3})
 
-        po(workspace, 'morning', '-Now', NOW)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
 
         # With no margin: Thu 5 - 2 = Tue 3, and Mon 9 - 1 = Fri 6, within a lead running to Thu 5.
         start = start_block(workspace)
@@ -338,7 +338,7 @@ class StartTests(unittest.TestCase):
         saved = read_json(workspace / 'settings.json')
         saved['start_soon']['lead'] = 0
         write_json(workspace / 'settings.json', saved)
-        po(workspace, 'morning', '-Now', NOW)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
 
         # No collect has read the notes, and the calendar is off: the block says both.
         self.assertEqual('Start soon none \u00B7 Source limits Workload: not read: calendar', text(start_block(workspace)),

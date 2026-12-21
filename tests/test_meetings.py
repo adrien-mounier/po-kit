@@ -133,14 +133,14 @@ class MeetingsTests(unittest.TestCase):
         gaps = lambda page: ', '.join(f'{kind} {start}-{end}' for kind, start, end in
                                       re.findall('<li class="stop k-(gap|break)[^"]*" data-block="[^"]+" data-start="([0-9:]+)" data-end="([0-9:]+)"', page))
 
-        po(workspace, 'morning', '-Now', MORNING)
+        succeeded(self, workspace, 'morning', '-Now', MORNING)
 
         self.assertEqual('gap 09:00-09:30, gap 09:45-11:00, gap 12:00-14:00, gap 14:45-18:00', gaps(read_page(workspace)), 'free time within 09:00 to 18:00')
 
         settings = read_json(workspace / 'settings.json')
         settings['working_hours'] = [{'from': '10:00', 'to': '12:00'}, {'from': '14:00', 'to': '18:00'}]
         write_json(workspace / 'settings.json', settings)
-        po(workspace, 'morning', '-Now', MORNING)
+        succeeded(self, workspace, 'morning', '-Now', MORNING)
 
         self.assertEqual('gap 09:00-09:30, gap 09:45-11:00, break 12:00-14:00, gap 14:45-18:00', gaps(read_page(workspace)),
                          'free time within 10:00 to 12:00 and 14:00 to 18:00, lunch between them')
@@ -149,7 +149,7 @@ class MeetingsTests(unittest.TestCase):
         workspace = meetings_workspace(self)
         set_calendar(workspace, [TODAYS_MEETINGS[3]])
 
-        run = po(workspace, 'morning', '-Now', MORNING)
+        run = succeeded(self, workspace, 'morning', '-Now', MORNING)
 
         self.assertNotRegex(read_page(workspace), '(?i)class="stop k-meeting', 'a meeting on the day')
         self.assertRegex(run.stdout, "(?im)^Today's meetings none$", 'what morning prints')
@@ -162,7 +162,7 @@ class MeetingsTests(unittest.TestCase):
                 ('en', '<li class="nottoday"><h2>Day off</h2><p>Your calendar says you are away today. What is pending is in the second view.</p></li>'),
                 ('fr', '<li class="nottoday"><h2>Jour d\u2019absence</h2><p>Votre calendrier indique une absence aujourd\u2019hui. '
                        'Ce qui est en attente est dans la seconde vue.</p></li>')):
-            po(workspace, 'morning', language, '-Now', MORNING)
+            succeeded(self, workspace, 'morning', language, '-Now', MORNING)
 
             day = first_match('(?is)<ol class="thread[^>]*id="day-thread".*?</ol>', read_page(workspace))
             self.assertIn(says, day, f'the sentence in {language}, in: {day}')
@@ -172,7 +172,7 @@ class MeetingsTests(unittest.TestCase):
         workspace = meetings_workspace(self)
         set_calendar(workspace, TODAYS_MEETINGS, read_at='2026-02-27T07:05:00+01:00')
 
-        run = po(workspace, 'morning', '-Now', MORNING)
+        run = succeeded(self, workspace, 'morning', '-Now', MORNING)
 
         page = read_page(workspace)
         self.assertNotRegex(page, '(?i)class="stop k-meeting', 'a meeting of the old snapshot on the day')
@@ -183,7 +183,7 @@ class MeetingsTests(unittest.TestCase):
         """As the PO confirmed."""
         workspace = meetings_workspace(self)
 
-        po(workspace, 'morning', '-Now', MORNING)
+        succeeded(self, workspace, 'morning', '-Now', MORNING)
 
         stand_up = panel(read_page(workspace), '09:30')
         self.assertRegex(stand_up, '(?i)<dt>With</dt><dd>the tech lead</dd>', 'who attends')
@@ -193,7 +193,7 @@ class MeetingsTests(unittest.TestCase):
         self.assertRegex(run.stdout, '(?im)^Subject association unconfirmed\\. Discovery candidates: Mobile onboarding$', 'what brief says of it')
 
         set_notes(workspace, {'start': '2026-03-02T09:30:00+01:00', 'title': 'Stand-up: onboarding', 'subject_ids': ['mobile-onboarding'], 'key': 'The test scope is due today.'})
-        po(workspace, 'morning', '-Now', MORNING)
+        succeeded(self, workspace, 'morning', '-Now', MORNING)
 
         page = read_page(workspace)
         stand_up = panel(page, '09:30')
@@ -228,7 +228,7 @@ class MeetingsTests(unittest.TestCase):
 
         run = self.brief(workspace, '14:00')
         self.assertRegex(run.stdout, '(?im)^2026-03-02 14:00-14:45 Credit memo pilot check-in, accepted\\. Client banks: Harbour Bank\\.$', 'the bank of the meeting')
-        po(workspace, 'morning', '-Now', MORNING)
+        succeeded(self, workspace, 'morning', '-Now', MORNING)
 
         harbour = panel(read_page(workspace), '14:00')
         self.assertRegex(harbour, '(?i)<dt>Subjects</dt><dd>Credit memo drafting <span class="id">credit-memo-drafting</span></dd>', 'the subject the note names')
@@ -237,7 +237,7 @@ class MeetingsTests(unittest.TestCase):
 
         # The note names both subjects: the late commitment of North Bank's subject comes with it.
         set_notes(workspace, {'start': '2026-03-02T14:00:00+01:00', 'title': 'Credit memo pilot check-in', 'subject_ids': ['credit-memo-drafting', 'kyc-document-reader']})
-        po(workspace, 'morning', '-Now', MORNING)
+        succeeded(self, workspace, 'morning', '-Now', MORNING)
 
         self.assertRegex(panel(read_page(workspace), '14:00'), '(?i)<li>Share the test dataset <span class="who">the data lead owes the PO, <span class="late">due 2026-02-27</span>'
                                                                '</span> <span class="id">C-2026-002</span></li>', 'a late commitment of the brief')

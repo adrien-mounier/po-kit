@@ -41,7 +41,8 @@ of the old kit, which has no tools/register.py, it starts them through Windows P
   -Check            has the register tool run the check
   -DayPlan <file>   has the PO agree this day plan, dated the same way: dayplan preview, then dayplan
                     agree with the hashes it gave, through the workspace's launcher
-  -Morning          has the register tool write the morning page
+  -Morning          has the register tool write the morning page; when that fails, the agent stops
+                    there and ends with its exit code
   -Now <moment>     with -Morning, as of this moment rather than the clock's
   -Intake <subject> has the register tool write the intake card of this subject
   -Ranking          has the register tool write the ranked portfolio
@@ -132,12 +133,13 @@ def quiet(tool, *args):
 
 
 def shown(tool, *args):
-    """Runs a program of the kit; what it prints is part of what the agent prints."""
+    """Runs a program of the kit; what it prints is part of what the agent prints. Gives its exit code."""
     if STREAM:
-        say(subprocess.run(command(tool, args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding='utf-8', errors='replace').stdout)
-    else:
-        sys.stdout.flush()
-        subprocess.run(command(tool, args))
+        done = subprocess.run(command(tool, args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding='utf-8', errors='replace')
+        say(done.stdout)
+        return done.returncode
+    sys.stdout.flush()
+    return subprocess.run(command(tool, args)).returncode
 
 
 def say(text):
@@ -235,7 +237,9 @@ def steps(given, prompt):
         os.remove('state/fake-coverage.json')
         review('finish', given.Finish)
     if given.Morning:
-        shown('register', 'morning', *(['-Now', given.Now] if given.Now else []))
+        code = shown('register', 'morning', *(['-Now', given.Now] if given.Now else []))
+        if code:
+            return code
     if given.Intake:
         shown('register', 'view', 'intake', given.Intake)
     if given.Ranking:
@@ -276,10 +280,10 @@ def main():
         print('{"type":"system","subtype":"init"}')
         if given.Read:
             print('{"type":"user","tool_result":' + json.dumps(read(given.Read), ensure_ascii=False) + '}')
-    steps(given, prompt)
+    failed = steps(given, prompt)
     if STREAM:
         print('{"type":"result","result":' + json.dumps(given.Say or '', ensure_ascii=False) + '}')
-    return given.ExitCode
+    return failed or given.ExitCode
 
 
 if __name__ == '__main__':
