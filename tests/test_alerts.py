@@ -166,13 +166,13 @@ class AlertsTests(unittest.TestCase):
 
         # With two refinement sessions near, the page names each.
         set_calendar(workspace, REFINEMENT, meeting('06', 'Payments refinement'))
-        po(workspace, 'morning', '-Now', NOW)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
         self.assertEqual('1 contradict(s) a decision, 1 possible duplicate(s), 2 not ready for Onboarding refinement, Wed 4; Payments refinement, Fri 6, 1 stale',
                          count(alerts_block(workspace)), 'counts with two sessions near')
 
         # With no refinement session near, the tickets not ready are left off.
         set_calendar(workspace)
-        po(workspace, 'morning', '-Now', NOW)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
         backlog = alerts_block(workspace)
         self.assertEqual('1 contradict(s) a decision, 1 possible duplicate(s), 1 stale', count(backlog), 'counts without a session near')
         self.assertNotRegex(backlog, '(?i)ONB-152', f'a ticket not ready is shown with no session near: {backlog}')
@@ -182,7 +182,7 @@ class AlertsTests(unittest.TestCase):
         alerts refused leave the block saying they could not be written, and morning prints why."""
         workspace = alerts_workspace(self)
 
-        po(workspace, 'morning', '-Now', NOW)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
 
         self.assertEqual('the agent wrote nothing for it', count(alerts_block(workspace)), 'without the file')
 

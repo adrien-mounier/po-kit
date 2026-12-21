@@ -40,6 +40,14 @@ IDENTITY = {'GIT_AUTHOR_NAME': 'PO Kit tests', 'GIT_COMMITTER_NAME': 'PO Kit tes
 LAUNCHER_FILES = ('state/operation.lock', 'state/morning-update.json')
 
 
+def folder_of_the_run(prefix):
+    """A folder kept for the whole run, removed when the tests end, read-only files included: git
+    writes its objects read-only, which shutil.rmtree cannot remove on Windows."""
+    temporary = tempfile.TemporaryDirectory(prefix=prefix)
+    atexit.register(temporary.cleanup)
+    return Path(temporary.name)
+
+
 @cache
 def old_kit():
     """A clone of the kit at the fixed point, removed when the tests end."""
@@ -48,9 +56,7 @@ def old_kit():
     if subprocess.run(['git', '-C', str(KIT_ROOT), 'cat-file', '-e', f'{OLD_KIT}^{{commit}}'], capture_output=True).returncode:
         raise unittest.SkipTest(f'The old kit is taken from the commit {OLD_KIT}, which this clone lacks: '
                                 'fetch the whole history first, with git fetch --unshallow.')
-    folder = Path(tempfile.mkdtemp(prefix='po-kit-tests-old-kit-'))
-    atexit.register(shutil.rmtree, folder, ignore_errors=True)
-    kit = folder / 'kit'
+    kit = folder_of_the_run('po-kit-tests-old-kit-') / 'kit'
     subprocess.run(['git', 'clone', '-q', '--shared', '--no-checkout', str(KIT_ROOT), str(kit)], check=True)
     subprocess.run(['git', '-C', str(kit), '-c', 'advice.detachedHead=false', 'checkout', '-q', OLD_KIT], check=True)
     return kit
@@ -353,9 +359,7 @@ def workspace_with_week(test):
 
 @cache
 def built_week():
-    folder = Path(tempfile.mkdtemp(prefix='po-kit-tests-week-'))
-    atexit.register(shutil.rmtree, folder, ignore_errors=True)
-    built = made_workspace(folder / 'workspace')
+    built = made_workspace(folder_of_the_run('po-kit-tests-week-') / 'workspace')
     mail_from_a_folder(built)
     edit_json(built / 'settings.json', lambda settings: settings.update(objectives=[
         {'number': 1, 'title': 'Halve the time to open an account'},

@@ -4,7 +4,7 @@ To sort, each with its age, and morning prints them for the briefing."""
 import re
 import unittest
 
-from helpers import block, new_workspace, po, read_page, record_operation, set_proposal, subject_operation, succeeded, text, write_json
+from helpers import block, new_workspace, read_page, record_operation, set_proposal, subject_operation, succeeded, text, write_json
 
 # Monday 9 March 2026.
 MORNING = '2026-03-09T07:12:00+01:00'
@@ -104,7 +104,7 @@ class QuestionsTests(unittest.TestCase):
         workspace = questions_workspace(self)
         set_questions(workspace)
 
-        run = po(workspace, 'morning', '-Now', MORNING)
+        run = succeeded(self, workspace, 'morning', '-Now', MORNING)
 
         self.assertRegex(run.stdout, '(?im)^To sort none, Inbox notes: .*$', 'the count printed')
 

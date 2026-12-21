@@ -147,7 +147,7 @@ class EffortTests(unittest.TestCase):
         self.assertIn('Book the committee room', row(english, 'C-2026-009'), 'the line without an estimate')
         self.assertNotIn('class="who"', row(english, 'C-2026-009'), 'a line without an estimate states an effort')
 
-        po(workspace, 'morning', 'fr', '-Now', SEEN)
+        succeeded(self, workspace, 'morning', 'fr', '-Now', SEEN)
         french = page.read_text(encoding='utf-8')
         self.assertIn('<span class="who">estim. 2 j, ajustée x1,4 d\'après les tâches passées « steering pack » : 2,8 j</span>',
                       html.unescape(row(french, 'C-2026-006')), 'a steering pack, in French')

@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import socketserver
 import subprocess
 import sys
 import threading
@@ -42,6 +43,11 @@ class MorningServer(ThreadingHTTPServer):
         self.instance = instance
         self.stop_token = secrets.token_hex(32)
         super().__init__(("127.0.0.1", port), Handler)
+
+    def server_bind(self):
+        # HTTPServer's, without its lookup of the address's name: a Mac can take half a minute over it.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 class Handler(BaseHTTPRequestHandler):

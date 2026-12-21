@@ -157,7 +157,7 @@ class MorningTests(unittest.TestCase):
         workspace = day_workspace(self)
         mail_from_a_folder(workspace)
 
-        po(workspace, 'morning', '-Now', EARLY)
+        succeeded(self, workspace, 'morning', '-Now', EARLY)
 
         page = read_page(workspace)
         # Each block keeps its counts and leads, one click away, to what its sources did not cover.
@@ -176,7 +176,7 @@ class MorningTests(unittest.TestCase):
         workspace = day_workspace(self)
         mail_from_a_folder(workspace)
 
-        po(workspace, 'morning', '-Now', EARLY)
+        succeeded(self, workspace, 'morning', '-Now', EARLY)
 
         page = read_page(workspace)
         state = register_state(workspace)
@@ -188,7 +188,7 @@ class MorningTests(unittest.TestCase):
         self.assertRegex(page, '(?i)<title>Your day \u00B7 Monday 2 March</title>', 'the title of the page')
 
         fresh = workspace_with_subject(self)
-        po(fresh, 'morning', '-Now', EARLY)
+        succeeded(self, fresh, 'morning', '-Now', EARLY)
         self.assertRegex(read_page(fresh), '(?i)No collect has run yet: no source is read', 'the bar before any collect')
 
     def test_to_sort_is_one_count_line_that_opens_in_place(self):
@@ -219,7 +219,7 @@ class MorningTests(unittest.TestCase):
         set_proposal(workspace, {'operations': [subject_operation(), *later, *late]})
         succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
-        po(workspace, 'morning', '-Now', EARLY)
+        succeeded(self, workspace, 'morning', '-Now', EARLY)
 
         owe = block(read_page(workspace), 'owe')
         folds = re.search('(?is)^(.*)<details class="more">(.*)$', owe)
@@ -245,7 +245,7 @@ class MorningTests(unittest.TestCase):
         self.assertRegex(row(page, 'C-2026-001'), '(?i)<b>jeu\\. 26</b> <span class="lag">4 jours de retard</span>', 'a late line')
         self.assertRegex(row(page, 'C-2026-001'), '(?i)Send the onboarding figures', 'the title of a record')
 
-        po(workspace, 'morning', 'en', '-Now', EARLY)
+        succeeded(self, workspace, 'morning', 'en', '-Now', EARLY)
         self.assertRegex(read_page(workspace), '(?i)<html lang="en">', 'language asked for')
         run = po(workspace, 'morning', 'xx', '-Now', EARLY)
         self.assertEqual(1, run.returncode, 'exit code in a language without labels')
@@ -256,7 +256,7 @@ class MorningTests(unittest.TestCase):
             'commitment', title='Check <b>bold</b> & {{blocks}} "quotes"', subject='line 1', owner='the PO')]})
         succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
-        po(workspace, 'morning', '-Now', EARLY)
+        succeeded(self, workspace, 'morning', '-Now', EARLY)
 
         line = row(read_page(workspace), 'C-2026-001')
         self.assertRegex(line, '(?i)<span class="t">Check &lt;b&gt;bold&lt;/b&gt; &amp; \\{\\{blocks\\}\\} &quot;quotes&quot;</span>', 'the title on the page')
@@ -265,8 +265,8 @@ class MorningTests(unittest.TestCase):
 
     def test_morning_replaces_the_page_at_each_run_and_apply_commits_it_with_the_rest_of_the_views(self):
         workspace = day_workspace(self)
-        po(workspace, 'morning', '-Now', EARLY)
-        po(workspace, 'morning', '-Now', '2026-03-03T07:12:00+01:00')
+        succeeded(self, workspace, 'morning', '-Now', EARLY)
+        succeeded(self, workspace, 'morning', '-Now', '2026-03-03T07:12:00+01:00')
         self.assertRegex(read_page(workspace), '(?i)<h1>Tuesday 3 March</h1>', 'the page of the second run')
 
         set_collect_proposal(workspace, '2026-03-03T07:00:00+01:00', ['notes'])

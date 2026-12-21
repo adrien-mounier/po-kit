@@ -133,7 +133,7 @@ class ItemsTests(unittest.TestCase):
         """So that a long subject is cut and the identifier never is."""
         workspace = items_workspace(self)
 
-        po(workspace, 'morning', '-Now', NOW)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
 
         self.assertRegex(ruled_row(block(read_page(workspace), 'owe'), 'C-2026-001'),
                          '(?i)<span class="ref"><span class="subj">mobile-onboarding</span> &middot; <span class="ref-id">C-2026-001</span></span>', 'the reference of a line')
@@ -159,7 +159,7 @@ class ItemsTests(unittest.TestCase):
         # Late to start, it says so in red.
         set_proposal(workspace, {'operations': [update_operation('C-2026-002', due_date='2026-03-04')]})
         po(workspace, 'apply', '-Today', '2026-03-02')
-        po(workspace, 'morning', '-Now', NOW)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
         self.assertRegex(action(block(read_page(workspace), 'first'), 1),
                          '(?i)<p class="a-why"><span class="late"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg> Due Wed 4, 2 d of work, not started: '
                          'the latest start was Fri 27\\.</span></p>', 'an action late to start')
@@ -168,7 +168,7 @@ class ItemsTests(unittest.TestCase):
         workspace = items_workspace(self)
         set_items(workspace, {'first': [{'record': 'C-2026-003', 'title': 'Chase the tech lead', 'why': 'The pilot waits.'}]})
 
-        po(workspace, 'morning', '-Now', NOW)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
 
         page = read_page(workspace)
         owed = ruled_row(block(page, 'owed'), 'C-2026-003')
@@ -184,7 +184,7 @@ class ItemsTests(unittest.TestCase):
         set_proposal(workspace, {'operations': [update_operation('C-2026-002', due_date='2026-03-06')]})
         po(workspace, 'apply', '-Today', '2026-03-02')
 
-        po(workspace, 'morning', '-Now', NOW)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
 
         page = read_page(workspace)
         self.assertRegex(ruled_row(block(page, 'start'), 'C-2026-002'), '(?i)<li class="row prow start is-soon" id="start-C-2026-002">(?s:.*)<button class="ask btn"',
@@ -218,14 +218,14 @@ class ItemsTests(unittest.TestCase):
         workspace = items_workspace(self)
         set_items(workspace, {'first': [{'title': 'Think about it', 'why': 'Because.'}]})
 
-        run = po(workspace, 'morning', '-Now', NOW)
+        run = succeeded(self, workspace, 'morning', '-Now', NOW)
 
         self.assertRegex(run.stdout, '(?im)^- Action 1 of first names no record and gives no button and ask\\.$', 'what morning prints')
 
     def test_without_the_agents_file_the_blocks_of_the_agent_say_it_wrote_nothing_for_them(self):
         workspace = items_workspace(self)
 
-        po(workspace, 'morning', '-Now', NOW)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
 
         page = read_page(workspace)
         self.assertEqual('1 action(s), the agent wrote nothing for it', count(block(page, 'first')), 'counts of Do first')
@@ -240,7 +240,7 @@ class ItemsTests(unittest.TestCase):
             {'source': 'chat', 'from': 'the tech lead', 'where': 'onboarding squad', 'sent': '2026-03-02T06:15:00+01:00', 'text': 'Can you confirm the pilot branches?'},
             {'source': 'mail', 'from': 'the architect', 'where': 'Hosting options', 'sent': '2026-02-27T16:40:00+01:00', 'text': 'Which hosting do you prefer?'}]})
 
-        po(workspace, 'morning', '-Now', NOW)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
 
         messages = block(read_page(workspace), 'messages')
         self.assertEqual('1 in mail, 1 in chat', count(messages), 'counts of the messages')
@@ -255,7 +255,7 @@ class ItemsTests(unittest.TestCase):
         write_json(workspace / 'connections.json', connections)
         set_items(workspace, {'messages': []})
         scoped_collect(self, workspace, ['mail', 'tracker'], '2026-03-02T07:00:00+01:00')
-        po(workspace, 'morning', '-Now', NOW)
+        succeeded(self, workspace, 'morning', '-Now', NOW)
         self.assertEqual('none', count(block(read_page(workspace), 'messages')), 'counts with chat off')
 
     def test_a_reminder_is_offered_for_what_is_owed_late_a_nudge_for_what_is_due_within_three_working_days_with_no_sign_of_progress(self):
@@ -263,7 +263,7 @@ class ItemsTests(unittest.TestCase):
         workspace = items_workspace(self)
         set_items(workspace, {'progress': {'C-2026-005': 'the data lead shared a first extract on Friday'}})
 
-        run = po(workspace, 'morning', '-Now', NOW)
+        run = succeeded(self, workspace, 'morning', '-Now', NOW)
 
         owed = block(read_page(workspace), 'owed')
         self.assertEqual('Draft reminder | Draft the reminder for C-2026-003', button(ruled_row(owed, 'C-2026-003')), 'late')

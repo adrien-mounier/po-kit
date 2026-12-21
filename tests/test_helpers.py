@@ -1,9 +1,13 @@
 """The shared helpers of the tests: a temporary workspace like the one the PowerShell tests built, the
 old kit taken from the repository's history, and a refused proposal through the launcher."""
+import os
+from pathlib import Path
+import subprocess
+import sys
 import unittest
 
 from helpers import (KIT, KIT_ROOT, OLD_KIT, assert_refused, git, new_workspace, old_kit, read_json, set_proposal, snapshot,
-                     subject_operation, workspace_with_week)
+                     subject_operation, temporary_folder, workspace_with_week)
 
 
 class NewWorkspaceTests(unittest.TestCase):
@@ -29,6 +33,20 @@ class NewWorkspaceTests(unittest.TestCase):
         self.assertEqual(snapshot(first), snapshot(second))
         self.assertEqual(['Apply proposal: 7 operation(s)', 'Apply proposal: 16 operation(s)', 'Empty workspace'],
                          git(first, 'log', '--format=%s').splitlines())
+
+    def test_the_workspaces_built_once_for_all_tests_leave_the_temporary_folder_when_the_run_ends(self):
+        """The week and the steering workspace, git's read-only files included."""
+        temporary = temporary_folder(self)
+        run = subprocess.run([sys.executable, '-B', '-c', 'import helpers, test_steering; print(helpers.built_week()); print(test_steering.built_steering())'],
+                             cwd=Path(__file__).parent, env=dict(os.environ, TMP=str(temporary), TEMP=str(temporary), TMPDIR=str(temporary)),
+                             capture_output=True, encoding='utf-8')
+
+        self.assertEqual(0, run.returncode, run.stderr)
+        built = [Path(line) for line in run.stdout.splitlines()]
+        self.assertEqual(2, len(built), f'workspaces built, with output: {run.stdout}')
+        for workspace in built:
+            self.assertTrue(workspace.is_relative_to(temporary), f'{workspace} is built outside the temporary folder {temporary}')
+        self.assertEqual([], os.listdir(temporary), 'what the run left in the temporary folder')
 
 
 class LauncherHelperTests(unittest.TestCase):
