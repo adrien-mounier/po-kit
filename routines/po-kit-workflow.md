@@ -17,7 +17,7 @@ uv run --no-project --python 3.12 python <workspace>/tools/review.py --subject m
 
 Read full selected records, including notes. `--history` adds retained field history; use Git history/source evidence when needed. The helper separates applied records, relevant pending lines, other pending count, questions, calendar, source cursors and prior preparation. It does not certify fresh source truth or choose what deserves attention. Targeted search in the subject's project folder should follow the actual question; opening the whole source corpus is unnecessary.
 
-All PO commands use the workspace's launcher, `<workspace>/tools/po.py`, by its full path. Helper/launcher calls hold an exclusive Windows kernel file handle throughout the operation. Concurrent writers receive a clear running-operation error; crashes release the handle automatically. The residual ignored lock file cannot block later work. Run shared state edits sequentially; Git index locks retain their separate owner-check rule.
+All PO commands use the workspace's launcher, `<workspace>/tools/po.py`, by its full path. Helper/launcher calls hold the system's own lock on `state/operation.lock` throughout the operation, on Windows and on a Mac. Concurrent writers receive a clear running-operation error; crashes release the lock automatically. The residual ignored lock file cannot block later work. Run shared state edits sequentially; Git index locks retain their separate owner-check rule.
 
 ## Preserve pending operations
 

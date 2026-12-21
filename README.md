@@ -73,7 +73,7 @@ The agent can only spot what it may already read: the PO's notes, what the PO sa
 
 ## The PO's files
 
-`settings.json` bounds what a record may say and tunes the views: the organisation's gates and the PO's objectives (adapt both to your organisation: the governance checklist and the objectives evidence follow them), the client banks, the kinds of task, working hours, the hours the day page shows, the "start soon" margin, the words that mark a steering committee or a refinement session in a meeting title, how stale a ticket may get, the sponsor and the languages. `timezone`, a Windows time zone name, puts every hour the views show in the PO's time zone, whatever offset a source gave. `project_folders`, empty by default, ties each of the PO's project folders to one subject: a session the agent starts in one writes to that subject only.
+`settings.json` bounds what a record may say and tunes the views: the organisation's gates and the PO's objectives (adapt both to your organisation: the governance checklist and the objectives evidence follow them), the client banks, the kinds of task, working hours, the hours the day page shows, the "start soon" margin, the words that mark a steering committee or a refinement session in a meeting title, how stale a ticket may get, the sponsor and the languages. `timezone`, a time zone name as Windows writes it (`Romance Standard Time`) or by its usual name (`Europe/Paris`), puts every hour the views show in the PO's time zone, whatever offset a source gave. `project_folders`, empty by default, ties each of the PO's project folders to one subject: a session the agent starts in one writes to that subject only.
 
 `connections.json` says how each source (`notes`, `mail`, `tracker`, `chat`, `calendar`) is read on this machine:
 
@@ -83,7 +83,7 @@ The agent can only spot what it may already read: the PO's notes, what the PO sa
 
 ## Install or update
 
-The kit needs git and `uv` (https://docs.astral.sh/uv/), which starts its Python tools and fetches a Python when the machine has none. Without `uv`, or without git, the installer stops, says which one is missing and installs nothing; it never installs either itself. From a clone of this repository, in any shell, on Windows or on a Mac:
+The kit needs git and `uv` (https://docs.astral.sh/uv/), which starts its Python tools and fetches a Python when the machine has none; it never installs either itself. First run `uv --version`: when it does not answer, `uv` is missing, and the installer, which `uv` starts, cannot run. Stop there and ask the PO to install `uv`, or to ask their IT team to, as uv's own page says: https://docs.astral.sh/uv/getting-started/installation/. Without git, the installer stops, says so and installs nothing. Then, from a clone of this repository, in any shell, on Windows or on a Mac:
 
     uv run --no-project --python 3.12 python workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder>
 
@@ -92,7 +92,7 @@ A new or empty folder becomes a workspace. Run again, it replaces only what the 
 ## Tests
 
 - **The kit's tests**, free, from the root of the kit: `uv run --no-project --python 3.12 python -m unittest discover -s tests`, or one file of them with `-p test_<name>.py` at the end. A test file is any `tests/test_*.py`; `tests/helpers.py` gives a test a temporary workspace.
-- **The comparison with the work machine's export**, not part of the run: `uv run --no-project --python 3.12 python tests/compare_export.py <export folder>` installs the kit into a temporary folder and says, for each file the export installed, whether the install gives it the same, different for a reason listed in `tests\export-comparison.tsv`, different for no listed reason, or not at all.
+- **The comparison with the work machine's export**, not part of the run: `uv run --no-project --python 3.12 python tests/compare_export.py <export folder>` installs the kit into a temporary folder and says, for each file the export installed, whether the install gives it the same, different for a reason listed in `tests/export-comparison.tsv`, different for no listed reason, or not at all.
 - **The scenarios** run the real agent on the Example Bank workspace and check the facts it leaves; they cost money. `uv run --no-project --python 3.12 python scenarios/run.py -Agent "<command>" [scenario ...] [-Keep]`. The header of `scenarios/run.py` gives the command used on the build machine. A routine counts as proven on a machine when its scenarios pass there.
 
 ## Where the decisions are

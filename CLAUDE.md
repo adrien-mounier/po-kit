@@ -23,6 +23,7 @@ The kit is built and tested here with Claude Code. It runs on the owner's work m
 - Every file the kit writes is UTF-8 without a byte order mark.
 - A reference file the routines share lies beside them in `routines/`, named `po-kit-<name>.md`; the installer copies every such file into the skills folder.
 - The work machine's export (`.scratch/po-kit-work-export/`) is read, never run from and never committed. Copy what is needed into the repository, then run it there. `tests/compare_export.py` compares it with an install from the repository and ends with every difference given one of five reasons: a change to a file the export holds updates that file's row in `tests/export-comparison.tsv`.
+- `tests/side_by_side.py` walks the old kit (`a58ecd6`) and the kit as it stands through the same journey: a change that makes them differ adds a row, with its reason, to `tests/side-by-side.tsv`. It and the old-kit test mode (`PO_KIT_TESTS_OLD_KIT=1`) start the old kit in Windows PowerShell, which needs `uv` on its path.
 
 ## Agent skills
 

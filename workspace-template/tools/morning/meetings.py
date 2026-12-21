@@ -1,7 +1,7 @@
 """Bind one calendar occurrence to validated subject evidence and its own work.
 
 No HTML, list position, title keyword or shared contact establishes a subject scope.
-The PowerShell adapter and this module independently enforce that rule.
+tools/meeting_context.py and this module independently enforce that rule.
 """
 from __future__ import annotations
 
