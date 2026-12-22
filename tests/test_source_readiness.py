@@ -10,6 +10,7 @@ import unittest
 
 from helpers import KIT
 
+sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location("readiness", KIT / "workspace-template/tools/source_readiness.py")
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
