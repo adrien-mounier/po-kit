@@ -349,16 +349,8 @@ def ready_scope(r, source, identifier):
     scope = field(field(state, 'scopes'), identifier)
     if not truthy(scope) or not truthy(field(scope, 'active')) or differs(field(scope, 'source'), source, True):
         raise Refused('This source scope is absent or no longer active; run readiness refresh.')
-    connection = field(field(state, 'connections'), source)
+    connection = saved_connection(r, source, state)
     given = field(r.connections, source)
-    current = {name: value for name, value in (given.items() if isinstance(given, dict) else ()) if name != 'verified'}
-    if isinstance(given, str):
-        # A connection written as a text has the one property PowerShell gave a text, its length in
-        # UTF-16 units, so the scope is refused as changed (kept from the register tool in PowerShell, #59).
-        # ponytail: a connection written as a list had the properties of an array; not copied.
-        current = {'Length': len(given.encode('utf-16-le')) // 2}
-    if ps_json(current, True) != ps_json(field(connection, 'configuration'), True):
-        raise Refused('Connection configuration changed; run readiness refresh and retest the required searches.')
     # A folder of exported files is searched by the kit itself, matched files only: nothing to prove.
     needs = [] if matches(field(given, 'mode'), 'folder', True) else piped(field(scope, 'capability')) + (['tracker_updates'] if source == 'tracker' else [])
     for capability in needs:
@@ -366,6 +358,22 @@ def ready_scope(r, source, identifier):
         if differs(field(proof, 'status'), 'supported', True) or differs(field(proof, 'identity'), field(scope, 'identity'), True):
             raise Refused(f"Search '{text_of(capability)}' has no current supported capability proof; keep this scope skipped.")
     return scope
+
+
+def saved_connection(r, source, state):
+    """The connection of a source as the source set-up saved it; Refused when connections.json no
+    longer gives it so."""
+    connection = field(field(state, 'connections'), source)
+    given = field(r.connections, source)
+    current = {name: value for name, value in (given.items() if isinstance(given, dict) else ()) if name != 'verified'}
+    if isinstance(given, str):
+        # A connection written as a text has the one property PowerShell gave a text, its length in
+        # UTF-16 units, so the read is refused as changed (kept from the register tool in PowerShell, #59).
+        # ponytail: a connection written as a list had the properties of an array; not copied.
+        current = {'Length': len(given.encode('utf-16-le')) // 2}
+    if ps_json(current, True) != ps_json(field(connection, 'configuration'), True):
+        raise Refused('Connection configuration changed; run readiness refresh and retest the required searches.')
+    return connection
 
 
 def batch(r, candidates, cutoff, seen, refusal, cap_given, more=lambda item: None):
@@ -424,6 +432,14 @@ def select_collection_batch(r, source, candidates):
     days back, and its receipt."""
     if source not in ('mail', 'tracker', 'chat'):
         stop('select takes mail, tracker or chat, and a JSON file of matched metadata.')
+    # Once saved, the source set-up matches the connections before a source is read whole: a source
+    # turned on since may have watch lists, to read scope by scope once the set-up is refreshed (#110).
+    state = views.source_readiness()
+    if state is not None:
+        try:
+            saved_connection(r, source, state)
+        except Refused as refused:
+            stop(str(refused))
     path = WORKSPACE / 'state' / 'last-collect.json'
     prior = field(field(read_json(path), 'sources'), source) if path.exists() else None
     cutoff = moment(field(prior, 'cutoff')) if truthy(field(prior, 'cutoff')) else moment(r.now) - 7 * 864_000_000_000

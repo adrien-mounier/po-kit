@@ -5,7 +5,7 @@ import json
 import unittest
 
 from helpers import (commit_all, edit_json, exported, git, new_workspace, po, read_check_report, read_json, read_page, record_operation,
-                     set_collect_proposal, set_proposal, subject_operation, subject_record, succeeded, update_operation, write_file,
+                     set_collect_proposal, set_proposal, snapshot, subject_operation, subject_record, succeeded, update_operation, write_file,
                      write_json)
 
 MAIL = {'mail': {'mode': 'folder', 'folder': 'exports/mail'}}
@@ -150,6 +150,23 @@ class ReadinessTests(unittest.TestCase):
         run = po(workspace, 'apply', '-Now', '2026-03-10T10:00:00+01:00')
         self.assertEqual(1, run.returncode, f'apply, with output: {run.stdout}')
         self.assertIn("Source 'mail' has scoped watches; settle scope_reads", run.stdout, 'the reason')
+
+    def test_a_source_turned_on_after_the_set_up_was_saved_is_not_read_whole_until_the_set_up_is_refreshed(self):
+        # Saved with the tracker off; the tracker turned on in the connections after.
+        workspace = readiness_workspace(self, connections={})
+        edit_json(workspace / 'connections.json', lambda content: content.update(TRACKER))
+        write_json(workspace / 'state' / 'matches.json', [{'id': 'ONB-142', 'when': '2026-03-09T10:00:00+01:00'}])
+        before = snapshot(workspace)
+
+        run = po(workspace, 'select', 'tracker', 'state/matches.json', '-Now', '2026-03-10T10:00:00+01:00')
+
+        self.assertEqual(1, run.returncode, f'select, with output: {run.stdout}')
+        self.assertEqual('Connection configuration changed; run readiness refresh and retest the required searches.', run.stdout.strip())
+        self.assertEqual(before, snapshot(workspace), 'files of the workspace')
+
+        plan(self, workspace, '2026-03-10T10:00:00+01:00')
+        run = succeeded(self, workspace, 'select', 'tracker', 'state/matches.json', '-Now', '2026-03-10T10:00:00+01:00')
+        self.assertEqual(['ONB-142'], [each['id'] for each in json.loads(run.stdout)['selected']])
 
     def test_a_search_of_a_connection_with_no_proof_or_proven_unsupported_is_skipped_and_the_source_reported_as_not_covered_a_supported_proof_makes_it_ready(self):
         workspace = readiness_workspace(self, connections={'mail': {'mode': 'connector', 'connector': 'mailbox', 'verified': {'result': 'ok', 'on': '2026-03-09'}}})
