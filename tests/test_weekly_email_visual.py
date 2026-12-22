@@ -1,11 +1,12 @@
 """The one-slide visual of the weekly: the only part of the kit that needs packages beyond the
 standard library. Without them it names what it lacks and fails; nothing else depends on it.
 
-The case with the packages runs only where they are installed, as on the build machine:
-    uv run --no-project --python 3.12 --with reportlab --with python-pptx --with pymupdf python -m unittest discover -s tests -p test_weekly_email_visual.py
+With them, it is started as the weekly routine starts it, through uv, which brings the packages at
+run time: so it runs wherever the tests run, in the cloud, on Windows and on a Mac.
 """
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -18,10 +19,12 @@ RENDERER = KIT / 'workspace-template' / 'tools' / 'weekly' / 'email_visual.py'
 EXAMPLE = KIT_ROOT / 'tests' / 'fixtures' / 'weekly' / 'email-slide-input.json'
 PACKAGES = {'pymupdf': 'pymupdf', 'pptx': 'python-pptx', 'reportlab': 'reportlab'}
 HAS_PACKAGES = all(importlib.util.find_spec(module) for module in PACKAGES)
+# The start the weekly routine gives it.
+WITH_PACKAGES = ['uv', 'run', '--no-project', '--python', '3.12', '--with', 'reportlab', '--with', 'python-pptx', '--with', 'pymupdf', 'python']
 
 
-def render(output):
-    return subprocess.run([sys.executable, str(RENDERER), str(EXAMPLE), str(output / 'slide')],
+def render(output, start=(sys.executable,)):
+    return subprocess.run([*start, str(RENDERER), str(EXAMPLE), str(output / 'slide')],
                           capture_output=True, encoding='utf-8', errors='replace')
 
 
@@ -40,9 +43,8 @@ class EmailVisual(unittest.TestCase):
         self.assertNotIn('Traceback', result.stderr)
         self.assertEqual(list(self.output.iterdir()), [])
 
-    @unittest.skipUnless(HAS_PACKAGES, 'the packages of the visual are not installed here')
-    def test_with_its_packages_it_writes_one_slide_from_the_example_input(self):
-        result = render(self.output)
+    def test_with_its_packages_it_writes_one_slide_from_the_example_input_in_arial_signed_by_the_kit(self):
+        result = render(self.output, WITH_PACKAGES)
         self.assertEqual(result.returncode, 0, result.stderr)
         written = json.loads(result.stdout)
         self.assertEqual((written['pages'], written['slides']), (1, 1))
@@ -50,8 +52,11 @@ class EmailVisual(unittest.TestCase):
         self.assertEqual(png[:8], b'\x89PNG\r\n\x1a\n')
         width, height = int.from_bytes(png[16:20], 'big'), int.from_bytes(png[20:24], 'big')
         self.assertEqual((width, height), (1800, 1013))
-        for suffix in ('.pdf', '.pptx'):
-            self.assertTrue((self.output / ('slide' + suffix)).is_file())
+        self.assertTrue((self.output / 'slide.pptx').is_file())
+        pdf = (self.output / 'slide.pdf').read_bytes()
+        # Arial and Arial bold, embedded from where the system keeps them.
+        self.assertEqual({b'ArialMT', b'Arial-BoldMT'}, set(re.findall(rb'/FontName /[A-Z]{6}\+([\w-]+)', pdf)), 'the fonts of the PDF')
+        self.assertEqual([b'PO Kit'], re.findall(rb'/Author \(([^)]*)\)', pdf), 'the author of the PDF: the kit, never a company')
 
 
 if __name__ == '__main__':
