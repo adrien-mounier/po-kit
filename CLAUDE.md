@@ -4,7 +4,7 @@ An installable kit that turns a coding agent into a Product Owner's assistant. V
 
 ## Everything here is fictional
 
-Examples, fixtures, tests, issues and commit messages use the fictional Example Bank and generic roles (the PO, the sponsor, the tech lead).
+Fixtures, tests, scenarios, issues and commit messages use the fictional Example Bank and generic roles (the PO, the sponsor, the tech lead). The kit's own examples, in its routines, workspace rules, README and product description, are any organisation's and name no bank; a test in tests/test_kit.py keeps it so.
 
 The owner's real material lives only in a workspace on their work machine. When the owner pastes or describes something from their employer, take the behaviour it reveals and restate it with Example Bank: real names, real subjects, internal tool names and real documents never enter this repo, its issues or its commits.
 
