@@ -4,13 +4,17 @@ The repository the kit comes from is a local one, in a temporary folder: no test
 from functools import cache
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import os
+import re
 import shutil
+import signal
 import socket
+import subprocess
+import sys
 import threading
 import time
 import unittest
 
-from helpers import (IDENTITY, KIT, edit_json, folder_of_the_run, git, install, operation_lock, po, snapshot, succeeded, temporary_folder,
+from helpers import (IDENTITY, KIT, edit_json, folder_of_the_run, git, install, operation_lock, po, read_json, snapshot, succeeded, temporary_folder,
                      write_file)
 
 DAY, NOW = '2026-03-02', '2026-03-02T09:00:00+01:00'
@@ -132,11 +136,14 @@ class CheckTests(NewVersionTestCase):
 
     def test_a_kit_installed_from_a_commit_without_a_version_is_offered_a_release_that_came_after_it_never_one_it_holds(self):
         machine = Machine(self)
-        version = machine.workspace / 'tools' / 'kit-version.txt'
-        write_file(version, git(machine.repository, 'rev-parse', '--short', 'v1.9^{commit}'))
+
+        def installed_from(version):
+            write_file(machine.workspace / 'tools' / 'kit-version.txt', version + '\n')
+            edit_json(machine.skills / 'po-kit-installation.json', lambda record: record.update(version=version))
+        installed_from(git(machine.repository, 'rev-parse', '--short', 'v1.9^{commit}').strip())
         self.assertIn('version 1.10 of the kit', self.check(machine))
 
-        write_file(version, git(machine.repository, 'rev-parse', '--short', 'v1.10^{commit}').strip() + '-dirty\n')
+        installed_from(git(machine.repository, 'rev-parse', '--short', 'v1.10^{commit}').strip() + '-dirty')
         self.assertEqual('', self.check(machine, '2026-03-09'))
 
     def test_the_repository_is_asked_once_in_seven_days_counted_from_its_last_answer_and_nothing_is_printed_when_it_does_not_answer(self):
@@ -187,6 +194,9 @@ class CheckTests(NewVersionTestCase):
         self.addCleanup(silent.close)
         git(machine.kit, 'remote', 'set-url', 'origin', f'http://127.0.0.1:{silent.getsockname()[1]}/kit')
         replace(machine.workspace / 'tools' / 'commands' / 'update.py', 'CHECK_SECONDS, UPDATE_SECONDS = 15, ', 'CHECK_SECONDS, UPDATE_SECONDS = 1, ')
+        # An update leaves its copy and its installer the time to end before an agent's shell gives up, after two minutes.
+        limit = re.search(r'UPDATE_SECONDS = 15, ([0-9]+)', (KIT / 'workspace-template' / 'tools' / 'commands' / 'update.py').read_text(encoding='utf-8'))
+        self.assertLessEqual(int(limit[1]), 60)
 
         started = time.monotonic()
         self.assertEqual('', self.check(machine))
@@ -260,20 +270,37 @@ class UpdateTests(NewVersionTestCase):
     def test_without_its_copy_first_the_update_does_not_start_and_with_a_place_set_the_copy_goes_there(self):
         machine = Machine(self)
         place = machine.workspace.parent.with_name('Backups')
+        place.mkdir()
         edit_json(machine.workspace / 'settings.json', lambda settings: settings.update(backup_folder=str(place)))
+        # An identifier that cannot be read: no backup can be named.
+        identifier = machine.workspace / 'state' / 'workspace-id.json'
+        write_file(identifier, '{"id": "*"}')
         before = machine.state()
 
         said = self.refused(machine, 'update')
 
-        self.assertIn(f'The backup place cannot be reached: {place}', said)
+        self.assertIn('No backup was made.', said)
         self.assertIn('The kit was not updated: a copy of the workspace comes first.', said)
         self.assert_as_before(before, machine)
 
-        place.mkdir()
+        identifier.unlink()
         self.update(machine)
         self.assertEqual('v1.10', machine.installed)
         self.assertEqual(1, len(list(place.iterdir())))
         self.assertEqual([], machine.copies())
+
+    def test_with_a_place_that_cannot_be_reached_the_copy_goes_beside_the_workspace_and_the_update_says_where_and_why(self):
+        machine = Machine(self)
+        place = machine.workspace.parent.with_name('unplugged')
+        edit_json(machine.workspace / 'settings.json', lambda settings: settings.update(backup_folder=str(place)))
+
+        said = self.update(machine)
+
+        copy, = machine.copies()
+        self.assertIn(f'Copy of the workspace made before the update: {machine.workspace.parent / copy}', said)
+        self.assertIn(f'It is beside the workspace. The backup place cannot be reached: {place}', said)
+        self.assertFalse(place.exists())
+        self.assertEqual('v1.10', machine.installed)
 
     def test_an_update_whose_installer_fails_at_any_step_leaves_the_workspace_working_with_the_kit_it_had_and_the_clone_where_it_was(self):
         machine = Machine(self)
@@ -314,6 +341,76 @@ class UpdateTests(NewVersionTestCase):
         machine.release('v1.13')
         self.update(machine)
         self.assertEqual('v1.13', machine.installed)
+
+    def halfway(self, machine, before):
+        """Publishes 1.11, whose installer waits once, just before a line of it, long enough to be killed there; starts
+        the update, and gives back its launcher, and the installer with the program that started it, once it waits."""
+        here = machine.kit.with_name('here')
+        replace(machine.repository / INSTALLER, before, f"""    import time
+    here = Path({str(here)!r})
+    if not here.exists():
+        here.with_suffix('.partial').write_text(f'{{os.getppid()}} {{os.getpid()}}')
+        os.replace(here.with_suffix('.partial'), here)
+        time.sleep(6)
+        here.with_name('went on').write_text('')
+{before}""")
+        machine.release('v1.11', CHANGES)
+        launcher = subprocess.Popen([sys.executable, '-B', str(machine.workspace / 'tools' / 'po.py'), 'update', '-Now', NOW],
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=dict(os.environ, **IDENTITY))
+        deadline = time.monotonic() + 60
+        while not here.exists():
+            self.assertLess(time.monotonic(), deadline, 'the installer never came there')
+            time.sleep(0.05)
+        return launcher, [int(number) for number in here.read_text().split()]
+
+    def test_an_update_killed_halfway_is_never_called_up_to_date_and_run_again_it_finishes_the_work(self):
+        for where, before in (('before the routines', '    os.makedirs(SKILLS, exist_ok=True)\n'),
+                              ('once the routines are there', '    # --- What the kit no longer ships -')):
+            with self.subTest(where):
+                machine = Machine(self)
+                launcher, others = self.halfway(machine, before)
+                launcher.kill()
+                launcher.wait()
+                for process in others:
+                    try:
+                        os.kill(process, signal.SIGTERM)
+                    except OSError:
+                        pass  # It ended with the launcher.
+                self.assertEqual('v1.11', machine.installed)
+                first, = machine.copies()
+                kept = (machine.workspace.parent / first).read_bytes()
+
+                self.assertIn('stopped before its end', self.check(machine))
+                said = self.update(machine)
+
+                self.assertNotIn('up to date', said)
+                self.assertIn(IN_ONE_LINE, said)
+                self.assertTrue((machine.skills / 'brought' / 'SKILL.md').exists())
+                self.assertEqual('v1.11', read_json(machine.skills / 'po-kit-installation.json')['version'])
+                self.assertEqual(kept, (machine.workspace.parent / first).read_bytes(), 'the copy made before the update was replaced')
+                self.assertEqual(2, len(machine.copies()))
+                self.assertIn('The kit is up to date: v1.11.', self.update(machine))
+                self.assertEqual('', self.check(machine, '2026-03-20'))
+
+    def test_a_workspace_whose_record_holds_no_version_yet_is_not_called_up_to_date_before_an_installer_went_to_its_end(self):
+        machine = Machine(self, 'v1.10')
+        edit_json(machine.skills / 'po-kit-installation.json', lambda record: record.pop('version'))
+
+        self.assertIn('The installation of version 1.10, which had stopped before its end, is complete.', self.update(machine))
+        self.assertIn('The kit is up to date: v1.10.', self.update(machine))
+
+    def test_an_update_and_its_installer_end_with_the_launcher_so_that_nothing_goes_on_once_the_lock_is_free(self):
+        machine = Machine(self)
+        launcher, _ = self.halfway(machine, '    os.makedirs(SKILLS, exist_ok=True)\n')
+
+        launcher.kill()
+        launcher.wait()
+
+        succeeded(self, machine.workspace, 'check')
+        time.sleep(7)
+        self.assertFalse(machine.kit.with_name('went on').exists(), 'the installer went on after the lock was free')
+        self.assertFalse((machine.skills / 'brought').exists())
+        self.assertEqual('v1.11', machine.installed, 'the update went on, and put the kit back')
 
     def test_the_update_holds_the_operation_lock(self):
         machine = Machine(self)
