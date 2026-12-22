@@ -101,7 +101,7 @@ def write_ranking_view(r, labels, bank):
 def write_governance_view(r, labels, bank):
     # The governance checklist, views/governance.md: every active subject by title, its clearance
     # and the state of each gate settings.json lists, one column each, "-" for a gate it does not
-    # state; then each subject missing a gate or out of frame, with the gates it lacks.
+    # state; then each subject missing a gate or whose clearance is missing gate, with the gates it lacks.
     words = field(labels, 'governance')
     word = lambda name: text_of(field(words, name))
     portfolio = field(labels, 'portfolio')
@@ -122,14 +122,14 @@ def write_governance_view(r, labels, bank):
     # A subject listed under "Needs attention", on one line, with what it lacks.
     def entry(subject, after, why):
         return f"- {format_value(field(subject, 'title'))} [{text_of(field(subject, 'id'))}]{after}: {'; '.join(w for w in why if w)}"
-    # Missing: a gate stated missing, or out of frame, whatever the horizon.
+    # Missing: a gate stated missing, or the clearance missing gate, whatever the horizon.
     missing_tier = []
     for subject in subjects:
         missing = [name for given in piped(field(subject, 'gates')) if matches(field(given, 'state'), 'missing', True)
                    for name in (field(given, 'name') if isinstance(field(given, 'name'), list) else [field(given, 'name')])]
-        out = matches(field(subject, 'clearance'), 'out of frame', True)
+        out = matches(field(subject, 'clearance'), 'missing gate', True)
         if out or truthy(missing):
-            missing_tier.append(entry(subject, '', [word('out_of_frame') if out else None,
+            missing_tier.append(entry(subject, '', [word('missing_gate') if out else None,
                                                     ps_format(word('missing'), ', '.join(text_of(name) for name in missing)) if truthy(missing) else None]))
     # To confirm: under Now or Next only, a pending clearance, or a gate of the settings stated
     # unknown or not stated. Under Later, pending is where every new request starts, and is no gap.

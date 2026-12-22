@@ -136,7 +136,7 @@ class RecordsTests(unittest.TestCase):
                        "Line 1: field 'status' is ''; allowed: open, done, dropped, superseded",
                        "Line 2: field 'status' is ' '; allowed: open, closed, superseded",
                        "Line 3: field 'status' is ''; allowed: active, closed",
-                       "Line 4: field 'clearance' is ''; allowed: cleared, pending, out of frame, none")
+                       "Line 4: field 'clearance' is ''; allowed: cleared, pending, missing gate, none")
 
     def test_a_subject_and_a_commitment_whose_texts_hold_a_ticket_reference_in_square_brackets_are_previewed_and_applied_as_they_are_written(self):
         workspace = new_workspace(self)

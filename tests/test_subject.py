@@ -230,8 +230,8 @@ class SubjectTests(unittest.TestCase):
         edit_json(workspace / 'settings.json', lambda settings: settings.update(gates=[f'review {state}' for state in states]))
         gates = [{'name': f'review {state}', 'state': state} for state in states]
         gates[4]['link'] = 'https://example.com/review-minutes'
-        # A subject under Now with a missing gate is out of frame: the check makes it an error otherwise.
-        set_proposal(workspace, {'operations': [subject_operation(gates=gates, clearance='out of frame')]})
+        # A subject under Now with a missing gate has the clearance missing gate: the check makes it an error otherwise.
+        set_proposal(workspace, {'operations': [subject_operation(gates=gates, clearance='missing gate')]})
 
         succeeded(self, workspace, 'apply')
 

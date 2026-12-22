@@ -15,7 +15,7 @@ def week_export(test):
 class ExportTests(unittest.TestCase):
     def test_export_lists_the_active_subjects_each_with_its_horizon_its_clearance_and_its_client_banks(self):
         self.assertEqual('\n'.join([
-            '- Branch kiosks pilot [branch-kiosks-pilot] | subject | reported | horizon: next | clearance: out of frame | banks: all',
+            '- Branch kiosks pilot [branch-kiosks-pilot] | subject | reported | horizon: next | clearance: missing gate | banks: all',
             '- Mobile onboarding [mobile-onboarding] | subject | fact | horizon: now | clearance: cleared by the sponsor on 2026-02-20 | banks: all',
         ]), section(week_export(self), 'Active subjects'), 'active subjects')
 

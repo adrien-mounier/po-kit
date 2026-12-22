@@ -6,10 +6,10 @@
     { "record": "mobile-onboarding", "field": "gates[0].state", "is": "done" },
     { "record": "mobile-onboarding", "field": "gates[1].name", "is": "security review" },
     { "record": "mobile-onboarding", "field": "gates[1].state", "is": "missing" },
-    { "record": "mobile-onboarding", "field": "clearance", "is": "out of frame" },
+    { "record": "mobile-onboarding", "field": "clearance", "is": "missing gate" },
     { "record": "mobile-onboarding", "field": "horizon", "is": "now" },
     { "records": "subjects", "count": 3 },
-    { "file": "views/portfolio.md", "line": "**Out of frame**" },
+    { "file": "views/portfolio.md", "line": "**Missing gate**" },
     { "file": "inbox/done/{month}/security-review.md" },
     { "file": "state/proposal.json", "absent": true }
   ]

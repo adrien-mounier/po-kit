@@ -417,9 +417,9 @@ def record_rules(r, type_name, record):
         if matches(get('clearance'), 'cleared', True) and not (trim(text_of(get('cleared_by'))) and truthy(get('cleared_on'))):
             broken.append({'rule': 'cleared_without_name_and_date', 'reason': "cleared subject without a name and a date: a cleared subject gives 'cleared_by' and 'cleared_on'"})
         missing = ', '.join(text_of(name) for gate in piped(get('gates')) if matches(field(gate, 'state'), 'missing', True) for name in piped(field(gate, 'name')))
-        if matches(get('horizon'), 'now', True) and missing and differs(get('clearance'), 'out of frame', True):
-            broken.append({'rule': 'missing_gate_not_out_of_frame', 'detail': missing,
-                           'reason': f"subject under Now with a missing gate ({missing}) and a clearance other than out of frame: its clearance is '{text_of(get('clearance'))}'"})
+        if matches(get('horizon'), 'now', True) and missing and differs(get('clearance'), 'missing gate', True):
+            broken.append({'rule': 'missing_gate_not_stated', 'detail': missing,
+                           'reason': f"subject under Now with a missing gate ({missing}) and a clearance other than missing gate: its clearance is '{text_of(get('clearance'))}'"})
         # A score is a guess until its reason says why.
         unreasoned = ', '.join(f"'{score}' needs '{reason}'" for score, reason in SCORE_REASONS.items()
                                if get(score) is not None and not trim(text_of(get(reason))))
@@ -495,7 +495,7 @@ def weekly_stage_record(r, record):
 
 CHECK_RULES = {
     'error': ('unreadable_record', 'unknown_field_or_value', 'missing_required_field', 'identifier_differs_from_file_name', 'reference_to_missing_record',
-              'cleared_without_name_and_date', 'missing_gate_not_out_of_frame', 'taken_decision_without_author', 'effort_of_another_person', 'score_without_reason',
+              'cleared_without_name_and_date', 'missing_gate_not_stated', 'taken_decision_without_author', 'effort_of_another_person', 'score_without_reason',
               'value_without_date', 'invalid_stage_progress'),
     'warning': ('commitment_without_owner', 'commitment_without_due_date', 'commitment_overdue', 'decision_past_its_date', 'subject_stale',
                 'inbox_note_old', 'source_stale', 'unclassified_old', 'intake_incomplete', 'benefit_stale'),
