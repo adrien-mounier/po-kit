@@ -743,7 +743,7 @@ sys.exit(install.main())
         save_kit(kit, 'v1')
         root = temporary_folder(self)
         workspace, skills = root / "Réunion d'équipe" / 'espace PO', root / 'compétences'
-        places = {'workspace': workspace.as_posix(), 'kit': kit.as_posix(), 'skills_folder': skills.as_posix(),
+        places = {'workspace': workspace.as_posix(), 'kit': kit.as_posix(), 'skills_folder': skills.as_posix(), 'version': 'v1',
                   'installed': sorted((path.name for path in (kit / 'routines').iterdir()), key=str.upper)}
         record = skills / 'po-kit-installation.json'
 

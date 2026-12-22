@@ -24,11 +24,14 @@ summary of what it moved; when it fails, the update is undone too. The workspace
 of the skills folder is the kit's when the installer left its mark in it: one that carries the name
 of a routine without that mark stops the installation, and stays as it is.
 
-Each run writes the installation record, po-kit-installation.json, in the skills folder: where the
-workspace, the clone of the kit and the skills folder are on this machine, and what the installer put
-in the skills folder, the only names a later update may remove from it. A routine reads it beside
-the references to find the workspace. From the workspace, git's own settings of that folder give the
-skills folder that holds the record: git config po-kit.skills-folder. The history holds neither.
+Each run ends by writing the installation record, po-kit-installation.json, in the skills folder: where
+the workspace, the clone of the kit and the skills folder are on this machine, the version of the kit
+installed, and what the installer put in the skills folder, the only names a later update may remove
+from it. A run killed on the way leaves the record as it was, and a new run finishes the work. A
+routine reads it beside the references to find the workspace. From the workspace, git's own settings
+of that folder give the skills folder that holds the record: git config po-kit.skills-folder. The
+history holds neither, even when the skills folder is in the workspace: .git/info/exclude then names
+what the installer puts there.
 
 The kit needs uv, which starts its Python tools, and git, which saves the workspace: without either,
 or with a git that does not answer, the installer stops before it writes anything, and it never
@@ -42,15 +45,16 @@ Standard library only.
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 
 sys.dont_write_bytecode = True
 from cloud_folders import synced_by
-from machine import RECORD, is_link, read_record, remove
+from machine import RECORD, is_link, put_in_place, read_record, remove
 import migration
-from operation_lock import HALFWAY, JOURNAL
+from operation_lock import HALFWAY, JOURNAL, follow_parent
 from problem_report import answer_of, git_program
 from register import Stop, crashed, text_lines, write_text
 from time_zone import machine_zone
@@ -61,6 +65,8 @@ TEMPLATE = KIT / 'workspace-template'
 KIT_OWNED = ['tools', *sorted(path.name for path in TEMPLATE.glob('*.md')), '.gitignore']
 # The mark the installer leaves in each routine folder it installs.
 MARK = 'installed-by-po-kit.txt'
+# Where the installer makes a folder before it moves it in: in the skills folder, or in the workspace's .git.
+ASIDE = '.po-kit-installing'
 # Who commits in a workspace on a machine where git knows nobody.
 NEUTRAL = {'user.name': 'PO Kit', 'user.email': 'po-kit@localhost'}
 USAGE = '  uv run --no-project --python 3.12 python workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder> [-Language en|fr]'
@@ -110,20 +116,64 @@ def git(*args):
         stop(f'git {args[0]} failed. Run this installer again once the cause above is fixed.')
 
 
-def copy_replacing(source, target):
+def copy_replacing(source, target, mark=''):
     """Puts a file or a folder of the kit in place of the one installed before. The old one goes
-    whole, so that a file the kit no longer ships does not linger."""
-    allowed = [os.path.abspath(folder).rstrip('\\/') + os.sep for folder in (WORKSPACE, SKILLS)]
-    if not any(os.path.abspath(target).upper().startswith(folder.upper()) for folder in allowed):
+    whole, so that a file the kit no longer ships does not linger. A folder is made aside, with the mark
+    it carries, then moved in: an installer killed at any moment leaves the old one or the new one whole,
+    which its next run replaces."""
+    roots = {os.path.abspath(WORKSPACE): os.path.join('.git', ASIDE), os.path.abspath(SKILLS): ASIDE}
+    allowed = [root for root in roots if os.path.abspath(target).upper().startswith(root.rstrip('\\/').upper() + os.sep)]
+    if not allowed:
         stop('Replacement target is outside the declared workspace and skills folder.')
-    if os.path.lexists(target):
-        if is_link(target):
-            stop('A kit replacement target is a link or junction. Inspect it before updating.')
+    if os.path.lexists(target) and is_link(target):
+        stop('A kit replacement target is a link or junction. Inspect it before updating.')
+    if not os.path.isdir(source):
         remove(target)
-    if os.path.isdir(source):
-        shutil.copytree(source, target)
-    else:
         shutil.copy2(source, target)
+        return
+    # The skills folder may be in the workspace: the nearer root holds the folder made aside.
+    root = max(allowed, key=len)
+    aside = os.path.join(root, roots[root])
+    new, old = os.path.join(aside, 'new'), os.path.join(aside, 'old')
+    remove(aside)
+    os.makedirs(aside)
+    shutil.copytree(source, new)
+    if mark:
+        write_text(os.path.join(new, MARK), mark)
+    # ponytail: killed between these two moves, nothing stands there: the old folder is in the one aside.
+    if os.path.lexists(target):
+        try:
+            os.replace(target, old)
+        except OSError:
+            # Windows moves no folder that another program watches or reads in.
+            remove(target)
+    try:
+        put_in_place(new, target)
+    except OSError:
+        if os.path.lexists(old):
+            put_in_place(old, target)
+        raise
+    remove(aside)
+
+
+def keep_out_of_the_history(names, before):
+    """With the skills folder in the workspace, what the installer puts there is this machine's, not the
+    PO's: git ignores it, by the workspace's own .git/info/exclude, so that no save, no backup and no
+    restore holds it. The PO's own skills there are theirs, as any file. before, the names of the last
+    run: one the kit no longer ships is the PO's to use."""
+    inside = set()
+    for workspace, skills in ((WORKSPACE, SKILLS), (os.path.realpath(WORKSPACE), os.path.realpath(SKILLS))):
+        if Path(skills).is_relative_to(workspace):
+            inside.add(Path(skills).relative_to(workspace))
+
+    def lines(them):
+        return [re.sub(r'([\\*?\[])', r'\\\1', f'/{(folder / name).as_posix()}').encode('utf-8') for folder in sorted(inside) for name in sorted(them)]
+    path = Path(WORKSPACE, '.git', 'info', 'exclude')
+    held = path.read_bytes().splitlines() if path.exists() else []
+    kept = [line for line in held if line not in {*lines(before), *lines(names)}] + lines(names)
+    if kept != held:
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(b''.join(line + b'\n' for line in kept))
 
 
 def name_who_commits():
@@ -146,6 +196,9 @@ def main():
     sys.stdout.reconfigure(encoding='utf-8', newline='', line_buffering=True)
     sys.stderr.reconfigure(encoding='utf-8')
     os.environ['PYTHONIOENCODING'] = 'utf-8'
+    if 'PO_KIT_LOCK_TOKEN' in os.environ:
+        # Started by an operation of the launcher, an update or a restore: it ends with it, as its lock does.
+        follow_parent()
     try:
         return install()
     except Stop as stopped:
@@ -274,25 +327,17 @@ def install():
     # --- The routines ---------------------------------------------------------------------------
     # Each routine replaces the folder installed before, and carries the mark of the installer.
 
+    last = read_record(SKILLS)
+    before = set(last.installed) if last else set()
     os.makedirs(SKILLS, exist_ok=True)
+    keep_out_of_the_history({RECORD, ASIDE, *(entry.name for entry in listed)}, before)
     for routine in routines:
-        installed = os.path.join(SKILLS, routine.name)
-        copy_replacing(routine.path, installed)
-        write_text(os.path.join(installed, MARK), f'PO Kit {version} installed this folder, and replaces it whole at every update.\r\n')
+        copy_replacing(routine.path, os.path.join(SKILLS, routine.name),
+                       f'PO Kit {version} installed this folder, and replaces it whole at every update.\r\n')
     # A file beside the routines is a reference they share; it goes beside them, under its own
     # name, which carries the kit's prefix.
     for reference in (entry for entry in listed if entry.is_file()):
         shutil.copy2(reference.path, os.path.join(SKILLS, reference.name))
-
-    # --- The installation record ----------------------------------------------------------------
-
-    record = os.path.join(SKILLS, RECORD)
-    last = read_record(SKILLS)
-    before = set(last.installed) if last else set()
-    places = {'workspace': WORKSPACE, 'kit': KIT, 'skills_folder': SKILLS}
-    write_text(record, json.dumps({**{name: Path(place).as_posix() for name, place in places.items()},
-                                   'installed': [entry.name for entry in listed]}, indent=2, ensure_ascii=False) + '\n')
-    git('config', 'po-kit.skills-folder', Path(SKILLS).as_posix())
 
     # --- What the kit no longer ships -----------------------------------------------------------
     # Only what the last run recorded that it put there: a copy the PO made of a routine carries the
@@ -313,6 +358,16 @@ def install():
     if tool.returncode:
         stop('The Python tools of the kit do not run on this machine:', *lines_of(tool.stdout),
              'Correct the cause above, then run this installer again.')
+
+    # --- The installation record ----------------------------------------------------------------
+    # Written last: the version it holds is one whose installer went to its end, and "update" believes no other.
+
+    places = {'workspace': WORKSPACE, 'kit': KIT, 'skills_folder': SKILLS}
+    partial = os.path.join(SKILLS, ASIDE)
+    write_text(partial, json.dumps({**{name: Path(place).as_posix() for name, place in places.items()}, 'version': version,
+                                    'installed': [entry.name for entry in listed]}, indent=2, ensure_ascii=False) + '\n')
+    put_in_place(partial, os.path.join(SKILLS, RECORD))
+    git('config', 'po-kit.skills-folder', Path(SKILLS).as_posix())
 
     say(f'PO Kit {version} is installed.', f'  Workspace: {WORKSPACE}', f'  Routines:  {len(routines)}, in {SKILLS}', *([held] if held else []),
         *([f'  Removed, no longer in the kit: {", ".join(entry.name for entry in retired)}'] if retired else []),

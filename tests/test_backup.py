@@ -151,6 +151,32 @@ class BackupTests(unittest.TestCase):
         self.assertNotIn(MESSAGE, held)
         self.assertTrue(listed['history'], 'a history that never held the mail goes in the copy')
 
+    def test_a_folder_of_exported_mail_named_once_and_never_saved_in_the_history_is_left_out_of_every_later_backup_and_so_is_a_history_that_holds_it(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        exports(workspace, mail='exports/mail', chat='state\\chat')
+        succeeded(self, workspace, 'check')
+        write_file(workspace / 'exports' / 'mail' / '1.md', MESSAGE)
+        # Changed by hand before any save: neither the connections nor a commit names the folders any more.
+        git(workspace, 'checkout', '-q', '--', 'connections.json')
+
+        self.backup(workspace)
+
+        held, listed = carried(self, self.only_copy(place))
+        self.assertNotIn(MESSAGE, held)
+        self.assertTrue(listed['history'])
+
+        # apply saves the whole of state/, the chat exported there with it, then makes the backup of the day.
+        write_file(workspace / 'state' / 'chat' / '1.md', MESSAGE)
+        set_proposal(workspace, {'operations': [subject_operation()]})
+        succeeded(self, workspace, 'apply', '-Now', f'{DAY}T18:20:00+01:00')
+
+        self.assertIn('state/chat/1.md', git(workspace, 'log', '--name-only', '--format='))
+        held, listed = carried(self, self.only_copy(place))
+        self.assertEqual(f'{DAY}T18:20:00+01:00', listed['made_at'])
+        self.assertNotIn(MESSAGE, held)
+        self.assertFalse(listed['history'])
+
     def test_when_the_history_holds_an_exported_message_the_history_is_left_out_too_and_the_command_says_so(self):
         # apply commits the whole of inbox/ and state/: mail exported there is in the history from the next save on.
         workspace = new_workspace(self)

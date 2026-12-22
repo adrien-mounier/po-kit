@@ -154,6 +154,39 @@ def record_backup(at, failure=None):
     write_json(WORKSPACE / 'state' / 'backup-status.json', {**backup_status(), **last, 'failing': bool(failure)})
 
 
+# --- The folders of exported messages ---------------------------------------------------------------
+# .git/po-kit-message-folders.json: every folder that connections.json was ever seen to name for the mail,
+# the chat messages or the tickets, as it named it. No backup holds what is in one. The file is this
+# machine's, in no history and no backup, so that a restore, which brings older connections back,
+# never makes the kit forget a folder; nothing is ever taken out of it.
+MESSAGE_FOLDERS = WORKSPACE / '.git' / 'po-kit-message-folders.json'
+
+
+def message_folders(connections):
+    """The folders that connections name for the mail, the chat messages and the tickets, whatever the
+    mode of the source now, as (source, folder named)."""
+    return [(source, folder) for source, connection in (connections.items() if isinstance(connections, dict) else ())
+            if source.casefold() not in ('notes', 'calendar') and isinstance(folder := field(connection, 'folder'), str) and folder.strip()]
+
+
+def folders_remembered():
+    return read_json(MESSAGE_FOLDERS)['folders'] if MESSAGE_FOLDERS.exists() else []
+
+
+def remember_message_folders():
+    """Keeps the folders connections.json names now. The launcher calls it before and after every command,
+    since the connections may be changed by hand before any commit holds them."""
+    try:
+        named = [folder for _, folder in message_folders(read_json(WORKSPACE / 'connections.json'))]
+        known = folders_remembered()
+    except (OSError, ValueError, KeyError, TypeError):
+        return  # The command says what is wrong with the connections, and backup with the list.
+    if MESSAGE_FOLDERS.parent.is_dir() and not set(named) <= set(known):
+        partial = MESSAGE_FOLDERS.with_suffix('.partial')
+        write_json(partial, {'folders': list(dict.fromkeys([*known, *named]))})
+        os.replace(partial, MESSAGE_FOLDERS)
+
+
 # --- Values as the register tool in PowerShell read them ------------------------------------------
 # The register tool was written for Windows PowerShell 5.1, and what it printed and wrote follows
 # that shell's rules. The helpers here keep them, so that the same register still gives the same

@@ -31,7 +31,8 @@ import sys
 
 sys.dont_write_bytecode = True
 from operation_lock import follow_parent, operation_lock
-from register import backup_status, crashed, field, print_utf8, read_json, record_backup, text_of, through_windows_powershell, write_host
+from register import (backup_status, crashed, field, print_utf8, read_json, record_backup, remember_message_folders, text_of,
+                      through_windows_powershell, write_host)
 
 TOOLS = Path(os.path.abspath(__file__)).parent
 WORKSPACE = TOOLS.parent
@@ -78,7 +79,11 @@ def launch():
         except FileExistsError as running:
             write_host(str(running))
             return 1
-        return operation(command, forward, clock, is_save, defer_morning, env)
+        remember_message_folders()
+        code = operation(command, forward, clock, is_save, defer_morning, env)
+        # A restore brought other connections in.
+        remember_message_folders()
+        return code
 
 
 def operation(command, forward, clock, is_save, defer_morning, env):

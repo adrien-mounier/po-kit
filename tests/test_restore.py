@@ -220,8 +220,11 @@ class RestoreTests(RestoreCase):
         set_place(self.workspace, unplugged)
         before = state(self.workspace)
 
-        self.assertIn(f'beside the workspace, in {self.root}', self.preview(copy)[0])
+        previewed = self.preview(copy)[0]
         said, undo = self.restore(copy)
+        for text in (previewed, said):
+            self.assertIn(f'The backup place cannot be reached: {unplugged}', text)
+            self.assertRegex(text, f'saved.* beside the workspace.* {re.escape(str(self.root))}')
 
         self.assertEqual(self.root.as_posix(), os.path.dirname(undo))
         self.assertIn(f'the backup place with them: it was {unplugged}, it is now ../Backups', said)
@@ -262,6 +265,60 @@ class RestoreTests(RestoreCase):
         self.assertEqual(record, (skills / 'po-kit-installation.json').read_bytes())
         self.assertEqual(skills.as_posix(), git(self.workspace, 'config', 'po-kit.skills-folder').strip())
 
+    def test_mail_exported_after_a_backup_stays_out_of_every_backup_that_follows_its_restore_and_a_later_restore_leaves_it_in_place(self):
+        for saved in (True, False):
+            with self.subTest('the connections saved in the history' if saved else 'the connections never saved'):
+                self.setUp()
+                monday = self.backup(MONDAY)
+                mail = self.workspace / 'exports' / 'mail' / '1.md'
+                exports(self.workspace, mail='exports/mail')
+                if saved:
+                    git(self.workspace, 'commit', '-q', '-am', 'The mail is read from a folder')
+                write_file(mail, MESSAGE)
+                self.save('commitment', WEDNESDAY)
+
+                _, undo = self.restore(monday)
+
+                self.assertEqual('off', read_json(self.workspace / 'connections.json')['mail']['mode'])
+                self.assertTrue(mail.exists())
+                by_hand = self.place / self.backup(FRIDAY)
+                self.assertNotIn(MESSAGE.encode(), b''.join(contents(by_hand).values()))
+                self.save('risk', LATER)
+                held = contents(by_hand)
+                self.assertEqual(LATER, json.loads(held['backup.json'])['made_at'], 'the backup the launcher makes after a save')
+                self.assertNotIn(MESSAGE.encode(), b''.join(held.values()))
+                self.assertNotIn('files/exports/mail/1.md', held)
+
+                self.restore(monday, '2026-03-13T11:00:00+01:00')
+                self.assertTrue(mail.exists(), 'a later restore took the mail away')
+                self.restore(undo, '2026-03-13T12:00:00+01:00')
+                self.assertEqual('folder', read_json(self.workspace / 'connections.json')['mail']['mode'])
+                self.assertTrue(mail.exists())
+
+    def test_with_the_skills_folder_in_the_workspace_the_routines_and_the_record_are_in_no_backup_and_no_history_and_a_restore_leaves_them_the_pos_own_skill_comes_back(self):
+        skills = self.workspace / '.agents' / 'skills'
+        run = install(KIT, '-Workspace', self.workspace, '-SkillsFolder', skills, env=dict(os.environ, **IDENTITY))
+        self.assertEqual(0, run.returncode, run.stdout)
+        mine, routine, record = skills / 'mine' / 'SKILL.md', skills / 'daily' / 'SKILL.md', skills / 'po-kit-installation.json'
+        write_file(mine, 'Of Wednesday.')
+        # Saved by hand, all of it, one of the kit's own files forced in.
+        git(self.workspace, 'add', '-A')
+        git(self.workspace, 'commit', '-q', '-m', 'My skills')
+        self.assertEqual(['.agents/skills/mine/SKILL.md'], git(self.workspace, 'ls-files', '.agents').splitlines())
+        git(self.workspace, 'add', '-f', routine)
+        git(self.workspace, 'commit', '-q', '-m', 'By mistake')
+        copy = self.backup()
+        self.assertEqual(['files/.agents/skills/mine/SKILL.md'], [name for name in contents(self.place / copy) if '.agents' in name])
+        write_file(mine, 'Of Thursday.')
+        write_file(routine, 'What a later version of the kit installed.')
+        before = {path: path.read_bytes() for path in skills.rglob('*') if path.is_file() and path != mine}
+        self.assertIn(record, before)
+
+        self.restore(copy)
+
+        self.assertEqual('Of Wednesday.', mine.read_text(encoding='utf-8'))
+        self.assertEqual(before, {path: path.read_bytes() for path in skills.rglob('*') if path.is_file() and path != mine})
+
     def test_a_file_the_present_workspace_keeps_out_of_its_backups_is_never_replaced(self):
         write_file(self.workspace / 'drafts' / 'pitch.md', 'Of Wednesday.')
         copy = self.backup()
@@ -270,6 +327,54 @@ class RestoreTests(RestoreCase):
             ignore.write(b'drafts/\n')
 
         self.refused(copy, self.preview(copy)[1], reasons=['- drafts/pitch.md', 'Nothing was restored.'])
+
+    def test_a_shortcut_to_a_folder_that_stands_where_the_backup_holds_a_file_is_never_replaced(self):
+        write_file(self.workspace / 'archive', 'A file of Wednesday.')
+        copy, outside = self.backup(), self.root / 'elsewhere'
+        (self.workspace / 'archive').unlink()
+        write_file(outside / 'note.md', 'As it is.')
+        link(outside, self.workspace / 'archive')
+
+        self.refused(copy, self.preview(copy)[1], reasons=['- archive', 'Nothing was restored.'])
+
+        self.assertTrue(os.path.samefile(outside, self.workspace / 'archive'))
+        self.assertEqual('As it is.', (outside / 'note.md').read_text(encoding='utf-8'))
+
+    def test_a_workspace_keeps_its_own_identity_when_it_restores_the_backup_of_another_and_never_replaces_the_backups_of_the_other(self):
+        identity = 'state/workspace-id.json'
+        other = self.root / 'other'
+        shutil.copytree(self.workspace, other)
+        self.recorded(other)
+        add_inbox_note(other, 'of the other.md')
+        theirs = self.place / re.search(r'po-kit-backup-\S+\.zip', succeeded(self, other, 'backup', '-Now', FRIDAY).stdout)[0]
+        held = theirs.read_bytes()
+        self.backup()
+        own, before = read_json(self.workspace / identity), state(self.workspace)
+
+        _, undo = self.restore(theirs.name)
+
+        self.assertTrue((self.workspace / 'inbox' / 'of the other.md').exists())
+        self.assertEqual(own, read_json(self.workspace / identity))
+        self.backup(FRIDAY)
+        self.assertEqual(held, theirs.read_bytes(), 'the backup of the other workspace was replaced')
+        self.restore(undo, LATER)
+        self.assertEqual(before, state(self.workspace))
+
+    def test_a_workspace_without_an_identity_takes_that_of_the_backup_and_the_undo_gives_it_back_one_of_its_own(self):
+        other = self.root / 'other'
+        shutil.copytree(self.workspace, other)
+        self.recorded(other)
+        add_inbox_note(self.workspace, 'mine.md')
+        theirs = self.place / re.search(r'po-kit-backup-\S+\.zip', succeeded(self, other, 'backup', '-Now', FRIDAY).stdout)[0]
+        held = theirs.read_bytes()
+
+        _, undo = self.restore(theirs.name)
+
+        self.assertEqual(theirs.name[14:46], read_json(self.workspace / 'state' / 'workspace-id.json')['id'])
+        self.restore(undo, LATER)
+        self.assertTrue((self.workspace / 'inbox' / 'mine.md').exists())
+        self.backup(FRIDAY)
+        self.assertEqual(held, theirs.read_bytes(), 'the undone restore left the identity of the other workspace')
 
     def test_a_backup_without_its_history_takes_the_history_this_workspace_still_has_and_the_present_one_is_never_lost(self):
         # apply saves the whole of state/ in the history, mail exported there with it.
@@ -330,7 +435,8 @@ class RestoreTests(RestoreCase):
         self.assertEqual((2, 'The new sponsor'), (settings['format_version'], settings['sponsor']['name']))
         self.assertEqual(records_written(old), records_written(self.workspace))
         self.assertIn(git(old, 'rev-parse', 'HEAD').strip(), git(self.workspace, 'log', '--format=%H'))
-        self.assertEqual('', git(self.workspace, 'status', '--porcelain'))
+        # The identifier stays the workspace's own, which the history of the backup does not hold.
+        self.assertEqual('?? state/workspace-id.json\n', git(self.workspace, 'status', '--porcelain'))
         succeeded(self, self.workspace, 'check', '-Now', FRIDAY)
 
         self.restore(undo, LATER)

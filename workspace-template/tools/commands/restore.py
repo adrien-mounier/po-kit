@@ -27,6 +27,7 @@ import stat
 import unicodedata
 
 import backup_names
+from backup_names import NAME
 from machine import git, installation, is_link, put_in_place, remove
 from operation_lock import JOURNAL, follow_parent
 from register import WORKSPACE, Stop, field, given_path, read_json, say, stop, write_text
@@ -36,6 +37,8 @@ from restore import backup, head_of, many, refs_of, set_head
 GIT = WORKSPACE / '.git'
 STAGE = (WORKSPACE / JOURNAL).parent
 IDENTIFIER = 'state/workspace-id.json'
+# Where the history that a restore left is kept, by its day and time, those of the backup made before it.
+ASIDE = 'refs/po-kit/before-restore/'
 # The page that morning writes again: a change to it alone is no work of the PO's.
 DAY_PAGE = 'views/morning.html'
 STILL_HALFWAY = ('Everything needed to put it back is kept in .git/po-kit-restore: delete nothing there. Correct the cause, as a file open in another '
@@ -57,11 +60,7 @@ def same_name(name):
 def places(r):
     """The folders that hold backups: the PO's place, when it can be reached, and the folder beside the
     workspace, where a restore saves the present state when there is no such place."""
-    try:
-        place = [backup.backup_place(r.settings)]
-    except Stop:
-        place = []
-    return list(dict.fromkeys([*place, WORKSPACE.parent]))
+    return list(dict.fromkeys([backup.place_or_beside(r.settings)[0], WORKSPACE.parent]))
 
 
 def show_list(r):
@@ -95,6 +94,12 @@ class Present:
     and fingerprint, that of all this and of the backup to restore."""
     def __init__(self, r, copy):
         self.exported = backup.exported_test(r.connections, copy.connections)
+        self.installed = backup.installed_test()
+        # Its identifier is by what its backups are told from another workspace's: it keeps its own, but when
+        # the backup is the one made before a restore done here, which gives back what was there.
+        named = NAME.fullmatch(copy.path.name)
+        undone = named and named['to'] and git(WORKSPACE, 'rev-parse', '-q', '--verify', f'{ASIDE}{named["day"]}-{named["time"]}/HEAD', check=False)
+        self.keeps_identifier = (WORKSPACE / IDENTIFIER).exists() and undone != copy.about['commit']
         self.root = os.path.realpath(WORKSPACE)
         self.behind = {}
         names, self.messages, _ = backup.workspace_files(self.exported)
@@ -104,12 +109,13 @@ class Present:
         self.fingerprint = hashlib.sha256(everything.encode('utf-8')).hexdigest()[:12]
 
     def kept(self, name):
-        """Whether a restore leaves this path as it is: an exported message, the lock that this run holds,
-        or what lies behind a link, out of the workspace."""
+        """Whether a restore leaves this path as it is: an exported message, what the installer put there, the
+        lock that this run holds, the workspace's own identifier, or what lies behind a link, out of it."""
         parent = name.rpartition('/')[0]
         if parent not in self.behind:
             self.behind[parent] = same_name(os.path.realpath(WORKSPACE / parent)) != same_name(os.path.normpath(os.path.join(self.root, parent)))
-        return self.behind[parent] or name == 'state/operation.lock' or self.exported(name)
+        return (self.behind[parent] or name == 'state/operation.lock' or name == IDENTIFIER and self.keeps_identifier
+                or self.exported(name) or self.installed(name))
 
     def unsaved(self, copy):
         """The files that differ from the last commit and from the backup: what no history holds."""
@@ -135,10 +141,9 @@ def preview(r, copy, present):
     if not copy.about['history']:
         say('This backup holds the files and not the history, in which exported messages had been saved. '
             + ('This workspace still has that history: it goes back to that day with the files.' if known else 'The history starts again from this backup.'))
-    if len(places(r)) == 1:
-        say(f'The present state is saved first, as a backup beside the workspace, in {places(r)[0]}, as no backup place can be used: restoring that one undoes this restore.')
-    else:
-        say(f'The present state is saved first, as a backup in {places(r)[0]}: restoring that one undoes this restore.')
+    place, why = backup.place_or_beside(r.settings)
+    say(f'{why} The present state is saved first, as a backup beside the workspace, in {place}: restoring that one undoes this restore.' if why else
+        f'The present state is saved first, as a backup in {place}: restoring that one undoes this restore.')
     if any(map(present.exported, backup.history_files())):
         say('That backup cannot hold the present history, in which exported messages were saved. This workspace keeps that history, set aside, '
             'and finds it again when that backup is restored here; on another computer it would be lost.')
@@ -189,8 +194,8 @@ def drop_empty_folders(names):
 
 
 def set_refs(refs, aside=None):
-    """Puts every branch and tag as given, in one move. aside, a name under refs/po-kit/before-restore, keeps
-    those that change and the last commit."""
+    """Puts every branch and tag as given, in one move. aside, a name under ASIDE, keeps those that change
+    and the last commit."""
     now = refs_of(WORKSPACE)
     changes = [f'update {name} {found}' for name, found in refs.items() if now.get(name) != found] + [f'delete {name}' for name in now if name not in refs]
     if aside:
@@ -234,7 +239,8 @@ def replace(present, new, saved, aside):
     gone = [name for name in files if name not in theirs]
     changed = [name for name, found in theirs.items() if files.get(name) != found]
     known = {same_name(name) for name in files}
-    in_the_way = [name for name in changed if same_name(name) not in known and os.path.lexists(WORKSPACE / name) and not (WORKSPACE / name).is_dir()]
+    in_the_way = [name for name in changed if same_name(name) not in known and os.path.lexists(WORKSPACE / name)
+                  and (is_link(WORKSPACE / name) or not (WORKSPACE / name).is_dir())]
     if in_the_way:
         stop('These files of the backup would replace files that this workspace keeps out of its backups, so that the one made before the restore does not hold them. '
              'Nothing was restored. Move them out of the workspace, then restore again:', *(f'- {name}' for name in in_the_way))
@@ -303,7 +309,7 @@ def carry_out(r, copy, present):
             stop(f'The kit on this computer is at {kit_version(new)}, and this workspace at {kit_version(WORKSPACE) or "an earlier version"}. Nothing was changed. '
                  'Run the installer on this workspace, then restore again.')
         before = field(r.settings, 'backup_folder')
-        place, day, time = places(r)[0], r.now[:10], r.now[11:19].replace(':', '')
+        (place, why), day, time = backup.place_or_beside(r.settings), r.now[:10], r.now[11:19].replace(':', '')
 
         def name_of(own):
             name = backup_names.before_restore(own, day, time, copy.moment.at)
@@ -314,13 +320,15 @@ def carry_out(r, copy, present):
             kept, about, _ = backup.save(r, place, name_of)
         except Stop as stopped:
             stop('The present state could not be saved first, so nothing was restored:', *stopped.lines)
-        replace(present, new, about['contents'], f'refs/po-kit/before-restore/{day}-{time}')
+        replace(present, new, about['contents'], f'{ASIDE}{day}-{time}')
     finally:
         try:
             clear()
         except OSError:
             pass  # The next restore clears it.
-    say(f'Restored: the workspace is as it was on {copy.when(r.settings)}.', f'The state before is saved: {kept}', f'To undo this restore: restore "{kept.as_posix()}"')
+    say(f'Restored: the workspace is as it was on {copy.when(r.settings)}.',
+        f'{why} The state before is saved beside the workspace: {kept}' if why else f'The state before is saved: {kept}',
+        f'To undo this restore: restore "{kept.as_posix()}"')
     if failed:
         say("As before the restore it undoes, the register does not pass the kit's check, which says:", *failed)
     say(*restore.not_here(WORKSPACE))

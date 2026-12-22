@@ -16,8 +16,11 @@ the PO's. The identifier is in state/workspace-id.json, which the first backup w
                    paths whose content is not in it, being a link or a folder with a history of its own
 
 What the folders named in connections.json hold is left out, those of the notes and the calendar aside:
-the mail, the chat messages and the tickets exported there are other people's. A folder it named in an
-earlier commit counts too. When any commit of the history holds such a file, the history is left out.
+the mail, the chat messages and the tickets exported there are other people's. A folder it named once,
+in an earlier commit or when a command of the launcher ran, counts too. When any commit of the history
+holds such a file, the history is left out.
+
+What the installer put in a skills folder inside the workspace is left out: another computer has its own.
 
 The file is written beside its final name, read back and checked, then put in place in one move. Only
 then are the older ones sorted out: kept are those of the last 14 days, the last of each month until it
@@ -40,8 +43,9 @@ import zipfile
 import zlib
 
 import backup_names
-from machine import put_in_place
-from register import WORKSPACE, Stop, field, git, is_iso_date, parse_day, read_json, record_backup, say, stop, text_of, write_json
+from machine import RECORD, put_in_place, read_record, skills_folder
+from register import (MESSAGE_FOLDERS, WORKSPACE, Stop, field, folders_remembered, git, is_iso_date, message_folders, parse_day, read_json, record_backup,
+                      say, stop, text_of, write_json)
 
 FORMAT = 1
 LIST = 'backup.json'
@@ -102,15 +106,9 @@ def within(paths, folder):
     return any(path == outer or path.startswith(outer + '/') for path in paths for outer in folder)
 
 
-def message_folders(connections):
-    """The folders that connections name for the mail, the chat messages and the tickets, whatever the
-    mode of the source now, as (source, folder named, its spellings)."""
-    found = []
-    for source, connection in connections.items() if isinstance(connections, dict) else ():
-        folder = field(connection, 'folder')
-        if source.casefold() not in ('notes', 'calendar') and isinstance(folder, str) and folder.strip():
-            found.append((source, folder, spellings(os.path.join(WORKSPACE, folder.strip().replace('\\', '/')))))
-    return found
+def folder_spellings(folder):
+    """The spellings of a folder as the connections name it."""
+    return spellings(os.path.join(WORKSPACE, folder.strip().replace('\\', '/')))
 
 
 def exported_test(connections, *others):
@@ -118,14 +116,21 @@ def exported_test(connections, *others):
     others are connections of another time, as those of a backup, which count as an earlier commit's."""
     own_files = [spellings(WORKSPACE / name) for name in OWN_FOLDERS]
     folders = []
-    for source, named, folder in message_folders(connections):
+    for source, named in message_folders(connections):
+        folder = folder_spellings(named)
         if any(within(own, folder) for own in own_files):
             stop(f"connections.json says {source} is read from the folder '{named}', which holds the workspace's own files: exported messages "
                  'could not be told from them, nor left out. No backup was made. Give the exported files a folder of their own.')
         folders.append(folder)
-    # What an earlier commit named: a source since read another way leaves its files behind.
+    # What was named once: a source since read another way leaves its files behind. The launcher keeps the
+    # folders it saw; an earlier commit, in the history or in one a restore set aside, may name others.
+    try:
+        earlier = [str(folder) for folder in folders_remembered()]
+    except (OSError, ValueError, KeyError, TypeError):
+        stop(f'The list of the folders of exported messages cannot be read, so they could not be left out: {MESSAGE_FOLDERS}. No backup was made. '
+             'Correct it: {"folders": [...]}, with every folder that connections.json has named for the mail, the chat or the tickets.')
     others = list(others)
-    for line in git('rev-list', '--objects', '--full-history', *REFS, '--', 'connections.json'):
+    for line in git('rev-list', '--objects', '--full-history', *REFS, '--glob=refs/po-kit/before-restore/*', '--', 'connections.json'):
         blob, _, path = line.partition(' ')
         if path != 'connections.json':
             continue
@@ -133,19 +138,34 @@ def exported_test(connections, *others):
             others.append(json.loads('\n'.join(git('cat-file', 'blob', blob)).lstrip('\ufeff')))
         except ValueError:
             continue
-    for earlier in others:
-        # ponytail: one that held the workspace's own files, a slip since corrected, tells nothing apart and is passed over.
-        folders += [folder for _, _, folder in message_folders(earlier) if not any(within(own, folder) for own in own_files)]
+    for connected in others:
+        earlier += [folder for _, folder in message_folders(connected)]
+    # ponytail: one that held the workspace's own files, a slip since corrected, tells nothing apart and is passed over.
+    folders += [folder for folder in map(folder_spellings, dict.fromkeys(earlier)) if not any(within(own, folder) for own in own_files)]
+    return under(folders)
+
+
+def under(folders):
+    """The test that says whether a path of the workspace is one of these, each given by its spellings, or in one."""
     parents = {}
 
-    def exported(name):
+    def is_under(name):
         parent, _, last = name.rpartition('/')
         if parent not in parents:
             parents[parent] = spellings(WORKSPACE / parent)
         last = unicodedata.normalize('NFC', last).casefold()
         paths = {f'{path}/{last}' for path in parents[parent]}
         return any(within(paths, folder) for folder in folders)
-    return exported
+    return is_under
+
+
+def installed_test():
+    """The test that says whether a path of the workspace is what the installer put in the skills folder, when
+    that is in the workspace: the routines and the installation record are this machine's, in no backup."""
+    # The workspace's .git/info/exclude names them too; a file saved in the history before it did is still listed.
+    skills = skills_folder(WORKSPACE)
+    record = read_record(skills) if skills else None
+    return under([spellings(record.skills / name) for name in (RECORD, *record.installed)] if record else [])
 
 
 def history_files():
@@ -154,20 +174,35 @@ def history_files():
                       '-m', '--diff-filter=A', *REFS)
 
 
-def backup_place(settings):
-    """The folder the PO chose. It is never created: one that is not there is a disk unplugged, a share
-    or a cloud folder that is away, and a folder made in its stead would look like a backup."""
+def looked_for(settings):
+    """The folder the PO chose, or None, then why it cannot be used and what to do. It is never created:
+    one that is not there is a disk unplugged, a share or a cloud folder that is away, and a folder made
+    in its stead would look like a backup."""
     given = field(settings, 'backup_folder')
     if not isinstance(given, str) or not given.strip():
-        stop('No backup place is set. No backup was made. Ask the PO for a folder and write it as backup_folder in settings.json.')
+        return None, 'No backup place is set.', 'Ask the PO for a folder and write it as backup_folder in settings.json.'
     place = Path(os.path.abspath(os.path.join(WORKSPACE, given.strip().replace('\\', '/'))))
     if within(spellings(place), spellings(WORKSPACE)):
-        stop(f'The backup place, {place}, is in the workspace itself, and would be lost with it. No backup was made. '
-             'Ask the PO for a folder elsewhere and write it as backup_folder in settings.json.')
+        return (None, f'The backup place, {place}, is in the workspace itself, and would be lost with it.',
+                'Ask the PO for a folder elsewhere and write it as backup_folder in settings.json.')
     if not place.is_dir():
-        stop(f'The backup place cannot be reached: {place} is not there, or is no folder. No backup was made. The kit does not create it. '
-             'It is backup_folder in settings.json.')
+        return (None, f'The backup place cannot be reached: {place} is not there, or is no folder.',
+                'The kit does not create it. It is backup_folder in settings.json.')
+    return place, '', ''
+
+
+def backup_place(settings):
+    place, why, what_to_do = looked_for(settings)
+    if not place:
+        stop(f'{why} No backup was made. {what_to_do}')
     return place
+
+
+def place_or_beside(settings):
+    """Where the state before a restore or an update is saved: in the backup place, or beside the
+    workspace, with the reason, when there is none that can be used."""
+    place, why, _ = looked_for(settings)
+    return place or WORKSPACE.parent, why
 
 
 def write_archive(path, about, files):
@@ -225,10 +260,13 @@ def workspace_files(exported):
     """What a backup of the workspace holds: its files, how many exported messages it leaves out, and
     the links and folders with a history of their own, whose content it leaves out."""
     files, messages, left_out = [], 0, []
+    installed = installed_test()
     for name in zero_ended('ls-files', '-z', '--cached', '--others', '--exclude-standard'):
         path = WORKSPACE / name
         if exported(name.rstrip('/')):
             messages += 1
+        elif installed(name):
+            continue
         elif path.is_symlink() or path.is_dir():
             left_out.append(name.rstrip('/'))
         elif path.exists():
