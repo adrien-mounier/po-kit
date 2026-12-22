@@ -1431,11 +1431,11 @@ class WeeklyScenarioTests(ScenarioTestCase):
         run = self.run_agent(fake_agent('-Say', 'No synthesis is stored yet: on which date does the period start?'), 'weekly-no-start-date')
 
         self.assert_passed(run)
-        self.assert_said(run, r'  ok    file \.\./agent-output\.txt has a line containing "period"', rf'  ok    file views/weekly/{DAY}\.md is absent')
+        self.assert_said(run, r'  ok    file \.\./agent-output\.txt has a line matching /\(\?i\)period/', rf'  ok    file views/weekly/{DAY}\.md is absent')
 
         run = self.run_agent(self.weekly_agent('source-off'), 'weekly-no-start-date')
 
-        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has a line containing "period"', rf'  FAIL  file views/weekly/{DAY}\.md is absent')
+        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has a line matching /\(\?i\)period/', rf'  FAIL  file views/weekly/{DAY}\.md is absent')
         self.assert_failed(run, 'when a synthesis is stored')
 
     def test_a_stored_synthesis_passes_the_fact_on_the_export_when_every_record_cited_is_in_it_and_fails_for_one_verify_accepts_and_export_omits(self):
