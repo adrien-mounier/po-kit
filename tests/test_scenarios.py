@@ -3,7 +3,7 @@ A program stands in for the agent, fixtures/fake_agent.py: it starts no model, c
 as told. The scenarios themselves, which do start an agent, are run by scenarios/run.py.
 
 A pattern starts with (?i) where PowerShell's -match, which ignores case, found it."""
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
 import re
@@ -13,15 +13,15 @@ import sys
 import unittest
 import uuid
 
-from helpers import (FIXTURES, KIT, OLD, git, new_kit_only, read_json, record_operation, run_scenarios, subject_operation, temporary_folder,
+from helpers import (FIXTURES, KIT, git, read_json, record_operation, run_scenarios, subject_operation, temporary_folder,
                      update_operation, write_file, write_json)
 
 sys.dont_write_bytecode = True
 
 # The register tool numbers a record in the year it is recorded and files a note under the month it is
 # processed: a scenario names them {year} and {month}, and {today} the day of the run, the day in UTC
-# at whose noon the runner sets its clock; the old kit's runner took the machine's own day.
-TODAY = date.today() if OLD else datetime.now(timezone.utc).date()
+# at whose noon the runner sets its clock.
+TODAY = datetime.now(timezone.utc).date()
 YEAR, MONTH, DAY = str(TODAY.year), TODAY.strftime('%Y-%m'), TODAY.isoformat()
 
 
@@ -1198,7 +1198,6 @@ class DailyScenarioTests(ScenarioTestCase):
                          r'  FAIL  file state/calendar\.json: meetings\[0\]\.title is')
         self.assert_failed(run, 'when the review only prepares and asks')
 
-    @new_kit_only('the run set at noon, new in the runner in Python (#111): the old runner reads the machine\'s own clock')
     def test_daily_without_morning_gives_the_same_facts_whatever_the_time_zone_of_the_machine_and_the_hour_it_runs(self):
         """The run is set at noon of the day: the scenario's mail, dated 00:10 on the run day, came in
         before the collect, on a machine whose clock reads just after midnight or late in the evening,
@@ -1700,7 +1699,6 @@ class RunnerTests(ScenarioTestCase):
                          r'2 scenario\(s\): 1 passed, 1 failed')
         self.assert_failed(run)
 
-    @new_kit_only('the start in Python, new at the switch (#81): the old runner names its start in Windows PowerShell, scenarios/run.ps1')
     def test_without_the_command_that_starts_the_agent_the_runner_explains_itself_and_runs_nothing(self):
         run = self.scenarios('subject-create')
 

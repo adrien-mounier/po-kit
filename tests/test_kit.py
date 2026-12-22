@@ -17,9 +17,8 @@ PRODUCTS = r'\b((?i:Gmail|Jira|Azure DevOps|Microsoft Teams|Mattermost|Webex|Goo
 AGENTS = r'(?i)\b(Claude|Codex|Copilot|Gemini|MCP)\b'
 # CSS writes a value of type URL as type(<url>): that one is no placeholder.
 PLACEHOLDERS = r'(?<!type\()<(HOME|KIT|WORKSPACE|account-id|host|internal-tool|mail-connector|port|tracker-connector|url)>'
-# The files that hold these lists: this one, and the PowerShell file it was ported from, which the
-# old kit still holds.
-HOLDING_THE_LISTS = ('tests/test_kit.py', 'tests/kit.tests.ps1')
+# The file that holds these lists: this one.
+HOLDING_THE_LISTS = ('tests/test_kit.py',)
 
 
 def text_of(path):

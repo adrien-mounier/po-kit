@@ -7,7 +7,7 @@ import sys
 import time
 import unittest
 
-from helpers import new_kit_only, new_workspace
+from helpers import new_workspace
 
 sys.dont_write_bytecode = True
 RUNNING = 'A PO Kit operation is running on this workspace. Nothing was done. Run the command again once it has ended.'
@@ -31,8 +31,6 @@ def run(r):
 '''
 
 
-@new_kit_only("the new lock, the system's own file lock: each test holds it with a command written in Python, which the "
-              'old register tool cannot run')
 class OperationLockTests(unittest.TestCase):
     def setUp(self):
         self.workspace = new_workspace(self)

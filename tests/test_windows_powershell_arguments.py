@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import KIT_ROOT, commit_all, edit_json, git, new_kit_only, new_workspace, po, set_proposal, succeeded
+from helpers import KIT_ROOT, commit_all, edit_json, git, new_workspace, po, set_proposal, succeeded
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(KIT_ROOT / 'workspace-template' / 'tools'))
@@ -36,8 +36,6 @@ foreach ($word in $list) {
 
 
 class ArgumentTests(unittest.TestCase):
-    @new_kit_only("it checks the new tool's reproduction of the arguments Windows PowerShell 5.1 handed on; the old tool "
-                  'handed them through Windows PowerShell 5.1 itself, and has no reproduction to check')
     @unittest.skipUnless(os.name == 'nt', 'Windows PowerShell 5.1 runs on Windows only')
     def test_the_kit_hands_a_program_what_windows_powershell_handed_it(self):
         temporary = tempfile.TemporaryDirectory(prefix='po-kit-tests-arguments ')

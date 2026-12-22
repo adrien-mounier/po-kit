@@ -1,7 +1,7 @@
 """A program of the kit that meets an unexpected error says so in one line, its message, on the error
 output, and fails with exit code 1, as Windows PowerShell's error did in the old tool (#59). Since
 the move to Python the same errors printed a Python traceback of a dozen lines, which an agent may
-read as the kit being broken. This is a listed difference from the old tool, not a copy: PowerShell
+read as the kit being broken. This differs from the old tool on purpose, not a copy: PowerShell
 printed its error with the line of the script that failed."""
 import os
 import subprocess
@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import KIT_ROOT, git, new_kit_only, new_workspace
+from helpers import KIT_ROOT, git, new_workspace
 
 sys.dont_write_bytecode = True
 NOW = '2026-03-02T08:30:00+01:00'
@@ -22,8 +22,6 @@ def start(program, *args, env=None):
     return subprocess.run([sys.executable, '-B', str(program), *map(str, args)], capture_output=True, env=dict(os.environ, **(env or {})))
 
 
-@new_kit_only("a listed difference: the new kit says an unexpected error in one line, where the old tool printed "
-              "Windows PowerShell's error with the line of the script and where it stood")
 class CrashTests(unittest.TestCase):
     def assertOneLine(self, done, holds):
         said = done.stderr.decode('utf-8', 'replace')

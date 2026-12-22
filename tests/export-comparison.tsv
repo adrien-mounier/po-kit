@@ -7,10 +7,10 @@
 #   rename  <path in the export>  <path in the install>   the name the kit gives it
 #   reason  <path in the export>  <reason>  [what differs]
 #
-# The reason is one of five: redaction repaired, public work merged, a name made generic, the
+# The reason is one of six: redaction repaired, public work merged, a name made generic, the
 # parent folder removed, rewritten in Python (step 3), for a file of the export the move to Python
-# replaced, compared with what replaced it. Each ticket that brings a file in adds its reason here,
-# beside its path.
+# replaced, compared with what replaced it, and made neutral (step 4), for a file the neutral kit
+# changed. Each ticket that brings a file in adds its reason here, beside its path.
 
 rename	skills/example-bank-capture-updates/	skills/capture/
 rename	skills/example-bank-daily-review/	skills/daily/

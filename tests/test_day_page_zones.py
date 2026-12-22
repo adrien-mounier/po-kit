@@ -7,7 +7,7 @@ import re
 import sys
 import unittest
 
-from helpers import commit_all, edit_json, new_kit_only, new_workspace, read_page, register
+from helpers import commit_all, edit_json, new_workspace, read_page, register
 
 sys.dont_write_bytecode = True
 NOW = '2026-03-02T08:30:00+01:00'
@@ -27,11 +27,9 @@ class DayPageZoneTests(unittest.TestCase):
         data = re.search(r'<script type="application/json" id="morning-data">(.*?)</script>', page, re.S)[1]
         return json.loads(data)['timezone']
 
-    @new_kit_only('the time zone table: the old day page knew five Windows names, and drew any other zone at a fixed offset')
     def test_a_windows_name_the_page_did_not_know_is_shown_by_its_usual_name(self):
         self.assertEqual('Asia/Calcutta', self.page_zone('India Standard Time'))
 
-    @new_kit_only('the time zone table: the old day page knew five Windows names, and drew any other zone at a fixed offset')
     def test_a_usual_name_is_shown_as_it_is(self):
         self.assertEqual('Europe/Paris', self.page_zone('Europe/Paris'))
 

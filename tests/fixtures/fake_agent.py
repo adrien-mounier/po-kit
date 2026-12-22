@@ -1,7 +1,6 @@
 """Stands in for the agent in the tests of the scenario runner. It starts no model: it is started in
 the workspace, reads its prompt on standard input as an agent does, and does as told. Rewritten in
-Python from fake-agent.ps1. It starts the kit's programs with the Python it runs on; in a workspace
-of the old kit, which has no tools/register.py, it starts them through Windows PowerShell.
+Python from fake-agent.ps1. It starts the kit's programs with the Python it runs on.
 
   -Note <name>      saves the prompt as a note of the inbox, as a routine saves a pasted text
   -Prepare          first, has the daily's helper prepare a daily review, as the daily routine does
@@ -90,7 +89,6 @@ VALUES = ('Note', 'Connections', 'Proposal', 'Found', 'Unavailable', 'Append', '
           'Questions', 'Report', 'Say', 'Intake', 'SteeringNotes', 'Read', 'Changes', 'BacklogShow', 'BacklogApply', 'Order',
           'Alerts', 'Now', 'Since', 'Presentation', 'DayPlan', 'Waiting', 'Resolution', 'Finish')
 SWITCHES = ('Pending', 'Scoped', 'Plain', 'Check', 'Morning', 'ByHand', 'Stream', 'Ranking', 'Steering', 'Prepare')
-OLD_KIT = not Path('tools', 'register.py').exists()
 STREAM = False
 
 
@@ -106,12 +104,10 @@ def write(path, text):
 
 def dated(text):
     """The text with {today} and {year} of the day, and {workday+N} and {workday-N}; a time at +01:00
-    after one of these dates, at the offset of the clock the runner sets, as the runner writes it (the
-    old kit's runner writes it as it is)."""
+    after one of these dates, at the offset of the clock the runner sets, as the runner writes it."""
     today = date.today()
-    if not OLD_KIT:
-        offset = datetime.now().astimezone().isoformat()[-6:]
-        text = RUN_TIME.sub(lambda found: found[1] + offset, text)
+    offset = datetime.now().astimezone().isoformat()[-6:]
+    text = RUN_TIME.sub(lambda found: found[1] + offset, text)
 
     def workday(found):
         at, step = today, -1 if found[1] == '-' else 1
@@ -125,8 +121,6 @@ def dated(text):
 
 def command(tool, args):
     """The command line that starts a program of the workspace's kit."""
-    if OLD_KIT and tool != 'review':
-        return ['powershell.exe', '-NoProfile', '-File', str(Path('tools', f'{tool}.ps1')), *args]
     return [sys.executable, '-B', str(Path('tools', f'{tool}.py')), *args]
 
 

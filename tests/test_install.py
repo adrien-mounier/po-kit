@@ -12,7 +12,7 @@ import subprocess
 import sys
 import unittest
 
-from helpers import (IDENTITY, KIT, OLD, OLD_KIT_ENV, git, install, new_kit_only, old_kit, program, read_json, register_state, set_proposal, snapshot,
+from helpers import (IDENTITY, KIT, OLD_KIT_ENV, git, install, old_kit, read_json, register_state, set_proposal, snapshot,
                      subject_operation, succeeded, temporary_folder, without_identity, write_file, write_json)
 
 sys.dont_write_bytecode = True
@@ -32,9 +32,6 @@ def new_kit(test):
     kit.mkdir()
     for part in ('workspace-template', 'routines'):
         shutil.copytree(KIT / part, kit / part)
-    if OLD:
-        # The old kit's installer lies at its root.
-        shutil.copy2(KIT / 'install.ps1', kit)
     git(kit, 'init', '-q')
     git(kit, 'config', 'core.autocrlf', 'false')
     return kit
@@ -191,7 +188,6 @@ class InstallerTests(unittest.TestCase):
         self.assertRegex(run.stdout, '(?i)The day plan cannot be read on purpose')
         self.assertNotRegex(run.stdout, '(?i)The Python tools run on this machine')
 
-    @new_kit_only('the start in Python, new at the switch (#81): the old rules start the launcher through Windows PowerShell')
     def test_the_workspace_rules_come_from_the_kit_and_state_the_five_rules_and_how_to_call_the_register_tool_the_companion_file_imports_them(self):
         workspace, skills = install_target(self)
 
@@ -371,14 +367,13 @@ class InstallerTests(unittest.TestCase):
                          'files the kit does not own in the commit of the update')
         self.assertEqual(story.status_before, git(story.workspace, 'status', '--porcelain'), 'changes the PO has not saved yet')
 
-    @new_kit_only('the update to the kit in Python, new at the switch (#81)')
     def test_an_update_of_a_workspace_the_old_kit_installed_keeps_every_file_of_the_po_leaves_no_powershell_in_its_tools_and_its_commands_run_through_the_new_start(self):
         # A workspace as the PO has it before the switch: installed by the old kit, a subject saved
         # through its launcher, and a file of the PO's own.
         workspace, skills = install_target(self)
 
         def through_the_old_kit(script, *args):
-            run = subprocess.run([*program(None, script, in_powershell=True), *map(str, args)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            run = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-File', str(script), *map(str, args)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                  encoding='utf-8', errors='replace', env=dict(os.environ, **IDENTITY, **OLD_KIT_ENV))
             self.assertEqual(0, run.returncode, f'exit code of {script.name}, with output: {run.stdout}')
 
@@ -530,7 +525,6 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse(workspace.exists(), 'a workspace was created')
         self.assertFalse(skills.exists(), 'a skills folder was created')
 
-    @new_kit_only('the start in Python, new at the switch (#81): the old installer names its start in Windows PowerShell, install.ps1')
     def test_without_both_locations_the_installer_explains_itself_and_installs_nothing(self):
         workspace, skills = install_target(self)
         identity = dict(os.environ, **IDENTITY)
@@ -546,7 +540,6 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(1, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertFalse(skills.exists(), 'a skills folder was created')
 
-    @new_kit_only('the check for git, new in #69: the old installer ran git without looking for it first')
     def test_on_a_machine_without_git_the_installer_stops_before_it_writes_anything_and_says_the_kit_needs_it(self):
         path = os.pathsep.join(folder for folder in os.environ['PATH'].split(os.pathsep)
                                if folder and not any((Path(folder) / name).is_file() for name in ('git', 'git.exe')))
@@ -560,7 +553,6 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse(workspace.exists(), 'a workspace was created')
         self.assertFalse(skills.exists(), 'a skills folder was created')
 
-    @new_kit_only("the UTF-8 guard: the old installer, in PowerShell, printed in the console's code page, which garbles an accent")
     def test_a_workspace_whose_folder_names_hold_accents_installs_and_the_installer_prints_them_whole(self):
         root = temporary_folder(self)
         workspace, skills = root / "Réunion d'équipe" / 'espace PO', root / 'compétences'

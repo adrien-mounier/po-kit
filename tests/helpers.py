@@ -8,10 +8,7 @@ A test file is any tests/test_*.py. Adding one needs no change anywhere.
 
 A test builds a temporary workspace under version control, runs a command through its launcher as
 the agent does, and asserts on what a PO would see: the files written, what was printed and the exit
-code. The tests drive the kit as it stands. With PO_KIT_TESTS_OLD_KIT=1 they drive the old kit
-instead, the kit at the fixed point a58ecd6 taken from the repository's history, whose launcher,
-installer and scenario runner are in Windows PowerShell: on Windows only, and from a clone that
-holds that commit. A test of what only the new kit does is marked @new_kit_only, and skipped there.
+code. The tests drive the kit as it stands.
 """
 import atexit
 from functools import cache, partial
@@ -30,8 +27,8 @@ from pathlib import Path
 # This repository: the tests, and the kit as it stands.
 KIT_ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = KIT_ROOT / 'tests' / 'fixtures'
+# The PowerShell kit, whose installed workspace the test of an update starts from.
 OLD_KIT = 'a58ecd6'
-OLD = os.environ.get('PO_KIT_TESTS_OLD_KIT') == '1'
 # The installer and a test kit commit as whoever git knows on the machine; a test machine may know nobody.
 IDENTITY = {'GIT_AUTHOR_NAME': 'PO Kit tests', 'GIT_COMMITTER_NAME': 'PO Kit tests',
             'GIT_AUTHOR_EMAIL': 'tests@example.com', 'GIT_COMMITTER_EMAIL': 'tests@example.com'}
@@ -68,16 +65,7 @@ def old_kit():
 # kit's do, so that what Python prints is the same.
 OLD_KIT_ENV = {'PYTHONDONTWRITEBYTECODE': '1', 'UV_PYTHON': sys.executable}
 # The kit under test: the one a workspace is made from, and whose installer runs.
-KIT = old_kit() if OLD else KIT_ROOT
-if OLD:
-    os.environ.update(OLD_KIT_ENV)
-
-
-def new_kit_only(why):
-    """Marks a test of what only the new kit does (the Mac, the new lock, the time zone table, the
-    UTF-8 guard, a command written in Python): it is skipped when the tests drive the old kit. why
-    says why the old kit cannot pass it."""
-    return unittest.skipIf(OLD, f'new kit only: {why}')
+KIT = KIT_ROOT
 
 
 def temporary_folder(test):
@@ -136,50 +124,41 @@ def register_state(workspace):
 
 # --- Running the kit --------------------------------------------------------------------------
 
-def program(new, old, in_powershell=OLD):
-    """The command that starts a program of the kit under test, or of the old kit when in_powershell
-    says so: the new kit's, in Python, with the Python the tests run on; the old kit's, in PowerShell,
-    through Windows PowerShell. For a test that reads what was printed byte for byte; any other
-    starts the program through start."""
-    return ['powershell.exe', '-NoProfile', '-NonInteractive', '-File', str(old)] if in_powershell else [sys.executable, '-B', str(new)]
-
-
-def start(new, old, *args, **options):
-    """Starts a program of the kit under test once. Gives back what it printed, its errors in place
-    among the rest, as stdout, and its exit code, as returncode. options go to subprocess.run: cwd, env."""
-    return subprocess.run([*program(new, old), *map(str, args)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+def start(program, *args, **options):
+    """Starts a program of the kit under test once, with the Python the tests run on. Gives back what
+    it printed, its errors in place among the rest, as stdout, and its exit code, as returncode.
+    options go to subprocess.run: cwd, env."""
+    return subprocess.run([sys.executable, '-B', str(program), *map(str, args)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           encoding='utf-8', errors='replace', **options)
 
 
 def po(workspace, *args, **options):
     """Runs a command through the workspace's launcher, by its full path, as the agent does:
     po(workspace, 'apply', '-Today', '2026-03-02')."""
-    tools = Path(workspace) / 'tools'
-    return start(tools / 'po.py', tools / 'po.ps1', *args, **options)
+    return start(Path(workspace) / 'tools' / 'po.py', *args, **options)
 
 
 def register(workspace, *args, **options):
     """Runs the workspace's register tool directly, past the launcher, its lock, its save receipt and
     the day page it writes after a save. For a test that compares the two, or whose fixture was
     built so; a new test goes through po."""
-    tools = Path(workspace) / 'tools'
-    return start(tools / 'register.py', tools / 'register.ps1', *args, **options)
+    return start(Path(workspace) / 'tools' / 'register.py', *args, **options)
 
 
 def install(kit, *args, **options):
     """Runs the installer of a kit once: install(kit, '-Workspace', folder, '-SkillsFolder', folder).
     Give env=dict(os.environ, **IDENTITY) on a machine that may know nobody."""
-    return start(Path(kit) / 'workspace-template' / 'tools' / 'install.py', Path(kit) / 'install.ps1', *args, **options)
+    return start(Path(kit) / 'workspace-template' / 'tools' / 'install.py', *args, **options)
 
 
 def run_scenarios(kit, *args, **options):
     """Runs the scenario runner of a kit once: run_scenarios(kit, '-Agent', command, scenario)."""
-    return start(Path(kit) / 'scenarios' / 'run.py', Path(kit) / 'scenarios' / 'run.ps1', *args, **options)
+    return start(Path(kit) / 'scenarios' / 'run.py', *args, **options)
 
 
 def operation_lock(workspace):
     """The operation lock of a workspace, held as the daily's helper holds it: by the lock module of
-    the workspace's own tools, old kit or new. with operation_lock(workspace): ..."""
+    the workspace's own tools. with operation_lock(workspace): ..."""
     spec = importlib.util.spec_from_file_location('operation_lock', Path(workspace) / 'tools' / 'operation_lock.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

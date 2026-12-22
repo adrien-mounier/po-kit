@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
-        # The old kit's tests take a58ecd6 from the history.
+        # The update of a workspace the PowerShell kit installed takes a58ecd6 from the history.
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v10.4.2
@@ -26,28 +26,6 @@ jobs:
           enable-cache: false
       - shell: cmd
         run: uv run --no-project --python 3.12 python -m unittest discover -s tests -v
-  # The side-by-side run (#80): the old kit at a58ecd6, taken from the history, and the kit as it
-  # stands walk the same journey through every fictional workspace, in shards, on Windows, where the
-  # old kit runs. Each shard must pass. The first shard also walks two installs of one kit.
-  side-by-side:
-    runs-on: windows-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - uses: astral-sh/setup-uv@v10.4.2
-        with:
-          version: '0.11.28'
-          enable-cache: false
-      - shell: cmd
-        env:
-          PO_KIT_SIDE_BY_SIDE: ${{ matrix.shard }}/8
-        run: uv run --no-project --python 3.12 python -m unittest discover -s tests -p test_side_by_side.py -k SideBySideTests -v
   mac:
     runs-on: macos-latest
     timeout-minutes: 120

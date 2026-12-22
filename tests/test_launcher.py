@@ -7,7 +7,7 @@ import sys
 import time
 import unittest
 
-from helpers import KIT, git, new_kit_only, new_workspace, operation_lock, po, read_json, register, snapshot, subject_operation, succeeded, temporary_folder, write_json
+from helpers import KIT, git, new_workspace, operation_lock, po, read_json, register, snapshot, subject_operation, succeeded, temporary_folder, write_json
 from test_operation_lock import HOLD
 
 sys.dont_write_bytecode = True
@@ -55,7 +55,6 @@ class LauncherTests(unittest.TestCase):
         output, _ = process.communicate(timeout=60)
         return process.returncode, output
 
-    @new_kit_only('the new lock: the test holds it with a command written in Python, which the old register tool cannot run')
     def test_an_operation_started_while_another_runs_is_refused_and_does_nothing(self):
         holding = self.hold()
 
@@ -78,7 +77,6 @@ class LauncherTests(unittest.TestCase):
         status = git(self.workspace, 'status', '--porcelain', '--untracked-files=all')
         self.assertNotIn('operation.lock', status)
 
-    @new_kit_only('the new lock: the test holds it with a command written in Python, which the old register tool cannot run')
     def test_a_command_the_running_operation_starts_itself_is_let_through(self):
         # Started by an operation of the launcher.
         code, output = self.release(self.hold('nested'))
@@ -95,7 +93,6 @@ class LauncherTests(unittest.TestCase):
             stranger = po(self.workspace, 'check', env=dict(env, PO_KIT_LOCK_TOKEN='0' * 32))
             self.assertEqual(1, stranger.returncode)
 
-    @new_kit_only('the new lock: the test holds it with a command written in Python, which the old register tool cannot run')
     def test_a_crash_leaves_nothing_that_blocks_the_next_operation(self):
         # An operation of the launcher, killed while it runs.
         holding = self.hold()
@@ -130,13 +127,11 @@ class LauncherTests(unittest.TestCase):
             self.assertLess(time.monotonic(), deadline, 'the command the launcher started never ended')
             time.sleep(0.1)
 
-    @new_kit_only('the new lock: the test holds it with a command written in Python, which the old register tool cannot run')
     def test_killing_the_program_that_started_the_launcher_frees_the_lock(self):
         # The start the routines name is uv, which starts the launcher and waits for it: an agent
         # that kills the start, at the end of its time limit, kills uv and not the launcher.
         self.assert_killing_the_starter_frees_the_lock(self.hold(starter=STARTER))
 
-    @new_kit_only("the daily's helper ending with the program that started it, new in #107")
     def test_killing_the_program_that_started_the_daily_s_helper_frees_the_lock(self):
         # The helper holds the lock while its append previews the draft: here, a preview that runs
         # until the test releases it.
@@ -197,7 +192,6 @@ class OneWorkspaceTests(unittest.TestCase):
                     self.assertRegex(run.stdout, rf'(?i){says}.* Nothing was done\. It is project_folders in settings\.json\.')
                     self.assertEqual(before, snapshot(workspace), 'files of the workspace')
 
-    @new_kit_only('the start in Python, new at the switch (#81): the old rules start the launcher through Windows PowerShell')
     def test_the_workspace_rules_tell_the_agent_to_start_every_command_through_the_launcher_by_its_full_path_from_any_folder(self):
         rules = (KIT / 'workspace-template' / 'AGENTS.md').read_text(encoding='utf-8')
 
@@ -210,7 +204,6 @@ class OneWorkspaceTests(unittest.TestCase):
                         r'`project_folders`: .*\[\{ "folder": "[^"]+", "subject": "[^"]+" \}\]`, empty by default'):
             self.assertRegex(rules, '(?i)' + pattern)
 
-    @new_kit_only('the start in Python, new at the switch (#81): the old resolution starts the launcher through Windows PowerShell')
     def test_the_workspace_resolution_says_how_a_session_opened_in_any_folder_finds_the_workspace_starts_its_commands_and_keeps_to_the_subject_of_a_project_folder(self):
         resolution = (KIT / 'routines' / 'po-kit-workspace-resolution.md').read_text(encoding='utf-8')
 
