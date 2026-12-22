@@ -456,6 +456,8 @@ def compose(workspace: Path, context):
         "request": h(labels["request"]), "select_copy": h(labels["select_copy"]), "dismiss": h(labels["dismiss"]),
         "generated": h(labels["generated"]), "generated_at": h(context["now"]), "generated_time": h(context["now"][11:16])
     }
+    backup = context.get("backup")
+    replacements["backup"] = f'<br><span class="backup{" has-limits" if backup["failing"] else ""}">{h(backup["text"])}</span>' if backup else ""
     # One substitution pass: literal {{...}} in a record never becomes a template directive.
     result = re.sub(r"\{\{([a-z_]+)\}\}", lambda m: replacements[m[1]], doc)
     return result, {"version": model.VERSION, "view_id": view_id, "generated_at": context["now"],

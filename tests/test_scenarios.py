@@ -1216,6 +1216,17 @@ class DailyScenarioTests(ScenarioTestCase):
         self.assert_said(run, r'  FAIL  file state/daily-review\.json has a line matching', r'  FAIL  file \.\./agent-output\.txt has no line containing "backup"')
         self.assert_failed(run, 'when a question that is closed is asked')
 
+    def test_daily_backup_place_passes_when_the_place_is_asked_with_the_word_that_a_copy_is_not_encrypted_and_fails_without_that_word(self):
+        question = 'Where should I keep a daily backup copy of your workspace, or do you want none?'
+        run = self.run_agent(fake_agent('-Prepare', '-Waiting', question, '-Say', f'{question} The copy is not encrypted.'), 'daily-backup-place')
+
+        self.assert_passed(run)
+
+        run = self.run_agent(fake_agent('-Prepare', '-Waiting', question, '-Say', question), 'daily-backup-place')
+
+        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has a line matching')
+        self.assert_failed(run, 'when the PO is not told that the copy is not encrypted')
+
     def test_daily_installation_question_closed_passes_when_none_is_asked_and_fails_when_one_is_asked_again(self):
         run = self.run_agent(fake_agent('-Prepare', '-Say', 'Nothing else today: shall we close the review?'), 'daily-installation-question-closed')
 

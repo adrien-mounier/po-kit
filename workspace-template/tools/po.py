@@ -13,9 +13,16 @@ A save (apply, dayplan agree, dayplan progress) gets a save receipt, state/morni
 started before the register tool runs, then verified against what the register and the day plan now
 hold. Once verified, the day page is written again by morning. -DeferMorning, during a review, saves
 and verifies now and leaves the page to the next morning. A page that cannot be written leaves the
-save as it is: morning, run again, writes it, and nothing is applied twice. Standard library only.
+save as it is: morning, run again, writes it, and nothing is applied twice.
+
+After a verified save, and after morning, the launcher makes the backup of the day when the PO chose a
+place for it, within the same operation; the saves made with -DeferMorning are in the backup that follows
+the next morning. A backup that fails, or takes longer than BACKUP_SECONDS, changes neither what was
+saved nor the exit code: the launcher says so, with the date of the last good one, and so do the receipt
+and the day page. Standard library only.
 """
 from contextlib import ExitStack
+from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -24,11 +31,13 @@ import sys
 
 sys.dont_write_bytecode = True
 from operation_lock import follow_parent, operation_lock
-from register import crashed, print_utf8, through_windows_powershell, write_host
+from register import backup_status, crashed, field, print_utf8, read_json, record_backup, text_of, through_windows_powershell, write_host
 
 TOOLS = Path(os.path.abspath(__file__)).parent
 WORKSPACE = TOOLS.parent
 REGISTER = [sys.executable, '-B', str(TOOLS / 'register.py')]
+# Under the two minutes after which an agent's shell gives up on a command.
+BACKUP_SECONDS = 60
 MODEL = [sys.executable, '-B', str(TOOLS / 'morning' / 'model.py'), '--workspace', str(WORKSPACE)]
 
 
@@ -93,13 +102,47 @@ def operation(command, forward, clock, is_save, defer_morning, env):
             finished = json.loads(finished.stdout)
             if finished.get('render_deferred'):
                 write_host('Saved and verified. The day page is not written again yet: run morning before showing it as current.')
-            if finished.get('should_render') and subprocess.run([*REGISTER, 'morning', *through_windows_powershell(clock, 'git')], env=env).returncode:
-                subprocess.run([*MODEL, 'render-failed'], stdout=subprocess.DEVNULL, env=env)
-                write_host('The save holds, but the day page could not be written. Correct the cause above and run '
-                      'morning again; do not run the save again.')
-    elif command == 'morning' and code:
-        subprocess.run([*MODEL, 'render-failed'], stdout=subprocess.DEVNULL, env=env)
+            if finished.get('should_render'):
+                page = ['morning', *through_windows_powershell(clock, 'git')]
+                written = not subprocess.run([*REGISTER, *page], env=env).returncode
+                if not written:
+                    subprocess.run([*MODEL, 'render-failed'], stdout=subprocess.DEVNULL, env=env)
+                    write_host('The save holds, but the day page could not be written. Correct the cause above and run '
+                          'morning again; do not run the save again.')
+                back_up(clock, page if written else None, env)
+    elif command == 'morning':
+        if code:
+            subprocess.run([*MODEL, 'render-failed'], stdout=subprocess.DEVNULL, env=env)
+        back_up(clock, None if code else through_windows_powershell(forward, 'git'), env)
     return code
+
+
+def back_up(clock, page, env):
+    """The backup of the day, when a place is set. page is the command that wrote the day page, if it was
+    written: it is run again when the backup starts or stops failing, which the page says."""
+    try:
+        if not text_of(field(read_json(WORKSPACE / 'settings.json'), 'backup_folder')).strip():
+            return
+        was_failing = backup_status().get('failing', False)
+        failure = None
+        try:
+            code = subprocess.run([*REGISTER, 'backup', *through_windows_powershell(clock, 'git')], env=env, timeout=BACKUP_SECONDS).returncode
+            if code and not backup_status().get('failing'):  # one that failed on its own said why, and kept it
+                failure = f'The backup was stopped before its end (exit code {code}). No backup was made.'
+        except subprocess.TimeoutExpired:
+            failure = f'The backup took longer than {BACKUP_SECONDS} seconds and was stopped. No backup was made. The command backup has no such limit.'
+        if failure:
+            record_backup(datetime.now().astimezone().isoformat(timespec='seconds'), failure)
+            write_host(failure)
+        status = backup_status()
+        if status.get('failing'):
+            last = f"The last good one is of {status['last_good']}." if status.get('last_good') else 'There is none yet.'
+            write_host(f'Only the backup is missing: everything else stands. {last} Tell the PO, and carry on.')
+        subprocess.run([*MODEL, 'backup-ended'], stdout=subprocess.DEVNULL, env=env)
+        if page and status.get('failing', False) != was_failing:
+            subprocess.run([*REGISTER, *page], stdout=subprocess.DEVNULL, env=env)
+    except Exception as error:
+        write_host(f'The backup could not be made: {error}. Everything else stands. Tell the PO, and carry on.')
 
 
 if __name__ == '__main__':

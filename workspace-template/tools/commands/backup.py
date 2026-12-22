@@ -22,6 +22,9 @@ earlier commit counts too. When any commit of the history holds such a file, the
 The file is written beside its final name, read back and checked, then put in place in one move. Only
 then are the older ones sorted out: kept are those of the last 14 days, the last of each month until it
 is 12 months old, and always the latest.
+
+The launcher runs it too, after each verified save and each writing of the day page. When the last good
+backup was made, and why one failed, is kept in state/backup-status.json.
 """
 from datetime import date, timedelta
 import hashlib
@@ -37,7 +40,7 @@ import uuid
 import zipfile
 import zlib
 
-from register import WORKSPACE, field, git, is_iso_date, parse_day, read_json, say, stop, write_json
+from register import WORKSPACE, Stop, field, git, is_iso_date, parse_day, read_json, record_backup, say, stop, text_of, write_json
 
 FORMAT = 1
 LIST = 'backup.json'
@@ -267,6 +270,17 @@ def save(r, place, name_of):
 
 
 def run(r):
+    try:
+        make_backup(r)
+    except Exception as error:
+        # No place set is no failure: the PO has yet to choose one, or wants none.
+        if text_of(field(r.settings, 'backup_folder')).strip():
+            record_backup(r.now, ' '.join(error.lines) if isinstance(error, Stop) else str(error) or type(error).__name__)
+        raise
+    record_backup(r.now)
+
+
+def make_backup(r):
     place = backup_place(r.settings)
     final, about, messages = save(r, place, lambda own: f'po-kit-backup-{own}-{r.today}.zip')
     say(f'Backup made: {final}')

@@ -11,3 +11,4 @@ __pycache__/
 /state/kit-update.json
 /state/problem-error.txt
 /state/problem-report.md
+/state/backup-status.json

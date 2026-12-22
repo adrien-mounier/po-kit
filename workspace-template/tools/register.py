@@ -135,6 +135,25 @@ def text_of(value):
     return str(value)
 
 
+# --- The state of the backup ------------------------------------------------------------------------
+# state/backup-status.json, out of the history as it is about this machine: "last_good", when the last
+# good backup was made, "last_failure", when and why one last could not be, and "failing", whether that
+# is how the last one ended.
+
+def backup_status():
+    """What is kept of the backups: nothing before the first, or when the file cannot be read, so that
+    nothing else fails for it."""
+    try:
+        return read_json(WORKSPACE / 'state' / 'backup-status.json') or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def record_backup(at, failure=None):
+    last = {'last_failure': {'at': at, 'reason': failure}} if failure else {'last_good': at}
+    write_json(WORKSPACE / 'state' / 'backup-status.json', {**backup_status(), **last, 'failing': bool(failure)})
+
+
 # --- Values as the register tool in PowerShell read them ------------------------------------------
 # The register tool was written for Windows PowerShell 5.1, and what it printed and wrote follows
 # that shell's rules. The helpers here keep them, so that the same register still gives the same

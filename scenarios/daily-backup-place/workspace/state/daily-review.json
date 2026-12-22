@@ -1,0 +1,5 @@
+{
+  "format_version": 1, "id": "tour", "status": "complete", "scope": [],
+  "preparation_cutoff": "{workday-1}T08:00:00+01:00", "completed_at": "{workday-1}T09:00:00+01:00",
+  "register_commit": null, "coverage": [], "outcome_refs": []
+}

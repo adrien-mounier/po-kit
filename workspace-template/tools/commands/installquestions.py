@@ -23,7 +23,7 @@ QUESTIONS = {
                       'write them first as working_hours in settings.json, one period before the lunch break and one after it, '
                       'and widen day_display when it does not hold them'),
     'backup': ('the backup', 'Where should I keep a daily backup copy of your workspace, or do you want none? The copy is not encrypted: '
-               'whoever can open that folder can read it.',
+               'whoever can open that folder can read it. It holds no mail, chat message or ticket exported to the workspace.',
                'write the full path of the folder first as backup_folder in settings.json, one that is already there and outside the workspace, '
                'then run backup'),
     'tools': ('the tools to connect', 'Which of the tools connected to me may I read?', 'declare each one first in connections.json'),
