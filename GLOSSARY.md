@@ -216,6 +216,10 @@ _Avoid_: auto-watch, discovery
 A question of the source set-up about a subject under Now or Next: nothing to follow, no ticket while the tracker is read, no document folder. It is asked in the daily review; one deferred comes back seven days later.
 _Avoid_: watch gap, ask_on
 
+**Installation question**:
+One of the three questions the PO may skip at the installation: the working hours, the backup, the connected tools. The workspace remembers each as answered, skipped or declined. One skipped is asked once more, at the first daily review after the tour, then never again; the PO may answer it at any time.
+_Avoid_: set-up question (which is the source set-up's), open question, optional setting
+
 **Cap**:
 The most items a collect reads per source, set in the settings.
 _Avoid_: limit, quota, batch size

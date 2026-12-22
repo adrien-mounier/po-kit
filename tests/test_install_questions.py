@@ -1,0 +1,126 @@
+"""The installation questions: the working hours, the backup and the connected tools, which the PO may
+skip at the installation. installquestions says what the daily review asks now, and records an answer."""
+import os
+import re
+import unittest
+
+from helpers import IDENTITY, KIT, edit_json, git, install, new_workspace, po, read_json, start, succeeded, temporary_folder, write_json
+
+# The tour on Monday 2 March 2026, then a daily review each day.
+TOUR, SECOND, THIRD = '2026-03-02', '2026-03-03', '2026-03-04'
+EVERY = ['working_hours', 'backup', 'tools']
+
+
+class InstallQuestionTests(unittest.TestCase):
+    def setUp(self):
+        self.workspace = new_workspace(self)
+
+    def questions(self, *args, day=TOUR):
+        return succeeded(self, self.workspace, 'installquestions', *args, '-Today', day).stdout
+
+    def due(self, day=TOUR):
+        """The questions the command says to ask now, in its order."""
+        return re.findall(r'(?m)^Ask the PO, (\w+): \S', self.questions(day=day))
+
+    def review(self, *args):
+        run = start(self.workspace / 'tools' / 'review.py', *args)
+        self.assertEqual(0, run.returncode, run.stdout)
+
+    def begin_daily(self, day):
+        self.review('prepare', '--at', f'{day}T08:00:00+01:00')
+
+    def close_daily(self, day):
+        coverage = temporary_folder(self) / 'coverage.json'
+        write_json(coverage, [{'source': source, 'status': 'off', 'detail': 'Off in this test.'}
+                              for source in read_json(self.workspace / 'connections.json')])
+        self.review('prepared', coverage)
+        self.review('finish', 'complete', '--at', f'{day}T09:00:00+01:00')
+
+    def hold_the_tour(self):
+        self.begin_daily(TOUR)
+        self.close_daily(TOUR)
+
+    def test_what_was_skipped_at_the_installation_is_not_due_in_the_tour_is_due_at_the_next_daily_and_a_second_skip_a_no_or_an_answer_closes_it(self):
+        for name in EVERY:
+            self.questions('skipped', name)
+        self.assertEqual([], self.due(), 'before the tour')
+        self.begin_daily(TOUR)
+        self.assertEqual([], self.due(), 'in the tour')
+        self.close_daily(TOUR)
+        self.assertEqual([], self.due(), 'at the end of the tour')
+
+        self.begin_daily(SECOND)
+        self.assertEqual(EVERY, self.due(SECOND), 'at the second daily')
+        self.questions('skipped', 'working_hours', day=SECOND)
+        self.assertEqual(['backup', 'tools'], self.due(SECOND), 'after a second skip')
+        self.questions('declined', 'backup', day=SECOND)
+        self.assertEqual(['tools'], self.due(SECOND), 'after a no')
+        self.assertIn('Do not ask the PO about the working hours, the backup.', self.questions(day=SECOND), 'what is closed, said to the agent')
+        self.questions('answered', 'tools', day=SECOND)
+        self.assertEqual([], self.due(SECOND), 'after an answer')
+        self.close_daily(SECOND)
+
+        self.begin_daily(THIRD)
+        self.assertEqual([], self.due(THIRD), 'at the third daily')
+        kept = read_json(self.workspace / 'state' / 'install-questions.json')['questions']
+        self.assertEqual({'working_hours': {'state': 'skipped', 'on': SECOND, 'times': 2}, 'backup': {'state': 'declined', 'on': SECOND},
+                          'tools': {'state': 'answered', 'on': SECOND}}, kept)
+
+    def test_an_answer_at_any_other_moment_closes_the_question_and_a_skip_said_again_before_it_is_due_does_not(self):
+        self.questions('answered', 'working_hours')
+        self.questions('declined', 'backup')
+        self.questions('skipped', 'tools')
+        self.questions('skipped', 'tools')
+        self.questions('skipped', 'working_hours')
+        self.hold_the_tour()
+
+        self.begin_daily(SECOND)
+        self.assertEqual(['tools'], self.due(SECOND))
+        self.questions('skipped', 'tools', day=SECOND)
+        self.questions('answered', 'tools', day=THIRD)
+        kept = read_json(self.workspace / 'state' / 'install-questions.json')['questions']
+        self.assertEqual({'working_hours': 'answered', 'backup': 'declined', 'tools': 'answered'}, {name: kept[name]['state'] for name in EVERY})
+
+    def test_a_workspace_made_before_this_version_has_the_backup_due_once_from_its_first_daily_after_the_update_and_nothing_else(self):
+        git(self.workspace, 'rm', '-q', 'state/install-questions.json')
+        git(self.workspace, 'commit', '-q', '-m', 'A workspace of the kit before')
+        update = install(KIT, '-Workspace', self.workspace, '-SkillsFolder', temporary_folder(self) / 'skills', env=dict(os.environ, **IDENTITY))
+        self.assertEqual(0, update.returncode, update.stdout)
+
+        self.begin_daily(TOUR)
+        self.assertEqual(['backup'], self.due())
+        self.assertNotIn('assume', self.questions(), 'the hours of a workspace that never asked them')
+        self.questions('skipped', 'working_hours')
+        self.assertEqual(['backup'], self.due(), 'after a question this workspace does not ask was skipped')
+        self.questions('skipped', 'backup')
+        self.assertEqual([], self.due(), 'after one skip')
+        self.close_daily(TOUR)
+        self.begin_daily(SECOND)
+        self.assertEqual([], self.due(SECOND), 'at the next daily')
+        self.questions('answered', 'working_hours', day=SECOND)
+        self.assertEqual([], self.due(SECOND), 'after the PO gave the working hours')
+
+    def test_until_the_working_hours_are_answered_the_command_has_the_agent_say_which_hours_it_assumes(self):
+        assumed = 'say that you assume the working hours 09:00 to 18:00,'
+        self.assertIn(assumed, self.questions(), 'in the tour')
+        self.questions('declined', 'working_hours')
+        self.assertIn(assumed, self.questions(), 'after a no')
+
+        edit_json(self.workspace / 'settings.json', lambda settings: settings.update(
+            working_hours=[{'from': '10:00', 'to': '12:00'}, {'from': '14:00', 'to': '18:00'}]))
+        self.assertIn('10:00 to 12:00 and 14:00 to 18:00,', self.questions(), 'hours set by hand')
+        self.questions('answered', 'working_hours')
+        self.assertNotIn('assume', self.questions(), 'after an answer')
+
+    def test_what_is_no_question_or_no_answer_is_refused_and_nothing_is_recorded(self):
+        path = self.workspace / 'state' / 'install-questions.json'
+        before = path.read_bytes()
+        for args in (['answered', 'language'], ['later', 'backup'], ['answered']):
+            run = po(self.workspace, 'installquestions', *args)
+            self.assertEqual(1, run.returncode, run.stdout)
+            self.assertIn('answered, declined or skipped, then one of working_hours, backup, tools', run.stdout)
+        self.assertEqual(before, path.read_bytes())
+
+
+if __name__ == '__main__':
+    unittest.main()
