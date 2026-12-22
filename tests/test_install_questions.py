@@ -89,6 +89,7 @@ class InstallQuestionTests(unittest.TestCase):
 
         self.begin_daily(TOUR)
         self.assertEqual(['backup'], self.due())
+        self.assertRegex(self.questions(), r'The copy is not encrypted.* as backup_folder in settings\.json.* then run backup')
         self.assertNotIn('assume', self.questions(), 'the hours of a workspace that never asked them')
         self.questions('skipped', 'working_hours')
         self.assertEqual(['backup'], self.due(), 'after a question this workspace does not ask was skipped')

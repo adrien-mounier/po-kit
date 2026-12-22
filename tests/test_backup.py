@@ -1,0 +1,315 @@
+"""The backup: one dated copy of the workspace per day, in the place the PO chose, made by the launcher's
+command backup."""
+from datetime import date, timedelta
+import hashlib
+import json
+import os
+import stat
+import subprocess
+import unittest
+import zipfile
+
+from helpers import (LAUNCHER_FILES, commit_all, committed, edit_json, git, new_workspace, operation_lock, po, read_json, set_proposal,
+                     snapshot, subject_operation, succeeded, temporary_folder, workspace_with_week, write_file)
+
+DAY = '2026-03-11'
+# What other people wrote, which no copy may carry, whatever the name of the file that holds it.
+MESSAGE = 'The head of retail leaves in June, keep it between us.'
+
+
+def set_place(workspace, place):
+    edit_json(workspace / 'settings.json', lambda settings: settings.update(backup_folder=str(place)))
+
+
+def with_place(test, workspace):
+    """Gives the workspace a backup place, an empty folder, and returns it."""
+    place = temporary_folder(test) / 'Backups'
+    place.mkdir()
+    set_place(workspace, place)
+    return place
+
+
+def names(place):
+    return sorted(path.name for path in place.iterdir())
+
+
+def unpacked(test, copy):
+    """A copy unpacked in a folder of its own, as anyone would without the kit: its list, and the folder."""
+    folder = temporary_folder(test) / 'unpacked'
+    with zipfile.ZipFile(copy) as archive:
+        test.assertIsNone(archive.testzip())
+        archive.extractall(folder)
+    return read_json(folder / 'backup.json'), folder
+
+
+def carried(test, copy):
+    """Everything a copy holds, its history opened to the last object, and its list."""
+    listed, folder = unpacked(test, copy)
+    held = b''.join(snapshot(folder, []).values()).decode('utf-8', 'replace')
+    if listed['history']:
+        git(folder, 'clone', '-q', '--mirror', folder / 'history.bundle', folder / 'history')
+        held += subprocess.run(['git', '-C', str(folder / 'history'), 'cat-file', '--batch', '--batch-all-objects'], stdout=subprocess.PIPE,
+                               check=True).stdout.decode('utf-8', 'replace')
+    return held, listed
+
+
+def exports(workspace, **folders):
+    """Declares sources as read from the folders given: exports(workspace, mail='exports/mail')."""
+    edit_json(workspace / 'connections.json', lambda connections: connections.update(
+        {source: {'mode': 'folder', 'folder': str(folder)} for source, folder in folders.items()}))
+
+
+class BackupTests(unittest.TestCase):
+    def backup(self, workspace, day=DAY, time='18:10'):
+        return succeeded(self, workspace, 'backup', '-Now', f'{day}T{time}:00+01:00').stdout
+
+    def refused(self, workspace, *reasons, day=DAY):
+        run = po(workspace, 'backup', '-Now', f'{day}T18:10:00+01:00')
+        self.assertEqual(1, run.returncode, run.stdout)
+        for reason in reasons:
+            self.assertIn(reason, run.stdout)
+        return run.stdout
+
+    def only_copy(self, place):
+        self.assertEqual(1, len(names(place)), names(place))
+        return next(place.iterdir())
+
+    def test_a_copy_unpacked_elsewhere_holds_every_file_of_the_workspace_saved_or_not_its_history_and_what_a_restore_checks_and_says(self):
+        workspace = workspace_with_week(self)
+        place = with_place(self, workspace)
+        write_file(workspace / 'inbox' / 'réunion du 11 mars.md', 'The tech lead moves the pilot.\r\n')
+        write_file(workspace / 'state' / 'proposal.json', '{"operations": []}')
+        write_file(workspace / 'state' / 'daily-review' / 'working.json', '{}')
+        (workspace / 'register' / 'risks' / '.gitkeep').unlink()
+
+        said = self.backup(workspace)
+
+        copy = self.only_copy(place)
+        self.assertRegex(copy.name, rf'^po-kit-backup-[0-9a-f]{{32}}-{DAY}\.zip$')
+        self.assertIn(str(copy), said)
+        listed, folder = unpacked(self, copy)
+        not_kept = ['state/operation.lock', 'state/morning-update.json', 'state/morning-view.json', 'state/daily-review/working.json']
+        self.assertEqual(snapshot(workspace, not_kept), snapshot(folder / 'files', []))
+
+        clone = temporary_folder(self) / 'clone'
+        git(place, 'clone', '-q', folder / 'history.bundle', clone)
+        self.assertEqual(git(workspace, 'log', '--format=%H %s'), git(clone, 'log', '--format=%H %s'))
+        git(clone, 'fsck', '--strict')
+
+        head = git(workspace, 'rev-parse', 'HEAD').strip()
+        self.assertEqual((1, copy.name[14:46], f'{DAY}T18:10:00+01:00', head, 'main', 3, True, []),
+                         tuple(listed[name] for name in ('format', 'workspace', 'made_at', 'commit', 'branch', 'changes', 'history', 'left_out')))
+        contents = {name: content for name, content in snapshot(folder, []).items() if name != 'backup.json'}
+        self.assertEqual({name: hashlib.sha256(content).hexdigest() for name, content in contents.items()},
+                         {name: entry['sha256'] for name, entry in listed['contents'].items()})
+        # The age of a note of the inbox is counted from the day its file was written.
+        note = listed['contents']['files/inbox/réunion du 11 mars.md']
+        self.assertEqual(int((workspace / 'inbox' / 'réunion du 11 mars.md').stat().st_mtime), note['modified'])
+
+    def test_exported_mail_chat_messages_and_tickets_are_left_out_however_the_connections_name_their_folder_and_the_calendar_is_kept(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        for file in ('exports/Mail/2026/about the head of retail.md', 'exports/chat/one-to-one/the tech lead/1.md', 'Échanges/tickets/ONB-1.md'):
+            write_file(workspace / file, MESSAGE)
+        write_file(workspace / 'exports' / 'calendar' / 'monday.md', 'Steering committee')
+        write_file(workspace / 'exports' / 'mailing list.md', 'My own note')
+        for how, mail, chat, tracker in (
+                ('with backslashes and in another case', 'EXPORTS\\mail\\', '.\\exports\\Chat', 'échanges/TICKETS'),
+                ('by its full path', workspace / 'exports' / 'Mail', str(workspace / 'exports' / 'chat').upper(), workspace / 'Échanges'),
+                ('through a folder above', f'../{workspace.name}/exports/mail', 'exports/calendar/../chat', './Échanges//tickets/')):
+            with self.subTest(how):
+                exports(workspace, mail=mail, chat=chat, tracker=tracker, calendar='exports/calendar')
+                said = self.backup(workspace)
+                held, listed = carried(self, self.only_copy(place))
+                self.assertNotIn(MESSAGE, held)
+                self.assertNotIn('about the head of retail', held)
+                self.assertTrue({'files/exports/calendar/monday.md', 'files/exports/mailing list.md'} <= set(listed['contents']))
+                self.assertTrue(listed['history'])
+                self.assertIn('Left out: 3 file(s) of the exported mail, chat messages and tickets', said)
+
+    def test_exported_mail_outside_the_workspace_is_left_out_when_a_link_in_the_workspace_leads_to_it(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        outside = temporary_folder(self) / 'mail'
+        write_file(outside / '1.md', MESSAGE)
+        if os.name == 'nt':
+            import _winapi
+            _winapi.CreateJunction(str(outside), str(workspace / 'archive'))
+        else:
+            os.symlink(outside, workspace / 'archive')
+        exports(workspace, mail=outside)
+
+        self.backup(workspace)
+
+        self.assertNotIn(MESSAGE, carried(self, self.only_copy(place))[0])
+
+    def test_a_folder_of_exported_mail_the_connections_no_longer_name_is_still_left_out(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        write_file(workspace / 'old mail' / '1.md', MESSAGE)
+        exports(workspace, mail='old mail')
+        commit_all(workspace, 'The mail is read from a folder')
+        edit_json(workspace / 'connections.json', lambda connections: connections.update(mail={'mode': 'connector', 'connector': 'mail'}))
+
+        self.backup(workspace)
+
+        held, listed = carried(self, self.only_copy(place))
+        self.assertNotIn(MESSAGE, held)
+        self.assertTrue(listed['history'], 'a history that never held the mail goes in the copy')
+
+    def test_when_the_history_holds_an_exported_message_the_history_is_left_out_too_and_the_command_says_so(self):
+        # apply commits the whole of inbox/ and state/: mail exported there is in the history from the next save on.
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        write_file(workspace / 'state' / 'Mail' / '1.md', MESSAGE)
+        exports(workspace, mail='state\\mail')
+        set_proposal(workspace, {'operations': [subject_operation()]})
+        succeeded(self, workspace, 'apply', '-Today', DAY)
+        self.assertIn('state/Mail/1.md', committed(workspace))
+        # Taken out since: the commit before still holds it.
+        git(workspace, 'rm', '-q', '-r', 'state/Mail')
+        git(workspace, 'commit', '-q', '-m', 'No more mail')
+
+        said = self.backup(workspace)
+
+        held, listed = carried(self, self.only_copy(place))
+        self.assertNotIn(MESSAGE, held)
+        self.assertNotIn('state/Mail', held)
+        self.assertFalse(listed['history'])
+        self.assertIn('The history is left out too', said)
+        self.assertIn('files/register/subjects/mobile-onboarding.json', listed['contents'])
+        self.assertEqual((git(workspace, 'rev-parse', 'HEAD').strip(), 3), (listed['commit'], listed['changes']),
+                         'what a restore says is lost is counted all the same')
+
+    def test_a_source_said_to_be_read_from_a_folder_that_holds_the_workspaces_own_files_is_refused_rather_than_leaving_them_out(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        for folder in ('.', '..', 'inbox', 'Register', workspace.parent):
+            with self.subTest(folder=folder):
+                exports(workspace, chat=folder)
+                self.refused(workspace, 'connections.json', 'chat', 'No backup was made.')
+        self.assertEqual([], names(place))
+        exports(workspace, chat='')
+        self.backup(workspace)
+        self.assertIn('files/connections.json', unpacked(self, self.only_copy(place))[0]['contents'])
+
+    def test_a_folder_with_a_history_of_its_own_is_named_as_left_out(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        git(workspace, 'init', '-q', workspace / 'prototype')
+        write_file(workspace / 'prototype' / 'page.html', '<p>')
+
+        said = self.backup(workspace)
+
+        self.assertIn('prototype', said)
+        self.assertEqual(['prototype'], unpacked(self, self.only_copy(place))[0]['left_out'])
+
+    def test_a_place_that_is_not_there_is_refused_with_the_reason_and_not_created_and_so_are_a_file_the_workspace_itself_and_no_place_at_all(self):
+        workspace = new_workspace(self)
+        gone = temporary_folder(self) / 'unplugged' / 'Backups'
+        a_file = temporary_folder(self) / 'Backups'
+        a_file.write_bytes(b'no folder')
+        set_place(workspace, '')
+        before = snapshot(workspace, [*LAUNCHER_FILES, 'settings.json'])
+        for place, reason in ((gone, f'The backup place cannot be reached: {gone}'), (a_file, 'The backup place cannot be reached'),
+                              (workspace / 'state', 'is in the workspace itself'), (workspace, 'is in the workspace itself'), ('', 'No backup place is set')):
+            with self.subTest(place=place):
+                set_place(workspace, place)
+                self.refused(workspace, reason, 'No backup was made.')
+        # The settings of a workspace made before this version name no place.
+        edit_json(workspace / 'settings.json', lambda settings: settings.pop('backup_folder'))
+        self.refused(workspace, 'No backup place is set')
+        self.assertFalse(gone.parent.exists(), 'a place that is not there was created')
+        self.assertEqual(before, snapshot(workspace, [*LAUNCHER_FILES, 'settings.json']))
+
+    def test_a_second_copy_the_same_day_replaces_the_first_and_the_day_is_the_pos_in_their_time_zone(self):
+        workspace = new_workspace(self)
+        place = workspace.parent / 'Backups'
+        place.mkdir()
+        set_place(workspace, '..\\Backups')
+        self.backup(workspace, time='09:00')
+        write_file(workspace / 'inbox' / 'afternoon.md', 'The pilot moves to April.')
+        self.backup(workspace, time='15:30')
+
+        listed, _ = unpacked(self, self.only_copy(place))
+        self.assertEqual(f'{DAY}T15:30:00+01:00', listed['made_at'])
+        self.assertIn('files/inbox/afternoon.md', listed['contents'])
+
+        # 18:10 in Paris is 02:10 the next day in Tokyo.
+        edit_json(workspace / 'settings.json', lambda settings: settings.update(timezone='Asia/Tokyo'))
+        self.backup(workspace)
+        self.assertEqual([DAY, '2026-03-12'], [name[-14:-4] for name in names(place)])
+        self.assertEqual('2026-03-12T02:10:00+09:00', unpacked(self, place / names(place)[-1])[0]['made_at'])
+
+    def test_a_copy_that_fails_halfway_leaves_the_first_whole_and_nothing_half_written(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        self.backup(workspace)
+        first = self.only_copy(place).read_bytes()
+        # The files go in first, then the history, which can no longer be read whole.
+        lost = git(workspace, 'rev-parse', 'HEAD:AGENTS.md').strip()
+        lost = workspace / '.git' / 'objects' / lost[:2] / lost[2:]
+        held = lost.read_bytes()
+        os.chmod(lost, stat.S_IWRITE | stat.S_IREAD)
+        lost.unlink()
+
+        self.refused(workspace, 'No backup was made.')
+        self.assertEqual(first, self.only_copy(place).read_bytes())
+
+        # What a run that was killed left behind goes with the next copy, and another workspace's stays.
+        final = self.only_copy(place).name
+        (place / (final.replace(DAY, '2026-03-10') + '.partial')).write_bytes(first[:1000])
+        other = f'po-kit-backup-{"0" * 32}-2026-03-10.zip.partial'
+        (place / other).write_bytes(b'half')
+        lost.write_bytes(held)
+        self.backup(workspace)
+        self.assertEqual(sorted((other, final)), names(place))
+
+    def test_a_backup_is_refused_while_another_operation_runs_on_the_workspace(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        with operation_lock(workspace):
+            self.refused(workspace, 'A PO Kit operation is running on this workspace. Nothing was done.')
+        self.assertEqual([], names(place))
+
+    def test_over_14_months_of_dates_what_remains_is_the_last_14_days_and_the_last_copy_of_each_month_for_12_months_and_nothing_else_is_touched(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        self.backup(workspace, day='2026-03-11')
+        mine = self.only_copy(place).name[:-len('2026-03-11.zip')]
+        for days in range(1, 429):
+            (place / f'{mine}{date(2026, 3, 11) + timedelta(days)}.zip').write_bytes(b'a copy')
+        # April's last days had no copy: the last there is stands for the month.
+        for day in ('2027-04-29', '2027-04-30'):
+            (place / f'{mine}{day}.zip').unlink()
+        foreign = ['holidays 2026-03-12.zip', f'po-kit-backup-{"0" * 32}-2026-03-12.zip', f'{mine}2026-03-12 (1).zip', f'{mine}2026-03-12.zip.bak',
+                   f'{mine}2026-02-30.zip', f'{mine}2026-3-12.zip', f'copy of {mine}2026-03-12.zip', f'{mine}2026-03-12-before.zip',
+                   f'{mine[:-1]}a-2026-03-12.zip', f'{mine.replace("po-kit", "PO-Kit")}2026-01-05.zip']
+        for name in foreign:
+            (place / name).write_bytes(b'not a copy the kit made of this workspace')
+        # A folder is no copy, whatever its name.
+        folder = f'{mine}2026-01-04.zip'
+        (place / folder).mkdir()
+
+        self.backup(workspace, day='2027-05-14')
+
+        kept = ['2026-05-31', '2026-06-30', '2026-07-31', '2026-08-31', '2026-09-30', '2026-10-31', '2026-11-30', '2026-12-31', '2027-01-31',
+                '2027-02-28', '2027-03-31', '2027-04-28', *(f'2027-05-{day:02d}' for day in range(1, 15))]
+        self.assertEqual(sorted([*(f'{mine}{day}.zip' for day in kept), *foreign, folder]), names(place))
+
+    def test_the_latest_copy_stays_even_when_it_was_dated_by_a_clock_that_ran_ahead_and_a_copy_that_fails_deletes_none(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        self.backup(workspace, day='2026-03-11')
+        mine = self.only_copy(place).name[:-len('2026-03-11.zip')]
+        (place / f'{mine}2031-01-01.zip').write_bytes(b'made while the clock was ahead')
+        write_file(workspace / 'state' / 'workspace-id.json', '{"id": "*"}')
+        self.refused(workspace, 'state/workspace-id.json', 'No backup was made.', day='2028-01-01')
+        self.assertEqual(2, len(names(place)))
+        write_file(workspace / 'state' / 'workspace-id.json', json.dumps({'id': mine[-33:-1]}))
+        self.backup(workspace, day='2028-01-01')
+        self.assertEqual([f'{mine}2028-01-01.zip', f'{mine}2031-01-01.zip'], names(place))
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -46,6 +46,7 @@ A save, `apply`, `dayplan agree` or `dayplan progress`, is verified first: what 
 - `backlog check` validates the change proposal, `state/backlog-changes.json`; `backlog show 2` shows change 2 as the exact text before and after; `backlog apply 2 <code>` applies change 2 once the PO approved it with the code `backlog show` printed; `backlog ready 2 <code>` checks what `backlog apply` checks and does nothing, before a connector writes; `backlog order` writes the order you propose for the top of the backlog, `views/backlog-order.md`, replacing the last one: see "Changes to the tracker" below.
 - `backlog template` gives the ticket template a ticket draft is written from, `backlog template fr` in another language: see "Ticket drafts" below.
 - `installquestions` says which questions of the installation to ask the PO now; `installquestions answered backup`, or `declined` or `skipped` in place of `answered`, records what the PO said: see "The questions of the installation" below.
+- `backup` makes the backup of the day in the place the PO chose, or replaces it: see "The backup" below.
 - `backlog alerts` checks your backlog alerts, `state/backlog-alerts.json`, and names each refinement session near: see "Backlog alerts" below.
 
 A refused proposal lists its reasons and writes nothing: correct the proposal and preview again.
@@ -202,6 +203,14 @@ Two settings shape the weekly synthesis:
 Three questions of the installation may be skipped: the PO's working hours (`working_hours`), where to keep a backup (`backup`) and which connected tools you may read (`tools`). `installquestions` keeps each as answered, skipped or declined in `state/install-questions.json`, which only it writes. It alone knows when one is asked again: the daily review asks what it gives as due, and you never ask one it does not give.
 
 **The PO may settle any of them at any time**: when they give their working hours, a place for the backup or a tool to read, do what it asks, then run `installquestions answered` with its name; when they say they want none, run `installquestions declined` with its name. It is then never asked again. These are neither your open questions nor the source set-up's: they never go in `state/questions.json`.
+
+## The backup
+
+`backup_folder`, in the settings, as `"D:/Backups/PO workspace"`, is the place the PO chose for their backups: a full path, or one from this folder; empty, the default, there is none. The folder must exist and be outside this workspace. **When the PO chooses a place, tell them that a backup is not encrypted**: whoever can open that folder, a cloud folder included, can read it.
+
+`backup` writes one file per day there, `po-kit-backup-<identifier>-<date>.zip`, and a second one the same day replaces the first. It holds every file of this workspace, saved in the history or not, and the history. The mail, chat messages and tickets exported to the folders `connections.json` names are left out; when the history holds some, the history is left out too, and the command says so: tell the PO. It keeps the backups of the last 14 days, the last of each month for 12 months, and always the latest. It alone writes and deletes there: never rename or delete a backup yourself, nor `state/workspace-id.json`, by which it knows this workspace's own.
+
+When the place cannot be reached, tell the PO and ask; never create the folder yourself.
 
 ## The connections
 
