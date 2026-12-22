@@ -63,14 +63,6 @@ def follow_parent():
     # A job object, or the system's own end-with-parent signal, if either ever matters.
     parent = os.getppid()
     if sys.platform == 'win32':
-        import ctypes
-        from ctypes import wintypes
-        kernel = ctypes.WinDLL('kernel32', use_last_error=True)
-        kernel.OpenProcess.restype = wintypes.HANDLE
-        kernel.GetCurrentProcess.restype = wintypes.HANDLE
-        kernel.GetProcessTimes.argtypes = [wintypes.HANDLE, *[ctypes.POINTER(wintypes.FILETIME)] * 4]
-        kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
-
         def started(process):
             """When a process started, in ticks of 100 ns; None when it cannot be told."""
             times = [wintypes.FILETIME() for _ in range(4)]
@@ -113,6 +105,10 @@ if sys.platform == 'win32':
     kernel.WriteFile.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD,
                                  ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p]
     kernel.SetEndOfFile.argtypes = [wintypes.HANDLE]
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel.GetProcessTimes.argtypes = [wintypes.HANDLE, *[ctypes.POINTER(wintypes.FILETIME)] * 4]
+    kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
 
     def take(path):
         # Read and write, others may read only (the token), opened whether or not it exists. A

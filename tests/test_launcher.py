@@ -32,12 +32,13 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(direct.stdout, run.stdout)
         self.assertIn('No proposal is pending.', run.stdout)
 
-    def hold(self, *args, starter=(), tool=('po.py', 'hold')):
-        """Starts an operation through the launcher that runs until the test releases it: a command in
-        Python added to this workspace only. It returns once the operation holds the lock. starter is
-        the program that starts the launcher, when the launcher is not started directly; tool, the
-        program of the workspace's tools started in its place and its command."""
-        (self.workspace / 'tools' / 'commands' / 'hold.py').write_text(HOLD, encoding='ascii')
+    def hold(self, *args, starter=(), tool=('po.py', 'hold'), command='hold'):
+        """Starts an operation that runs until the test releases it, and returns once it holds the
+        lock. tool is the program of the workspace's tools that starts it, with its command: the
+        launcher's hold by default. command is the command the operation runs until then, written in
+        Python and added to this workspace only, in place of the kit's when there is one. starter is
+        the program that starts the tool, when the tool is not started directly."""
+        (self.workspace / 'tools' / 'commands' / f'{command}.py').write_text(HOLD, encoding='ascii')
         process = subprocess.Popen([*starter, sys.executable, '-B', str(self.workspace / 'tools' / tool[0]), *tool[1:], *args],
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
         self.addCleanup(lambda: process.poll() is None and process.kill())
@@ -139,11 +140,10 @@ class LauncherTests(unittest.TestCase):
     def test_killing_the_program_that_started_the_daily_s_helper_frees_the_lock(self):
         # The helper holds the lock while its append previews the draft: here, a preview that runs
         # until the test releases it.
-        (self.workspace / 'tools' / 'commands' / 'preview.py').write_text(HOLD, encoding='ascii')
         draft = self.elsewhere / 'draft.json'
         write_json(draft, {'operations': [subject_operation(title='Branch finder')]})
         self.assert_killing_the_starter_frees_the_lock(
-            self.hold(starter=STARTER, tool=('review.py', 'append', str(draft), '--expected-proposal-hash', 'absent')))
+            self.hold(starter=STARTER, tool=('review.py', 'append', str(draft), '--expected-proposal-hash', 'absent'), command='preview'))
 
     def assert_killing_the_starter_frees_the_lock(self, starter):
         starter.kill()
