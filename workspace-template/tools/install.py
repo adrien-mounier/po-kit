@@ -11,14 +11,21 @@ Run again, it replaces what the kit owns with the kit's current version, and not
                          .gitattributes, and in .gitignore the kit's lines it lacks, every other
                          line kept; committed together
   in the skills folder   one folder per routine of the kit, named after it, and the reference
-                         files the routines share, named po-kit-<name>.md
+                         files the routines share, named po-kit-<name>.md; a routine or a reference
+                         file the kit no longer ships is removed
 The register, the inbox, the views, the state, the settings and the connections are the PO's: an
 update never touches them, but once. A workspace made by an earlier kit, its settings older than
 format 2, has its data moved to the shape of this kit by the migration (migration.py): only when the
 register and the files it writes have no unsaved change, all or nothing, in a commit of its own after the update's, with a
 summary of what it moved; when it fails, the update is undone too. The workspace records the kit version in tools/kit-version.txt. A folder
 of the skills folder is the kit's when the installer left its mark in it: one that carries the name
-of a routine without that mark stops the installation, and stays as it is.
+of a routine without that mark stops the installation, and stays as it is. A reference file is the
+kit's by its name, po-kit-<name>.md.
+
+Each run writes the installation record, po-kit-installation.json, in the skills folder: where the
+workspace, the clone of the kit and the skills folder are on this machine. A routine reads it beside
+the references to find the workspace. From the workspace, git's own settings of that folder give the
+skills folder that holds the record: git config po-kit.skills-folder. The history holds neither.
 
 The kit needs uv, which starts its Python tools, and git, which saves the workspace: without either,
 the installer stops before it writes anything, and it never installs them itself.
@@ -27,6 +34,7 @@ The last step runs one Python tool of the workspace once, harmlessly. This file 
 workspace with the rest of tools/; it is run from the clone of the kit, never from a workspace.
 Standard library only.
 """
+import json
 import os
 from pathlib import Path
 import shutil
@@ -45,6 +53,7 @@ TEMPLATE = KIT / 'workspace-template'
 KIT_OWNED = ['tools', *sorted(path.name for path in TEMPLATE.glob('*.md')), '.gitignore']
 # The mark the installer leaves in each routine folder it installs.
 MARK = 'installed-by-po-kit.txt'
+RECORD = 'po-kit-installation.json'
 USAGE = '  uv run --no-project --python 3.12 python workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder>'
 
 
@@ -236,8 +245,6 @@ def install():
 
     # --- The routines ---------------------------------------------------------------------------
     # Each routine replaces the folder installed before, and carries the mark of the installer.
-    # ponytail: a routine the kit no longer ships stays in the skills folder. Keep a list of what
-    # was installed if the kit ever retires a routine.
 
     os.makedirs(SKILLS, exist_ok=True)
     for routine in routines:
@@ -248,6 +255,25 @@ def install():
     # name, which carries the kit's prefix.
     for reference in (entry for entry in listed if entry.is_file()):
         shutil.copy2(reference.path, os.path.join(SKILLS, reference.name))
+
+    # --- The installation record ----------------------------------------------------------------
+
+    places = {'workspace': WORKSPACE, 'kit': KIT, 'skills_folder': SKILLS}
+    write_text(os.path.join(SKILLS, RECORD),
+               json.dumps({name: Path(place).as_posix() for name, place in places.items()}, indent=2, ensure_ascii=False) + '\n')
+    git('config', 'po-kit.skills-folder', Path(SKILLS).as_posix())
+
+    # --- What the kit no longer ships -----------------------------------------------------------
+    # A folder that carries the mark, a file that carries the name of a reference; a link is left.
+    shipped = {entry.name.casefold() for entry in listed}
+    retired = sorted((entry for entry in os.scandir(SKILLS) if entry.name.casefold() not in shipped and not is_link(entry.path)
+                      and (os.path.exists(os.path.join(entry.path, MARK)) if entry.is_dir()
+                           else entry.name.startswith('po-kit-') and entry.name.endswith('.md'))), key=lambda entry: entry.name)
+    for entry in retired:
+        if entry.is_dir():
+            shutil.rmtree(entry.path)
+        else:
+            os.remove(entry.path)
 
     # --- The Python tools must run here ---------------------------------------------------------
     # One harmless run of a Python tool of the workspace, with the Python this installer runs on, the
@@ -260,6 +286,7 @@ def install():
              'Correct the cause above, then run this installer again.')
 
     say(f'PO Kit {version} is installed.', f'  Workspace: {WORKSPACE}', f'  Routines:  {len(routines)}, in {SKILLS}',
+        *([f'  Removed, no longer in the kit: {", ".join(entry.name for entry in retired)}'] if retired else []),
         'The register tool runs on this machine.', 'The Python tools run on this machine.', end=os.linesep)
     return 0
 

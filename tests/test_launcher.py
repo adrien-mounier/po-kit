@@ -209,7 +209,9 @@ class OneWorkspaceTests(unittest.TestCase):
 
         for pattern in ('whatever folder the session was opened in', 'the path the PO gave you', 'the agent instructions a project folder keeps',
                         'then each folder above it', r'uv run --no-project --python 3\.12 python <workspace>/tools/po\.py <command>',
-                        '`project_folders`.*you write to the register about that subject only'):
+                        '`project_folders`.*you write to the register about that subject only',
+                        'last, the `workspace` that the installation record gives: the file `po-kit-installation.json`, beside this one',
+                        'names a folder that is gone or holds no workspace.*tell the PO.*never look for another'):
             self.assertRegex(resolution, '(?i)' + pattern)
         self.assertNotRegex(resolution, '(?i)parent folder|configuration of a parent', 'the resolution still relies on a parent folder')
 

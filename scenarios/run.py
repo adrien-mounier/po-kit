@@ -31,6 +31,9 @@ A scenario is a folder that holds scenario.json:
     "plan": { ... },         when the scenario starts with a day plan the PO agreed: the plan,
                              previewed then agreed through the workspace's launcher, after the
                              scenario's own files (its calendar snapshot among them)
+    "starts_in": "<folder>", when the agent starts away from the workspace: an empty folder, made
+                             beside the workspace, in place of it; the skills folder then stands
+                             apart too, as on a PO's machine, in home/agent/skills
     "prompt": "...",         all that the PO says: nobody answers a question of the agent
     "expect": [ ... ] }      the expected facts
 and, when the scenario needs them, a folder workspace: its own files (notes for the inbox, a
@@ -96,9 +99,9 @@ For each scenario, in a temporary folder of its own, the runner:
    that example-bank/register.proposal.json describes, applied by the register tool on the day of
    the run, then the scenario's own files, then the proposal the scenario gives as collected,
    applied the same way, then the day plan it gives as agreed;
-3. starts the agent in the workspace, with a prompt that names the routine and gives what the PO
-   says. What the agent prints is kept beside the workspace, in agent-transcript.txt, and its final
-   answer in agent-output.txt;
+3. starts the agent in the workspace, or in the folder the scenario gives, with a prompt that names
+   the routine and gives what the PO says. What the agent prints is kept beside the workspace, in
+   agent-transcript.txt, and its final answer in agent-output.txt;
 4. checks each expected fact, and that the register holds only what the register tool committed.
 Nothing outside that temporary folder is touched. When a fact fails, the folder is kept and the
 exit code is 1. The kit's programs are started with the Python this runner runs on. Standard
@@ -316,12 +319,12 @@ def files_under(folder):
             yield os.path.join(parent, name)
 
 
-def new_example_bank_workspace(folder, scenario, collected, pending):
+def new_example_bank_workspace(folder, skills, scenario, collected, pending):
     """Steps 1 and 2: the workspace of the scenario, in <folder>/workspace, and the routines in
-    <folder>/skills. collected is the proposal the scenario gives as collected, if any, and pending
+    the skills folder. collected is the proposal the scenario gives as collected, if any, and pending
     the one it leaves pending."""
     workspace = os.path.join(folder, 'workspace')
-    output, code = run_kit(INSTALLER, '-Workspace', workspace, '-SkillsFolder', os.path.join(folder, 'skills'))
+    output, code = run_kit(INSTALLER, '-Workspace', workspace, '-SkillsFolder', skills)
     if code:
         raise RuntimeError(f'the kit did not install: {output}')
     shutil.copytree(EXAMPLE_BANK / 'workspace', workspace, dirs_exist_ok=True)
@@ -370,17 +373,18 @@ def approve_day_plan(workspace, plan):
         raise RuntimeError(f'the day plan the scenario gives was not agreed: {output}')
 
 
-def start_agent(folder, prompt, agent):
-    """Step 3: runs the agent's command in the workspace, the prompt on its standard input, and
-    returns its exit code. The command line is handed over as it was given, quotes included. All the
-    command printed is kept in agent-transcript.txt, and its final answer in agent-output.txt."""
+def start_agent(folder, starts_in, prompt, agent):
+    """Step 3: runs the agent's command in the folder it starts in, the prompt on its standard
+    input, and returns its exit code. The command line is handed over as it was given, quotes
+    included. All the command printed is kept in agent-transcript.txt, and its final answer in
+    agent-output.txt."""
     given, printed, out, errors = (os.path.join(folder, name) for name in
                                    ('prompt.txt', 'agent-transcript.txt', 'agent-output.txt', 'agent-errors.txt'))
     write_text(given, prompt)
     # On Windows through cmd.exe, as the agent's command is written for it; elsewhere through sh.
     command = f'cmd.exe /d /s /c "{agent}"' if os.name == 'nt' else agent
     with open(given, 'rb') as stdin, open(printed, 'wb') as stdout, open(errors, 'wb') as stderr:
-        code = subprocess.run(command, shell=os.name != 'nt', cwd=os.path.join(folder, 'workspace'),
+        code = subprocess.run(command, shell=os.name != 'nt', cwd=starts_in,
                               stdin=stdin, stdout=stdout, stderr=stderr).returncode
     # The final answer is the "result" of the last line when that line is JSON that gives one, as
     # Claude Code prints with --output-format json or stream-json; otherwise all that was printed.
@@ -517,15 +521,19 @@ def invoke_scenario(scenario, folder, agent):
     """Runs one scenario in its temporary folder, and returns the expected facts, each checked. All
     are checked before any is reported: a scenario that cannot be checked reports why, alone."""
     definition = read_json(set_run_date(read_text(os.path.join(scenario, 'scenario.json'))))
-    new_example_bank_workspace(folder, scenario, field(definition, 'collected'), field(definition, 'pending'))
+    starts_in = text_of(field(definition, 'starts_in'))
+    skills = os.path.join(folder, *(['home', 'agent'] if starts_in else []), 'skills')
+    new_example_bank_workspace(folder, skills, scenario, field(definition, 'collected'), field(definition, 'pending'))
     workspace = os.path.join(folder, 'workspace')
     if truthy(field(definition, 'plan')):
         approve_day_plan(workspace, field(definition, 'plan'))
-    routine = os.path.join(folder, 'skills', text_of(field(definition, 'routine')), 'SKILL.md')
+    routine = os.path.join(skills, text_of(field(definition, 'routine')), 'SKILL.md')
     if not os.path.exists(routine):
         raise RuntimeError(f"the kit has no routine '{text_of(field(definition, 'routine'))}'")
 
-    code = start_agent(folder, f'Follow the routine written in this file: {routine}\n\nThe PO says:\n{text_of(field(definition, "prompt"))}\n', agent)
+    starts_in = os.path.join(folder, starts_in or 'workspace')
+    os.makedirs(starts_in, exist_ok=True)
+    code = start_agent(folder, starts_in, f'Follow the routine written in this file: {routine}\n\nThe PO says:\n{text_of(field(definition, "prompt"))}\n', agent)
 
     facts = [Fact('the agent ran to its end', code == 0, f'exit code {code}, and what it printed is in {folder}')]
     facts += [check(fact, workspace) for fact in as_list(field(definition, 'expect'))]
