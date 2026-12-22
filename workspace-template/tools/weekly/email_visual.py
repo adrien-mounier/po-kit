@@ -32,6 +32,7 @@ from reportlab.lib.styles import ParagraphStyle
 WIDTH, HEIGHT = 1200, 675
 BLUE, INK, MUTED, PALE, WHITE = '#334155', '#16314A', '#536779', '#F3F6FA', '#FFFFFF'
 # Arial and Arial bold, where Windows and a Mac keep them.
+# ponytail: any system but Windows is taken for a Mac; Linux fonts if a Linux PO ever appears.
 FONTS = (('C:/Windows/Fonts/arial.ttf', 'C:/Windows/Fonts/arialbd.ttf') if sys.platform == 'win32' else
          ('/System/Library/Fonts/Supplemental/Arial.ttf', '/System/Library/Fonts/Supplemental/Arial Bold.ttf'))
 
