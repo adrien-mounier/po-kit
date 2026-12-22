@@ -10,9 +10,14 @@ knows every zone of the machine. On a Mac, the Mac's own zone data converts it, 
 table, with the rules of the zone's usual name. An empty zone keeps the offset of the moment, or of
 the machine's clock. A zone the kit does not know raises ValueError with the sentence the register
 tool stops on.
+
+    machine_zone()    # 'Europe/Paris'
+
+The zone this machine is set to, by a name po_time takes on both systems; empty when it has none.
 """
 from datetime import datetime, timedelta, timezone
 from functools import cache
+import os
 import sys
 
 UNKNOWN = ("Unknown workspace timezone '{}'. Name it in settings.json by its usual name, as Europe/Paris, "
@@ -34,6 +39,20 @@ def zoneinfo_offset(zone, moment):
     if zone.casefold() not in USUAL_NAME:
         raise ValueError(UNKNOWN.format(zone))
     return moment.astimezone(ZoneInfo(USUAL_NAME[zone.casefold()])).utcoffset()
+
+
+def machine_zone():
+    """The zone the machine is set to, by a name both systems know, or '' when it cannot be told."""
+    if sys.platform == 'win32':
+        found = DYNAMIC_TIME_ZONE_INFORMATION()
+        ctypes.windll.kernel32.GetDynamicTimeZoneInformation(ctypes.byref(found))
+        # A clock told not to follow summer time is in no zone the kit can name.
+        return '' if found.dynamic_daylight_time_disabled else USUAL_NAME.get(found.key_name.casefold(), '')
+    try:
+        zone = os.readlink('/etc/localtime').rpartition('zoneinfo/')[2]
+    except OSError:
+        return ''
+    return zone if zone.casefold() in USUAL_NAME else ''
 
 
 if sys.platform == 'win32':
