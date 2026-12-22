@@ -41,7 +41,6 @@
     "work_changes_reason": { "type": "text" },
     "problem": { "type": "text" },
     "requested_by": { "type": "text" },
-    "data_needed": { "type": "text" },
     "expected_gain": { "type": "text" },
     "value_score": { "type": "integer", "allowed": [1, 2, 3, 4, 5] },
     "value_reason": { "type": "text" },

@@ -12,10 +12,6 @@ Clients: {clients}
 
 {requested_by}
 
-## Data needed
-
-{data_needed}
-
 ## Expected gain
 
 {expected_gain}
@@ -23,6 +19,10 @@ Clients: {clients}
 ## Does the way people work change?
 
 {work_changes}
+
+## {mark_name}
+
+{mark}
 
 ## Clearance
 

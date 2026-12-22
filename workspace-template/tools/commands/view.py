@@ -30,7 +30,8 @@ the template is replaced by its value: {title}, {id}, {stamp}, the parts (record
 and clients it names none of as all of them. A template that leaves out one of them is refused, so
 that a card always holds them all. When settings.json lists no client, {clients} is not asked for:
 each line of the template that holds it is left out, with the blank line after it, so that the card
-never names clients.
+never names clients. The mark, {mark_name} its name and {mark} its answer with its reason, is never
+asked for; when settings.json names no mark, each line that holds either is left out the same way.
 """
 import os
 import re
@@ -65,14 +66,23 @@ def write_intake_card(r, subject, language):
         values['clients'] = trim(format_value(field(subject, 'clients'))) or field(words, 'all_clients')
     else:
         text = re.sub(r'(?m)^.*\{clients\}.*(?:\r?\n(?:[ \t]*\r?\n)?|$)', '', text)
+    answers = field(words, 'work_changes')
     work_changes, reason = field(subject, 'work_changes'), field(subject, 'work_changes_reason')
-    values['work_changes'] = (text_of(field(field(words, 'work_changes'), text_of(work_changes))) + (f': {format_value(reason)}' if trim(text_of(reason)) else '')
+    values['work_changes'] = (text_of(field(answers, text_of(work_changes))) + (f': {format_value(reason)}' if trim(text_of(reason)) else '')
                               if truthy(work_changes) else field(words, 'not_given'))
     values['clearance'] = views.format_clearance(subject, field(field(portfolio, 'clearances'), text_of(field(subject, 'clearance'))),
                                                  text_of(field(portfolio, 'cleared_by')), text_of(field(portfolio, 'cleared_on')))
     lacking = [f'{{{key}}}' for key in values if f'{{{key}}}' not in text]
     if lacking:
         stop(f"The template {name} lacks {', '.join(lacking)}. Nothing was written. An intake card always holds every part: put each one in the template.")
+    # The mark, never required of a template: an organisation's card made before the mark has none.
+    mark = views.mark_name(r)
+    if mark:
+        said, reason = views.format_mark(subject, field(answers, 'yes'), field(answers, 'no'), ''), field(subject, 'mark_reason')
+        values['mark_name'] = mark
+        values['mark'] = text_of(said) + (f': {format_value(reason)}' if trim(text_of(reason)) else '') if said else field(words, 'not_given')
+    else:
+        text = re.sub(r'(?m)^.*\{mark(?:_name)?\}.*(?:\r?\n(?:[ \t]*\r?\n)?|$)', '', text)
     # In one pass, so that a value holding braces is left as it is.
     card = re.sub(r'\{([a-z_]+)\}', lambda found: text_of(values[found[1]]) if found[1] in values else found[0], text)
     os.makedirs(WORKSPACE / 'views' / 'intake', exist_ok=True)

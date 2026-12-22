@@ -1,4 +1,4 @@
-# Demande de cas d'usage : {title} [{id}]
+# Fiche de demande : {title} [{id}]
 
 {stamp}
 
@@ -12,10 +12,6 @@ Clients : {clients}
 
 {requested_by}
 
-## Données nécessaires
-
-{data_needed}
-
 ## Gain attendu
 
 {expected_gain}
@@ -23,6 +19,10 @@ Clients : {clients}
 ## La façon de travailler change-t-elle ?
 
 {work_changes}
+
+## {mark_name}
+
+{mark}
 
 ## Feu vert
 

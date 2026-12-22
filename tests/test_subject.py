@@ -57,7 +57,7 @@ class SubjectTests(unittest.TestCase):
                     'notes', 'supersedes', 'superseded_by', 'history',
                     'kind', 'horizon', 'clearance', 'cleared_by', 'cleared_on', 'owning_entity', 'sponsor', 'decider', 'clients', 'gates',
                     'next_step', 'next_date', 'next_date_confirmed', 'watch_list', 'links',
-                    'work_changes', 'work_changes_reason', 'problem', 'requested_by', 'data_needed', 'expected_gain',
+                    'work_changes', 'work_changes_reason', 'problem', 'requested_by', 'expected_gain',
                     'value_score', 'value_reason', 'feasibility_score', 'feasibility_reason', 'risk_score', 'risk_reason', 'mark', 'mark_reason',
                     'passed_stages', 'current_stage']
         self.assertEqual(sorted(expected), sorted(record), 'fields of the record')

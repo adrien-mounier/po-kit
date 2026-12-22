@@ -406,7 +406,7 @@ def latest_start(r, commitment):
 
 # The parts of the intake card of a subject, in the order the card and the check name them. Its
 # clients are never a missing part: a subject that names none concerns them all.
-INTAKE_PARTS = ('problem', 'requested_by', 'data_needed', 'expected_gain')
+INTAKE_PARTS = ('problem', 'requested_by', 'expected_gain')
 
 # The scores of a subject and the mark, each with the field that holds its reason.
 SCORE_REASONS = {'value_score': 'value_reason', 'feasibility_score': 'feasibility_reason', 'risk_score': 'risk_reason', 'mark': 'mark_reason'}

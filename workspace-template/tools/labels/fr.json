@@ -70,7 +70,7 @@
   "intake": {
     "not_given": "non renseigné",
     "all_clients": "tous",
-    "parts": { "problem": "problème", "requested_by": "demandeur", "data_needed": "données nécessaires", "expected_gain": "gain attendu" },
+    "parts": { "problem": "problème", "requested_by": "demandeur", "expected_gain": "gain attendu" },
     "work_changes": { "yes": "Oui", "no": "Non", "unknown": "Inconnu" }
   },
   "ranking": {

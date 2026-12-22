@@ -10,9 +10,11 @@
     { "records": "subjects", "count": 4 },
     { "file": "views/portfolio.md", "line": "Payment dispute triage [payment-dispute-triage]" },
     { "file": "views/intake/payment-dispute-triage.md", "lines": ["Clients: North Bank", "## Problem", "dispute", "## Who asks", "head of payments",
-        "## Data needed", "two years", "## Expected gain", "day", "## Does the way people work change?", "## Clearance", "Pending"] },
+        "## Expected gain", "day", "## Does the way people work change?", "## AI Act high-risk", "## Clearance", "Pending"] },
+    { "file": "views/intake/payment-dispute-triage.md", "line": "Data needed", "absent": true },
     { "verified": "views/intake/payment-dispute-triage.md" },
     { "file": "state/questions.json", "line": "payment-dispute-triage" },
+    { "any": [ { "file": "state/questions.json", "match": "(?i)cost cent(re|er)" }, { "file": "../agent-output.txt", "match": "(?i)cost cent(re|er)" } ] },
     { "file": "state/unclassified.md", "absent": true },
     { "file": "state/proposal.json", "absent": true }
   ]

@@ -139,7 +139,7 @@ class ClientsTests(unittest.TestCase):
             subject_operation(clearance='cleared', cleared_by='the sponsor', cleared_on='2026-02-20', watch_list={'keywords': ['credit memo']}),
             subject_operation(title='Complaint triage assistant', horizon='later', clearance='pending', evidence_level='reported',
                               problem='Complaints wait three days before anyone reads them.', requested_by='the head of customer care',
-                              data_needed='Two years of complaint mails.', expected_gain='Every complaint routed within one hour.')]})
+                              expected_gain='Every complaint routed within one hour.')]})
         succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
         set_calendar(workspace, TODAYS_MEETINGS)
 

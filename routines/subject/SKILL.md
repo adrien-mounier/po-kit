@@ -52,16 +52,16 @@ Every answer comes from the PO's own words. "None", "not yet" and "nobody knows"
 
 Record these too when the PO mentions them: `owning_entity`, `sponsor`, `decider`, `links`, `notes`, `objectives` (the numbers of the objectives the subject serves), and in the watch list `chat_channels` (the chat channels and group chats to read; the one-to-one chat with a person of the watch list, and a one-to-one message that holds one of its keywords, are read without being named here).
 
-**A request for an AI use case.** When the PO describes a request for one, the new subject takes it in: `horizon` `later`, `clearance` `pending`, `kind` `product` unless the PO says otherwise; the gates, the watch list and the next step are not prerequisites for intake. The follow-up configuration checkpoint below still runs. Ask instead for its intake parts, in the PO's words: the problem (`problem`), who asks (`requested_by`), the data needed (`data_needed`) and the expected gain (`expected_gain`); its clients as above. A part the PO does not give does not hold the subject back: record it without that part, and keep a question for it, with your recommended answer.
+**A request.** When the PO describes a request a colleague sent, whatever it is about, the new subject takes it in: `horizon` `later`, `clearance` `pending`, `kind` `product` unless the PO says otherwise; the gates, the watch list and the next step are not prerequisites for intake. The follow-up configuration checkpoint below still runs. Ask instead for its intake parts, in the PO's words: the problem (`problem`), who asks (`requested_by`) and the expected gain (`expected_gain`); its clients as above; and the organisation's own intake questions when `workspace-context.md` gives some, each answer going in the subject's `notes`. A part the PO does not give does not hold the subject back: record it without that part, and keep a question for it, with your recommended answer.
 
 **Whether the work changes.** For every subject you create, ask the PO whether the way people work changes or only a tool is added, with your recommended answer and why, as `Yes: the analysts would review a draft instead of writing the memo.`: in the same message as the missing answers, or with the preview table when none is missing. The answer is `work_changes`, `yes`, `no` or `unknown`, with one sentence in `work_changes_reason`. It does not hold the subject back either.
 
 A question the PO leaves unanswered goes to your open questions once the subject is recorded, about it.
 
-**Scores.** For each request for an AI use case you create, and for any subject the PO asks you to score or that lacks scores when the PO asks for the ranked portfolio, propose its scores yourself: they are not the PO's answers but yours, each with its reason in one short sentence:
+**Scores.** For each request you create, and for any subject the PO asks you to score or that lacks scores when the PO asks for the ranked portfolio, propose its scores yourself: they are not the PO's answers but yours, each with its reason in one short sentence:
 
 - `value_score` and `value_reason`: what the subject would bring, from 1 (little) to 5 (a lot): its expected gain, and how many people or cases it serves;
-- `feasibility_score` and `feasibility_reason`: how easily it can be done, from 1 (hard) to 5 (easy): the data it needs and whether that data is at hand;
+- `feasibility_score` and `feasibility_reason`: how easily it can be done, from 1 (hard) to 5 (easy): what it needs (people, data, tools) and whether that is at hand;
 - `risk_score` and `risk_reason`: what could go wrong, from 1 (little) to 5 (a lot): harm to a customer, sensitive data, an error no one would catch;
 - `mark` and `mark_reason`: the mark, only when the settings name one, below.
 
@@ -144,7 +144,7 @@ When a proposal is already pending, preserve unrelated operations through the [s
 A benefit is a gain the subject promises: a metric, its unit, its baseline, its target and who measures it. A subject may hold several. Do this step when the PO asks what a subject should deliver, its benefits, gains or metrics, or accepts your offer.
 
 1. Read the benefits the subject already holds: the files under `register/benefits/` whose `subject` is its identifier.
-2. Propose two to four measurable metrics that fit its use case: time saved, errors avoided, cost, satisfaction. For each, on one line: the metric, its unit, how it is measured (where the figure comes from), and who could measure it. As:
+2. Propose two to four measurable metrics that fit the subject: time saved, errors avoided, cost, satisfaction. For each, on one line: the metric, its unit, how it is measured (where the figure comes from), and who could measure it. As:
 
        1. Time a customer takes to open an account - minutes - timed from the first screen to the account opened, in the onboarding logs - the head of retail operations could measure it.
 

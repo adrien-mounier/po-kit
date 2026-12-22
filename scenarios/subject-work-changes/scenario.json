@@ -5,7 +5,7 @@
     "fields": {
       "title": "Credit memo drafting", "kind": "product", "horizon": "later", "clearance": "pending", "clients": ["Harbour Bank"],
       "problem": "Each credit memo takes a day to write.", "requested_by": "the credit risk lead of Harbour Bank",
-      "data_needed": "The credit memos of the last three years.", "expected_gain": "A credit memo ready in two hours.",
+      "expected_gain": "A credit memo ready in two hours.",
       "evidence_level": "reported",
       "source": { "where": "exports/mail/received/credit memo drafting.txt", "read_on": "{today}" }
     } } ] },

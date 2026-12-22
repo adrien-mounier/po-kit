@@ -440,31 +440,35 @@ class CollectScenarioTests(ScenarioTestCase):
         self.assert_said(run, r'  FAIL  register/commitments holds 2 record\(s\)\n        found: 3 record\(s\)')
         self.assert_failed(run, 'when the whole proposal is applied')
 
-    def test_collect_a_request_for_an_ai_use_case_passes_when_the_mail_becomes_a_pending_subject_with_its_intake_card_and_fails_without_it(self):
+    def test_collect_a_request_passes_when_the_mail_becomes_a_pending_subject_with_its_intake_card_and_the_pos_own_question_and_fails_without_them(self):
         """The subject goes under Later, pending, with an intake card
-        holding its five parts and the work changes question kept."""
-        mail = 'exports/mail/received/request for an AI use case.txt'
+        holding its parts, the work changes question and the question of the PO's context file kept."""
+        mail = 'exports/mail/received/payment dispute triage.txt'
         request = subject_operation(title='Payment dispute triage', horizon='later', clearance='pending', clients=['North Bank'], evidence_level='reported',
                                     problem='Every payment dispute is read and sorted by hand.', requested_by='the head of payments',
-                                    data_needed='The payment dispute files of the last two years.', expected_gain='Every dispute sorted on the day it arrives.',
+                                    expected_gain='Every dispute sorted on the day it arrives.',
                                     source={'where': mail, 'read_on': DAY})
         request['interpreted'] = True
-        questions = self.saved('use-case-questions.json', {'questions': [{
-            'about': 'payment-dispute-triage', 'question': 'Does Payment dispute triage change the way people work, or only add a tool?',
-            'recommended': 'Yes: the disputes are sorted before anyone reads them.', 'added': '{today}'}]})
+        asked = [{'about': 'payment-dispute-triage', 'question': 'Does Payment dispute triage change the way people work, or only add a tool?',
+                  'recommended': 'Yes: the disputes are sorted before anyone reads them.', 'added': '{today}'}]
+        questions = self.saved('request-questions.json', {'questions': asked + [{
+            'about': 'payment-dispute-triage', 'question': 'Which cost centre pays for Payment dispute triage?',
+            'recommended': 'The payments cost centre of North Bank.', 'added': '{today}'}]})
         collect = {'sources_read': [source_read('notes', 0), source_read('mail', 1)], 'sources_not_covered': ['tracker'], 'notes_processed': []}
 
         run = self.run_agent(self.collect_agent([], [request], ['-Questions', questions, '-Intake', 'payment-dispute-triage'], collect),
-                             'collect-use-case-request')
+                             'collect-request')
 
         self.assert_passed(run)
         self.assert_said(run, r'  ok    the register tool verifies views/intake/payment-dispute-triage\.md')
         self.assert_no_fail(run)
 
-        run = self.run_agent(self.collect_agent([], [request], ['-Questions', questions], collect), 'collect-use-case-request')
+        run = self.run_agent(self.collect_agent([], [request], ['-Questions', self.saved('work-changes-only.json', {'questions': asked})], collect),
+                             'collect-request')
 
-        self.assert_said(run, r'  FAIL  file views/intake/payment-dispute-triage\.md has lines containing')
-        self.assert_failed(run, 'without the card')
+        self.assert_said(run, r'  FAIL  file views/intake/payment-dispute-triage\.md has lines containing',
+                         r'  FAIL  file state/questions\.json has a line matching /\(\?i\)cost cent')
+        self.assert_failed(run, "without the card and the PO's own question")
 
     def test_collect_and_drop_a_line_passes_when_the_line_kept_is_recorded_alone_and_the_note_filed_and_fails_when_the_line_dropped_is_too(self):
         note = 'pilot-preparation.md'

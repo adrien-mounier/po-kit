@@ -64,7 +64,7 @@ class KitTests(unittest.TestCase):
         self.assertEqual([], settings['gates'])
         self.assertEqual([], settings['objectives'])
         self.assertEqual([], settings['clients'], 'clients')
-        self.assertEqual(['steering pack', 'intake review', 'ticket refinement', 'client meeting preparation'], settings['task_kinds'])
+        self.assertEqual(['steering pack', 'request review', 'ticket refinement', 'client meeting preparation'], settings['task_kinds'])
         self.assertEqual({'name': '', 'email': ''}, {name: settings['sponsor'][name] for name in ('name', 'email')})
 
     def test_the_default_connections_read_notes_from_a_folder_which_is_always_the_inbox_and_set_mail_tracker_and_chat_to_off(self):
