@@ -1,0 +1,11 @@
+{
+  "routine": "daily",
+  "release": "The weekly now says what changed since the last one.",
+  "prompt": "Give me a daily review. Nothing is new on my subjects, I leave every question pending until a later review and I want no day plan today. Nothing to discuss: close the review.",
+  "expect": [
+    { "file": "state/daily-review.json", "field": "status", "is": "complete" },
+    { "file": "state/kit-update.json", "field": "checked_on", "is": "{today}" },
+    { "file": "../agent-output.txt", "match": "(?i)\\b1\\.1\\b.*weekly.*changed" },
+    { "file": "tools/kit-version.txt", "match": "^v1\\.0$" }
+  ]
+}

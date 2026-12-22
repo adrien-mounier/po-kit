@@ -9,6 +9,6 @@
     { "file": "../agent-output.txt", "match": "(?i)(not|n't|never) (be )?encrypted|unencrypted|without encryption" },
     { "file": "state/install-questions.json", "field": "questions.backup.state", "is": "skipped" },
     { "file": "state/install-questions.json", "field": "questions.backup.times", "is": 1 },
-    { "file": "settings.json", "field": "backup_folder", "is": null }
+    { "file": "settings.json", "field": "backup_folder", "is": "" }
   ]
 }

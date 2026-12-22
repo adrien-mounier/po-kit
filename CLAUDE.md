@@ -25,6 +25,10 @@ The kit is built and tested here with Claude Code. It runs on the owner's work m
 - The work machine's export (`.scratch/po-kit-work-export/`) is read, never run from and never committed. Copy what is needed into the repository, then run it there. `tests/compare_export.py` compares it with an install from the repository and ends with every difference given one of six reasons: a change to a file the export holds updates that file's row in `tests/export-comparison.tsv`.
 - The test that a workspace the PowerShell kit (`a58ecd6`) installed updates starts that kit in Windows PowerShell, which needs `uv` on its path.
 
+## Publishing a release
+
+The agent that maintains the kit publishes it, once the cloud checks pass on that commit of `main`: an annotated tag `v<major>.<minor>`, higher than the last (`git tag -a v1.4 -m "<what changes>"`, then `git push origin v1.4`), and the same text on the release page (`gh release create v1.4 --verify-tag --notes-from-tag`). The daily shows that message to every PO on one line, as it is: one or two plain sentences on what they can now do, no ticket number, no technical word. A published tag is never moved: a fault is corrected by the next release.
+
 ## Agent skills
 
 ### Issue tracker

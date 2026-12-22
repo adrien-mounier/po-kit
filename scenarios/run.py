@@ -31,6 +31,9 @@ A scenario is a folder that holds scenario.json:
     "plan": { ... },         when the scenario starts with a day plan the PO agreed: the plan,
                              previewed then agreed through the workspace's launcher, after the
                              scenario's own files (its calendar snapshot among them)
+    "release": "...",        when a new version of the kit is out, 1.1, with this text for what it
+                             changes: the workspace is then installed from version 1.0, of a clone
+                             whose repository is a folder beside the workspace
     "starts_in": "<folder>", when the agent starts away from the workspace: an empty folder, made
                              beside the workspace, in place of it; the skills folder then stands
                              apart too, as on a PO's machine, in home/agent/skills
@@ -103,7 +106,8 @@ For each scenario, in a temporary folder of its own, the runner:
    the routine and gives what the PO says. What the agent prints is kept beside the workspace, in
    agent-transcript.txt, and its final answer in agent-output.txt;
 4. checks each expected fact, and that the register holds only what the register tool committed.
-Nothing outside that temporary folder is touched. When a fact fails, the folder is kept and the
+Nothing outside that temporary folder is touched, and the kit's own repository is never asked for a new
+version: without a "release", the workspace says it asked today. When a fact fails, the folder is kept and the
 exit code is 1. The kit's programs are started with the Python this runner runs on. Standard
 library only.
 
@@ -319,15 +323,38 @@ def files_under(folder):
             yield os.path.join(parent, name)
 
 
-def new_example_bank_workspace(folder, skills, scenario, collected, pending):
+def kit_with_release(folder, changes):
+    """A clone of the kit at version 1.0, whose repository has published 1.1 since, with what it
+    changes; its path."""
+    repository, clone = os.path.join(folder, 'kit-repository'), os.path.join(folder, 'kit')
+    for part in ('workspace-template', 'routines'):
+        shutil.copytree(KIT / part, os.path.join(repository, part))
+
+    def git(where, *args):
+        subprocess.run(['git', '-C', where, *args], check=True, stdout=subprocess.DEVNULL)
+    git(repository, 'init', '-q')
+    git(repository, 'config', 'core.autocrlf', 'false')
+    git(repository, 'add', '-A')
+    git(repository, 'commit', '-q', '-m', 'Version 1.0')
+    git(repository, 'tag', '-a', 'v1.0', '-m', 'The first version.')
+    git(folder, 'clone', '-q', '-c', 'core.autocrlf=false', 'kit-repository', 'kit')
+    git(repository, 'commit', '-q', '--allow-empty', '-m', 'Version 1.1')
+    git(repository, 'tag', '-a', 'v1.1', '-m', changes)
+    return clone
+
+
+def new_example_bank_workspace(folder, skills, scenario, collected, pending, release):
     """Steps 1 and 2: the workspace of the scenario, in <folder>/workspace, and the routines in
-    the skills folder. collected is the proposal the scenario gives as collected, if any, and pending
-    the one it leaves pending."""
+    the skills folder. collected is the proposal the scenario gives as collected, if any, pending
+    the one it leaves pending, and release what the new version of the kit changes, if one is out."""
     workspace = os.path.join(folder, 'workspace')
-    output, code = run_kit(INSTALLER, '-Workspace', workspace, '-SkillsFolder', skills)
+    installer = os.path.join(kit_with_release(folder, release), 'workspace-template', 'tools', 'install.py') if release else INSTALLER
+    output, code = run_kit(installer, '-Workspace', workspace, '-SkillsFolder', skills)
     if code:
         raise RuntimeError(f'the kit did not install: {output}')
     shutil.copytree(EXAMPLE_BANK / 'workspace', workspace, dirs_exist_ok=True)
+    if not release:
+        write_text(os.path.join(workspace, 'state', 'kit-update.json'), json_text({'checked_on': RUN_DAY.date().isoformat()}) + '\n')
     # Its dates that must stay ahead of the run, as a due date, are written as {workday+N}.
     proposal = os.path.join(workspace, 'state', 'proposal.json')
     write_text(proposal, set_run_date(read_text(EXAMPLE_BANK / 'register.proposal.json')))
@@ -522,8 +549,10 @@ def invoke_scenario(scenario, folder, agent):
     are checked before any is reported: a scenario that cannot be checked reports why, alone."""
     definition = read_json(set_run_date(read_text(os.path.join(scenario, 'scenario.json'))))
     starts_in = text_of(field(definition, 'starts_in'))
+    os.makedirs(folder, exist_ok=True)
     skills = os.path.join(folder, *(['home', 'agent'] if starts_in else []), 'skills')
-    new_example_bank_workspace(folder, skills, scenario, field(definition, 'collected'), field(definition, 'pending'))
+    new_example_bank_workspace(folder, skills, scenario, field(definition, 'collected'), field(definition, 'pending'),
+                               text_of(field(definition, 'release')))
     workspace = os.path.join(folder, 'workspace')
     if truthy(field(definition, 'plan')):
         approve_day_plan(workspace, field(definition, 'plan'))

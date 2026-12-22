@@ -32,5 +32,6 @@
     "name": "The sponsor",
     "email": "sponsor@example.com"
   },
-  "project_folders": []
+  "project_folders": [],
+  "backup_folder": ""
 }
