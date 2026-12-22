@@ -44,7 +44,7 @@ TODAYS_MEETINGS = [
 
 def meetings_workspace(test):
     """A workspace of Example Bank seen on Monday 2 March 2026:
-      mobile-onboarding      every bank; watches the tech lead and "onboarding"
+      mobile-onboarding      every client; watches the tech lead and "onboarding"
       credit-memo-drafting   Harbour Bank; watches the credit risk lead and "credit memo"
       kyc-document-reader    North Bank; watches the data lead and "KYC"
       C-2026-001  credit memo: the PO owes the credit risk lead the pilot timeline, due Wed 4 Mar
@@ -56,13 +56,13 @@ def meetings_workspace(test):
     The calendar holds three meetings today, out of order, and one tomorrow."""
     workspace = new_workspace(test)
     settings = read_json(workspace / 'settings.json')
-    settings['banks'] = ['Harbour Bank', 'North Bank']
+    settings['clients'] = ['Harbour Bank', 'North Bank']
     write_json(workspace / 'settings.json', settings)
     c = lambda **fields: record_operation('commitment', **fields)
     set_proposal(workspace, {'operations': [
         subject_operation(watch_list={'people': ['the tech lead'], 'keywords': ['onboarding']}),
-        subject_operation(title='Credit memo drafting', banks=['Harbour Bank'], watch_list={'people': ['the credit risk lead'], 'keywords': ['credit memo']}),
-        subject_operation(title='KYC document reader', banks=['North Bank'], watch_list={'people': ['the data lead'], 'keywords': ['KYC']}),
+        subject_operation(title='Credit memo drafting', clients=['Harbour Bank'], watch_list={'people': ['the credit risk lead'], 'keywords': ['credit memo']}),
+        subject_operation(title='KYC document reader', clients=['North Bank'], watch_list={'people': ['the data lead'], 'keywords': ['KYC']}),
         c(title='Send the pilot timeline', subject='line 2', owner='the PO', owed_to='the credit risk lead', due_date='2026-03-04'),
         c(title='Share the test dataset', subject='line 3', owner='the data lead', owed_to='the PO', due_date='2026-02-27'),
         c(title='Book the pilot room', subject='line 2', owner='the PO', status='done'),
@@ -222,12 +222,12 @@ class MeetingsTests(unittest.TestCase):
         self.assertEqual('AI assistant', candidates('11:00'), 'the keyword as a word, in other letters')
         self.assertEqual('AI assistant', candidates('14:00'), 'the person among the attendees')
 
-    def test_a_meeting_with_a_client_bank_shows_the_bank_its_brief_holds_the_work_of_the_subjects_the_note_names_late_work_in_red(self):
+    def test_a_meeting_with_a_client_shows_the_client_its_brief_holds_the_work_of_the_subjects_the_note_names_late_work_in_red(self):
         workspace = meetings_workspace(self)
         set_notes(workspace, {'start': '2026-03-02T14:00:00+01:00', 'title': 'Credit memo pilot check-in', 'subject_ids': ['credit-memo-drafting']})
 
         run = self.brief(workspace, '14:00')
-        self.assertRegex(run.stdout, '(?im)^2026-03-02 14:00-14:45 Credit memo pilot check-in, accepted\\. Client banks: Harbour Bank\\.$', 'the bank of the meeting')
+        self.assertRegex(run.stdout, '(?im)^2026-03-02 14:00-14:45 Credit memo pilot check-in, accepted\\. Clients: Harbour Bank\\.$', 'the client of the meeting')
         succeeded(self, workspace, 'morning', '-Now', MORNING)
 
         harbour = panel(read_page(workspace), '14:00')
@@ -283,7 +283,7 @@ class MeetingsTests(unittest.TestCase):
             'Calendar read at 2026-03-02T07:05:00+01:00.',
             'Calendar occurrence: 2026-03-02T14:00:00+01:00; native ID: unavailable; exact start/title only.',
             '',
-            '2026-03-02 14:00-14:45 Credit memo pilot check-in, accepted. Client banks: Harbour Bank.',
+            '2026-03-02 14:00-14:45 Credit memo pilot check-in, accepted. Clients: Harbour Bank.',
             'With: the credit risk lead of Harbour Bank, the data lead',
             'What matters: They will ask for the pilot scope.',
             'Subjects: Credit memo drafting [credit-memo-drafting]',
@@ -293,7 +293,7 @@ class MeetingsTests(unittest.TestCase):
             "- Choose the pilot scope [D-2026-001]: from the sponsor, by 2026-03-06. Still lacks: The sponsor's position"]) + '\n', run.stdout, 'the brief of the 14:00')
 
         run = succeeded(self, workspace, 'brief', '2026-03-03', '10:00', '-Now', MORNING)
-        self.assertRegex(run.stdout, '(?im)^2026-03-03 10:00-11:00 KYC review, accepted\\.$', 'the meeting of another day, its subject not confirmed so its bank unknown')
+        self.assertRegex(run.stdout, '(?im)^2026-03-03 10:00-11:00 KYC review, accepted\\.$', 'the meeting of another day, its subject not confirmed so its client unknown')
         self.assertRegex(run.stdout, '(?im)^Subject association unconfirmed\\. Discovery candidates: KYC document reader$', 'its subject only suggested')
 
         run = succeeded(self, workspace, 'brief', '2026-03-03', '-Now', MORNING)

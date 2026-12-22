@@ -68,8 +68,8 @@ def run(r):
         note = brief['note']
         identifier = field(meeting, 'id')
         say(f"Calendar occurrence: {start_of(meeting)}; native ID: {text_of(identifier) if truthy(identifier) else 'unavailable; exact start/title only'}.", '')
-        banks = f" Client banks: {', '.join(text_of(bank) for bank in piped(brief['banks']))}." if truthy(brief['banks']) else ''
-        say(f"{day} {start_of(meeting)[11:16]}-{text_of(field(meeting, 'end'))[11:16]} {format_value(field(meeting, 'title'))}, {text_of(field(meeting, 'status'))}.{banks}")
+        clients = f" Clients: {', '.join(text_of(client) for client in piped(brief['clients']))}." if truthy(brief['clients']) else ''
+        say(f"{day} {start_of(meeting)[11:16]}-{text_of(field(meeting, 'end'))[11:16]} {format_value(field(meeting, 'title'))}, {text_of(field(meeting, 'status'))}.{clients}")
         if truthy(field(meeting, 'attendees')):
             say(f"With: {format_value(field(meeting, 'attendees'))}")
         if trim(text_of(field(note, 'key'))):

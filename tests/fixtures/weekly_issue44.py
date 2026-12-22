@@ -26,14 +26,14 @@ def record(record_type, identifier, title, **fields):
 
 def fixture():
     settings = {"validation_mode": "interpreted", "languages": {"default": "fr", "sponsor": "fr"},
-                "timezone": "SE Asia Standard Time", "banks": ["Harbour Bank", "North Bank"],
+                "timezone": "SE Asia Standard Time", "clients": ["Harbour Bank", "North Bank"],
                 "stages": [{"name": name} for name in STAGES], "gates": [], "objectives": [],
                 "working_hours": [{"from": "09:00", "to": "18:00"}], "sponsor": {"name": "Sponsor", "email": ""}}
     subjects = []
     for i, identifier in enumerate(IDS):
         count = [3, 4, 0, 1, 2, 5][i]
         values = dict(kind="product", horizon="now" if i < 2 else "next", clearance="none",
-                      banks=settings["banks"] if i in {0, 3} else ["Harbour Bank" if i in {1, 4} else "North Bank"],
+                      clients=settings["clients"] if i in {0, 3} else ["Harbour Bank" if i in {1, 4} else "North Bank"],
                       passed_stages=STAGES[:count], current_stage=STAGES[count], next_step=NEXT[i],
                       notes="\n".join(MEMO_LINES) if i == 1 else CHANGES[i],
                       next_date=["2026-11-27", "2026-12-01", "2026-11-26", "2026-12-02", "2026-12-04", None][i],
@@ -53,9 +53,9 @@ def fixture():
         elif i == 3:
             values["expected_gain"] = "Un parcours de recherche prêt pour la revue avec les agences."
         subjects.append(record("subject", identifier, NAMES[i], **values))
-    subjects += [record("subject", "later-" + str(i), title, kind="product", horizon="later", clearance="none", banks=[])
+    subjects += [record("subject", "later-" + str(i), title, kind="product", horizon="later", clearance="none", clients=[])
                  for i, title in enumerate(["Assistant RH", "Recherche documentaire", "Synthèse des courriers"], 1)]
-    subjects += [record("subject", "closed-subject", "Sujet clos", kind="product", horizon="now", status="closed", banks=[])]
+    subjects += [record("subject", "closed-subject", "Sujet clos", kind="product", horizon="now", status="closed", clients=[])]
     work = [
         record("commitment", "C-2026-001", CHANGES[0], subject=IDS[0], status="done", owner="Le tech lead", due_date="2026-11-20", date_of_fact="2026-11-20", date_updated="2026-11-20",
                history=[{"date": "2026-11-20", "field": "status", "previous": "open", "new": "done", "source": {"where": "fictional weekly fixture"}}]),
@@ -139,7 +139,7 @@ def case(name):
     elif name in {"overflow", "heavy"}:
         for i in range(7, 13):
             identifier = f"g-volume-{i:02}"
-            source = record("subject", identifier, f"Sujet de volume {i}", kind="product", horizon="next", clearance="none", banks=[], notes=f"Fiche {i} enregistrée", next_step="Clarifier le périmètre", passed_stages=[], current_stage=STAGES[0], date_recorded="2026-11-19", date_updated="2026-11-19")
+            source = record("subject", identifier, f"Sujet de volume {i}", kind="product", horizon="next", clearance="none", clients=[], notes=f"Fiche {i} enregistrée", next_step="Clarifier le périmètre", passed_stages=[], current_stage=STAGES[0], date_recorded="2026-11-19", date_updated="2026-11-19")
             prep["records"].append(source)
             prep["portfolio_order"].append(identifier)
             payload["subjects"][identifier] = {"changed": {"record": identifier, "field": "notes"}, "this_week": [], "next": [], "blocking": []}

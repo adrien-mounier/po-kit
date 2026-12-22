@@ -6,7 +6,7 @@
     "not_covered": "Sources non couvertes par la dernière collecte : {0}.",
     "none": "aucune",
     "no_collect": "Aucune collecte n'a encore eu lieu : aucune source n'est couverte.",
-    "bank": "Filtrée sur la banque cliente {0} : ses sujets et ceux qui ne nomment aucune banque."
+    "client": "Filtrée sur le client {0} : ses sujets et ceux qui ne nomment aucun client."
   },
   "check": {
     "title": "Rapport de contrôle",
@@ -69,7 +69,8 @@
   },
   "intake": {
     "not_given": "non renseigné",
-    "parts": { "problem": "problème", "banks": "banque cliente", "requested_by": "demandeur", "data_needed": "données nécessaires", "expected_gain": "gain attendu" },
+    "all_clients": "tous",
+    "parts": { "problem": "problème", "requested_by": "demandeur", "data_needed": "données nécessaires", "expected_gain": "gain attendu" },
     "work_changes": { "yes": "Oui", "no": "Non", "unknown": "Inconnu" }
   },
   "ranking": {

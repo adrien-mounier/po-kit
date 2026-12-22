@@ -27,7 +27,7 @@ def scenario(name, value, notes=(), calendar=None, ask=("16:00",), **settings):
     """A meeting, the agent's notes, the calendar snapshot (the meeting alone by default), what brief is
     asked and the settings of a case."""
     return dict(name=name, meeting=value, notes=list(notes), ask=list(ask),
-                calendar=calendar if calendar is not None else [value], settings=dict(banks=[], **settings))
+                calendar=calendar if calendar is not None else [value], settings=dict(clients=[], **settings))
 
 
 def occurrence(identifier):

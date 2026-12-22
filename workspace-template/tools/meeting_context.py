@@ -104,19 +104,19 @@ def meeting_scope(r, meeting, records, notes, meetings):
 
 def meeting_brief(r, meeting, records, notes, meetings):
     """The brief of a meeting, from the records of the register and the agent's notes:
-    - subjects: those of its scope (meeting_scope). A meeting that names a client bank of the
-      settings, in its title or an attendee, as whole words, keeps the subjects that name that bank
-      or none, as view bank does, unless its note names them;
-    - banks: the client banks it names, or else those of its subjects;
+    - subjects: those of its scope (meeting_scope). A meeting that names a client of the
+      settings, in its title or an attendee, as whole words, keeps the subjects that name that client
+      or none, as view client does, unless its note names them;
+    - clients: the clients it names, or else those of its subjects;
     - commitments and decisions: the open commitments and the pending decisions of its subjects,
       the earliest due first, then by identifier; one with no date last;
     - note: the agent's note on it; scope_basis and candidate_subjects, as meeting_scope gives them."""
     title = field(meeting, 'title')
     attendees = [attendee for attendee in piped(field(meeting, 'attendees')) if truthy(attendee)]
-    named = [bank for bank in piped(field(r.settings, 'banks')) if holds_word(title, bank) or any(holds_word(attendee, bank) for attendee in attendees)]
+    named = [client for client in piped(field(r.settings, 'clients')) if holds_word(title, client) or any(holds_word(attendee, client) for attendee in attendees)]
     scope = meeting_scope(r, meeting, records, notes, meetings)
-    subjects = [s for s in scope['subjects'] if scope['basis'] == 'explicit' or not truthy(named) or not truthy(field(s, 'banks'))
-                or any(holds(named, bank, True) for bank in piped(field(s, 'banks')))]
+    subjects = [s for s in scope['subjects'] if scope['basis'] == 'explicit' or not truthy(named) or not truthy(field(s, 'clients'))
+                or any(holds(named, client, True) for client in piped(field(s, 'clients')))]
     ids = member(subjects, 'id')
     dated = lambda day: day if truthy(day) else '9999-99-99'
     awaited = lambda kind, status, by: sort_object(
@@ -124,7 +124,7 @@ def meeting_brief(r, meeting, records, notes, meetings):
          and holds(ids, field(record, 'subject'), True)], lambda record: dated(field(record, by)), lambda record: field(record, 'id'))
     return {
         'subjects': subjects,
-        'banks': named if truthy(named) else unique([bank for bank in member(subjects, 'banks') if truthy(bank)]),
+        'clients': named if truthy(named) else unique([client for client in member(subjects, 'clients') if truthy(client)]),
         'commitments': awaited('commitment', 'open', 'due_date'),
         'decisions': awaited('decision', 'pending', 'needed_by'),
         'note': scope['note'],

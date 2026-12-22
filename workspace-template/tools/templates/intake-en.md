@@ -2,13 +2,11 @@
 
 {stamp}
 
+Clients: {clients}
+
 ## Problem
 
 {problem}
-
-## Client bank
-
-{banks}
 
 ## Who asks
 
