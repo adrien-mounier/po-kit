@@ -120,7 +120,7 @@ h3 { font-weight: 600; letter-spacing: -.01em; }
 .cols { padding-bottom: .2rem; }
 .subject { min-height: 3.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: .7rem; }
 .who h3 { font-size: 1.1rem; line-height: 1.15; }
-.bank { font-size: .68rem; color: var(--muted); }
+.client { font-size: .68rem; color: var(--muted); }
 .chg { font-size: .9rem; }
 .nxt, .need { font-size: .8rem; color: var(--muted); }
 .need.ask { color: var(--accent); font-weight: 600; }
@@ -236,7 +236,7 @@ h2 small { font-size: .5em; letter-spacing: .06em; color: var(--muted); margin-l
 .more ul { margin-top: .55rem; }
 .d-title { font: 600 2.2rem/1.05 var(--display); font-stretch: 75%; text-transform: uppercase; letter-spacing: .005em; color: var(--heading); }
 .d-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.2rem; }
-.d-head .bank { font-size: .8rem; }
+.d-head .client { font-size: .8rem; }
 .walk { display: flex; align-items: center; gap: .6rem; font: 600 .68rem var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .walk button, .back { font: inherit; letter-spacing: inherit; text-transform: inherit; padding: .5rem .9rem .42rem; border: 1px solid var(--line); border-radius: 2rem; background: var(--surface); color: var(--heading); cursor: pointer; transition: border-color .15s ease-out; }
 .walk button:hover, .back:hover { border-color: var(--accent); }
@@ -372,7 +372,7 @@ html:not(.js) .pane { margin-top: 1.2rem; }
   .print-compact .cols { padding: 0 .9rem .15rem; }
   .print-compact .subject.row { min-height: 2.05rem; padding: .18rem .9rem; }
   .print-compact .nm { font-size: .95rem; line-height: 1.1; }
-  .print-compact .bank { font-size: .62rem; line-height: 1.05; }
+  .print-compact .client { font-size: .62rem; line-height: 1.05; }
   .print-compact .chg, .print-compact .flag { font-size: .78rem; line-height: 1.2; }
   .print-compact .mv { font-size: .64rem; padding: .16rem .5rem .12rem; }
   .print-compact .p, .print-compact .nextd { font-size: .88rem; }

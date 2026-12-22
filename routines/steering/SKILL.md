@@ -20,7 +20,7 @@ Done when the check counts 0 error. Warnings let the pack go on.
 ## 2. Find the committee
 
 - **The PO named it**, with its date, as the morning page's request does (`... of 2026-03-09`): that date is the committee's.
-- **Otherwise** run the register tool's `steering`, with no date. It names each steering committee of today's calendar snapshot within five working days whose pack is not written yet, as `Steering committee to prepare: Retail steering committee on 2026-03-09, decisions taken since 2026-02-09.` Take the first. When it names none, ask the PO for the date of the committee and end there.
+- **Otherwise** run the register tool's `steering`, with no date. It names each steering committee of today's calendar snapshot within five working days whose pack is not written yet, as `Steering committee to prepare: Product steering committee on 2026-03-09, decisions taken since 2026-02-09.` Take the first. When it names none, ask the PO for the date of the committee and end there.
 
 **The period** starts at the last committee: list the names of the files of `views/steering/`, and take the latest date before the committee's. When there is none, it starts four weeks before the committee. Their names are all you take from them.
 

@@ -1,10 +1,10 @@
 # PO Kit
 
-A kit that turns a coding agent into a Product Owner's assistant. The agent reads the PO's notes, mail, tracker, chat and calendar, keeps one register of the PO's subjects, holds the PO's daily review, and writes the PO's day page, weekly synthesis and presentation, and steering pack. It recommends; the PO decides. It sends nothing and changes nothing in a source without the PO.
+A kit that turns a coding agent into the assistant of any Product Owner or Product Manager, the PO below, whatever their organisation. The agent reads the PO's notes, mail, tracker, chat and calendar, keeps one register of the PO's subjects, holds the PO's daily review, and writes the PO's day page, weekly synthesis and presentation, and steering pack. It recommends; the PO decides. It sends nothing and changes nothing in a source without the PO.
 
 **In preparation.** The kit is not released yet: the plan to release it is #45.
 
-Every example in this repository is fictional: Example Bank and its client banks, Harbour Bank, North Bank and Alpine Bank. Words are defined in `GLOSSARY.md`.
+Every example in this repository is fictional. Words are defined in `GLOSSARY.md`.
 
 ## How it fits together
 
@@ -95,7 +95,7 @@ A workspace made by an earlier kit, its settings older than format 2, is then mo
 
 - **The kit's tests**, free, from the root of the kit: `uv run --no-project --python 3.12 python -m unittest discover -s tests`, or one file of them with `-p test_<name>.py` at the end. A test file is any `tests/test_*.py`; `tests/helpers.py` gives a test a temporary workspace.
 - **The comparison with the work machine's export**, not part of the run: `uv run --no-project --python 3.12 python tests/compare_export.py <export folder>` installs the kit into a temporary folder and says, for each file the export installed, whether the install gives it the same, different for a reason listed in `tests/export-comparison.tsv`, different for no listed reason, or not at all.
-- **The scenarios** run the real agent on the Example Bank workspace and check the facts it leaves; they cost money. `uv run --no-project --python 3.12 python scenarios/run.py -Agent "<command>" [scenario ...] [-Keep]`. The header of `scenarios/run.py` gives the command used on the build machine. A routine counts as proven on a machine when its scenarios pass there.
+- **The scenarios** run the real agent on a fictional workspace and check the facts it leaves; they cost money. `uv run --no-project --python 3.12 python scenarios/run.py -Agent "<command>" [scenario ...] [-Keep]`. The header of `scenarios/run.py` gives the command used on the build machine. A routine counts as proven on a machine when its scenarios pass there.
 
 ## Where the decisions are
 

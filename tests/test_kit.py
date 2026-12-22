@@ -17,6 +17,10 @@ PRODUCTS = r'\b((?i:Gmail|Jira|Azure DevOps|Microsoft Teams|Mattermost|Webex|Goo
 AGENTS = r'(?i)\b(Claude|Codex|Copilot|Gemini|MCP)\b'
 # CSS writes a value of type URL as type(<url>): that one is no placeholder.
 PLACEHOLDERS = r'(?<!type\()<(HOME|KIT|WORKSPACE|account-id|host|internal-tool|mail-connector|port|tracker-connector|url)>'
+# The kit teaches with examples any PO recognises: what the agent and a newcomer read names no bank,
+# loan, branch, credit memo or retail committee. Example Bank stays in the tests and the scenarios.
+BANKING = r'(?i)\b(?:banks?|banking|loans?|lending|branch(?:es)?|credit|retail (?:steering )?committee)\b'
+TEACHING = r'routines/|workspace-template/(AGENTS|CLAUDE)\.md$|(README|PRODUCT)\.md$'
 # The file that holds these lists: this one.
 HOLDING_THE_LISTS = ('tests/test_kit.py',)
 
@@ -116,6 +120,15 @@ class KitTests(unittest.TestCase):
         self.assertEqual([], [match for match in found if not match.startswith('placeholders.md: ')], 'placeholders found in the file of products')
         self.assertEqual('<WORKSPACE> <tracker-connector> <mail-connector> <internal-tool> <host> <port> <url> <account-id> <HOME> <KIT>',
                          ' '.join(match.removeprefix('placeholders.md: ') for match in found))
+
+    def test_no_routine_shared_reference_workspace_rule_readme_or_product_description_names_a_bank_a_loan_a_branch_a_credit_memo_or_a_retail_committee(self):
+        self.assertEqual(['Bank', 'loan', 'branches', 'credit', 'Retail steering committee', 'lending'],
+                         re.findall(BANKING, 'Harbour Bank asks for a loan calculator in the pilot branches, a credit memo for the Retail steering committee, the head of lending.'))
+        self.assertEqual([], re.findall(BANKING, 'Acme Retail asks for a checkout redesign for the steering committee; a bankruptcy, a branchless flow.'))
+        files = [file for file in kit_files() if re.match(TEACHING, file)]
+        for file in ('routines/collect/SKILL.md', 'routines/po-kit-workflow.md', 'workspace-template/AGENTS.md', 'README.md', 'PRODUCT.md'):
+            self.assertIn(file, files)
+        self.assertEqual([], named(KIT, files, BANKING), 'banking examples')
 
     def test_the_default_settings_give_the_daily_review_a_target_length_of_30_minutes_and_the_workspace_rules_say_so(self):
         self.assertEqual(30, read_json(TEMPLATE / 'settings.json')['briefing_minutes'])

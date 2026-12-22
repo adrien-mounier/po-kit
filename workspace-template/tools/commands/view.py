@@ -2,12 +2,12 @@
 
     view                     with the labels of the default language of settings.json
     view fr                  with the labels of another language; what the records say is never translated
-    view client Harbour Bank the subjects of one client of settings.json and those that name no
-                             client; its stamp says so. view fr client Harbour Bank does both.
+    view client Acme Retail  the subjects of one client of settings.json and those that name no
+                             client; its stamp says so. view fr client Acme Retail does both.
     view intake <subject>    the intake card of a subject, views\\intake\\<subject>.md; view intake
                              <subject> fr in another language
     view ranking             the ranked portfolio, views\\ranking.md; it takes a language and a client
-                             as the portfolio view does: view ranking fr client Harbour Bank
+                             as the portfolio view does: view ranking fr client Acme Retail
     view governance          the governance checklist, views\\governance.md; it takes a language and a
                              client as the ranked portfolio does
     view objectives          the objectives evidence, views\\objectives.md; view objectives fr in another

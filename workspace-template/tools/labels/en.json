@@ -134,7 +134,7 @@
     "portfolio": "The portfolio, ranked",
     "portfolio_note": "Ranked by value times feasibility, each scored 1 to 5. Risk{0} and whether the work changes stand beside the score, never in it.",
     "rank": "Rank",
-    "subject": "Use case",
+    "subject": "Subject",
     "score": "Value x feasibility",
     "value": "Value",
     "feasibility": "Feasibility",

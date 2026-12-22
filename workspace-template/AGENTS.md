@@ -97,7 +97,7 @@ The changes you propose to the tracker are your change proposal, `state/backlog-
           "reason": "The title does not say what is scanned.",
           "source": { "where": "the PO, in conversation", "read_on": "2026-03-02" }, "state": "proposed" },
         { "id": "2", "kind": "create", "project": "ONB", "subject": "mobile-onboarding",
-          "after": { "title": "Branch finder", "description": "...", "acceptance criteria": "..." },
+          "after": { "title": "Progress bar", "description": "...", "acceptance criteria": "..." },
           "reason": "...", "source": { "where": "...", "read_on": "2026-03-02" }, "state": "proposed" } ] }
 
 - `id`: letters, digits and dashes, one more than the highest of the proposal and of the log; never reused.
@@ -123,8 +123,8 @@ Each change recorded as applied goes to the applied-change log, `state/backlog-l
 
 **The order you propose for the top of the backlog** is no change: reordering is a move, which stays the PO's. You write it in `state/backlog-order.json`, written as UTF-8 without a byte order mark and replaced each time, the ticket to take first at the top:
 
-    { "order": [ { "ticket": "ONB-160", "title": "Choose a pilot branch",
-                   "why": "The pilot branches are awaited by 2026-03-27 [D-2026-002].", "inferred": true } ] }
+    { "order": [ { "ticket": "ONB-160", "title": "Choose the pilot users",
+                   "why": "The pilot users are awaited by 2026-03-27 [D-2026-002].", "inferred": true } ] }
 
 Each `why` cites, as a view does, the record that places the ticket: the subject's horizon `[mobile-onboarding]`, a commitment's due date or a decision. `inferred`, `true` or left out, says that you inferred the link from the ticket to that record rather than read it in the tracker: the view marks that reason inferred. `backlog order` writes it as the view `views/backlog-order.md`, stamped, and refuses it whole when a record it cites is missing or superseded, a `why` cites none, a ticket is placed twice, or it holds more tickets than `backlog_top`. Nothing is moved in the tracker; the PO reorders there.
 
@@ -139,8 +139,8 @@ A ticket draft is a `create` change written from a ticket template, from a note 
 The tickets of the watched projects that need the PO's eye are your backlog alerts, `state/backlog-alerts.json`, written as UTF-8 without a byte order mark and rewritten whole each time, every list present even when it holds nothing. The backlog routine says how you find them; the morning page counts them.
 
     { "contradictions": [ { "ticket": "ONB-150", "title": "Build the paper form fallback", "decision": "D-2026-002", "why": "the paper form was dropped" } ],
-      "duplicates": [ { "ticket": "ONB-163", "title": "Find the nearest branch", "same_as": "ONB-151", "why": "both let the customer find the branch nearest to them" } ],
-      "not_ready": [ { "ticket": "ONB-151", "title": "Branch finder", "missing": ["acceptance criteria", "estimate"] },
+      "duplicates": [ { "ticket": "ONB-163", "title": "Show the steps left", "same_as": "ONB-151", "why": "both tell the customer how many steps are left" } ],
+      "not_ready": [ { "ticket": "ONB-151", "title": "Progress bar", "missing": ["acceptance criteria", "estimate"] },
                      { "ticket": "ONB-152", "title": "Selfie check", "missing": ["dependency"], "waits_for": "ONB-140" } ],
       "stale": [ { "ticket": "ONB-120", "title": "Language switch", "updated": "2025-12-15" } ] }
 
@@ -211,8 +211,8 @@ The calendar is no source of the collect: the morning routine and the daily revi
       "from": "2026-02-27",
       "to": "2026-03-16",
       "meetings": [
-        { "start": "2026-03-02T14:00:00+01:00", "end": "2026-03-02T14:45:00+01:00", "title": "Credit memo pilot check-in",
-          "attendees": ["the credit risk lead of Harbour Bank", "the tech lead"], "status": "accepted" }
+        { "start": "2026-03-02T14:00:00+01:00", "end": "2026-03-02T14:45:00+01:00", "title": "Checkout redesign pilot check-in",
+          "attendees": ["the e-commerce lead of Acme Retail", "the tech lead"], "status": "accepted" }
       ],
       "absences": [ { "date": "2026-03-05", "title": "Leave" } ]
     }
@@ -228,15 +228,15 @@ Write it as UTF-8 without a byte order mark, replacing the last one.
 
 The parts of the morning page that need judgement are yours, in `state/morning.json`, written as UTF-8 without a byte order mark and replaced each morning:
 
-    { "meetings": [ { "start": "2026-03-02T14:00:00+01:00", "title": "Credit memo pilot check-in",
+    { "meetings": [ { "start": "2026-03-02T14:00:00+01:00", "title": "Checkout redesign pilot check-in",
                       "key": "They will ask for the pilot scope, still undecided [D-2026-004].",
                       "lacks": { "D-2026-004": "The sponsor's position" } } ],
       "first": [ { "record": "C-2026-005", "title": "Chase the tech lead for the test accounts",
                    "why": "Three days late, and the pilot waits on them." },
-                 { "title": "Prepare the 14:00 with Harbour Bank", "why": "They will ask for the pilot scope [D-2026-004].",
-                   "button": "Brief me", "ask": "Brief me for the 14:00 with Harbour Bank" } ],
+                 { "title": "Prepare the 14:00 with Acme Retail", "why": "They will ask for the pilot scope [D-2026-004].",
+                   "button": "Brief me", "ask": "Brief me for the 14:00 with Acme Retail" } ],
       "messages": [ { "source": "chat", "from": "the tech lead", "where": "onboarding squad",
-                      "sent": "2026-03-02T09:15:00+01:00", "text": "Can you confirm the pilot branches by Friday?" } ],
+                      "sent": "2026-03-02T09:15:00+01:00", "text": "Can you confirm the pilot users by Friday?" } ],
       "progress": { "C-2026-006": "The architect shared a first draft on Friday" } }
 
 - `meetings`: a note goes with the meeting of the same `start` and `title` in the snapshot, and of the same identifier, `meeting_id`, when the calendar gives one. `key` is one sentence on what matters in the meeting; `lacks` says, for a decision awaited that `brief` lists, what it still lacks. `subject_ids` names the subjects the PO confirmed it concerns (`[]`: none); without it the association is unconfirmed and the brief imports no subject's work. `occurrence` holds its confirmed attendance, `status`, `source` and `confirmed_at`: see the meeting context reference beside the routines.
@@ -253,7 +253,7 @@ Cite a record as a view does, `[identifier]`. The register tool checks every rec
 What you need from the PO and could not settle is in `state/questions.json`, your open questions, written as UTF-8 without a byte order mark. You keep it whatever routine you follow, and you rewrite it whole each time:
 
     { "last_briefing": "2026-03-02",
-      "meetings_asked": [ { "start": "2026-03-02T14:00:00+01:00", "title": "Credit memo pilot check-in" } ],
+      "meetings_asked": [ { "start": "2026-03-02T14:00:00+01:00", "title": "Checkout redesign pilot check-in" } ],
       "questions": [ { "about": "C-2026-004", "question": "Who writes the security file?", "recommended": "The architect: record them as its owner.", "added": "2026-03-02" } ] }
 
 - `questions`: each question you could not settle and the PO has not answered: `about`, the identifier of the record or subject it concerns (left out when it concerns none, as an unclassified item); `question`, one sentence; `recommended`, the answer you recommend, in words the PO can accept with "ok"; `added`, the day you added it. Add `"drop_asked": true` once you have asked whether to drop it. A question that carries `readiness_id` is the source set-up's, which `readiness` writes: leave it to that command, and ask it in the daily review; the morning page only counts them.

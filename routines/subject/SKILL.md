@@ -54,7 +54,7 @@ Record these too when the PO mentions them: `owning_entity`, `sponsor`, `decider
 
 **A request.** When the PO describes a request a colleague sent, whatever it is about, the new subject takes it in: `horizon` `later`, `clearance` `pending`, `kind` `product` unless the PO says otherwise; the gates, the watch list and the next step are not prerequisites for intake. The follow-up configuration checkpoint below still runs. Ask instead for its intake parts, in the PO's words: the problem (`problem`), who asks (`requested_by`) and the expected gain (`expected_gain`); its clients as above; and the organisation's own intake questions when `workspace-context.md` gives some, each answer going in the subject's `notes`. A part the PO does not give does not hold the subject back: record it without that part, and keep a question for it, with your recommended answer.
 
-**Whether the work changes.** For every subject you create, ask the PO whether the way people work changes or only a tool is added, with your recommended answer and why, as `Yes: the analysts would review a draft instead of writing the memo.`: in the same message as the missing answers, or with the preview table when none is missing. The answer is `work_changes`, `yes`, `no` or `unknown`, with one sentence in `work_changes_reason`. It does not hold the subject back either.
+**Whether the work changes.** For every subject you create, ask the PO whether the way people work changes or only a tool is added, with your recommended answer and why, as `Yes: the analysts would read the dashboard instead of building the report.`: in the same message as the missing answers, or with the preview table when none is missing. The answer is `work_changes`, `yes`, `no` or `unknown`, with one sentence in `work_changes_reason`. It does not hold the subject back either.
 
 A question the PO leaves unanswered goes to your open questions once the subject is recorded, about it.
 
@@ -83,10 +83,10 @@ To create:
 { "operations": [ {
   "op": "create", "type": "subject", "interpreted": false,
   "fields": {
-    "title": "Loan calculator", "kind": "service", "horizon": "later", "clients": ["Harbour Bank"],
-    "clearance": "cleared", "cleared_by": "the head of lending", "cleared_on": "2026-01-15",
+    "title": "Checkout redesign", "kind": "product", "horizon": "later", "clients": ["Acme Retail"],
+    "clearance": "cleared", "cleared_by": "the head of e-commerce", "cleared_on": "2026-01-15",
     "gates": [ { "name": "architecture review", "state": "done" } ],
-    "watch_list": { "people": ["the lending analyst"], "keywords": ["loan"], "tracker_projects": ["LOAN"] },
+    "watch_list": { "people": ["the product analyst"], "keywords": ["checkout"], "tracker_projects": ["CHK"] },
     "next_step": "Review the first mock-up",
     "objectives": [1],
     "evidence_level": "fact",
@@ -98,14 +98,14 @@ To modify or close:
 
 ```json
 { "operations": [ {
-  "op": "update", "id": "loan-calculator", "interpreted": false,
+  "op": "update", "id": "checkout-redesign", "interpreted": false,
   "source": { "where": "conversation with the PO", "read_on": "2026-03-02" },
   "fields": { "horizon": "now" }
 } ] }
 ```
 
 - `fields` of an update holds only the fields that change, each with its whole new value: a list is given whole.
-- To close: `"fields": { "status": "closed" }`. A refused request is closed with its reason, after the notes it already holds: `"fields": { "status": "closed", "notes": "Refused on 2026-03-09: the data cannot leave the bank." }`.
+- To close: `"fields": { "status": "closed" }`. A refused request is closed with its reason, after the notes it already holds: `"fields": { "status": "closed", "notes": "Refused on 2026-03-09: the data cannot leave the company." }`.
 - `read_on` is today's date, read from the machine.
 - What the PO tells you is a plain fact: `"interpreted": false` and `"evidence_level": "fact"`.
 - Your scores are not: they go in an update of their own, `"interpreted": true`, after the line that creates or modifies the subject, so that the PO can keep the subject and drop them. For a subject this proposal creates, the update names it by its line, `"id": "line 1"`; it carries the source `{ "where": "the agent's reading of the subject", "read_on": "<today's date>" }` and gives the scores, and the mark when the settings name one, with their reasons:
@@ -113,9 +113,9 @@ To modify or close:
 ```json
 { "op": "update", "id": "line 1", "interpreted": true,
   "source": { "where": "the agent's reading of the subject", "read_on": "2026-03-02" },
-  "fields": { "value_score": 4, "value_reason": "Every credit memo would take two hours instead of a day.",
-              "feasibility_score": 3, "feasibility_reason": "The memos exist, but they must be gathered from three teams.",
-              "risk_score": 2, "risk_reason": "An analyst reviews every draft before it is used." } }
+  "fields": { "value_score": 4, "value_reason": "Every weekly sales report would take ten minutes instead of half a day.",
+              "feasibility_score": 3, "feasibility_reason": "The figures exist, but they must be gathered from three teams.",
+              "risk_score": 2, "risk_reason": "An analyst checks every figure before the report goes out." } }
 ```
 - The register tool sets the identifier, the dates and the history.
 
@@ -146,7 +146,7 @@ A benefit is a gain the subject promises: a metric, its unit, its baseline, its 
 1. Read the benefits the subject already holds: the files under `register/benefits/` whose `subject` is its identifier.
 2. Propose two to four measurable metrics that fit the subject: time saved, errors avoided, cost, satisfaction. For each, on one line: the metric, its unit, how it is measured (where the figure comes from), and who could measure it. As:
 
-       1. Time a customer takes to open an account - minutes - timed from the first screen to the account opened, in the onboarding logs - the head of retail operations could measure it.
+       1. Time a customer takes to open an account - minutes - timed from the first screen to the account opened, in the onboarding logs - the head of customer operations could measure it.
 
    These are proposals: nothing is recorded yet. A metric never measures how a person works.
 3. Record only the metrics the PO picks, one benefit each. Its baseline and its target are the PO's numbers, as the PO gives them: never propose, estimate or compute one. Ask in one message for a baseline, a target or who measures it that the PO has not given; "not known yet" is an answer: leave the field out.
@@ -159,7 +159,7 @@ A benefit is a gain the subject promises: a metric, its unit, its baseline, its 
     "subject": "mobile-onboarding",
     "metric": "Time a customer takes to open an account",
     "unit": "minutes", "baseline": 40, "target": 20,
-    "owner": "the head of retail operations",
+    "owner": "the head of customer operations",
     "evidence_level": "fact",
     "source": { "where": "conversation with the PO", "read_on": "2026-03-02" }
   } } ] }

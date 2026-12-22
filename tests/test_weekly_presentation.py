@@ -204,7 +204,7 @@ class ModelContract(unittest.TestCase):
     def test_a_subject_shows_its_clients_only_when_it_names_some_all_of_them_in_a_word_and_a_po_who_lists_none_never_sees_the_word(self):
         next(r for r in self.prep["records"] if r["id"] == IDS[2])["clients"] = []
         public = Renderer(self.model()).public()
-        who = lambda identifier: re.search(f'href="#sujet-{identifier}"><span class="who"><span class="nm">[^<]*</span><span class="bank">([^<]*)</span>', public)[1]
+        who = lambda identifier: re.search(f'href="#sujet-{identifier}"><span class="who"><span class="nm">[^<]*</span><span class="client">([^<]*)</span>', public)[1]
         self.assertEqual(("Tous les clients", "Harbour Bank", ""), (who(IDS[0]), who(IDS[1]), who(IDS[2])), "the clients of each subject")
         self.prep["settings"]["clients"] = []
         for r in self.prep["records"]:

@@ -2,7 +2,7 @@
 
 Read [workspace resolution](po-kit-workspace-resolution.md), the workspace's `AGENTS.md` and its references, and the PO's own `workspace-context.md` with what it says to read. These local rules override generic kit examples: current register authority, approval owners, source access, personal versus team capacity, organisational value and automation remain in force.
 
-Reuse required instructions already read and retained in this session when unchanged; check/reread affected material after changes or compaction loses it. Load branch-specific references when that branch applies. Keep full selected records and source evidence in working files; print compact counts, changed IDs, diagnostics and exact paths. A truncation notice requires a targeted read of missing relevant content, not another full dump.
+Reuse required instructions already read and retained in this session when unchanged; check/reread affected material after changes or compaction loses it. Load case-specific references when that case applies. Keep full selected records and source evidence in working files; print compact counts, changed IDs, diagnostics and exact paths. A truncation notice requires a targeted read of missing relevant content, not another full dump.
 
 The routines live in the agent's skills folder. Use their full paths from a project session. A project folder is a subject's by its entry in `project_folders` of the workspace's `settings.json`; folder names are not identities. A session started anywhere else coordinates across subjects; a project session writes only its subject, and may read the material dependencies of the others. Technical execution needs an explicit task or existing authority.
 

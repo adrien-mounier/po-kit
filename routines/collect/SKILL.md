@@ -153,10 +153,10 @@ A part the request does not give is left out: keep one question for it, with the
 
 ```json
 { "op": "update", "id": "line 2", "interpreted": true,
-  "source": { "where": "exports/mail/received/credit memo drafting.txt", "read_on": "2026-03-02" },
-  "fields": { "value_score": 4, "value_reason": "Every credit memo would take two hours instead of a day.",
-              "feasibility_score": 3, "feasibility_reason": "The memos exist, but they must be gathered from three teams.",
-              "risk_score": 2, "risk_reason": "An analyst reviews every draft before it is used." } }
+  "source": { "where": "exports/mail/received/sales reporting dashboard.txt", "read_on": "2026-03-02" },
+  "fields": { "value_score": 4, "value_reason": "Every weekly sales report would take ten minutes instead of half a day.",
+              "feasibility_score": 3, "feasibility_reason": "The figures exist, but they must be gathered from three teams.",
+              "risk_score": 2, "risk_reason": "An analyst checks every figure before the report goes out." } }
 ```
 
 A score is a whole number from 1 to 5: the register tool refuses any other, and a score or a mark without its reason. A score the source gives you nothing to ground is left out, with a question. The scores are on a line of their own so that the PO can keep the subject and drop them, and they wait for the PO's yes like any interpreted line.
@@ -180,26 +180,26 @@ Write `state/proposal.json` as UTF-8 without a byte order mark:
   "collected_at": "2026-03-02T08:30:00+01:00",
   "sources_read": [ { "source": "notes", "cutoff": "2026-03-02T08:30:00+01:00", "items": 1 } ],
   "sources_not_covered": [ "mail", "tracker" ],
-  "notes_processed": [ "call with the lending analyst.md" ],
-  "unclassified": [ { "source": "inbox/call with the lending analyst.md", "text": "The branch network asks who owns the queue screens." } ],
+  "notes_processed": [ "call with the product analyst.md" ],
+  "unclassified": [ { "source": "inbox/call with the product analyst.md", "text": "The support team asks who owns the help centre pages." } ],
   "operations": [
     { "op": "create", "type": "commitment", "interpreted": false,
       "fields": {
-        "title": "Send the rate table to the PO",
-        "subject": "loan-calculator", "date_of_fact": "2026-02-27",
-        "owner": "the lending analyst", "owed_to": "the PO", "due_date": "2026-03-13",
+        "title": "Send the conversion figures to the PO",
+        "subject": "checkout-redesign", "date_of_fact": "2026-02-27",
+        "owner": "the product analyst", "owed_to": "the PO", "due_date": "2026-03-13",
         "evidence_level": "fact",
-        "source": { "where": "inbox/call with the lending analyst.md", "read_on": "2026-03-02" } } },
+        "source": { "where": "inbox/call with the product analyst.md", "read_on": "2026-03-02" } } },
     { "op": "create", "type": "decision", "interpreted": true,
       "fields": {
-        "title": "Drop early repayment from the first version",
-        "subject": "loan-calculator", "date_of_fact": "2026-02-27",
-        "status": "taken", "decided_by": "the head of lending",
+        "title": "Drop guest checkout from the first version",
+        "subject": "checkout-redesign", "date_of_fact": "2026-02-27",
+        "status": "taken", "decided_by": "the head of e-commerce",
         "supersedes": "C-2026-004",
         "evidence_level": "fact",
-        "source": { "where": "inbox/call with the lending analyst.md", "read_on": "2026-03-02" } } },
-    { "op": "update", "id": "loan-calculator", "interpreted": true,
-      "source": { "where": "inbox/call with the lending analyst.md", "read_on": "2026-03-02" },
+        "source": { "where": "inbox/call with the product analyst.md", "read_on": "2026-03-02" } } },
+    { "op": "update", "id": "checkout-redesign", "interpreted": true,
+      "source": { "where": "inbox/call with the product analyst.md", "read_on": "2026-03-02" },
       "fields": {
         "clearance": "missing gate",
         "gates": [ { "name": "architecture review", "state": "missing" }, { "name": "security review", "state": "not required" } ] } }
@@ -230,7 +230,7 @@ Done when the proposal holds one operation per change found in step 4, and every
    - The PO drops every line: run `apply none`. Nothing more is recorded, the notes not yet filed are filed, and no proposal stays pending.
    - The PO wants a line changed: correct the proposal and preview again.
 
-**Recommend an objective the note did not name.** The export of step 3 lists the PO's objectives under `Records per objective`, each with its number and its title. When a line seems to serve one of them and its note does not name it, tell the PO in one line, in the same answer as the table or as what was recorded: the number of the line, or the identifier of the record once it is recorded, the objective by its number and its title, word for word, and why. As: `Line 2 seems to serve objective 2, "Answer every loan request within two days": the rate table is what the answer waits for. Shall I attach it?` A recommendation changes nothing and holds nothing back: the line is shown, applied or left waiting as it is, without the objective. Attach the objective only once the PO says yes: to a line still pending, by adding `objectives` to it in the proposal and previewing again; to a record already recorded, by proposing an update of that record that gives `objectives`.
+**Recommend an objective the note did not name.** The export of step 3 lists the PO's objectives under `Records per objective`, each with its number and its title. When a line seems to serve one of them and its note does not name it, tell the PO in one line, in the same answer as the table or as what was recorded: the number of the line, or the identifier of the record once it is recorded, the objective by its number and its title, word for word, and why. As: `Line 2 seems to serve objective 2, "Halve the drop-off at checkout": the conversion figures measure it. Shall I attach it?` A recommendation changes nothing and holds nothing back: the line is shown, applied or left waiting as it is, without the objective. Attach the objective only once the PO says yes: to a line still pending, by adding `objectives` to it in the proposal and previewing again; to a record already recorded, by proposing an update of that record that gives `objectives`.
 
 **Ask the real effort you could not infer.** Each question on a real effort that you kept in step 4 goes in the same answer, one line each, as step 4 writes it. When the PO answers, propose the update it gives and preview it as any proposal.
 

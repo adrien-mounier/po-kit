@@ -41,7 +41,7 @@ During each collect, subject conversation, review and meaningful conversation ca
 Save an array and run `readiness suggest <suggestions.json>`:
 
 ```json
-[{"about":"sample-credit-service","field":"tracker_tickets","value":"4512",
+[{"about":"sample-checkout-service","field":"tracker_tickets","value":"4512",
   "reason":"The permitted note explicitly associates this ticket with the subject.",
   "source":{"where":"inbox/fixture-note.md","read_on":"2026-11-18"}}]
 ```

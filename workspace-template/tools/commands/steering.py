@@ -279,7 +279,7 @@ def run(r):
     rows = []
     for rank, subject in enumerate(ranked['scored'], 1):
         score = views.score(subject)
-        clients = ''.join(f'<span class="bank">{html(client)}</span>' for client in piped(field(subject, 'clients')) if truthy(client))
+        clients = ''.join(f'<span class="client">{html(client)}</span>' for client in piped(field(subject, 'clients')) if truthy(client))
         mark = views.format_mark(subject, f"<span class=\"mark\">{ICON['warn']} {html(say('mark_yes'))}</span>", html(say('mark_no')), html(say('not_given')))
         work_changes = field(subject, 'work_changes')
         changes = html(field(field(field(labels, 'intake'), 'work_changes'), text_of(work_changes))) if truthy(work_changes) else html(say('not_given'))

@@ -8,7 +8,7 @@ web
 
 ## Users
 
-A Product Owner in a bank's AI team, who follows a dozen subjects for several internal clients (the fictional Example Bank and its client banks in every example). They are not an engineer. They read the kit's pages on a work laptop, in Edge on Windows, between meetings. The sponsor reads the weekly presentation on a shared screen.
+A Product Owner or a Product Manager in any organisation, who follows a dozen subjects, sometimes for several clients: organisations, teams or markets. They are not an engineer. They read the kit's pages on a work laptop, in Edge on Windows, between meetings. The sponsor reads the weekly presentation on a shared screen.
 
 ## Product Purpose
 
@@ -30,7 +30,7 @@ Nothing reaches the register without the PO's yes, and no page changes anything:
 - The calendar is read-only: the agent never creates or moves an event.
 - A page cannot save anything. A tick made on a page would not reach the register, so the page offers "tell the agent" buttons instead of ticks.
 - A source that could not be read is said on the page, as a warning, never hidden.
-- Every example is fictional (Example Bank, generic roles).
+- Every example is fictional, with generic roles.
 - Decided on 24 November 2026 for the morning page, not built yet: the day is one thread of blocks of real length on a half-hour scale (meetings fixed, tasks in the free time, small things bundled, lunch and gaps left empty, what did not fit listed as "Not today"); the plan is proposed by the agent before the briefing and agreed at it; a "now" line follows the clock; the pending items form a second plan, regrouped as "Waiting on you", "You are waiting on", the week's load, backlog alerts, and "To sort" last.
 
 ## Brand Commitments
