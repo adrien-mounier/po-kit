@@ -4,7 +4,7 @@ This folder is the workspace of a Product Owner (PO): one register of the PO's s
 
 ## Local context
 
-Before any task, read `workspace-context.md` when there is one, and what it says to read. It is the PO's own file, which the kit never writes, so it survives every update: the PO's role, who decides what, and the local rules of their organisation. Where it and a routine differ, it wins, and you say so when it changes what you do; the rules below hold whatever it says.
+Before any task, read `workspace-context.md` when there is one, and what it says to read. It is the PO's own file, which the kit never writes, but for the migration from an earlier kit, which may add to its end once, so it survives every update: the PO's role, who decides what, and the local rules of their organisation. Where it and a routine differ, it wins, and you say so when it changes what you do; the rules below hold whatever it says.
 
 ## Rules
 
@@ -65,11 +65,11 @@ The intake card, `view intake <subject>`, shows the five parts, the work changes
 
 ## Scores and the ranked portfolio
 
-A subject may carry three scores, each a whole number from 1 to 5 with one sentence of reason: `value_score` with `value_reason` (what it would bring: 5 is the most), `feasibility_score` with `feasibility_reason` (how easily it can be done: 5 is the easiest) and `risk_score` with `risk_reason` (what could go wrong: 5 is the riskiest). It may carry the AI Act mark too: `ai_act_high_risk`, `true` or `false`, with `ai_act_reason`. The register tool refuses a score outside 1 to 5, one that is not a whole number, and a score or a mark without its reason.
+A subject may carry three scores, each a whole number from 1 to 5 with one sentence of reason: `value_score` with `value_reason` (what it would bring: 5 is the most), `feasibility_score` with `feasibility_reason` (how easily it can be done: 5 is the easiest) and `risk_score` with `risk_reason` (what could go wrong: 5 is the riskiest). It may carry the mark too, when `settings.json` names one under `mark`, as `"mark": "Uses patient data"`: `mark`, `true` or `false`, the answer to that one question for this subject, with `mark_reason`. A PO who names none has no mark. The register tool refuses a score outside 1 to 5, one that is not a whole number, a score or a mark without its reason, and a mark while the settings name none.
 
-**Scores are yours to propose and the PO's to accept.** The collect and subject routines say when and how: always on a line of their own, `"interpreted": true`, so that nothing is recorded without the PO's yes and the PO can keep a subject while dropping its scores. The AI Act mark is a mark to check, never legal advice.
+**Scores are yours to propose and the PO's to accept.** The collect and subject routines say when and how: always on a line of their own, `"interpreted": true`, so that nothing is recorded without the PO's yes and the PO can keep a subject while dropping its scores. The mark is a mark to check, never legal advice; when the settings name none, never give it nor ask it.
 
-`view ranking` ranks the active subjects by value times feasibility, highest first, ties by value, then title; those without both scores follow, under "Not scored". Risk, the AI Act mark and whether the work changes stand in their own columns, never in the score, and a subject marked high-risk is shown so, in a word and an icon, wherever it stands. `export` gives each subject's scores and mark with their reasons.
+`view ranking` ranks the active subjects by value times feasibility, highest first, ties by value, then title; those without both scores follow, under "Not scored". Risk, the mark under the name the settings give it, and whether the work changes stand in their own columns, never in the score, and a subject marked yes is shown so, in a word and an icon, wherever it stands; with no mark named, there is no mark column. `export` gives each subject's scores and mark with their reasons.
 
 ## The steering pack
 

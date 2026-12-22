@@ -178,10 +178,15 @@ def format_clearance(subject, clearance, by, on):
     return clearance
 
 
-def format_ai_act_mark(subject, high_risk, not_high_risk, not_given):
-    """The AI Act mark of a subject in the words given: high-risk, not high-risk, or not given."""
-    mark = field(subject, 'ai_act_high_risk')
-    return high_risk if equals_bool(mark, True) else not_high_risk if equals_bool(mark, False) else not_given
+def mark_name(r):
+    """The name the settings give the mark, as written; empty when they name none."""
+    return trim(text_of(field(r.settings, 'mark')))
+
+
+def format_mark(subject, yes, no, not_given):
+    """The mark of a subject in the words given: yes, no, or not given."""
+    mark = field(subject, 'mark')
+    return yes if equals_bool(mark, True) else no if equals_bool(mark, False) else not_given
 
 
 def equals_bool(value, wanted):

@@ -148,20 +148,19 @@ A part the request does not give is left out: keep one question for it, with the
 - `value_score` and `value_reason`: what the use case would bring, from 1 (little) to 5 (a lot): its expected gain, and how many people or cases it serves;
 - `feasibility_score` and `feasibility_reason`: how easily it can be done, from 1 (hard) to 5 (easy): the data it needs and whether that data is at hand;
 - `risk_score` and `risk_reason`: what could go wrong, from 1 (little) to 5 (a lot): harm to a customer, sensitive data, an error no one would catch;
-- `ai_act_high_risk` and `ai_act_reason`: the AI Act mark, below.
+- `mark` and `mark_reason`: the mark, only when the settings name one, below.
 
 ```json
 { "op": "update", "id": "line 2", "interpreted": true,
   "source": { "where": "exports/mail/received/credit memo drafting.txt", "read_on": "2026-03-02" },
   "fields": { "value_score": 4, "value_reason": "Every credit memo would take two hours instead of a day.",
               "feasibility_score": 3, "feasibility_reason": "The memos exist, but they must be gathered from three teams.",
-              "risk_score": 2, "risk_reason": "An analyst reviews every draft before it is used.",
-              "ai_act_high_risk": false, "ai_act_reason": "It drafts a memo an analyst reviews; it does not assess the creditworthiness of a person." } }
+              "risk_score": 2, "risk_reason": "An analyst reviews every draft before it is used." } }
 ```
 
 A score is a whole number from 1 to 5: the register tool refuses any other, and a score or a mark without its reason. A score the source gives you nothing to ground is left out, with a question. The scores are on a line of their own so that the PO can keep the subject and drop them, and they wait for the PO's yes like any interpreted line.
 
-**The AI Act mark is a mark to check, never legal advice.** Give `true` when the use case would fall in an area that the EU AI Act lists as high-risk (its Annex III), such as assessing the creditworthiness or the credit score of natural persons, deciding their access to essential private services, or recruiting and managing workers; or when it would be the safety component of a product. Give `false` when it plainly falls in none, as a tool that drafts a text a person reviews. Name the area in `ai_act_reason`, and tell the PO that the mark is theirs and the organisation's compliance function's to confirm. When you cannot tell, leave the mark out and keep the question. The mark never weighs on a score: the ranked portfolio shows it beside the score.
+**The mark, only when `settings.json` names one under `mark`.** It is the answer, `true` or `false`, to the one question the PO names there for every subject, as "Uses patient data": give it in `mark`, with why in one sentence in `mark_reason`. Judge it from what the PO's `workspace-context.md` says of that question; when you cannot tell, leave the mark out and keep the question. It is a mark to check, never legal advice: the answer is the PO's to confirm. When the settings name no mark, never give it nor ask it: the register tool refuses it. The mark never weighs on a score: the ranked portfolio shows it beside the score, under its name.
 
 When the PO asks for the ranked portfolio, run the register tool's `view ranking` (`view ranking bank <client bank>` for one client bank) and tell the PO where it is.
 

@@ -7,7 +7,7 @@ to PDF from the browser.
     steering 2026-03-09   writes the deck of the committee of that date, replacing the last one
 
 The slides, in this order: the title, with the meeting and its date as the calendar snapshot names
-them, and the stamp; the portfolio ranked as view ranking ranks it, with risk, the AI Act mark and
+them, and the stamp; the portfolio ranked as view ranking ranks it, with risk, the mark when named and
 whether the work changes beside the score; each benefit open or achieved against its target; the
 decisions taken since the last committee and those awaited, from the committee first; the open
 risks and the commitments late; the next steps. The labels are those of the sponsor's language,
@@ -274,11 +274,13 @@ def run(r):
     # --- The portfolio, ranked --------------------------------------------------------------------
     ranked = views.ranked_subjects()
     given = lambda value: html(value) if value is not None else html(say('not_given'))
+    # The mark has its column, under the name the settings give it, only when they name one.
+    mark_name = views.mark_name(r)
     rows = []
     for rank, subject in enumerate(ranked['scored'], 1):
         score = views.score(subject)
         banks = ''.join(f'<span class="bank">{html(bank)}</span>' for bank in piped(field(subject, 'banks')) if truthy(bank))
-        mark = views.format_ai_act_mark(subject, f"<span class=\"mark\">{ICON['warn']} {html(say('high_risk'))}</span>", html(say('not_high_risk')), html(say('not_given')))
+        mark = views.format_mark(subject, f"<span class=\"mark\">{ICON['warn']} {html(say('mark_yes'))}</span>", html(say('mark_no')), html(say('not_given')))
         work_changes = field(subject, 'work_changes')
         changes = html(field(field(field(labels, 'intake'), 'work_changes'), text_of(work_changes))) if truthy(work_changes) else html(say('not_given'))
         named = f'{cited(subject)}{banks}'
@@ -288,18 +290,18 @@ def run(r):
             f'<td class="t">{named}</td>',
             f'<td><span class="score">{html(score)}<span class="gauge" aria-hidden="true"><i style="width: {to_int32(score * 4)}%"></i></span></span></td>',
             f"<td class=\"n\">{html(field(subject, 'value_score'))}</td><td class=\"n\">{html(field(subject, 'feasibility_score'))}</td><td class=\"n\">{given(field(subject, 'risk_score'))}</td>",
-            f'<td>{mark}</td><td>{changes}</td>',
+            (f'<td>{mark}</td>' if mark_name else '') + f'<td>{changes}</td>',
             '</tr>'])})
     # The notes under the ranking follow its last row.
     portfolio_notes = ([f"<p class=\"note\">{html(say('not_scored')).replace('{0}', ', '.join(cited(s) for s in ranked['others']))}</p>"] if truthy(ranked['others']) else []) \
-        + [f"<p class=\"note\">{html(say('portfolio_note'))}</p>"]
+        + [f"<p class=\"note\">{html(say('portfolio_note', f', {mark_name}' if mark_name else ''))}</p>"]
 
     def portfolio_body(parts, first):
         body = ['<div class="s-body">']
         if parts[0]:
             body += ['<table class="tbl">',
                      f"<thead><tr><th>{html(say('rank'))}</th><th>{html(say('subject'))}</th><th>{html(say('score'))}</th><th class=\"n\">{html(say('value'))}</th>"
-                     f"<th class=\"n\">{html(say('feasibility'))}</th><th class=\"n\">{html(say('risk'))}</th><th>{html(say('ai_act'))}</th><th>{html(say('work_changes'))}</th></tr></thead>",
+                     f"<th class=\"n\">{html(say('feasibility'))}</th><th class=\"n\">{html(say('risk'))}</th>{f'<th>{html(mark_name)}</th>' if mark_name else ''}<th>{html(say('work_changes'))}</th></tr></thead>",
                      '<tbody>'] + [row['html'] for row in parts[0]] + ['</tbody></table>']
         elif first:
             body.append(f"<p class=\"none\">{html(say('none'))}</p>")

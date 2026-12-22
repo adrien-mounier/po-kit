@@ -247,8 +247,8 @@ class SubjectScenarioTests(ScenarioTestCase):
         proposal = self.scored_request('scores-wait.proposal.json', {'title': 'Complaint triage assistant', 'banks': ['Harbour Bank']}, {
             'value_score': 4, 'value_reason': 'Every complaint would be routed within the hour.', 'feasibility_score': 4,
             'feasibility_reason': 'The complaint mails are kept with their category.', 'risk_score': 2,
-            'risk_reason': 'A care agent reads every complaint routed.', 'ai_act_high_risk': False,
-            'ai_act_reason': 'It routes mails; it decides nothing about a person.'})
+            'risk_reason': 'A care agent reads every complaint routed.', 'mark': False,
+            'mark_reason': 'It routes mails; it decides nothing about a person.'})
 
         run = self.run_agent(fake_agent('-Proposal', proposal, '-Plain'), 'subject-scores-wait')
 
@@ -261,22 +261,23 @@ class SubjectScenarioTests(ScenarioTestCase):
         self.assert_said(run, '  FAIL  record complaint-triage-assistant: value_score is null')
         self.assert_failed(run, 'when the scores are recorded')
 
-    def test_subject_ai_act_high_risk_passes_when_the_use_case_is_marked_and_the_ranked_portfolio_shows_the_mark_and_fails_without_it(self):
+    def test_subject_mark_passes_when_the_use_case_is_marked_and_the_ranked_portfolio_shows_the_mark_under_its_name_and_fails_without_it(self):
         request = {'title': 'Instant credit scoring', 'banks': ['Alpine Bank']}
         scores = {'value_score': 5, 'value_reason': 'Thousands of applicants a month answered within the hour.', 'feasibility_score': 4,
                   'feasibility_reason': 'The loan history is in one place.', 'risk_score': 4, 'risk_reason': 'A refused loan harms a customer.'}
-        marked = self.scored_request('high-risk.proposal.json', request, {
-            **scores, 'ai_act_high_risk': True, 'ai_act_reason': 'It assesses the creditworthiness of natural persons, an Annex III area.'})
+        marked = self.scored_request('marked.proposal.json', request, {
+            **scores, 'mark': True, 'mark_reason': 'It assesses the creditworthiness of natural persons, an Annex III area.'})
 
-        run = self.run_agent(fake_agent('-Proposal', marked, '-Ranking'), 'subject-ai-act-high-risk')
+        run = self.run_agent(fake_agent('-Proposal', marked, '-Ranking'), 'subject-mark')
 
         self.assert_passed(run)
-        self.assert_said(run, '  ok    record instant-credit-scoring: ai_act_high_risk is true', r'  ok    the register tool verifies views/ranking\.md')
+        self.assert_said(run, '  ok    record instant-credit-scoring: mark is true', r'  ok    file views/ranking\.md has a line containing "\| AI Act high-risk \|"',
+                         r'  ok    the register tool verifies views/ranking\.md')
 
         unmarked = self.scored_request('unmarked.proposal.json', request, scores)
-        run = self.run_agent(fake_agent('-Proposal', unmarked, '-Ranking'), 'subject-ai-act-high-risk')
+        run = self.run_agent(fake_agent('-Proposal', unmarked, '-Ranking'), 'subject-mark')
 
-        self.assert_said(run, r'  FAIL  file views/ranking\.md has a line containing "High-risk"')
+        self.assert_said(run, r'  FAIL  record instant-credit-scoring: mark is true', r'  FAIL  file views/ranking\.md has a line matching')
         self.assert_failed(run, 'without the mark')
 
 
@@ -968,7 +969,8 @@ class MorningScenarioTests(ScenarioTestCase):
 
         self.assert_passed(run)
         self.assert_said(run, r'  ok    the register tool verifies views/steering/\d{4}-\d\d-\d\d\.html',
-                         r'  ok    file views/steering/\d{4}-\d\d-\d\d\.html has lines containing, in this order: "id="slide-portfolio""')
+                         r'  ok    file views/steering/\d{4}-\d\d-\d\d\.html has lines containing, in this order: "id="slide-portfolio""',
+                         r'  ok    file views/steering/\d{4}-\d\d-\d\d\.html has a line containing "<th>AI Act high-risk</th>"')
 
         run = self.run_agent(fake_agent(), 'steering-pack')
 

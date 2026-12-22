@@ -15,7 +15,7 @@ Every example in this repository is fictional: Example Bank and its client banks
   - `views/`: what the agent writes for the PO to read: the portfolio, the day page, the weekly synthesis, presentation and private notes, the steering packs, the check report;
   - `state/`: the agent's work in progress: the pending proposal, its open questions, the calendar snapshot, the day plan, the daily review's preparation, the source set-up, the backlog changes and alerts;
   - `settings.json` and `connections.json`: the PO's, edited by hand (below);
-  - `workspace-context.md`, when the PO writes one: their role, who decides what, and the local rules of their organisation. The agent reads it before any task; where it and a routine differ it wins, but never over the workspace rules. The kit never writes it.
+  - `workspace-context.md`, when the PO writes one: their role, who decides what, and the local rules of their organisation. The agent reads it before any task; where it and a routine differ it wins, but never over the workspace rules. The kit never writes it, but for the migration, which may add to its end once (below).
 - **The register tool**, `tools/register.py` in the workspace, is the only writer of the register and the views. It also chooses what a collect opens in a source: the matches of its searches, oldest first, up to the cap, none read twice and none left out (`select`). The agent never edits a record itself: it leaves a proposal, and the tool checks it, refuses it whole if anything is wrong, and writes it once the PO agreed. A record is updated, superseded or closed, never deleted.
 - **The launcher**, `tools/po.py`, starts every command of the register tool, from any folder, as `uv run --no-project --python 3.12 python <workspace>/tools/po.py <command>`: the same line in any shell, on Windows and on a Mac. It lets one operation run at a time on the workspace, and after a save it checks what was saved, then writes the day page again.
 - **The other tools** under `tools/`: the day page and its day plan, the weekly presentation, the source set-up and the daily's helper. The register tool and the launcher start them with the Python they run on.
@@ -38,7 +38,7 @@ Every example in this repository is fictional: Example Bank and its client banks
 | "steering pack" | drafts a six-slide deck for a steering committee of the calendar, from the register, for the PO to present and print to PDF | `steering` |
 | "reword ticket…", "draft the tickets from this note", "split…", "how should I order the backlog?" | proposes ticket texts, splits and an order; changes the tracker only after the PO approved each exact text with its approval code | `backlog` |
 
-A request for an AI use case, in any source, becomes a subject at once with an intake card, marked for a check under the EU AI Act when it might be high-risk. The mark is to check, never legal advice.
+A request for an AI use case, in any source, becomes a subject at once with an intake card, and with the mark when the PO names one: the answer, yes or no with its reason, to the one question the PO names under `mark` in `settings.json` for every subject, as "Uses patient data", shown beside the score in the ranked portfolio and the steering pack. The mark is to check, never legal advice. A workspace an earlier kit made, whose subjects hold AI Act marks, keeps them through the migration: its mark is named "AI Act high-risk", and the kit's former guidance on judging it is added to the end of the PO's `workspace-context.md`.
 
 ## What the agent may and may not do
 

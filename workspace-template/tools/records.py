@@ -27,6 +27,8 @@ from register import (TOOLS, WORKSPACE, NEWLINE, SPACE, compare, differs, dotnet
 #   allowed       the values accepted
 #   allowed_from  the list in settings.json that holds the values accepted: its name, or
 #                 name.field when the list holds groups of fields (objectives.number)
+#   named_by      the setting in settings.json that names the question the field answers (mark): the
+#                 field is refused while that setting is empty
 #   default       the value recorded when a proposal gives none
 #   set_by        "tool" when only the register tool writes it
 #   items         the definition of each item of a list
@@ -78,6 +80,9 @@ def check_value(r, definition, value, name, partial=False, stored=False):
         # it is not one of.
         if value is None or not (truthy(allowed) or truthy(allowed_from)):
             return []
+    named_by = text_of(field(definition, 'named_by'))
+    if named_by and not trim(text_of(field(r.settings, named_by))):
+        return [f"field '{name}' answers the {named_by}, and settings.json names none under '{named_by}'"]
     is_group = isinstance(value, (list, dict))
     whole = isinstance(value, int) and not isinstance(value, bool)
     fits = {
@@ -402,8 +407,8 @@ def latest_start(r, commitment):
 # The client bank is the field banks: a subject that names no bank has not given it.
 INTAKE_PARTS = ('problem', 'banks', 'requested_by', 'data_needed', 'expected_gain')
 
-# The scores of a subject and the AI Act mark, each with the field that holds its reason.
-SCORE_REASONS = {'value_score': 'value_reason', 'feasibility_score': 'feasibility_reason', 'risk_score': 'risk_reason', 'ai_act_high_risk': 'ai_act_reason'}
+# The scores of a subject and the mark, each with the field that holds its reason.
+SCORE_REASONS = {'value_score': 'value_reason', 'feasibility_score': 'feasibility_reason', 'risk_score': 'risk_reason', 'mark': 'mark_reason'}
 
 
 def record_rules(r, type_name, record):

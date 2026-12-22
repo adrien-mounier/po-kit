@@ -37,7 +37,8 @@ def steering_workspace(test):
     """A workspace of Example Bank seen on Monday 2 March 2026; built once for all tests, then copied
     for each:
       mobile-onboarding          value 4, feasibility 4, risk 2, work changes: yes
-      credit-memo-drafting       Harbour Bank; value 5, feasibility 3; high-risk under the AI Act
+      credit-memo-drafting       Harbour Bank; value 5, feasibility 3; marked yes for the mark the settings
+                                 name, "AI Act high-risk"
       complaint-triage-assistant not scored
       B-2026-001  onboarding time: baseline 40, target 20 minutes, 31 measured on 27 February
       D-2026-001  taken on 20 February by the sponsor
@@ -61,11 +62,11 @@ def scored(title, value, feasibility, **more):
 @cache
 def built_steering():
     built = made_workspace(folder_of_the_run('po-kit-tests-steering-') / 'workspace')
-    edit_json(built / 'settings.json', lambda settings: settings.update(banks=['Harbour Bank', 'North Bank']))
+    edit_json(built / 'settings.json', lambda settings: settings.update(banks=['Harbour Bank', 'North Bank'], mark='AI Act high-risk'))
     decision, risk, commitment = (partial(record_operation, kind) for kind in ('decision', 'risk', 'commitment'))
     set_proposal(built, {'operations': [
         scored('Mobile onboarding', 4, 4, risk_score=2, risk_reason='A person checks each file.', work_changes='yes', work_changes_reason='Branch staff stop keying forms.'),
-        scored('Credit memo drafting', 5, 3, banks=['Harbour Bank'], ai_act_high_risk=True, ai_act_reason='It feeds a credit decision.'),
+        scored('Credit memo drafting', 5, 3, banks=['Harbour Bank'], mark=True, mark_reason='It feeds a credit decision.'),
         subject_operation(title='Complaint triage assistant', horizon='later'),
         benefit_operation(subject='line 1', current_value=31, measured_on='2026-02-27', source={'where': 'inbox/pilot review.md', 'read_on': '2026-03-02'}),
         decision(title='Open the pilot to two branches', subject='line 1', status='taken', decided_by='the sponsor', date_of_fact='2026-02-20'),
@@ -204,21 +205,40 @@ class SteeringTests(unittest.TestCase):
         self.assertRegex(slide(deck, 'title'), r'Generated: 2026-03-02T07:12:00\+01:00\.', 'the title slide carries the stamp')
         self.assertRegex(slide(deck, 'next'), r'\b6 / 6\b', 'the slide number')
 
-    def test_the_portfolio_slide_ranks_the_scored_subjects_by_value_times_feasibility_with_risk_the_ai_act_mark_and_whether_the_work_changes_beside_the_score_then_names_those_not_scored(self):
+    def test_the_portfolio_slide_ranks_the_scored_subjects_by_value_times_feasibility_with_risk_the_mark_under_its_name_and_whether_the_work_changes_beside_the_score_then_names_those_not_scored(self):
         workspace = steering_workspace(self)
 
         text = slide(steered(self, workspace), 'portfolio')
 
-        self.assertIn('Rank Use case Value x feasibility Value Feasibility Risk AI Act Work changes 1 Mobile onboarding [mobile-onboarding] 16 4 4 2 - Yes '
-                      '2 Credit memo drafting [credit-memo-drafting] Harbour Bank 15 5 3 - High-risk -', text, 'the ranked rows')
+        self.assertIn('Rank Use case Value x feasibility Value Feasibility Risk AI Act high-risk Work changes 1 Mobile onboarding [mobile-onboarding] 16 4 4 2 - Yes '
+                      '2 Credit memo drafting [credit-memo-drafting] Harbour Bank 15 5 3 - Yes -', text, 'the ranked rows')
         self.assertIn('Not scored yet: Complaint triage assistant [complaint-triage-assistant].', text, 'the subjects not scored')
+        self.assertIn('Risk, AI Act high-risk and whether the work changes stand beside the score, never in it.', text, 'the note')
+
+    def test_with_no_mark_named_the_portfolio_slide_has_no_mark_column_and_its_note_names_none_in_french_too(self):
+        workspace = steering_workspace(self)
+        set_proposal(workspace, {'operations': [update_operation('credit-memo-drafting', mark=None, mark_reason=None)]})
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
+        edit_json(workspace / 'settings.json', lambda settings: settings.update(mark=''))
+
+        text = slide(steered(self, workspace), 'portfolio')
+
+        self.assertIn('Rank Use case Value x feasibility Value Feasibility Risk Work changes 1 Mobile onboarding [mobile-onboarding] 16 4 4 2 Yes '
+                      '2 Credit memo drafting [credit-memo-drafting] Harbour Bank 15 5 3 - -', text, 'the ranked rows, with no mark column')
+        self.assertIn('Risk and whether the work changes stand beside the score, never in it.', text, 'the note')
+        self.assertNotIn('mark', text.lower(), 'a mark on the slide, with none named')
+
+        edit_json(workspace / 'settings.json', lambda settings: settings['languages'].update(sponsor='fr'))
+        text = slide(steered(self, workspace), 'portfolio')
+        self.assertIn('Rang Cas d\'usage Valeur x faisabilité Valeur Faisabilité Risque Le travail change 1 ', text, 'the French header, with no mark column')
+        self.assertIn('Le risque et le changement du travail sont à côté de la note, jamais dedans.', text, 'the French note')
 
     def check_portfolio_hides_no_subject(self, count):
         workspace = steering_workspace(self)
         more = [subject_operation(title=f'Use case {i} for the branch advisers of Example Bank', value_score=4, value_reason='It saves hours.',
                                   feasibility_score=2, feasibility_reason='The data is scattered.') for i in range(3, count)]
         more.append(subject_operation(title='Fraud alert explanation for branch advisers', value_score=1, value_reason='It helps a little.', feasibility_score=1,
-                                      feasibility_reason='Nothing is ready.', ai_act_high_risk=True, ai_act_reason='It feeds a fraud decision.'))
+                                      feasibility_reason='Nothing is ready.', mark=True, mark_reason='It feeds a fraud decision.'))
         set_proposal(workspace, {'operations': more})
         succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
@@ -227,8 +247,8 @@ class SteeringTests(unittest.TestCase):
         text = deck_text(deck)
         for title in [f'Use case {i} for the branch advisers of Example Bank' for i in range(3, count)] + ['Mobile onboarding', 'Credit memo drafting']:
             self.assertIn(title, text, f'the subject {title}')
-        self.assertRegex(text, rf'\b{count} Fraud alert explanation for branch advisers \[fraud-alert-explanation-for-branch-advisers\] 1 1 1 - High-risk',
-                         'the high-risk subject ranked last, with its mark')
+        self.assertRegex(text, rf'\b{count} Fraud alert explanation for branch advisers \[fraud-alert-explanation-for-branch-advisers\] 1 1 1 - Yes',
+                         'the subject marked yes ranked last, with its mark')
         first = re.search(r'<h2 id="h-portfolio">The portfolio, ranked \(1/(\d)\)</h2>', deck)
         self.assertIsNotNone(first, 'the first portfolio slide, marked as continued')
         slides = int(first[1])

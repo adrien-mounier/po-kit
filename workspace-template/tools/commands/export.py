@@ -9,7 +9,7 @@ What it prints, in this order:
   # Export of the register since <date>
   ## Stamp                  the stamp of the view to write from this export, ready to copy
   ## Active subjects        with horizon, clearance and client banks ("all" when it names none),
-                            then the scores and the AI Act mark it holds, each with its reason
+                            then the scores and the mark it holds, each with its reason
   ## Changes since <date>   each record recorded since, each field corrected since
   ## Open commitments       with owner and due date; one the PO owns also with its effort,
                             adjusted as records.format_effort says, and its start with the sign seen
@@ -60,12 +60,12 @@ def format_record(r, record, closed, culture, effort_words, more=()):
         says.append(f"clearance: {views.format_clearance(record, get('clearance'), 'by {0}', 'on {0}')}")
         # A subject that names no client bank concerns them all.
         says.append(f"banks: {format_value(get('banks')) if truthy(get('banks')) else 'all'}")
-        # The scores and the AI Act mark it holds, each with its reason.
+        # The scores and the mark it holds, each with its reason.
         for score in ('value', 'feasibility', 'risk'):
             if get(f'{score}_score') is not None:
                 says.append(f"{score}: {text_of(get(f'{score}_score'))}, {format_value(get(f'{score}_reason'))}")
-        if get('ai_act_high_risk') is not None:
-            says.append(f"AI Act high-risk: {views.format_ai_act_mark(record, 'yes', 'no', '')}, {format_value(get('ai_act_reason'))}")
+        if get('mark') is not None:
+            says.append(f"{views.mark_name(r) or 'mark'}: {views.format_mark(record, 'yes', 'no', '')}, {format_value(get('mark_reason'))}")
     else:
         says.append(f"subject: {text_of(get('subject'))}" + (' (closed)' if holds(closed, get('subject'), True) else ''))
         if differs(get('type'), 'benefit', True):

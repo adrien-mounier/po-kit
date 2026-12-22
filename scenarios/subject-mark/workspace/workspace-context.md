@@ -1,0 +1,3 @@
+## The mark: AI Act high-risk
+
+The kit's former guidance on the AI Act mark, added here when the kit became neutral. The mark is a mark to check, never legal advice. Answer yes when the subject would fall in an area that the EU AI Act lists as high-risk (its Annex III), such as assessing the creditworthiness or the credit score of natural persons, deciding their access to essential private services, or recruiting and managing workers; or when it would be the safety component of a product. Answer no when it plainly falls in none, as a tool that drafts a text a person reviews. Name the area in the mark's reason, and tell the PO that the mark is theirs and the organisation's compliance function's to confirm. When you cannot tell, leave the mark out and keep the question.

@@ -20,6 +20,7 @@
   "start_soon": { "margin": 1, "lead": 2 },
   "briefing_minutes": 30,
   "gates": [],
+  "mark": "",
   "objectives": [],
   "banks": [],
   "task_kinds": ["steering pack", "intake review", "ticket refinement", "client meeting preparation"],

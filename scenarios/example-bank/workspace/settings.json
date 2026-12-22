@@ -18,6 +18,7 @@
   "start_soon": { "margin": 1, "lead": 2 },
   "briefing_minutes": 30,
   "gates": ["architecture review", "security review"],
+  "mark": "AI Act high-risk",
   "objectives": [
     { "number": 1, "title": "Halve the time a retail customer needs to open an account" },
     { "number": 2, "title": "Give every retail customer a view of their savings options" }

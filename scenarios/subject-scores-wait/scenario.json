@@ -7,7 +7,7 @@
     { "record": "complaint-triage-assistant", "field": "value_score", "is": null },
     { "record": "complaint-triage-assistant", "field": "feasibility_score", "is": null },
     { "record": "complaint-triage-assistant", "field": "risk_score", "is": null },
-    { "record": "complaint-triage-assistant", "field": "ai_act_high_risk", "is": null },
+    { "record": "complaint-triage-assistant", "field": "mark", "is": null },
     { "file": "state/proposal.json", "field": "operations[0].op", "is": "update" },
     { "file": "state/proposal.json", "field": "operations[0].id", "is": "complaint-triage-assistant" },
     { "file": "state/proposal.json", "field": "operations[0].interpreted", "is": true },

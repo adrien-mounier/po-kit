@@ -18,9 +18,10 @@ subject. The ranked portfolio, the governance checklist and the objectives evide
 request only.
 
 The ranked portfolio orders the active subjects by value times feasibility, highest first, ties by
-value, then title; those without both scores follow, under "not scored", by title. Risk, the AI Act
-mark and whether the work changes have their own columns: they never weigh on the rank, and a
-subject marked high-risk under the AI Act is shown so, in a word and an icon, wherever it stands.
+value, then title; those without both scores follow, under "not scored", by title. Risk, the mark
+when settings.json names one, under that name, and whether the work changes have their own columns:
+they never weigh on the rank, and a subject marked yes is shown so, in a word and an icon, wherever
+it stands.
 
 The intake card is written from a template: templates\\intake-<language>.md in the workspace when the
 organisation has its own, otherwise the kit's, tools\\templates\\intake-<language>.md. Each {name} of
@@ -77,21 +78,24 @@ def write_ranking_view(r, labels, bank):
     word = lambda name: text_of(field(words, name))
     portfolio = lambda name: text_of(field(field(labels, 'portfolio'), name))
 
-    # The cells of a subject after its rank and its score: itself, its scores, its AI Act mark and
-    # whether the work changes.
+    # The mark has its column, under the name the settings give it, only when they name one.
+    mark = views.mark_name(r)
+
+    # The cells of a subject after its rank and its score: itself, its scores, its mark and whether
+    # the work changes.
     def cells(subject):
         work_changes = field(subject, 'work_changes')
         return ([views.subject_title(subject)] + [text_of(field(subject, score)) if field(subject, score) is not None else '-' for score in ('value_score', 'feasibility_score', 'risk_score')]
-                + [views.format_ai_act_mark(subject, word('high_risk'), word('not_high_risk'), '-'),
-                   field(field(field(labels, 'intake'), 'work_changes'), text_of(work_changes)) if truthy(work_changes) else '-'])
+                + ([views.format_mark(subject, word('mark_yes'), word('mark_no'), '-')] if mark else [])
+                + [field(field(field(labels, 'intake'), 'work_changes'), text_of(work_changes)) if truthy(work_changes) else '-'])
     ranked = views.ranked_subjects(bank)
     rows = []
     for rank, subject in enumerate(ranked['scored'], 1):
         given = cells(subject)
         rows.append(views.table_row([str(rank), given[0], text_of(views.score(subject))] + given[1:]))
     others = [views.table_row(cells(subject)) for subject in ranked['others']]
-    columns = [word(name) for name in ('value', 'feasibility', 'risk', 'ai_act', 'work_changes')]
-    lines = [f"# {word('title')}", ''] + views.stamp(r, labels, bank) + ['', word('note'), '', f"## {word('ranked')}", '']
+    columns = [word('value'), word('feasibility'), word('risk')] + ([mark] if mark else []) + [word('work_changes')]
+    lines = [f"# {word('title')}", ''] + views.stamp(r, labels, bank) + ['', ps_format(word('note'), f', {mark}' if mark else ''), '', f"## {word('ranked')}", '']
     lines += views.write_table([word('rank'), portfolio('subject'), word('score')] + columns, rows) if rows else [portfolio('no_subject')]
     lines += ['', f"## {word('not_scored')}", '']
     lines += views.write_table([portfolio('subject')] + columns, others) if others else [portfolio('no_subject')]
