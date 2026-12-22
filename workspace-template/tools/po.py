@@ -21,11 +21,9 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import threading
-import time
 
 sys.dont_write_bytecode = True
-from operation_lock import operation_lock
+from operation_lock import follow_parent, operation_lock
 from register import crashed, print_utf8, through_windows_powershell, write_host
 
 TOOLS = Path(os.path.abspath(__file__)).parent
@@ -102,53 +100,6 @@ def operation(command, forward, clock, is_save, defer_morning, env):
     elif command == 'morning' and code:
         subprocess.run([*MODEL, 'render-failed'], stdout=subprocess.DEVNULL, env=env)
     return code
-
-
-def follow_parent():
-    """The launcher ends when the program that started it ends, as uv in the start the routines name:
-    an agent that kills that program frees the lock, as killing the launcher does."""
-    # ponytail: on Windows a parent the launcher may not open, or whose start it cannot read, is not
-    # watched. Elsewhere the launcher wakes twice a second to look, so it ends up to half a second after
-    # its parent, and any system but Windows is taken for a Mac, where an orphan gets another parent.
-    # A job object, or the system's own end-with-parent signal, if either ever matters.
-    parent = os.getppid()
-    if sys.platform == 'win32':
-        import ctypes
-        from ctypes import wintypes
-        kernel = ctypes.WinDLL('kernel32', use_last_error=True)
-        kernel.OpenProcess.restype = wintypes.HANDLE
-        kernel.GetCurrentProcess.restype = wintypes.HANDLE
-        kernel.GetProcessTimes.argtypes = [wintypes.HANDLE, *[ctypes.POINTER(wintypes.FILETIME)] * 4]
-        kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
-
-        def started(process):
-            """When a process started, in ticks of 100 ns; None when it cannot be told."""
-            times = [wintypes.FILETIME() for _ in range(4)]
-            if kernel.GetProcessTimes(process, *map(ctypes.byref, times)):
-                return times[0].dwHighDateTime << 32 | times[0].dwLowDateTime
-            return None
-
-        # SYNCHRONIZE, to wait for its end, and PROCESS_QUERY_LIMITED_INFORMATION, to read when it started.
-        handle = kernel.OpenProcess(0x00100000 | 0x1000, False, parent)
-        parent_started, own_started = (started(handle) if handle else None), started(kernel.GetCurrentProcess())
-        # The number of a parent that already ended may be another program's now, started after the
-        # launcher: only a parent started before the launcher is watched.
-        if None in (parent_started, own_started) or parent_started >= own_started:
-            return
-
-        def wait():
-            kernel.WaitForSingleObject(handle, 0xFFFFFFFF)
-    else:
-        # On a Mac a process whose parent ended is given another parent.
-        def wait():
-            while os.getppid() == parent:
-                time.sleep(0.5)
-
-    def end_with_parent():
-        wait()
-        os._exit(1)
-
-    threading.Thread(target=end_with_parent, daemon=True).start()
 
 
 if __name__ == '__main__':
