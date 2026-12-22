@@ -18,6 +18,10 @@ _Avoid_: project, wiki, repo
 The per-machine description of which sources are reachable and how. (French: fiche de branchements.)
 _Avoid_: integrations, config, plugins
 
+**On-request tool**:
+A tool the PO connected that the agent reads only when the PO asks, such as the organisation's document library. No collect and no daily review reads it by itself; what is learned there is recorded with the tool as its source.
+_Avoid_: extra source, plugin, integration
+
 **Project folder**:
 A folder of the PO's work outside the workspace, tied to one subject in the setting `project_folders`. A session the agent starts in it, or in a folder under it, writes to that subject only; anywhere else a session covers the whole portfolio.
 _Avoid_: project workspace, repo, parent folder
@@ -25,6 +29,22 @@ _Avoid_: project workspace, repo, parent folder
 **Launcher**:
 The workspace's `tools/po.py`, through which every command of the register tool starts, from any folder, as `uv run --no-project --python 3.12 python <workspace>/tools/po.py <command>` in any shell. It lets one operation run at a time on the workspace, refusing a second while one runs; after a save it checks what the register and the day plan now hold, leaves a save receipt, and writes the day page again.
 _Avoid_: wrapper, runner, entry point
+
+**Practice workspace**:
+A workspace holding a fictional example, for a new PO who wants to look around before starting for real. It is separate from the PO's own and is deleted after the tour, so nothing fictional enters their register.
+_Avoid_: demo, sandbox, sample data
+
+**Backup**:
+A dated copy of the workspace, without the exported mail, chat messages and tickets, kept in a place the PO chose. There is one per day at most, and a PO may choose to have none.
+_Avoid_: snapshot (which is the calendar's), archive, export (which is the register's digest)
+
+**Restore**:
+To put the workspace back as one backup holds it, after the PO's yes. The state it replaces is saved first, so a restore can be undone.
+_Avoid_: rollback, recover, import
+
+**Problem report**:
+A short file on what went wrong with the kit itself, with no personal data or work content. The PO reads it and passes it on; the agent never sends it.
+_Avoid_: bug report, crash log, ticket, check report (which is on the register)
 
 ### The register
 
@@ -147,6 +167,14 @@ _Avoid_: sync, import, capture (which records what the PO states), refresh
 **Daily review**:
 The PO's own conversation with the agent, started each working day by saying "daily": the centre of the kit. The agent prepares within a time budget from what changed since the last review and reads the approved scopes; when no morning ran before it, it collects what arrived since the last collect and reads the calendar, as the morning does; then it picks what deserves attention and says why, asks one question at a time, each with its recommended answer, and keeps the exact question that waits for the PO; it records what is agreed as the conversation goes, agrees the day plan with the PO, raises the next weekly ahead of time, and ends, complete or partial, by writing the day page. The daily, for short. It holds what the briefing offered after the morning page did; the setting `briefing_minutes` and the open questions' `last_briefing` keep that older word.
 _Avoid_: stand-up (the team's daily meeting, which the kit only briefs like any other meeting), briefing, morning meeting
+
+**Tour**:
+A new PO's first daily review, held right after the installation on their own notes or their answers about what they work on, or on the example of a practice workspace.
+_Avoid_: onboarding, tutorial, demo
+
+**Help card**:
+The one-screen list of what the PO can say to the agent, shown at the end of the tour and whenever the PO asks for help.
+_Avoid_: manual, documentation, menu
 
 **Capture**:
 The routine that records what the PO states or pastes during a conversation, meeting notes or a correction: the plain facts are saved at once, the rest waits for the PO, and the PO's original words are kept. A correction replaces what was recorded, which its history keeps. "Do not save" saves nothing.
