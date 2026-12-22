@@ -22,7 +22,9 @@ class ClientsMoveTests(unittest.TestCase):
         self.assertEqual(0, run.returncode, f'exit code of the update, with output: {run.stdout}')
         settings = read_json(workspace / 'settings.json')
         self.assertEqual(['Harbour Bank', 'North Bank', 'Alpine Bank'], settings['clients'], 'clients of the settings')
-        self.assertEqual([name if name != 'banks' else 'clients' for name in before], list(settings), 'the settings, clients where banks stood')
+        # The move of the AI Act marks names the mark too (test_migration_mark).
+        self.assertEqual([name if name != 'banks' else 'clients' for name in before], [name for name in settings if name != 'mark'],
+                         'the settings, clients where banks stood')
         subject = lambda name: read_json(workspace / SUBJECTS / f'{name}.json')
         self.assertEqual(['Harbour Bank', 'North Bank'], subject('credit-memo-assistant')['clients'], 'clients of the credit memo assistant')
         self.assertEqual(['North Bank', 'Alpine Bank'], subject('branch-kiosks-pilot')['clients'], 'clients of the branch kiosks pilot')
