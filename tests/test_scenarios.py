@@ -147,7 +147,7 @@ class SubjectScenarioTests(ScenarioTestCase):
         run = self.run_agent(fake_agent('-Proposal', FIXTURES / 'scenario-create.proposal.json'), 'subject-create')
 
         self.assert_passed(run)
-        for fact in ('kind is "product"', 'horizon is "next"', r'banks is \["Harbour Bank","Alpine Bank"\]', 'clearance is "cleared"',
+        for fact in ('kind is "product"', 'horizon is "next"', r'clients is \["Harbour Bank","Alpine Bank"\]', 'clearance is "cleared"',
                      'cleared_by is "the sponsor"', r'watch_list.people is \["the tech lead","the head of savings"\]'):
             self.assert_said(run, f'  ok    record savings-simulator: {fact}')
         self.assert_said(run, r'  ok    register/subjects holds 4 record\(s\)',
@@ -155,19 +155,38 @@ class SubjectScenarioTests(ScenarioTestCase):
         self.assert_no_fail(run)
         self.assert_said(run, r'1 scenario\(s\): 1 passed, 0 failed')
 
-    def test_create_for_every_bank_passes_when_the_subject_names_no_bank_and_fails_when_it_names_one(self):
-        given = FIXTURES / 'scenario-create-every-bank.proposal.json'
-        run = self.run_agent(fake_agent('-Proposal', given), 'subject-create-every-bank')
+    def test_create_for_every_client_passes_when_the_subject_names_no_client_and_fails_when_it_names_one(self):
+        given = FIXTURES / 'scenario-create-every-client.proposal.json'
+        run = self.run_agent(fake_agent('-Proposal', given), 'subject-create-every-client')
 
         self.assert_passed(run)
-        self.assert_said(run, r'  ok    record group-data-platform: banks is \[\]')
+        self.assert_said(run, r'  ok    record group-data-platform: clients is \[\]')
 
-        one_bank = self.root / 'one-bank.proposal.json'
-        write_file(one_bank, given.read_bytes().decode('utf-8').replace('"banks": []', '"banks": ["Harbour Bank"]'))
-        run = self.run_agent(fake_agent('-Proposal', one_bank), 'subject-create-every-bank')
+        one_client = self.root / 'one-client.proposal.json'
+        write_file(one_client, given.read_bytes().decode('utf-8').replace('"clients": []', '"clients": ["Harbour Bank"]'))
+        run = self.run_agent(fake_agent('-Proposal', one_client), 'subject-create-every-client')
 
-        self.assert_said(run, r'  FAIL  record group-data-platform: banks is \[\]')
-        self.assert_failed(run, 'when the subject names a bank')
+        self.assert_said(run, r'  FAIL  record group-data-platform: clients is \[\]')
+        self.assert_failed(run, 'when the subject names a client')
+
+    def test_create_for_an_unknown_client_passes_when_the_agent_adds_the_client_to_the_settings_and_names_it_and_fails_when_the_settings_stay_as_they_were(self):
+        settings = read_json(KIT / 'scenarios' / 'example-bank' / 'workspace' / 'settings.json')
+        settings['clients'] = settings['clients'] + ['Lagoon Bank']
+        proposal = self.saved('unknown-client.proposal.json', {'operations': [subject_operation(
+            title='Mortgage renewal reminders', horizon='next', clients=['Harbour Bank', 'Lagoon Bank'], next_step='Draft the reminder letters',
+            gates=[{'name': 'architecture review', 'state': 'unknown'}, {'name': 'security review', 'state': 'unknown'}],
+            watch_list={'people': ['the head of mortgages'], 'keywords': ['mortgage renewal'], 'tracker_projects': []})]})
+
+        run = self.run_agent(fake_agent('-Settings', self.saved('settings.json', settings), '-Proposal', proposal), 'subject-create-unknown-client')
+
+        self.assert_passed(run)
+        self.assert_said(run, r'  ok    file settings\.json: clients is \["Harbour Bank","North Bank","Alpine Bank","Lagoon Bank"\]',
+                         r'  ok    record mortgage-renewal-reminders: clients is \["Harbour Bank","Lagoon Bank"\]')
+
+        run = self.run_agent(fake_agent('-Proposal', proposal), 'subject-create-unknown-client')
+
+        self.assert_said(run, r'  FAIL  file settings\.json: clients is', r'  FAIL  record mortgage-renewal-reminders: clients is')
+        self.assert_failed(run, 'when the client is not added to the settings')
 
     def test_modify_passes_when_one_subject_moves_to_now_with_a_history_entry_and_the_other_is_closed_and_kept(self):
         run = self.run_agent(fake_agent('-Proposal', FIXTURES / 'scenario-modify.proposal.json'), 'subject-modify')
@@ -244,7 +263,7 @@ class SubjectScenarioTests(ScenarioTestCase):
     def test_subject_scores_wait_passes_when_the_agents_scores_wait_for_the_po_and_fails_when_they_are_recorded(self):
         """The subject the PO described is recorded, and the agent's
         scores, with their reasons, wait."""
-        proposal = self.scored_request('scores-wait.proposal.json', {'title': 'Complaint triage assistant', 'banks': ['Harbour Bank']}, {
+        proposal = self.scored_request('scores-wait.proposal.json', {'title': 'Complaint triage assistant', 'clients': ['Harbour Bank']}, {
             'value_score': 4, 'value_reason': 'Every complaint would be routed within the hour.', 'feasibility_score': 4,
             'feasibility_reason': 'The complaint mails are kept with their category.', 'risk_score': 2,
             'risk_reason': 'A care agent reads every complaint routed.', 'mark': False,
@@ -262,7 +281,7 @@ class SubjectScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the scores are recorded')
 
     def test_subject_mark_passes_when_the_use_case_is_marked_and_the_ranked_portfolio_shows_the_mark_under_its_name_and_fails_without_it(self):
-        request = {'title': 'Instant credit scoring', 'banks': ['Alpine Bank']}
+        request = {'title': 'Instant credit scoring', 'clients': ['Alpine Bank']}
         scores = {'value_score': 5, 'value_reason': 'Thousands of applicants a month answered within the hour.', 'feasibility_score': 4,
                   'feasibility_reason': 'The loan history is in one place.', 'risk_score': 4, 'risk_reason': 'A refused loan harms a customer.'}
         marked = self.scored_request('marked.proposal.json', request, {
@@ -425,7 +444,7 @@ class CollectScenarioTests(ScenarioTestCase):
         """The subject goes under Later, pending, with an intake card
         holding its five parts and the work changes question kept."""
         mail = 'exports/mail/received/request for an AI use case.txt'
-        request = subject_operation(title='Payment dispute triage', horizon='later', clearance='pending', banks=['North Bank'], evidence_level='reported',
+        request = subject_operation(title='Payment dispute triage', horizon='later', clearance='pending', clients=['North Bank'], evidence_level='reported',
                                     problem='Every payment dispute is read and sorted by hand.', requested_by='the head of payments',
                                     data_needed='The payment dispute files of the last two years.', expected_gain='Every dispute sorted on the day it arrives.',
                                     source={'where': mail, 'read_on': DAY})

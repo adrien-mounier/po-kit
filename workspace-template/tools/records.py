@@ -131,7 +131,8 @@ def check_value(r, definition, value, name, partial=False, stored=False):
         listed = [item for item in piped(listed) if item is not None]
         if value not in listed:
             said = ', '.join(text_of(item) for item in listed) if truthy(listed) else 'nothing'
-            found.append(f"field '{name}' is '{text_of(value)}'; settings.json lists under '{text_of(allowed_from)}': {said}")
+            found.append(f"field '{name}' is '{text_of(value)}'; settings.json lists under '{text_of(allowed_from)}': {said}. "
+                         'The PO adds one that is not listed there first')
     return found
 
 
@@ -403,9 +404,9 @@ def latest_start(r, commitment):
 
 # --- Rules a record breaks ------------------------------------------------------------------------
 
-# The five parts of the intake card of a subject, in the order the card and the check name them.
-# The client bank is the field banks: a subject that names no bank has not given it.
-INTAKE_PARTS = ('problem', 'banks', 'requested_by', 'data_needed', 'expected_gain')
+# The parts of the intake card of a subject, in the order the card and the check name them. Its
+# clients are never a missing part: a subject that names none concerns them all.
+INTAKE_PARTS = ('problem', 'requested_by', 'data_needed', 'expected_gain')
 
 # The scores of a subject and the mark, each with the field that holds its reason.
 SCORE_REASONS = {'value_score': 'value_reason', 'feasibility_score': 'feasibility_reason', 'risk_score': 'risk_reason', 'mark': 'mark_reason'}

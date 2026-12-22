@@ -3,12 +3,12 @@
   "collected": {
     "operations": [
       { "op": "create", "type": "subject", "interpreted": false, "fields": {
-          "title": "Credit memo drafting", "kind": "product", "horizon": "now", "banks": ["Harbour Bank"],
+          "title": "Credit memo drafting", "kind": "product", "horizon": "now", "clients": ["Harbour Bank"],
           "evidence_level": "fact", "source": { "where": "conversation with the PO", "read_on": "2026-03-02" },
           "next_step": "Agree the scope of the pilot with Harbour Bank",
           "watch_list": { "people": ["the credit risk lead"], "keywords": ["credit memo"], "tracker_projects": [] } } },
       { "op": "create", "type": "subject", "interpreted": false, "fields": {
-          "title": "KYC document reader", "kind": "product", "horizon": "next", "banks": ["North Bank"],
+          "title": "KYC document reader", "kind": "product", "horizon": "next", "clients": ["North Bank"],
           "evidence_level": "fact", "source": { "where": "conversation with the PO", "read_on": "2026-03-02" },
           "next_step": "Choose the hosting of the reader",
           "watch_list": { "people": ["the data lead"], "keywords": ["KYC"], "tracker_projects": [] } } },

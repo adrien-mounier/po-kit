@@ -62,11 +62,11 @@ def scored(title, value, feasibility, **more):
 @cache
 def built_steering():
     built = made_workspace(folder_of_the_run('po-kit-tests-steering-') / 'workspace')
-    edit_json(built / 'settings.json', lambda settings: settings.update(banks=['Harbour Bank', 'North Bank'], mark='AI Act high-risk'))
+    edit_json(built / 'settings.json', lambda settings: settings.update(clients=['Harbour Bank', 'North Bank'], mark='AI Act high-risk'))
     decision, risk, commitment = (partial(record_operation, kind) for kind in ('decision', 'risk', 'commitment'))
     set_proposal(built, {'operations': [
         scored('Mobile onboarding', 4, 4, risk_score=2, risk_reason='A person checks each file.', work_changes='yes', work_changes_reason='Branch staff stop keying forms.'),
-        scored('Credit memo drafting', 5, 3, banks=['Harbour Bank'], mark=True, mark_reason='It feeds a credit decision.'),
+        scored('Credit memo drafting', 5, 3, clients=['Harbour Bank'], mark=True, mark_reason='It feeds a credit decision.'),
         subject_operation(title='Complaint triage assistant', horizon='later'),
         benefit_operation(subject='line 1', current_value=31, measured_on='2026-02-27', source={'where': 'inbox/pilot review.md', 'read_on': '2026-03-02'}),
         decision(title='Open the pilot to two branches', subject='line 1', status='taken', decided_by='the sponsor', date_of_fact='2026-02-20'),

@@ -137,7 +137,8 @@ When no kind of `task_kinds` fits, leave `task_kind` out, and tell the PO the ki
 
 - `title`: the name the request gives the use case, word for word, else a short name of what it does;
 - `kind` `product` unless the request says otherwise, `horizon` `later`, `clearance` `pending`;
-- the intake parts the request gives, in its words: `problem` (what goes wrong today), `banks` (the client bank it is for, as `settings.json` lists it), `requested_by` (who asks, named as above), `data_needed` and `expected_gain`;
+- the intake parts the request gives, in its words: `problem` (what goes wrong today), `requested_by` (who asks, named as above), `data_needed` and `expected_gain`;
+- `clients`, only when `settings.json` lists clients: those the request is for, as it lists them, as a request sent by a client's team is for that client; left out when the request concerns them all. A client it names that `settings.json` does not list is left out too, with a question that proposes to add it there;
 - `work_changes` when the request says plainly whether the way people work changes (`yes`) or only a tool is added (`no`), with that in one sentence in `work_changes_reason`;
 - `evidence_level` `reported` and `source`; a subject gives no `subject` and no `date_of_fact`.
 
@@ -162,7 +163,7 @@ A score is a whole number from 1 to 5: the register tool refuses any other, and 
 
 **The mark, only when `settings.json` names one under `mark`.** It is the answer, `true` or `false`, to the one question the PO names there for every subject, as "Uses patient data": give it in `mark`, with why in one sentence in `mark_reason`. Judge it from what the PO's `workspace-context.md` says of that question; when you cannot tell, leave the mark out and keep the question. It is a mark to check, never legal advice: the answer is the PO's to confirm. When the settings name no mark, never give it nor ask it: the register tool refuses it. The mark never weighs on a score: the ranked portfolio shows it beside the score, under its name.
 
-When the PO asks for the ranked portfolio, run the register tool's `view ranking` (`view ranking bank <client bank>` for one client bank) and tell the PO where it is.
+When the PO asks for the ranked portfolio, run the register tool's `view ranking` (`view ranking client <client>` for one client) and tell the PO where it is.
 
 **What fits no subject.** A passage that matters to the PO's work and is about no subject of the register becomes no record. It goes to `unclassified`, with the note as its source, and you tell the PO.
 

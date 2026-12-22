@@ -13,10 +13,10 @@ def week_export(test):
 
 
 class ExportTests(unittest.TestCase):
-    def test_export_lists_the_active_subjects_each_with_its_horizon_its_clearance_and_its_client_banks(self):
+    def test_export_lists_the_active_subjects_each_with_its_horizon_and_its_clearance_and_no_client_when_the_settings_list_none(self):
         self.assertEqual('\n'.join([
-            '- Branch kiosks pilot [branch-kiosks-pilot] | subject | reported | horizon: next | clearance: out of frame | banks: all',
-            '- Mobile onboarding [mobile-onboarding] | subject | fact | horizon: now | clearance: cleared by the sponsor on 2026-02-20 | banks: all',
+            '- Branch kiosks pilot [branch-kiosks-pilot] | subject | reported | horizon: next | clearance: out of frame',
+            '- Mobile onboarding [mobile-onboarding] | subject | fact | horizon: now | clearance: cleared by the sponsor on 2026-02-20',
         ]), section(week_export(self), 'Active subjects'), 'active subjects')
 
     def test_export_lists_what_changed_since_the_date_given_that_date_included_each_record_recorded_since_and_each_field_corrected_since_with_its_previous_and_its_new_value(self):

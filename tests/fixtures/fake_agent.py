@@ -14,6 +14,8 @@ Python from fake-agent.ps1. It starts the kit's programs with the Python it runs
   -Connections <file>
                     puts this file in place of the connections, as a routine does when it records
                     the verification of a connector
+  -Settings <file>  puts this file in place of the settings, as the subject routine does when the PO
+                    says yes to a client it proposed to add
   -Proposal <file>  leaves this proposal pending, then has the register tool apply it
   -Pending          leaves the proposal pending: nothing is applied
   -Scoped           with -Proposal, reads the sources as source readiness says: runs readiness
@@ -85,7 +87,7 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(os.path.abspath(__file__)).parents[2] / 'scenarios'))
 from run import RUN_TIME  # noqa: E402  the runner's own pattern: importing the runner starts nothing
-VALUES = ('Note', 'Connections', 'Proposal', 'Found', 'Unavailable', 'Append', 'Preserve', 'Weekly', 'Snapshot', 'MeetingNotes',
+VALUES = ('Note', 'Connections', 'Settings', 'Proposal', 'Found', 'Unavailable', 'Append', 'Preserve', 'Weekly', 'Snapshot', 'MeetingNotes',
           'Questions', 'Report', 'Say', 'Intake', 'SteeringNotes', 'Read', 'Changes', 'BacklogShow', 'BacklogApply', 'Order',
           'Alerts', 'Now', 'Since', 'Presentation', 'DayPlan', 'Waiting', 'Resolution', 'Finish')
 SWITCHES = ('Pending', 'Scoped', 'Plain', 'Check', 'Morning', 'ByHand', 'Stream', 'Ranking', 'Steering', 'Prepare')
@@ -190,6 +192,8 @@ def steps(given, prompt):
         Path('inbox', given.Note).write_bytes(prompt)
     if given.Connections:
         shutil.copyfile(given.Connections, 'connections.json')
+    if given.Settings:
+        shutil.copyfile(given.Settings, 'settings.json')
     if given.Proposal:
         shutil.copyfile(given.Proposal, 'state/proposal.json')
         if given.Scoped:

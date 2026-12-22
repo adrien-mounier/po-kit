@@ -2,14 +2,14 @@
 
     view                     with the labels of the default language of settings.json
     view fr                  with the labels of another language; what the records say is never translated
-    view bank Harbour Bank   the subjects of one client bank of settings.json and those that name no
-                             bank; its stamp says so. view fr bank Harbour Bank does both.
+    view client Harbour Bank the subjects of one client of settings.json and those that name no
+                             client; its stamp says so. view fr client Harbour Bank does both.
     view intake <subject>    the intake card of a subject, views\\intake\\<subject>.md; view intake
                              <subject> fr in another language
     view ranking             the ranked portfolio, views\\ranking.md; it takes a language and a client
-                             bank as the portfolio view does: view ranking fr bank Harbour Bank
+                             as the portfolio view does: view ranking fr client Harbour Bank
     view governance          the governance checklist, views\\governance.md; it takes a language and a
-                             client bank as the ranked portfolio does
+                             client as the ranked portfolio does
     view objectives          the objectives evidence, views\\objectives.md; view objectives fr in another
                              language
 
@@ -25,9 +25,12 @@ it stands.
 
 The intake card is written from a template: templates\\intake-<language>.md in the workspace when the
 organisation has its own, otherwise the kit's, tools\\templates\\intake-<language>.md. Each {name} of
-the template is replaced by its value: {title}, {id}, {stamp}, the five parts (records.INTAKE_PARTS),
-{work_changes} and {clearance}. A part the subject does not give is shown as not given. A template
-that leaves out one of them is refused, so that a card always holds them all.
+the template is replaced by its value: {title}, {id}, {stamp}, the parts (records.INTAKE_PARTS),
+{clients}, {work_changes} and {clearance}. A part the subject does not give is shown as not given,
+and clients it names none of as all of them. A template that leaves out one of them is refused, so
+that a card always holds them all. When settings.json lists no client, {clients} is not asked for:
+each line of the template that holds it is left out, with the blank line after it, so that the card
+never names clients.
 """
 import os
 import re
@@ -58,6 +61,10 @@ def write_intake_card(r, subject, language):
     for part in records.INTAKE_PARTS:
         said = trim(format_value(field(subject, part)))
         values[part] = said if said else field(words, 'not_given')
+    if truthy([client for client in piped(field(r.settings, 'clients')) if truthy(client)]):
+        values['clients'] = trim(format_value(field(subject, 'clients'))) or field(words, 'all_clients')
+    else:
+        text = re.sub(r'(?m)^.*\{clients\}.*(?:\r?\n(?:[ \t]*\r?\n)?|$)', '', text)
     work_changes, reason = field(subject, 'work_changes'), field(subject, 'work_changes_reason')
     values['work_changes'] = (text_of(field(field(words, 'work_changes'), text_of(work_changes))) + (f': {format_value(reason)}' if trim(text_of(reason)) else '')
                               if truthy(work_changes) else field(words, 'not_given'))
@@ -73,7 +80,7 @@ def write_intake_card(r, subject, language):
     print(f"Intake card written in '{language}': views\\intake\\{text_of(field(subject, 'id'))}.md")
 
 
-def write_ranking_view(r, labels, bank):
+def write_ranking_view(r, labels, client):
     words = field(labels, 'ranking')
     word = lambda name: text_of(field(words, name))
     portfolio = lambda name: text_of(field(field(labels, 'portfolio'), name))
@@ -88,21 +95,21 @@ def write_ranking_view(r, labels, bank):
         return ([views.subject_title(subject)] + [text_of(field(subject, score)) if field(subject, score) is not None else '-' for score in ('value_score', 'feasibility_score', 'risk_score')]
                 + ([views.format_mark(subject, word('mark_yes'), word('mark_no'), '-')] if mark else [])
                 + [field(field(field(labels, 'intake'), 'work_changes'), text_of(work_changes)) if truthy(work_changes) else '-'])
-    ranked = views.ranked_subjects(bank)
+    ranked = views.ranked_subjects(client)
     rows = []
     for rank, subject in enumerate(ranked['scored'], 1):
         given = cells(subject)
         rows.append(views.table_row([str(rank), given[0], text_of(views.score(subject))] + given[1:]))
     others = [views.table_row(cells(subject)) for subject in ranked['others']]
     columns = [word('value'), word('feasibility'), word('risk')] + ([mark] if mark else []) + [word('work_changes')]
-    lines = [f"# {word('title')}", ''] + views.stamp(r, labels, bank) + ['', ps_format(word('note'), f', {mark}' if mark else ''), '', f"## {word('ranked')}", '']
+    lines = [f"# {word('title')}", ''] + views.stamp(r, labels, client) + ['', ps_format(word('note'), f', {mark}' if mark else ''), '', f"## {word('ranked')}", '']
     lines += views.write_table([word('rank'), portfolio('subject'), word('score')] + columns, rows) if rows else [portfolio('no_subject')]
     lines += ['', f"## {word('not_scored')}", '']
     lines += views.write_table([portfolio('subject')] + columns, others) if others else [portfolio('no_subject')]
     write_view('ranking.md', lines)
 
 
-def write_governance_view(r, labels, bank):
+def write_governance_view(r, labels, client):
     # The governance checklist, views/governance.md: every active subject by title, its clearance
     # and the state of each gate settings.json lists, one column each, "-" for a gate it does not
     # state; then each subject missing a gate or out of frame, with the gates it lacks.
@@ -112,7 +119,7 @@ def write_governance_view(r, labels, bank):
     clearance = lambda subject: views.format_clearance(subject, field(field(portfolio, 'clearances'), text_of(field(subject, 'clearance'))),
                                                        text_of(field(portfolio, 'cleared_by')), text_of(field(portfolio, 'cleared_on')))
     gates = [gate for gate in piped(field(r.settings, 'gates')) if truthy(gate)]
-    subjects = sort_object(views.active_subjects(bank), lambda subject: text_of(field(subject, 'title')))
+    subjects = sort_object(views.active_subjects(client), lambda subject: text_of(field(subject, 'title')))
     # The gates of a subject stated under a name, the case counting.
     stated = lambda subject, gate: [given for given in piped(field(subject, 'gates')) if matches(field(given, 'name'), gate, True)]
     state = lambda subject, gate: field((stated(subject, gate) or [None])[0], 'state')
@@ -147,7 +154,7 @@ def write_governance_view(r, labels, bank):
             confirm_tier.append(entry(subject, f' ({horizon})', [word('pending') if pending else None,
                                                                 ps_format(word('unknown'), ', '.join(map(text_of, unknown))) if truthy(unknown) else None,
                                                                 ps_format(word('not_stated'), ', '.join(map(text_of, unstated))) if truthy(unstated) else None]))
-    lines = [f"# {word('title')}", ''] + views.stamp(r, labels, bank) + ['', word('note'), '', f"## {word('gates')}", '']
+    lines = [f"# {word('title')}", ''] + views.stamp(r, labels, client) + ['', word('note'), '', f"## {word('gates')}", '']
     if not truthy(gates):
         lines += [word('no_gate'), '']
     header = views.table_row([field(portfolio, 'subject'), field(portfolio, 'clearance')] + gates)
@@ -244,32 +251,32 @@ def run(r):
     kind = words[0] if words and words[0] in ('ranking', 'governance', 'objectives') else None
     if kind:
         words = words[1:]
-    bank = None
-    if 'bank' in words:
-        at = words.index('bank')
-        bank = trim(' '.join(words[at + 1:]))
+    client = None
+    if 'client' in words:
+        at = words.index('client')
+        client = trim(' '.join(words[at + 1:]))
         words = words[:at]
     language = text_of(' '.join(words) if truthy(words) else field(field(r.settings, 'languages'), 'default'))
     labels = views.get_labels(language)
-    if bank is not None:
-        listed = [b for b in piped(field(r.settings, 'banks')) if truthy(b)]
-        if not holds(listed, bank, True):
-            stop(f"The client bank '{bank}' is not listed. Nothing was written. settings.json lists these client banks under 'banks': "
-                 f"{', '.join(text_of(b) for b in listed) if truthy(listed) else 'none'}. A bank the PO names that is not listed, the PO adds there first.")
+    if client is not None:
+        listed = [c for c in piped(field(r.settings, 'clients')) if truthy(c)]
+        if not holds(listed, client, True):
+            stop(f"The client '{client}' is not listed. Nothing was written. settings.json lists these clients under 'clients': "
+                 f"{', '.join(text_of(c) for c in listed) if truthy(listed) else 'none'}. A client the PO names that is not listed, the PO adds there first.")
     if kind == 'objectives':
-        if bank is not None:
-            stop('view objectives takes a language, not a client bank. Nothing was written: view objectives [language]')
+        if client is not None:
+            stop('view objectives takes a language, not a client. Nothing was written: view objectives [language]')
         write_objectives_view(r, labels)
         print(f"Objectives evidence written in '{language}': views\\objectives.md")
         return
-    for_bank = f' for the client bank {bank}' if bank else ''
+    for_client = f' for the client {client}' if client else ''
     if kind == 'ranking':
-        write_ranking_view(r, labels, bank)
-        print(f"Ranked portfolio written in '{language}'{for_bank}: views\\ranking.md")
+        write_ranking_view(r, labels, client)
+        print(f"Ranked portfolio written in '{language}'{for_client}: views\\ranking.md")
         return
     if kind == 'governance':
-        write_governance_view(r, labels, bank)
-        print(f"Governance checklist written in '{language}'{for_bank}: views\\governance.md")
+        write_governance_view(r, labels, client)
+        print(f"Governance checklist written in '{language}'{for_client}: views\\governance.md")
         return
-    views.write_portfolio_view(r, labels, bank)
-    print(f"Portfolio view written in '{language}'{for_bank}: views\\portfolio.md")
+    views.write_portfolio_view(r, labels, client)
+    print(f"Portfolio view written in '{language}'{for_client}: views\\portfolio.md")

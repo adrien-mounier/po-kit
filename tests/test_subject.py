@@ -55,7 +55,7 @@ class SubjectTests(unittest.TestCase):
         record = read_json(workspace.joinpath(*REFONTE))
         expected = ['id', 'type', 'title', 'status', 'date_recorded', 'date_updated', 'evidence_level', 'source', 'objectives',
                     'notes', 'supersedes', 'superseded_by', 'history',
-                    'kind', 'horizon', 'clearance', 'cleared_by', 'cleared_on', 'owning_entity', 'sponsor', 'decider', 'banks', 'gates',
+                    'kind', 'horizon', 'clearance', 'cleared_by', 'cleared_on', 'owning_entity', 'sponsor', 'decider', 'clients', 'gates',
                     'next_step', 'next_date', 'next_date_confirmed', 'watch_list', 'links',
                     'work_changes', 'work_changes_reason', 'problem', 'requested_by', 'data_needed', 'expected_gain',
                     'value_score', 'value_reason', 'feasibility_score', 'feasibility_reason', 'risk_score', 'risk_reason', 'mark', 'mark_reason',
@@ -88,7 +88,7 @@ class SubjectTests(unittest.TestCase):
         self.assertIs(False, record['next_date_confirmed'], 'next date confirmed')
         self.assertIsNone(record.get('next_date'), 'a next date was recorded')
         watched = record['watch_list']
-        for name, value in (('objectives', record['objectives']), ('history', record['history']), ('banks', record['banks']),
+        for name, value in (('objectives', record['objectives']), ('history', record['history']), ('clients', record['clients']),
                             ('gates', record['gates']), ('links', record['links']), ('watch_list.people', watched['people']),
                             ('watch_list.keywords', watched['keywords']), ('watch_list.tracker_projects', watched['tracker_projects']),
                             ('watch_list.chat_channels', watched['chat_channels'])):
