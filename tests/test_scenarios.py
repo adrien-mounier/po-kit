@@ -3,7 +3,7 @@ A program stands in for the agent, fixtures/fake_agent.py: it starts no model, c
 as told. The scenarios themselves, which do start an agent, are run by scenarios/run.py.
 
 A pattern starts with (?i) where PowerShell's -match, which ignores case, found it."""
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 import os
 from pathlib import Path
 import re
@@ -13,14 +13,15 @@ import sys
 import unittest
 import uuid
 
-from helpers import (FIXTURES, KIT, git, new_kit_only, read_json, record_operation, run_scenarios, subject_operation, temporary_folder, update_operation,
-                     write_file, write_json)
+from helpers import (FIXTURES, KIT, OLD, git, new_kit_only, read_json, record_operation, run_scenarios, subject_operation, temporary_folder,
+                     update_operation, write_file, write_json)
 
 sys.dont_write_bytecode = True
 
 # The register tool numbers a record in the year it is recorded and files a note under the month it is
-# processed: a scenario names them {year} and {month}, and {today} the day of the run.
-TODAY = date.today()
+# processed: a scenario names them {year} and {month}, and {today} the day of the run, the day in UTC
+# at whose noon the runner sets its clock; the old kit's runner took the machine's own day.
+TODAY = date.today() if OLD else datetime.now(timezone.utc).date()
 YEAR, MONTH, DAY = str(TODAY.year), TODAY.strftime('%Y-%m'), TODAY.isoformat()
 
 
@@ -70,11 +71,12 @@ class ScenarioTestCase(unittest.TestCase):
     def setUp(self):
         self.root = temporary_folder(self)
 
-    def scenarios(self, *args):
+    def scenarios(self, *args, folder=None, **env):
         """Runs the scenario runner once: self.scenarios('-Agent', fake_agent(), 'subject-create'). It
-        works in the temporary folder of the machine: the test's own folder, for these tests."""
-        env = dict(os.environ, TMP=str(self.root), TEMP=str(self.root), TMPDIR=str(self.root))
-        return run_scenarios(KIT, *args, env=env)
+        works in the temporary folder of the machine: the test's own folder, for these tests, or the
+        folder given. env sets variables of its own, as the machine's time zone, TZ."""
+        folder = str(folder or self.root)
+        return run_scenarios(KIT, *args, env={**os.environ, 'TMP': folder, 'TEMP': folder, 'TMPDIR': folder, **env})
 
     def run_agent(self, agent, *scenarios):
         return self.scenarios('-Agent', agent, *scenarios)
@@ -1159,6 +1161,42 @@ class DailyScenarioTests(ScenarioTestCase):
                          r'  FAIL  file state/calendar\.json: meetings\[0\]\.title is')
         self.assert_failed(run, 'when the review only prepares and asks')
 
+    @new_kit_only('the run set at noon, new in the runner in Python (#111): the old runner reads the machine\'s own clock')
+    def test_daily_without_morning_gives_the_same_facts_whatever_the_time_zone_of_the_machine_and_the_hour_it_runs(self):
+        """The run is set at noon of the day: the scenario's mail, dated 00:10 on the run day, came in
+        before the collect, on a machine whose clock reads just after midnight or late in the evening,
+        and the times of the scenario's files stand on the clock the collect reads."""
+        where = 'exports/mail/received/test accounts.txt'
+        sent = '{today}T00:10:00+01:00'
+        found = self.saved('daily-found.json', [{'source': 'mail', 'value': 'the architect', 'id': f'{where}@{sent}', 'when': sent, 'where': where}])
+        fact = item_operation(where, title='Create the test accounts of the onboarding pilot', owner='the architect', owed_to='the PO',
+                              due_date=workday(6).isoformat(), date_of_fact=DAY)
+        snapshot = self.saved('daily-calendar.json', {
+            'read_at': '{today}T08:00:00+01:00', 'from': '{workday-1}', 'to': '{workday+10}', 'absences': [],
+            'meetings': [{'id': 'onboarding-test-plan', 'start': '{workday+1}T14:00:00+01:00', 'end': '{workday+1}T15:00:00+01:00',
+                          'title': 'Onboarding pilot test plan', 'attendees': ['the tech lead', 'the architect'], 'status': 'accepted'}]})
+        agent = self.collect_agent([], [fact], ['-Prepare', '-Scoped', '-Found', found, '-Plain', '-Snapshot', snapshot],
+                                   {'sources_read': [source_read('notes', 0)], 'sources_not_covered': ['tracker', 'chat']})
+        said = []
+        for hour in (0, 23):
+            utc = datetime.now(timezone.utc)
+            # The machine's time zone, at a whole-hour offset from -12:00 to +14:00, that sets its clock at this hour now.
+            offset = (hour - utc.hour) % 24
+            offset -= 24 if offset > 14 else 0
+            folder = self.root / f'at {hour}'
+            folder.mkdir()
+
+            run = self.scenarios('-Agent', agent, 'daily-without-morning', '-Keep', folder=folder, TZ=f'XXX{-offset:+d}')
+
+            self.assert_passed(run)
+            workspace = next(folder.glob('po-kit-scenarios-*')) / 'daily-without-morning' / 'workspace'
+            collected = read_json(workspace / 'state' / 'last-collect.json')['collected_at']
+            self.assertRegex(collected, rf'^{utc.date()}T1[23]:', f'the time of the collect, with the clock of the machine at {hour}:00')
+            self.assertIn(f'Date: {utc.date()}T00:10:00{collected[-6:]}', (workspace / where).read_text(encoding='utf-8'),
+                          "the mail's date, on the clock the collect reads")
+            said.append([line for line in run.stdout.splitlines() if line.startswith('  ')])
+        self.assertEqual(said[0], said[1], 'the facts, early and late in the day')
+
 
 class WeeklyScenarioTests(ScenarioTestCase):
     """The weekly synthesis scenarios. A scenario that starts after a collect gives the proposal of that
@@ -1640,10 +1678,10 @@ class RunnerTests(ScenarioTestCase):
         run = self.run_agent(fake_agent(), FIXTURES / 'scenarios' / 'dated-workspace')
 
         before = workday(-1)
-        self.assert_said(run, rf'  ok    file exports/calendar/stand-up\.txt has a line containing "Start: {DAY}T09:30:00\+01:00"',
+        self.assert_said(run, rf'  ok    file exports/calendar/stand-up\.txt has a line containing "Start: {DAY}T09:30:00[+-][0-9]{{2}}:00"',
                          rf'  ok    file exports/calendar/stand-up\.txt has a line containing "Due: {workday(3)}"',
                          rf'  ok    file exports/calendar/stand-up\.txt has a line containing "Before: {before}"',
-                         rf'  ok    file exports/chat/channels/stand-up/{before} 0915 the tech lead\.txt has a line containing "Date: {before}T09:15:00\+01:00"',
+                         rf'  ok    file exports/chat/channels/stand-up/{before} 0915 the tech lead\.txt has a line containing "Date: {before}T09:15:00[+-][0-9]{{2}}:00"',
                          f'  ok    record C-{YEAR}-001: due_date is "{PRESENTATION}"')
 
     def test_the_example_bank_settings_carry_every_setting_of_the_template_and_so_do_the_settings_a_scenario_lays_over_them(self):

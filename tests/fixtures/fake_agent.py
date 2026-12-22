@@ -103,8 +103,13 @@ def write(path, text):
 
 
 def dated(text):
-    """The text with {today} and {year} of the day, and {workday+N} and {workday-N}."""
+    """The text with {today} and {year} of the day, and {workday+N} and {workday-N}; a time at +01:00
+    after one of these dates, at the offset of the clock the runner sets, as the runner writes it (the
+    old kit's runner writes it as it is)."""
     today = date.today()
+    if not OLD_KIT:
+        offset = datetime.now().astimezone().isoformat()[-6:]
+        text = re.sub(r'(\{(?:today|workday[+-]\d+)\}T[0-9:.]+)\+01:00', lambda found: found[1] + offset, text)
 
     def workday(found):
         at, step = today, -1 if found[1] == '-' else 1

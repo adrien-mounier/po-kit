@@ -28,7 +28,7 @@ Windows only, where the old kit runs: elsewhere, and in a clone without the fixe
 skips with the reason. Standard library only.
 """
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import difflib
 from fnmatch import fnmatch
 import importlib.util
@@ -47,7 +47,7 @@ from helpers import IDENTITY, KIT_ROOT, OLD_KIT_ENV, git, operation_lock, progra
 
 TABLE = Path(__file__).resolve().parent / 'side-by-side.tsv'
 SCENARIOS = KIT_ROOT / 'scenarios'
-RUN_DAY = datetime(2026, 3, 2)
+RUN_DAY = datetime(2026, 3, 2, 9, tzinfo=timezone(timedelta(hours=1)))
 NOW = '2026-03-02T09:00:00+01:00'
 # The commits of both kits carry the clock of the run: one history, one commit name, for the same content.
 ENV = dict(os.environ, **IDENTITY, **OLD_KIT_ENV, GIT_AUTHOR_DATE=NOW, GIT_COMMITTER_DATE=NOW)

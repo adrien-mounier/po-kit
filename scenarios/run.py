@@ -83,6 +83,13 @@ C-{year}-002, the file inbox/done/{month}/workshop.md, a meeting of the calendar
 of the run: a due date of {workday+3}; {workday-N} for the Nth before it: yesterday's meeting at
 {workday-1}T10:00:00+01:00.
 
+The run is set at noon, whatever the time zone of the machine and the hour it runs: at its start, the
+clock reads between 12:00 and 13:00 of the day of the run, the day in UTC, at a whole-hour offset, for
+the agent and for every program it starts, which inherit it through the TZ variable. A time written at +01:00 after
+one of these dates is written at that offset. A scenario's time on the run day then stands where the
+scenario put it: a mail of {today}T00:10:00+01:00 came in before the run, a meeting of
+{today}T14:00:00+01:00 is still ahead.
+
 For each scenario, in a temporary folder of its own, the runner:
 1. installs the kit: a workspace and a skills folder, as the installer does on any machine;
 2. lays the Example Bank workspace over it: the files under example-bank/workspace, the register
@@ -99,8 +106,11 @@ library only.
 
 ponytail: a run lasts as long as its agent. Give the agent's own command its limits (turns,
 budget); add a timeout here if an agent ever hangs.
+ponytail: a program that ignores TZ, as Windows PowerShell's Get-Date, reads the machine's own clock;
+the routines read the time through Python. A run of more than an hour may reach the meetings of 14:00:
+run the scenarios a few at a time.
 """
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 import json
 import os
@@ -119,7 +129,8 @@ HERE = Path(os.path.abspath(__file__)).parent
 KIT = HERE.parent
 EXAMPLE_BANK = HERE / 'example-bank'
 INSTALLER = KIT / 'workspace-template' / 'tools' / 'install.py'
-RUN_DAY = datetime.now()
+NOW = datetime.now(timezone.utc)
+RUN_DAY = NOW.astimezone(timezone(timedelta(hours=12 - NOW.hour)))
 # The installer and the register tool commit as whoever git knows on the machine, which may know
 # nobody. In a scenario the commits are those of a fictional PO.
 IDENTITY = {'GIT_AUTHOR_NAME': 'PO Kit scenarios', 'GIT_COMMITTER_NAME': 'PO Kit scenarios',
@@ -261,7 +272,10 @@ def as_list(value):
 
 def set_run_date(text):
     """The text with {year}, {month} and {today} written as those of the day of the run, and
-    {workday+N} as the Nth working day after it, {workday-N} before it."""
+    {workday+N} as the Nth working day after it, {workday-N} before it; a time at +01:00 after one of
+    these dates, at the offset of the run's clock."""
+    offset = RUN_DAY.isoformat()[-6:]
+    text = re.sub(r'(\{(?:today|workday[+-]\d+)\}T[0-9:.]+)\+01:00', lambda found: found[1] + offset, text)
     for part, form in (('{year}', '%Y'), ('{month}', '%Y-%m'), ('{today}', '%Y-%m-%d')):
         text = text.replace(part, RUN_DAY.strftime(form))
 
@@ -564,6 +578,8 @@ def main():
 def run(args):
     agent, keep, scenarios = parse(args)
     os.environ.update(IDENTITY)
+    # The run's clock, for every program the run starts: a POSIX zone, its offset west of UTC.
+    os.environ['TZ'] = f'RUN{-RUN_DAY.utcoffset() // timedelta(hours=1):+d}'
     if not agent:
         say('Give the command that starts the agent of this machine in non-interactive mode:')
         say('  uv run --no-project --python 3.12 python scenarios/run.py -Agent "<command>" [scenario ...]')
