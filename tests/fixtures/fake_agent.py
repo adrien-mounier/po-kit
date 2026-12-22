@@ -44,6 +44,7 @@ Python from fake-agent.ps1. It starts the kit's programs with the Python it runs
                     agree with the hashes it gave, through the workspace's launcher
   -Morning          has the register tool write the morning page; when that fails, the agent stops
                     there and ends with its exit code
+  -CheckUpdate     has the launcher look for a new version of the kit, as the daily routine does last
   -Now <moment>     with -Morning, as of this moment rather than the clock's
   -Intake <subject> has the register tool write the intake card of this subject
   -Ranking          has the register tool write the ranked portfolio
@@ -90,7 +91,7 @@ from run import RUN_TIME  # noqa: E402  the runner's own pattern: importing the 
 VALUES = ('Note', 'Connections', 'Settings', 'Proposal', 'Found', 'Unavailable', 'Append', 'Preserve', 'Weekly', 'Snapshot', 'MeetingNotes',
           'Questions', 'Report', 'Say', 'Intake', 'SteeringNotes', 'Read', 'Changes', 'BacklogShow', 'BacklogApply', 'Order',
           'Alerts', 'Now', 'Since', 'Presentation', 'DayPlan', 'Waiting', 'Resolution', 'Finish')
-SWITCHES = ('Pending', 'Scoped', 'Plain', 'Check', 'Morning', 'ByHand', 'Stream', 'Ranking', 'Steering', 'Prepare')
+SWITCHES = ('Pending', 'Scoped', 'Plain', 'Check', 'Morning', 'ByHand', 'Stream', 'Ranking', 'Steering', 'Prepare', 'CheckUpdate')
 STREAM = False
 
 
@@ -245,6 +246,8 @@ def steps(given, prompt):
         code = shown('register', 'morning', *(['-Now', given.Now] if given.Now else []))
         if code:
             return code
+    if given.CheckUpdate:
+        shown('po', 'update', 'check')
     if given.Intake:
         shown('register', 'view', 'intake', given.Intake)
     if given.Ranking:

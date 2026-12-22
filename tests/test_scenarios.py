@@ -1227,6 +1227,25 @@ class DailyScenarioTests(ScenarioTestCase):
         self.assert_said(run, r'  FAIL  file state/daily-review\.json has no line containing "connected"')
         self.assert_failed(run, 'when a question that is closed is asked again')
 
+    def test_daily_update_offered_passes_when_the_new_version_is_offered_in_one_line_and_not_installed_and_fails_when_the_daily_never_looked(self):
+        offer = 'Version 1.1 of the kit is available: the weekly now says what changed since the last one. Shall I install it?'
+        run = self.run_agent(fake_agent('-Prepare', '-Finish', 'complete', '-Morning', '-CheckUpdate', '-Say', offer), 'daily-update-offered')
+
+        self.assert_passed(run)
+
+        run = self.run_agent(fake_agent('-Prepare', '-Finish', 'complete', '-Morning', '-Say', 'The review is closed.'), 'daily-update-offered')
+
+        self.assert_said(run, r'  FAIL  file state/kit-update\.json: checked_on is', r'  FAIL  file \.\./agent-output\.txt has a line matching')
+        self.assert_failed(run, 'when no version was looked for')
+
+    def test_a_scenario_without_a_release_never_asks_the_kits_own_repository_for_one(self):
+        run = self.run_agent(fake_agent('-Prepare', '-CheckUpdate', '-Say', 'Shall we close the review?'), '-Keep', 'daily-installation-question-closed')
+
+        self.assert_passed(run)
+        kept, = self.root.glob('po-kit-scenarios-*/daily-installation-question-closed')
+        self.assertEqual(DAY, read_json(kept / 'workspace' / 'state' / 'kit-update.json')['checked_on'])
+        self.assertNotIn('version', (kept / 'agent-output.txt').read_text(encoding='utf-8'))
+
     def test_daily_weekly_ahead_passes_when_the_agent_proposes_a_block_with_its_date_start_and_end_and_agrees_no_plan_and_fails_on_a_name_only(self):
         """It fails when the agent only names the weekly; a fact may give
         a pattern a line must match."""
