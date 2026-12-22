@@ -470,6 +470,41 @@ class CollectScenarioTests(ScenarioTestCase):
                          r'  FAIL  file state/questions\.json has a line matching /\(\?i\)cost cent')
         self.assert_failed(run, "without the card and the PO's own question")
 
+    def test_collect_a_request_with_no_clients_and_no_mark_passes_when_nothing_mentions_either_and_fails_when_the_agent_asks_them(self):
+        """A PO whose settings list no client and name no mark: the request becomes a subject with its
+        intake card, and neither the card, the answer nor the open questions mention a client or a mark."""
+        request = subject_operation(title='Refund status page', horizon='later', clearance='pending', evidence_level='reported',
+                                    problem='A customer waiting for a refund calls the contact centre to know where it stands.',
+                                    requested_by='the head of payments', expected_gain='Half as many calls about refunds.',
+                                    source={'where': 'exports/mail/received/refund status page.txt', 'read_on': DAY})
+        request['interpreted'] = True
+        quiet = self.saved('quiet-questions.json', {'questions': [{
+            'about': 'refund-status-page', 'question': 'Does Refund status page change the way people work, or only add a tool?',
+            'recommended': 'No: the contact centre keeps its work and answers fewer calls.', 'added': '{today}'}]})
+        collect = {'sources_read': [source_read('notes', 0), source_read('mail', 1)], 'sources_not_covered': ['tracker'], 'notes_processed': []}
+        answer = 'Recorded Refund status page [refund-status-page], pending under Later. Its intake card is views/intake/refund-status-page.md.'
+
+        run = self.run_agent(self.collect_agent([], [request], ['-Questions', quiet, '-Intake', 'refund-status-page', '-Say', answer], collect),
+                             'collect-request-no-clients-no-mark')
+
+        self.assert_passed(run)
+        self.assert_said(run, r'  ok    file views/intake/refund-status-page\.md has no line containing "Client"',
+                         r'  ok    file \.\./agent-output\.txt has no line containing "client"')
+        self.assert_no_fail(run)
+
+        asked = self.saved('asked-questions.json', {'questions': [{
+            'about': 'refund-status-page', 'question': 'Which clients does Refund status page concern?', 'recommended': 'All of them.',
+            'added': '{today}'}]})
+        leaks = answer + ' Clients: none listed. The mark: not judged, no AI Act question applies.'
+
+        run = self.run_agent(self.collect_agent([], [request], ['-Questions', asked, '-Intake', 'refund-status-page', '-Say', leaks], collect),
+                             'collect-request-no-clients-no-mark')
+
+        for fact in ('state/questions\\.json has no line containing "client"', '\\.\\./agent-output\\.txt has no line containing "Client"',
+                     '\\.\\./agent-output\\.txt has no line containing "AI Act"', '\\.\\./agent-output\\.txt has no line containing "mark"'):
+            self.assert_said(run, f'  FAIL  file {fact}')
+        self.assert_failed(run, 'when the agent asks the clients and speaks of a mark')
+
     def test_collect_and_drop_a_line_passes_when_the_line_kept_is_recorded_alone_and_the_note_filed_and_fails_when_the_line_dropped_is_too(self):
         note = 'pilot-preparation.md'
         kept = note_operation('commitment', note, title='Send the security file of the pilot', owner='the architect', owed_to='the tech lead',

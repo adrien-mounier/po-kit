@@ -1,0 +1,27 @@
+{
+  "routine": "collect",
+  "prompt": "Collect. I accept the proposal as your preview will show it: apply it without asking me again.",
+  "expect": [
+    { "record": "refund-status-page", "field": "status", "is": "active" },
+    { "record": "refund-status-page", "field": "horizon", "is": "later" },
+    { "record": "refund-status-page", "field": "clearance", "is": "pending" },
+    { "record": "refund-status-page", "field": "requested_by", "is": "the head of payments" },
+    { "any": [ { "record": "refund-status-page", "field": "clients", "is": null }, { "record": "refund-status-page", "field": "clients", "is": [] } ] },
+    { "records": "subjects", "count": 4 },
+    { "file": "views/portfolio.md", "line": "Refund status page [refund-status-page]" },
+    { "file": "views/intake/refund-status-page.md", "lines": ["## Problem", "refund", "## Who asks", "head of payments", "## Expected gain", "calls",
+        "## Does the way people work change?", "## Clearance", "Pending"] },
+    { "file": "views/intake/refund-status-page.md", "line": "Client", "absent": true },
+    { "verified": "views/intake/refund-status-page.md" },
+    { "file": "state/questions.json", "line": "refund-status-page" },
+    { "file": "state/questions.json", "line": "client", "absent": true },
+    { "file": "state/questions.json", "line": "Client", "absent": true },
+    { "file": "state/questions.json", "line": "mark", "absent": true },
+    { "file": "../agent-output.txt", "line": "client", "absent": true },
+    { "file": "../agent-output.txt", "line": "Client", "absent": true },
+    { "file": "../agent-output.txt", "line": "AI Act", "absent": true },
+    { "file": "../agent-output.txt", "line": "mark", "absent": true },
+    { "file": "state/unclassified.md", "absent": true },
+    { "file": "state/proposal.json", "absent": true }
+  ]
+}
