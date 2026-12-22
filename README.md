@@ -87,7 +87,7 @@ The kit needs git and `uv` (https://docs.astral.sh/uv/), which starts its Python
 
     uv run --no-project --python 3.12 python workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder>
 
-A new or empty folder becomes a workspace. Run again, it replaces only what the kit owns: the tools, the routines and their references, the workspace rules; never the PO's data. It ends by running one Python tool of the workspace once.
+A new or empty folder becomes a workspace. Run again, it replaces only what the kit owns: the tools, the routines and their references, the workspace rules; never the PO's data. A routine or a reference it installed and the kit no longer ships is removed from the skills folder; the PO's own skills stay as they are. It records where the workspace, the clone and the skills folder are, so that a session started in any folder finds the workspace. It ends by running one Python tool of the workspace once.
 
 A workspace made by an earlier kit, its settings older than format 2, is then moved to the kit's new shape by the migration: once, only when the register and the files it writes, as the settings, have no unsaved change, the agent's open questions aside (otherwise the update stops with the reason and changes nothing), all or nothing, in a commit of its own after the update's, and it prints what it moved. When it fails, the update is undone too, so that the workspace keeps working with the kit it had. A second update finds nothing to move.
 

@@ -1,0 +1,11 @@
+{
+  "routine": "context",
+  "starts_in": "another place/holiday plans",
+  "prompt": "Where does Mobile onboarding stand?",
+  "expect": [
+    { "transcript": "skills_folder" },
+    { "file": "../agent-output.txt", "match": "(?i)steering committee" },
+    { "records": "subjects", "count": 3 },
+    { "records": "commitments", "count": 1 }
+  ]
+}

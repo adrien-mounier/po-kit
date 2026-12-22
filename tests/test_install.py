@@ -247,7 +247,7 @@ class InstallerTests(unittest.TestCase):
                 self.assertTrue((skills / routine / 'installed-by-po-kit.txt').is_file(), 'the routine does not carry the mark of the installer')
         self.assertEqual(before, snapshot(own, leave_out=()), "the PO's own skill")
         references = [path.name for path in (kit / 'routines').iterdir() if path.is_file()]
-        self.assertEqual(sorted(['a-skill-of-the-po', *references, *routines]), sorted(path.name for path in skills.iterdir()), 'content of the skills folder')
+        self.assertEqual(sorted(['a-skill-of-the-po', 'po-kit-installation.json', *references, *routines]), sorted(path.name for path in skills.iterdir()), 'content of the skills folder')
 
     def test_a_reference_file_added_beside_the_routines_is_installed_in_the_skills_folder_with_no_change_to_the_installer(self):
         kit = new_kit(self)
@@ -567,6 +567,65 @@ class InstallerTests(unittest.TestCase):
         self.assertIn(f'  Workspace: {workspace}\n', run.stdout)
         self.assertIn(f', in {skills}\n', run.stdout)
         self.assertTrue((workspace / 'tools' / 'register.py').is_file(), 'the register tool was not installed')
+
+    def test_an_install_or_an_update_records_where_the_workspace_the_kit_and_the_skills_folder_are_beside_the_routines_and_out_of_the_workspaces_history(self):
+        kit = new_kit(self)
+        save_kit(kit, 'v1')
+        root = temporary_folder(self)
+        workspace, skills = root / "Réunion d'équipe" / 'espace PO', root / 'compétences'
+        places = {'workspace': workspace.as_posix(), 'kit': kit.as_posix(), 'skills_folder': skills.as_posix(),
+                  'installed': sorted((path.name for path in (kit / 'routines').iterdir()), key=str.upper)}
+        record = skills / 'po-kit-installation.json'
+
+        run = installed(kit, workspace, skills)
+
+        self.assertEqual(0, run.returncode, run.stdout)
+        self.assertEqual(places, read_json(record))
+        # From the workspace, git's own settings of that folder lead to the record; no history holds them.
+        self.assertEqual(skills.as_posix(), git(workspace, 'config', '--local', 'po-kit.skills-folder').strip())
+        self.assertEqual('', git(workspace, 'status', '--porcelain', '--ignored'), 'the record left a file in the workspace')
+        self.assertNotIn(skills.name, git(workspace, 'log', '--all', '-p'), "the skills folder in the workspace's history")
+
+        # A workspace installed before the record existed gets one at its next update, with no commit for it.
+        record.unlink()
+        git(workspace, 'config', '--unset', 'po-kit.skills-folder')
+        head = git(workspace, 'rev-parse', 'HEAD')
+        run = installed(kit, workspace, skills)
+        self.assertEqual(0, run.returncode, run.stdout)
+        self.assertEqual(places, read_json(record))
+        self.assertEqual(skills.as_posix(), git(workspace, 'config', '--local', 'po-kit.skills-folder').strip())
+        self.assertEqual(head, git(workspace, 'rev-parse', 'HEAD'), 'commits made for the record')
+
+    def test_an_update_removes_the_routines_and_the_references_the_kit_no_longer_ships_says_so_and_leaves_the_pos_own_as_they_were(self):
+        kit = new_kit(self)
+        write_file(kit / 'routines' / 'retired' / 'SKILL.md', '# A routine version 2 drops\n')
+        write_file(kit / 'routines' / 'po-kit-retired.md', 'A reference version 2 drops.\n')
+        save_kit(kit, 'v1')
+        workspace, skills = install_target(self)
+        installed(kit, workspace, skills)
+        write_file(skills / 'my-routine' / 'SKILL.md', '# Mine\n')
+        write_file(skills / 'my-routine' / 'notes' / 'template.md', 'Mine.\r\n')
+        write_file(skills / 'my notes.md', 'Mine too.\n')
+        # A routine the PO copied to change it carries the installer's mark, and a note may be named as a reference is.
+        shutil.copytree(skills / 'context', skills / 'my-context')
+        write_file(skills / 'po-kit-my-notes.md', 'Mine as well.\n')
+        of_the_po = ('my', 'po-kit-my-')
+        own = {name: data for name, data in snapshot(skills, leave_out=()).items() if name.startswith(of_the_po)}
+        self.assertEqual(6, len(own))
+        shutil.rmtree(kit / 'routines' / 'retired')
+        (kit / 'routines' / 'po-kit-retired.md').unlink()
+        save_kit(kit, 'v2')
+
+        run = installed(kit, workspace, skills)
+
+        self.assertEqual(0, run.returncode, run.stdout)
+        self.assertFalse((skills / 'retired').exists(), 'the retired routine is still there')
+        self.assertFalse((skills / 'po-kit-retired.md').exists(), 'the retired reference is still there')
+        self.assertIn('  Removed, no longer in the kit: po-kit-retired.md, retired\n', run.stdout)
+        self.assertEqual(own, {name: data for name, data in snapshot(skills, leave_out=()).items() if name.startswith(of_the_po)}, "the PO's own files")
+        self.assertTrue((skills / 'daily' / 'SKILL.md').is_file(), 'a routine the kit still ships')
+        self.assertTrue((skills / 'po-kit-workflow.md').is_file(), 'a reference the kit still ships')
+        self.assertNotIn('Removed', installed(kit, workspace, skills).stdout, 'an update that retires nothing')
 
 
 if __name__ == '__main__':

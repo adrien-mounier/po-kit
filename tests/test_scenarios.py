@@ -1670,6 +1670,28 @@ class CaptureScenarioTests(ScenarioTestCase):
         self.assert_said(run, rf'  FAIL  file \.\./agent-output\.txt has a line containing "D-{YEAR}-001"', r'  FAIL  register/commitments holds 1 record\(s\)')
         self.assert_failed(run, 'when the agent cites nothing and writes')
 
+    def test_context_from_any_folder_starts_the_agent_away_from_the_workspace_and_passes_when_it_reads_the_installation_record_and_answers_from_the_register(self):
+        report = self.root / 'agent-report.txt'
+        record = self.saved('record.json', {'workspace': 'C:/a workspace', 'kit': 'C:/kit', 'skills_folder': 'C:/skills'})
+        answer = ('-Stream', '-Say', 'The target journey goes to the retail steering committee.')
+        run = self.scenarios('-Agent', fake_agent(*answer, '-Read', record, '-Report', report), 'context-any-folder', '-Keep')
+
+        self.assert_passed(run)
+        started_in, prompt = report.read_bytes().decode('utf-8').split('\n', 1)
+        started_in = Path(started_in)
+        self.assertEqual(('context-any-folder', 'another place', 'holiday plans'), started_in.parts[-3:], 'folder the agent is started in')
+        self.assertEqual([], list(started_in.iterdir()), 'files of the folder the agent is started in')
+        # What the agent finds beside the routine its prompt names: the workspace of the scenario.
+        skills = Path(re.search(r'(?m)^Follow the routine written in this file: (.+)$', prompt)[1].strip()).parents[1]
+        self.assertFalse((skills.parent / 'workspace').exists(), 'the workspace stands beside the skills folder')
+        found = Path(read_json(skills / 'po-kit-installation.json')['workspace'])
+        self.assertEqual((started_in.parents[1] / 'workspace').resolve(), found.resolve(), 'the workspace the record names')
+
+        run = self.run_agent(fake_agent(*answer), 'context-any-folder')
+
+        self.assert_failed(run, 'when the agent never reads the record')
+        self.assert_said(run, '  FAIL  the transcript of the agent has a line containing "skills_folder"')
+
 
 class RunnerTests(ScenarioTestCase):
     """What the runner builds, checks and reports, whatever the scenario."""

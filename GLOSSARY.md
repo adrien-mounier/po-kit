@@ -30,6 +30,10 @@ _Avoid_: project workspace, repo, parent folder
 The workspace's `tools/po.py`, through which every command of the register tool starts, from any folder, as `uv run --no-project --python 3.12 python <workspace>/tools/po.py <command>` in any shell. It lets one operation run at a time on the workspace, refusing a second while one runs; after a save it checks what the register and the day plan now hold, leaves a save receipt, and writes the day page again.
 _Avoid_: wrapper, runner, entry point
 
+**Installation record**:
+Where the workspace, the kit's clone and the skills folder are on this machine: the file `po-kit-installation.json` in the skills folder, which the installer writes at each run, with the names of what it put there. The routines find the workspace through it when nothing nearer gives it. It belongs to the machine, never to the workspace's history.
+_Avoid_: config, registry, manifest
+
 **Practice workspace**:
 A workspace holding a fictional example, for a new PO who wants to look around before starting for real. It is separate from the PO's own and is deleted after the tour, so nothing fictional enters their register.
 _Avoid_: demo, sandbox, sample data
