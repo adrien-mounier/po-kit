@@ -4,9 +4,9 @@ suggestions that wait for the PO; questions deferred a week; the batch selection
 import json
 import unittest
 
-from helpers import (commit_all, edit_json, exported, git, new_workspace, po, read_check_report, read_json, read_page, record_operation,
-                     set_collect_proposal, set_proposal, snapshot, subject_operation, subject_record, succeeded, update_operation, write_file,
-                     write_json)
+from helpers import (commit_all, edit_json, exported, git, new_kit_only, new_workspace, po, read_check_report, read_json, read_page,
+                     record_operation, set_collect_proposal, set_proposal, snapshot, subject_operation, subject_record, succeeded,
+                     update_operation, write_file, write_json)
 
 MAIL = {'mail': {'mode': 'folder', 'folder': 'exports/mail'}}
 TRACKER = {'tracker': {'mode': 'folder', 'folder': 'exports/tracker'}}
@@ -151,6 +151,7 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(1, run.returncode, f'apply, with output: {run.stdout}')
         self.assertIn("Source 'mail' has scoped watches; settle scope_reads", run.stdout, 'the reason')
 
+    @new_kit_only('the read of a whole source refused on a set-up out of date, new in #110: the old register tool read it whole')
     def test_a_source_turned_on_after_the_set_up_was_saved_is_not_read_whole_until_the_set_up_is_refreshed(self):
         # Saved with the tracker off; the tracker turned on in the connections after.
         workspace = readiness_workspace(self, connections={})
