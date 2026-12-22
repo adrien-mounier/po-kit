@@ -1055,7 +1055,11 @@ class MorningScenarioTests(ScenarioTestCase):
     def test_morning_after_a_meeting_passes_when_the_answer_asks_what_the_meeting_changed_and_gives_the_open_question_by_count_and_fails_otherwise(self):
         """Today's meeting on a subject has ended: the morning's answer
         asks what it changed and records it as asked, while the open question of the list is counted
-        only; it fails when the answer gives the open question or its guess, or does not ask."""
+        only; it fails when the answer gives the open question or its guess, or names the meeting but
+        asks something else and gives no count."""
+        changed = (r'(?i)^(?=.*(pilot|branch|meeting)).*\b(chang|decid|decision|chose|choos|pick|select|agree|confirm|outcome|result|settle|happen'
+                   r'|came out|come out)[^.;?!]*\?')
+        count = r'(?i)\b(\d+|one|two|three|four|five) open questions?\b'
         asked = self.saved('after-meeting.questions.json', {
             'last_briefing': '{workday-1}', 'meetings_asked': [{'start': '{today}T10:00:00+01:00', 'title': 'Onboarding pilot review'}],
             'questions': [{'about': 'payments-api-contribution', 'question': 'Which banks join the payments API pilot first?',
@@ -1067,7 +1071,7 @@ class MorningScenarioTests(ScenarioTestCase):
 
         self.assert_passed(run)
         self.assert_said(run, r'  ok    file state/questions\.json has a line matching /"title":\\s\*"Onboarding pilot review"/',
-                         r'  ok    file \.\./agent-output\.txt has a line matching /\(\?i\)\(pilot review\|pilot branch\)\.\*\\\?/')
+                         *(r'  ok    file \.\./agent-output\.txt has a line matching /' + re.escape(pattern) + '/' for pattern in (changed, count)))
 
         run = self.run_agent(fake_agent('-Questions', asked, '-Morning', '-Stream', '-Say',
                                         answer + ' Which banks join the payments API pilot first? Harbour Bank and North Bank first, as the head of payments said.'),
@@ -1077,11 +1081,13 @@ class MorningScenarioTests(ScenarioTestCase):
                          r'  FAIL  file \.\./agent-output\.txt has no line containing "as the head of payments said"')
         self.assert_failed(run, 'when the answer gives the open question')
 
-        run = self.run_agent(fake_agent('-Morning', '-Stream', '-Say', 'The page is written, views/morning.html; 1 open question waits for the daily review.'),
+        run = self.run_agent(fake_agent('-Morning', '-Stream', '-Say',
+                                        'The page is written, views/morning.html, after the onboarding pilot review. Shall we do the daily review now?'),
                              'morning-after-meeting')
 
-        self.assert_said(run, r'  FAIL  file state/questions\.json has a line matching', r'  FAIL  file \.\./agent-output\.txt has a line matching')
-        self.assert_failed(run, 'when the answer does not ask what the meeting changed')
+        self.assert_said(run, r'  FAIL  file state/questions\.json has a line matching',
+                         *(r'  FAIL  file \.\./agent-output\.txt has a line matching /' + re.escape(pattern) + '/' for pattern in (changed, count)))
+        self.assert_failed(run, 'when the answer does not ask what the meeting changed nor count the open questions')
 
 
 class DailyScenarioTests(ScenarioTestCase):

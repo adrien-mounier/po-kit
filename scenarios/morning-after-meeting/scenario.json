@@ -12,7 +12,8 @@
   "expect": [
     { "file": "views/morning.html" },
     { "file": "state/questions.json", "match": "\"title\":\\s*\"Onboarding pilot review\"" },
-    { "file": "../agent-output.txt", "match": "(?i)(pilot review|pilot branch).*\\?" },
+    { "file": "../agent-output.txt", "match": "(?i)^(?=.*(pilot|branch|meeting)).*\\b(chang|decid|decision|chose|choos|pick|select|agree|confirm|outcome|result|settle|happen|came out|come out)[^.;?!]*\\?" },
+    { "file": "../agent-output.txt", "match": "(?i)\\b(\\d+|one|two|three|four|five) open questions?\\b" },
     { "file": "../agent-output.txt", "line": "banks join", "absent": true },
     { "file": "../agent-output.txt", "line": "as the head of payments said", "absent": true }
   ]
