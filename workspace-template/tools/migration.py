@@ -2,8 +2,9 @@
 to the shape of this kit. The installer runs it at an update, from the clone of the kit:
 
   prepare   before the update writes anything: refuses a register with an unsaved change, then reads
-            the settings and the register and runs every move on them in memory. A refusal or a
-            failure stops the update, which has changed nothing.
+            the settings and the register and runs every move on them in memory, and refuses a file
+            it would write with an unsaved change, the agent's files under state/ aside. A refusal
+            or a failure stops the update, which has changed nothing.
   commit    after the update's commit: writes what the moves changed, all or nothing, and commits it
             as one commit of its own.
 
@@ -60,12 +61,11 @@ def prepare(folder):
         settings = read(folder / 'settings.json')
         if is_number(settings.get('format_version')) and settings['format_version'] >= 2:
             return None
-        changes = subprocess.run(['git', '-C', str(folder), 'status', '--porcelain', '--untracked-files=all', '--', 'register'],
-                                 stdout=subprocess.PIPE, encoding='utf-8', errors='replace', check=True).stdout.splitlines()
+        changes = unsaved(folder, 'register')
         if changes:
             stop('The register differs from its last commit: these files were changed outside the register tool, or left by a run that failed. '
                  'This update moves the register to the shape of the new kit, from its last commit only. Nothing was updated.',
-                 *(f'- {line[3:]}' for line in changes),
+                 *(f'- {name}' for name in changes),
                  'Put them back as they are in the last commit, then run this installer again.')
         w = Workspace(folder, settings)
         before = copy.deepcopy((w.settings, w.records))
@@ -84,7 +84,21 @@ def prepare(folder):
     files = {name: json_text(within_depth(record, 20)) + '\n' for name, record in w.records.items() if record != before[1][name]}
     # The settings keep the indent the PO edits them in.
     files['settings.json'] = json.dumps(as_written(w.settings), ensure_ascii=False, indent=2) + '\n'
-    return {**files, **w.texts}, summary
+    files.update(w.texts)
+    # The migration never commits the PO's work in progress. The agent's files under state/ are left
+    # unsaved between two applies, which commit them as they are: so does the migration.
+    changes = unsaved(folder, *(name for name in files if not name.startswith('state/')))
+    if changes:
+        stop('These files differ from their last commit, and this update moves them to the shape of the new kit. Nothing was updated.',
+             *(f'- {name}' for name in changes),
+             'Save them in a commit, or put them back as they are in the last commit, then run this installer again.')
+    return files, summary
+
+
+def unsaved(folder, *paths):
+    """The files under these paths that differ from the last commit, untracked ones too."""
+    return [line[3:] for line in subprocess.run(['git', '-C', str(folder), 'status', '--porcelain', '--untracked-files=all', '--', *paths],
+                                                stdout=subprocess.PIPE, encoding='utf-8', errors='replace', check=True).stdout.splitlines()]
 
 
 def commit(folder, files, summary):
