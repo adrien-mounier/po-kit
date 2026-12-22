@@ -580,12 +580,14 @@ class FailureTests(RestoreCase):
         lock = self.workspace / '.git' / self.branch_lock()
         lock.write_bytes(b'')
         journal = self.workspace / '.git' / 'po-kit-restore' / 'journal.json'
-        note = self.workspace / 'inbox' / 'réunion du 12 mars.md'
+        # The files that go are moved out first: only this one replaced says that the restore is past that.
+        view = self.workspace / 'views' / 'portfolio.md'
+        replaced = view.stat().st_ino
         fingerprint = self.preview(self.copy)[1]
         running = subprocess.Popen([sys.executable, '-B', str(self.workspace / 'tools' / 'po.py'), 'restore', self.copy, fingerprint, '-Now', FRIDAY],
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         deadline = time.monotonic() + 60
-        while not journal.exists() or note.exists():
+        while not journal.exists() or view.stat().st_ino == replaced:
             self.assertLess(time.monotonic(), deadline, 'the restore never replaced the workspace')
             time.sleep(0.05)
         running.kill()
@@ -605,7 +607,7 @@ class FailureTests(RestoreCase):
 
         if os.name == 'nt':
             # What is still held then does not lose what puts the rest back.
-            with open(self.workspace / 'register' / 'subjects' / 'mobile-onboarding.json', 'rb'), open(self.workspace / 'views' / 'portfolio.md', 'rb'):
+            with open(view, 'rb'):
                 run = po(self.workspace, 'restore')
             self.assertEqual(1, run.returncode, run.stdout)
             self.assertIn('could not be put back whole', run.stdout)
