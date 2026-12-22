@@ -68,6 +68,7 @@ class KitTests(unittest.TestCase):
         self.assertEqual([], settings['gates'])
         self.assertEqual([], settings['objectives'])
         self.assertEqual([], settings['clients'], 'clients')
+        self.assertEqual('', settings['backup_folder'], 'the backup place')
         self.assertEqual(['steering pack', 'request review', 'ticket refinement', 'client meeting preparation'], settings['task_kinds'])
         self.assertEqual({'name': '', 'email': ''}, {name: settings['sponsor'][name] for name in ('name', 'email')})
 

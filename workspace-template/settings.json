@@ -32,5 +32,6 @@
     "name": "",
     "email": ""
   },
-  "project_folders": []
+  "project_folders": [],
+  "backup_folder": ""
 }
