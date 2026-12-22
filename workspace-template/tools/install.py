@@ -43,12 +43,12 @@ import json
 import os
 from pathlib import Path
 import shutil
-import stat
 import subprocess
 import sys
 
 sys.dont_write_bytecode = True
 from cloud_folders import synced_by
+from machine import RECORD, is_link, read_record, remove
 import migration
 from operation_lock import HALFWAY, JOURNAL
 from problem_report import answer_of, git_program
@@ -61,7 +61,6 @@ TEMPLATE = KIT / 'workspace-template'
 KIT_OWNED = ['tools', *sorted(path.name for path in TEMPLATE.glob('*.md')), '.gitignore']
 # The mark the installer leaves in each routine folder it installs.
 MARK = 'installed-by-po-kit.txt'
-RECORD = 'po-kit-installation.json'
 # Who commits in a workspace on a machine where git knows nobody.
 NEUTRAL = {'user.name': 'PO Kit', 'user.email': 'po-kit@localhost'}
 USAGE = '  uv run --no-project --python 3.12 python workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder> [-Language en|fr]'
@@ -111,12 +110,6 @@ def git(*args):
         stop(f'git {args[0]} failed. Run this installer again once the cause above is fixed.')
 
 
-def is_link(path):
-    """A link or a junction: replacing what it points to would reach outside the workspace."""
-    found = os.lstat(path)
-    return stat.S_ISLNK(found.st_mode) or bool(getattr(found, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
-
-
 def copy_replacing(source, target):
     """Puts a file or a folder of the kit in place of the one installed before. The old one goes
     whole, so that a file the kit no longer ships does not linger."""
@@ -126,10 +119,7 @@ def copy_replacing(source, target):
     if os.path.lexists(target):
         if is_link(target):
             stop('A kit replacement target is a link or junction. Inspect it before updating.')
-        if os.path.isdir(target):
-            shutil.rmtree(target)
-        else:
-            os.remove(target)
+        remove(target)
     if os.path.isdir(source):
         shutil.copytree(source, target)
     else:
@@ -297,10 +287,8 @@ def install():
     # --- The installation record ----------------------------------------------------------------
 
     record = os.path.join(SKILLS, RECORD)
-    try:
-        before = set(json.loads(Path(record).read_text(encoding='utf-8'))['installed'])
-    except (OSError, ValueError, KeyError, TypeError):
-        before = set()
+    last = read_record(SKILLS)
+    before = set(last.installed) if last else set()
     places = {'workspace': WORKSPACE, 'kit': KIT, 'skills_folder': SKILLS}
     write_text(record, json.dumps({**{name: Path(place).as_posix() for name, place in places.items()},
                                    'installed': [entry.name for entry in listed]}, indent=2, ensure_ascii=False) + '\n')
@@ -314,10 +302,7 @@ def install():
                       and not is_link(entry.path) and (entry.is_file() or os.path.exists(os.path.join(entry.path, MARK)))),
                      key=lambda entry: entry.name)
     for entry in retired:
-        if entry.is_dir():
-            shutil.rmtree(entry.path)
-        else:
-            os.remove(entry.path)
+        remove(entry.path)
 
     # --- The Python tools must run here ---------------------------------------------------------
     # One harmless run of a Python tool of the workspace, with the Python this installer runs on, the

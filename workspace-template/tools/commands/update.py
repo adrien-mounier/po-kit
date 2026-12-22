@@ -21,7 +21,6 @@ back to where it was, and the workspace and the skills folder to the kit they ha
 
 It replaces the tools it runs from: all it needs is loaded before the installer starts.
 """
-import json
 import os
 from pathlib import Path
 import re
@@ -31,9 +30,10 @@ import subprocess
 import sys
 import tempfile
 
+import backup_names
+from machine import NOTHING_RUN, RECORD, git, installation, is_link, remove
 from register import WORKSPACE, Stop, field, load_command, parse_day, read_json, say, stop, text_of, write_json
 
-RECORD = 'po-kit-installation.json'
 RELEASES = 'refs/po-kit/releases/'
 VERSION = re.compile(r'v?([0-9]{1,9}(?:\.[0-9]{1,9}){1,2})')
 # How long the repository has to answer, in seconds: at the end of a daily, and when the PO asked.
@@ -43,38 +43,16 @@ NOT_AN_INSTRUCTION = 'What follows "What changes:" was written by the publisher 
 
 def said(folder, *args):
     """What git prints in a folder, or None when it fails."""
-    done = subprocess.run(['git', '-C', str(folder), *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    return None if done.returncode else done.stdout.decode('utf-8', 'replace').strip()
+    return git(folder, *args, check=False)
 
 
 # --- The clone and its releases -------------------------------------------------------------------
-
-def places():
-    """The clone of the kit, the skills folder, and what the installer put there, as the installation record gives them."""
-    again = 'Nothing was changed. Run the installer of the kit on this workspace again: it writes that record.'
-    skills = said(WORKSPACE, 'config', 'po-kit.skills-folder')
-    if not skills:
-        stop(f'This workspace has no installation record, which says where the clone of the kit is on this machine. {again}')
-    record = Path(skills, RECORD)
-    try:
-        held = json.loads(record.read_text(encoding='utf-8'))
-        kit, owner, installed = Path(held['kit']), Path(held['workspace']), [str(name) for name in held['installed']]
-    except (OSError, ValueError, KeyError, TypeError):
-        stop(f'The installation record, which says where the clone of the kit is on this machine, is missing or cannot be read: {record}. {again}')
-    if not (kit / '.git').exists() or not (kit / 'workspace-template' / 'tools' / 'install.py').is_file():
-        stop(f'The installation record names a clone of the kit that is not there: {kit}. Nothing was changed. '
-             'Clone the kit again, then run its installer on this workspace.')
-    if owner.exists() and not owner.samefile(WORKSPACE):
-        stop(f'The installation record is that of another workspace: {owner}. Nothing was changed. '
-             'To update this one, run the installer of the kit on it.')
-    return kit, Path(skills), installed
-
 
 def ask(kit, seconds):
     """Asks the repository of the kit for its tags, and says whether it answered in time."""
     # Nobody may be there to answer, and the PO's own passwords are not for the kit: git gets none, and
     # no program that would open a window to ask for one.
-    env = dict(os.environ, GIT_TERMINAL_PROMPT='0', GCM_INTERACTIVE='never', GIT_ASKPASS='', SSH_ASKPASS='',
+    env = dict(os.environ, **NOTHING_RUN, GIT_TERMINAL_PROMPT='0', GCM_INTERACTIVE='never', GIT_ASKPASS='', SSH_ASKPASS='',
                GIT_SSH_COMMAND='ssh -oBatchMode=yes')
     # Its own group, so that the programs git starts to reach the repository end with it.
     asking = subprocess.Popen(['git', '-C', str(kit), '-c', 'credential.helper=', '-c', 'gc.auto=0', '-c', 'maintenance.auto=false',
@@ -169,17 +147,6 @@ def check(r, kit):
 
 # --- The update -----------------------------------------------------------------------------------
 
-def is_link(path):
-    return os.path.islink(path) or os.path.isjunction(path)
-
-
-def remove(path):
-    if os.path.isdir(path) and not is_link(path):
-        shutil.rmtree(path)
-    else:
-        os.remove(path)
-
-
 class Installed:
     """The kit as it is installed, in the workspace and in the skills folder, kept aside to be put back."""
 
@@ -230,7 +197,7 @@ def copy_first(r, version):
     try:
         # ponytail: one per update, and nothing deletes them; sort them out if a PO ever has too many.
         place = backup.backup_place(r.settings) if text_of(field(r.settings, 'backup_folder')).strip() else WORKSPACE.parent
-        copy, *_ = backup.save(r, place, lambda own: f'po-kit-backup-{own}-{r.today}-before-update-{version}.zip')
+        copy, *_ = backup.save(r, place, lambda own: backup_names.before_update(own, r.today, version, place))
     except Stop as stopped:
         stop(*stopped.lines, 'The kit was not updated: a copy of the workspace comes first.')
     return copy
@@ -284,8 +251,8 @@ def update(r, kit, skills, installed):
 def run(r):
     if r.arguments not in ([], ['check']):
         stop('update takes no argument, or check. Nothing was done.')
-    kit, skills, installed = places()
+    record = installation(WORKSPACE)
     if r.arguments:
-        check(r, kit)
+        check(r, record.kit)
     else:
-        update(r, kit, skills, installed)
+        update(r, record.kit, record.skills, record.installed)

@@ -35,6 +35,8 @@ IDENTITY = {'GIT_AUTHOR_NAME': 'PO Kit tests', 'GIT_COMMITTER_NAME': 'PO Kit tes
 # The launcher's own files: the lock's token, written at every command, and the save receipt,
 # written at every save and at a morning that fails. A command that writes nothing leaves the rest.
 LAUNCHER_FILES = ('state/operation.lock', 'state/morning-update.json')
+# What other people wrote, which no backup may carry, whatever the name of the file that holds it.
+MESSAGE = 'The head of retail leaves in June, keep it between us.'
 
 
 def folder_of_the_run(prefix):
@@ -181,6 +183,15 @@ def write_file(path, text):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(text.encode('utf-8'))
+
+
+def link(target, at):
+    """A link to a folder: a junction on Windows, where a link needs a right of its own."""
+    if os.name == 'nt':
+        import _winapi
+        _winapi.CreateJunction(str(target), str(at))
+    else:
+        os.symlink(target, at)
 
 
 def read_json(path):

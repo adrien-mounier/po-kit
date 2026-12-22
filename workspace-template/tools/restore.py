@@ -31,23 +31,17 @@ import zipfile
 import zlib
 
 sys.dont_write_bytecode = True
+from backup_names import NAME
 from cloud_folders import synced_by
+from machine import NOTHING_RUN, git, put_in_place, remove
 import migration
 from register import (Stop, crashed, field, is_iso_date, is_number, load_command, print_utf8, read_json, read_timestamp, say, stop, workspace_moment,
                       write_host, write_text)
 
 backup = load_command('backup')
 KIT = Path(os.path.abspath(__file__)).parents[2]
-# The name of a backup: that of a day, or one made before a restore or an update, which the days kept never
-# count nor delete: before a restore, its own day and time, then those of the backup that was restored.
-NAME = re.compile(r'po-kit-backup-(?P<workspace>[0-9a-f]{32})-(?P<day>[0-9-]{10})(-(?P<time>[0-9]{6})-before-(?P<to>[0-9-]{10})-(?P<at>[0-9]{4})'
-                  r'|-before-update-(?P<version>[0-9.]+))?\.zip')
 # The file that marks the folder where a workspace is rebuilt on a new computer: only such a folder is removed.
 MADE_HERE = 'made-by-po-kit-restore.txt'
-# What git runs of its own accord stays off, for this program's git and the installer's: the settings of
-# this machine may name a folder of the workspace for its hooks, which would be the backup's.
-NOTHING_RUN = {'GIT_CONFIG_COUNT': '2', 'GIT_CONFIG_KEY_0': 'core.hooksPath', 'GIT_CONFIG_VALUE_0': os.devnull,
-               'GIT_CONFIG_KEY_1': 'core.fsmonitor', 'GIT_CONFIG_VALUE_1': 'false'}
 
 
 def in_words(day, time=''):
@@ -58,16 +52,6 @@ def in_words(day, time=''):
 
 def many(number, one):
     return f'{number} {one}' + ('' if number == 1 else 's')
-
-
-def git(folder, *args, check=True, given=''):
-    """Runs git in a folder and gives what it printed, None when it failed and check is False. A failure
-    says what git said."""
-    done = subprocess.run(['git', '-C', str(folder), *args], input=given.encode('utf-8'), capture_output=True, env=dict(os.environ, **NOTHING_RUN))
-    if done.returncode and check:
-        command = next(word for word in args if not word.startswith('-') and '=' not in word)
-        raise OSError(f'git {command}: {" ".join(done.stderr.decode("utf-8", "replace").split())}')
-    return None if done.returncode else done.stdout.decode('utf-8', 'replace').strip()
 
 
 def refs_of(folder):
@@ -87,15 +71,6 @@ def set_head(folder, head):
 
 def knows(folder, commit):
     return git(folder, 'cat-file', '-e', f'{commit}^{{commit}}', check=False) is not None
-
-
-def remove_folder(folder):
-    """Removes a folder the restore made, git's read-only files too, which Windows would keep."""
-    def writable(function, path, _):
-        os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
-        function(path)
-    if os.path.lexists(folder):
-        shutil.rmtree(folder, onexc=writable)
 
 
 # --- The backup, a file from outside --------------------------------------------------------------
@@ -325,17 +300,17 @@ def bring_back(given):
     if stage.exists():
         if not (stage / MADE_HERE).exists():
             stop(f'{stage} is in the way: the workspace is rebuilt there first, and the kit did not make it. Nothing was changed. Move it, then run this again.')
-        remove_folder(stage)
+        remove(stage)
     stage.mkdir(parents=True)
     try:
         write_text(stage / MADE_HERE, 'A restore of the PO Kit rebuilds a workspace here, and removes this folder at its end.\n')
         new, failed = rebuilt(copy, stage, KIT, datetime.now().astimezone().replace(microsecond=0).isoformat())
         if target.exists():
             os.rmdir(target)
-        backup.put_in_place(new, target)
+        put_in_place(new, target)
     finally:
         try:
-            remove_folder(stage)
+            remove(stage)
         except OSError:
             pass  # The next restore clears it.
     installed = start(KIT / 'workspace-template' / 'tools' / 'install.py', '-Workspace', target, '-SkillsFolder', os.path.abspath(given.SkillsFolder))

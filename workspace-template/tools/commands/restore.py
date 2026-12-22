@@ -26,10 +26,12 @@ import shutil
 import stat
 import unicodedata
 
+import backup_names
+from machine import git, installation, is_link, put_in_place, remove
 from operation_lock import JOURNAL, follow_parent
 from register import WORKSPACE, Stop, field, given_path, read_json, say, stop, write_text
 import restore
-from restore import backup, git, head_of, in_words, many, refs_of, remove_folder, set_head
+from restore import backup, head_of, many, refs_of, set_head
 
 GIT = WORKSPACE / '.git'
 STAGE = (WORKSPACE / JOURNAL).parent
@@ -150,15 +152,10 @@ def preview(r, copy, present):
 
 def kit_of():
     """The clone of the kit this workspace was installed from, as the installation record gives it."""
-    skills = git(WORKSPACE, 'config', 'po-kit.skills-folder', check=False)
     try:
-        kit = Path(json.loads((Path(skills) / 'po-kit-installation.json').read_text(encoding='utf-8'))['kit'])
-        if (kit / 'workspace-template' / 'tools' / 'install.py').is_file():
-            return kit
-    except (OSError, ValueError, KeyError, TypeError):
-        pass
-    stop('The clone of the kit this workspace was installed from cannot be found, and a restore needs its installer. Nothing was changed. '
-         'Run the installer on this workspace from the clone, then restore again.')
+        return installation(WORKSPACE).kit
+    except Stop as stopped:
+        stop('The clone of the kit this workspace was installed from cannot be found, and a restore needs its installer.', *stopped.lines)
 
 
 def kit_version(workspace):
@@ -175,11 +172,11 @@ def move(source, target):
     """One move, over the file that is there, read-only or not. A file that another program holds is tried
     again for a moment."""
     target.parent.mkdir(parents=True, exist_ok=True)
-    if target.is_dir() and not target.is_symlink():
+    if target.is_dir() and not is_link(target):
         os.rmdir(target)  # Emptied of its files, or refused.
     elif target.exists():
         os.chmod(target, stat.S_IWRITE | stat.S_IMODE(target.stat().st_mode))
-    backup.put_in_place(source, target)
+    put_in_place(source, target)
 
 
 def drop_empty_folders(names):
@@ -293,7 +290,7 @@ def replace(present, new, saved, aside):
 def clear():
     """Removes what a restore prepared, but never what is needed to put the workspace back."""
     if not (WORKSPACE / JOURNAL).exists():
-        remove_folder(STAGE)
+        remove(STAGE)
 
 
 def carry_out(r, copy, present):
@@ -306,10 +303,10 @@ def carry_out(r, copy, present):
             stop(f'The kit on this computer is at {kit_version(new)}, and this workspace at {kit_version(WORKSPACE) or "an earlier version"}. Nothing was changed. '
                  'Run the installer on this workspace, then restore again.')
         before = field(r.settings, 'backup_folder')
-        place, moment = places(r)[0], f'{r.now[:10]}-{r.now[11:19].replace(":", "")}'
+        place, day, time = places(r)[0], r.now[:10], r.now[11:19].replace(':', '')
 
         def name_of(own):
-            name = f'po-kit-backup-{own}-{moment}-before-{copy.moment.at:%Y-%m-%d-%H%M}.zip'
+            name = backup_names.before_restore(own, day, time, copy.moment.at)
             if (place / name).exists():
                 stop(f'{place / name} is there already.')
             return name
@@ -317,7 +314,7 @@ def carry_out(r, copy, present):
             kept, about, _ = backup.save(r, place, name_of)
         except Stop as stopped:
             stop('The present state could not be saved first, so nothing was restored:', *stopped.lines)
-        replace(present, new, about['contents'], f'refs/po-kit/before-restore/{moment}')
+        replace(present, new, about['contents'], f'refs/po-kit/before-restore/{day}-{time}')
     finally:
         try:
             clear()

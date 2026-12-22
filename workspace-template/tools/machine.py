@@ -1,0 +1,102 @@
+"""What the installer, the update, the backup and the restore share about the machine they run on: a link
+told from a folder, one removal and one move, git with nothing run on the way, and the reader of the
+installation record. Standard library only.
+"""
+import json
+import os
+from pathlib import Path
+import shutil
+import stat
+import subprocess
+import time
+from types import SimpleNamespace
+
+from register import stop
+
+# The installation record, in the skills folder: install.py writes it.
+RECORD = 'po-kit-installation.json'
+# What git runs of its own accord stays off: the settings of this machine may name a folder of the
+# workspace for its hooks, which would be a backup's.
+NOTHING_RUN = {'GIT_CONFIG_COUNT': '2', 'GIT_CONFIG_KEY_0': 'core.hooksPath', 'GIT_CONFIG_VALUE_0': os.devnull,
+               'GIT_CONFIG_KEY_1': 'core.fsmonitor', 'GIT_CONFIG_VALUE_1': 'false'}
+
+
+def git(folder, *args, check=True, given=''):
+    """Runs git in a folder and gives what it printed, None when it failed and check is False. A failure
+    says what git said."""
+    done = subprocess.run(['git', '-C', str(folder), *args], input=given.encode('utf-8'), capture_output=True, env=dict(os.environ, **NOTHING_RUN))
+    if done.returncode and check:
+        command = next(word for word in args if not word.startswith('-') and '=' not in word)
+        raise OSError(f'git {command}: {" ".join(done.stderr.decode("utf-8", "replace").split())}')
+    return None if done.returncode else done.stdout.decode('utf-8', 'replace').strip()
+
+
+# --- Files and folders ----------------------------------------------------------------------------
+
+def is_link(path):
+    """A link, or a junction, which Windows makes without any right: what it points to is elsewhere."""
+    return os.path.islink(path) or os.path.isjunction(path)
+
+
+def remove(path):
+    """Removes a file, a folder whole, or a link and never what it points to; read-only files too, as
+    git's, which Windows would keep. What is not there is no failure."""
+    def writable(function, path, _):
+        os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+        function(path)
+    if is_link(path):
+        os.remove(path)
+    elif os.path.isdir(path):
+        shutil.rmtree(path, onexc=writable)
+    elif os.path.exists(path):
+        try:
+            os.remove(path)
+        except PermissionError as error:
+            writable(os.remove, path, error)
+
+
+def put_in_place(partial, final):
+    """One move. A cloud folder's own program, or an antivirus, may hold a new file for a moment."""
+    for left in range(9, -1, -1):
+        try:
+            return os.replace(partial, final)
+        except PermissionError:
+            if not left:
+                raise
+            time.sleep(0.3)
+
+
+# --- The installation record ----------------------------------------------------------------------
+
+def read_record(skills):
+    """The installation record of a skills folder: kit, workspace, skills, installed, and version, ''
+    in one written before it held any. None when it is missing or cannot be read."""
+    try:
+        held = json.loads(Path(skills, RECORD).read_text(encoding='utf-8'))
+        return SimpleNamespace(kit=Path(held['kit']), workspace=Path(held['workspace']), skills=Path(skills),
+                               installed=[str(name) for name in held['installed']], version=str(held.get('version', '')))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def skills_folder(workspace):
+    """The skills folder the installer used for a workspace, or None."""
+    return git(workspace, 'config', 'po-kit.skills-folder', check=False) or None
+
+
+def installation(workspace):
+    """The installation record of a workspace, once it is its own and the clone of the kit it names is there."""
+    again = 'Nothing was changed. Run the installer of the kit on this workspace again: it writes that record.'
+    skills = skills_folder(workspace)
+    if not skills:
+        stop(f'This workspace has no installation record, which says where the clone of the kit is on this machine. {again}')
+    record = read_record(skills)
+    if not record:
+        stop(f'The installation record, which says where the clone of the kit is on this machine, is missing or cannot be read: {Path(skills, RECORD)}. {again}')
+    if not (record.kit / '.git').exists() or not (record.kit / 'workspace-template' / 'tools' / 'install.py').is_file():
+        stop(f'The installation record names a clone of the kit that is not there: {record.kit}. Nothing was changed. '
+             'Clone the kit again, then run its installer on this workspace.')
+    if record.workspace.exists() and not record.workspace.samefile(workspace):
+        stop(f'The installation record is that of another workspace: {record.workspace}. Nothing was changed. '
+             'Run the installer of the kit on this one first.')
+    return record

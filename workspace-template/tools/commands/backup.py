@@ -34,12 +34,13 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
-import time
 import unicodedata
 import uuid
 import zipfile
 import zlib
 
+import backup_names
+from machine import put_in_place
 from register import WORKSPACE, Stop, field, git, is_iso_date, parse_day, read_json, record_backup, say, stop, text_of, write_json
 
 FORMAT = 1
@@ -197,29 +198,19 @@ def read_back(path, contents):
             raise zipfile.BadZipFile('what was read back is not what was written')
 
 
-def put_in_place(partial, final):
-    """One move. A cloud folder's own program, or an antivirus, may hold a new file for a moment."""
-    for left in range(9, -1, -1):
-        try:
-            return os.replace(partial, final)
-        except PermissionError:
-            if not left:
-                raise
-            time.sleep(0.3)
-
-
 def sort_out(place, own, today):
     """Deletes the backups of this workspace that are no longer kept, told by their names alone, so that
     a cloud folder downloads none of them. Any other file, one named nearly so included, is not touched."""
     found, killed = {}, []
     for entry in os.scandir(place):
-        named = re.fullmatch(f'po-kit-backup-{own}-([0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}})\\.zip(\\.partial)?', entry.name)
-        if named and is_iso_date(named[1]) and entry.is_file(follow_symlinks=False):
-            if named[2]:
+        named = backup_names.NAME.fullmatch(entry.name.removesuffix('.partial'))
+        of_a_day = named and named['workspace'] == own and not named['to'] and not named['version'] and is_iso_date(named['day'])
+        if of_a_day and entry.is_file(follow_symlinks=False):
+            if entry.name.endswith('.partial'):
                 # What a run that was killed left: no other run writes one under the operation lock.
                 killed.append(entry.path)
             else:
-                found[date.fromisoformat(named[1])] = entry.path
+                found[date.fromisoformat(named['day'])] = entry.path
     last_of_month = {(day.year, day.month): day for day in sorted(found)}
     # The latest is always among the last 14 days, as the one just made is today's.
     kept = [day for day in found if day > today - timedelta(14)]
@@ -285,7 +276,7 @@ def run(r):
 
 def make_backup(r):
     place = backup_place(r.settings)
-    final, about, messages = save(r, place, lambda own: f'po-kit-backup-{own}-{r.today}.zip')
+    final, about, messages = save(r, place, lambda own: backup_names.of_the_day(own, r.today))
     say(f'Backup made: {final}')
     say(f'It holds {sum(name != HISTORY for name in about["contents"])} file(s) of the workspace'
         + (f' and its history, {about["changes"]} change(s).' if about['history'] else '.'))

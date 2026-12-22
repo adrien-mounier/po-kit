@@ -14,15 +14,15 @@ import time
 import unittest
 import zipfile
 
-from helpers import (IDENTITY, KIT, add_inbox_note, edit_json, folder_of_the_run, git, install, po, read_json, record_operation, records_written,
-                     set_proposal, snapshot, start, subject_operation, succeeded, temporary_folder, without_identity, write_file)
+from helpers import (IDENTITY, KIT, MESSAGE, add_inbox_note, edit_json, folder_of_the_run, git, install, link, po, read_json, record_operation, records_written,
+                     set_proposal, snapshot, start, subject_operation, succeeded, temporary_folder, without_identity, write_file,
+                     write_json)
 from test_backup import exports, set_place
 from test_migration import fixture_workspace
 
 sys.dont_write_bytecode = True
 MONDAY, WEDNESDAY, FRIDAY = '2026-03-09T18:10:00+01:00', '2026-03-11T18:10:00+01:00', '2026-03-13T09:15:00+01:00'
 LATER = '2026-03-13T10:00:00+01:00'
-MESSAGE = 'The head of retail leaves in June, keep it between us.'
 # What .gitignore keeps out of a backup, and a restore leaves as it is: the launcher's own files.
 THE_LAUNCHERS = ('state/operation.lock', 'state/morning-update.json', 'state/morning-view.json', 'state/backup-status.json')
 
@@ -84,15 +84,6 @@ def rewritten(copy, files=None, **about):
     write_backup(copy, {**held, **(files or {})}, {**listed, **about})
 
 
-def link(target, at):
-    """A link to a folder: a junction on Windows, which needs no right."""
-    if os.name == 'nt':
-        import _winapi
-        _winapi.CreateJunction(str(target), str(at))
-    else:
-        os.symlink(target, at)
-
-
 class RestoreCase(unittest.TestCase):
     after_the_backup = None  # The workspace and its backups once work_on ran, made once for the tests that start there.
 
@@ -100,8 +91,16 @@ class RestoreCase(unittest.TestCase):
         self.root = temporary_folder(self)
         self.workspace, self.place = self.root / 'workspace', self.root / 'Backups'
         shutil.copytree(installed_workspace(), self.workspace)
+        self.recorded(self.workspace)
         self.place.mkdir()
         set_place(self.workspace, '../Backups')
+
+    def recorded(self, workspace):
+        """Gives a workspace copied from the one installed an installation record of its own, as its installer would."""
+        skills = self.root / f'skills of {workspace.name}'
+        write_json(skills / 'po-kit-installation.json', {**read_json(installed_workspace().parent / 'skills' / 'po-kit-installation.json'),
+                                                         'workspace': workspace.as_posix(), 'skills_folder': skills.as_posix()})
+        git(workspace, 'config', 'po-kit.skills-folder', skills.as_posix())
 
     def worked_on(self):
         """Puts the test after Wednesday's backup and what the PO did since, and gives the backup's name."""
@@ -116,6 +115,7 @@ class RestoreCase(unittest.TestCase):
         for folder in (self.workspace, self.place):
             shutil.rmtree(folder, onexc=lambda function, path, _: (os.chmod(path, stat.S_IWRITE | stat.S_IREAD), function(path)))
             shutil.copytree(made / folder.name, folder)
+        self.recorded(self.workspace)
         return copy
 
     def backup(self, now=WEDNESDAY):
@@ -251,15 +251,16 @@ class RestoreTests(RestoreCase):
         write_file(self.workspace / 'state' / 'capture-draft.json', '{"draft": "of today"}')
         # The connections no longer name the folder: the backup's still do.
         edit_json(self.workspace / 'connections.json', lambda connections: connections.update(mail={'mode': 'off'}))
-        record = (installed_workspace().parent / 'skills' / 'po-kit-installation.json').read_bytes()
+        skills = self.root / 'skills of workspace'
+        record = (skills / 'po-kit-installation.json').read_bytes()
         kept = {path: path.read_bytes() for path in (mail / 'old.md', mail / 'new.md', outside / 'note.md', self.workspace / 'state' / 'capture-draft.json')}
 
         self.restore(copy)
 
         self.assertEqual(kept, {path: path.read_bytes() for path in kept})
         self.assertEqual('folder', read_json(self.workspace / 'connections.json')['mail']['mode'])
-        self.assertEqual(record, (installed_workspace().parent / 'skills' / 'po-kit-installation.json').read_bytes())
-        self.assertEqual(installed_workspace().parent.as_posix() + '/skills', git(self.workspace, 'config', 'po-kit.skills-folder').strip())
+        self.assertEqual(record, (skills / 'po-kit-installation.json').read_bytes())
+        self.assertEqual(skills.as_posix(), git(self.workspace, 'config', 'po-kit.skills-folder').strip())
 
     def test_a_file_the_present_workspace_keeps_out_of_its_backups_is_never_replaced(self):
         write_file(self.workspace / 'drafts' / 'pitch.md', 'Of Wednesday.')
@@ -294,6 +295,7 @@ class RestoreTests(RestoreCase):
         # The same backup in a workspace that never had that history.
         stranger = self.root / 'stranger'
         shutil.copytree(installed_workspace(), stranger)
+        self.recorded(stranger)
         last = git(stranger, 'rev-parse', 'HEAD').strip()
         self.workspace = stranger
         said, _ = self.preview(self.place / copy)

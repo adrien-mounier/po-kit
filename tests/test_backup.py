@@ -9,12 +9,10 @@ import subprocess
 import unittest
 import zipfile
 
-from helpers import (LAUNCHER_FILES, commit_all, committed, edit_json, git, new_workspace, operation_lock, po, read_json, set_proposal,
+from helpers import (LAUNCHER_FILES, MESSAGE, commit_all, committed, edit_json, git, link, new_workspace, operation_lock, po, read_json, set_proposal,
                      snapshot, subject_operation, succeeded, temporary_folder, workspace_with_week, write_file)
 
 DAY = '2026-03-11'
-# What other people wrote, which no copy may carry, whatever the name of the file that holds it.
-MESSAGE = 'The head of retail leaves in June, keep it between us.'
 
 
 def set_place(workspace, place):
@@ -132,11 +130,7 @@ class BackupTests(unittest.TestCase):
         place = with_place(self, workspace)
         outside = temporary_folder(self) / 'mail'
         write_file(outside / '1.md', MESSAGE)
-        if os.name == 'nt':
-            import _winapi
-            _winapi.CreateJunction(str(outside), str(workspace / 'archive'))
-        else:
-            os.symlink(outside, workspace / 'archive')
+        link(outside, workspace / 'archive')
         exports(workspace, mail=outside)
 
         self.backup(workspace)

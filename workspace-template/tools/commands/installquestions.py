@@ -48,7 +48,7 @@ def run(r):
     if not r.arguments:
         for name in due:
             _, question, first = QUESTIONS[name]
-            say(f'Ask the PO, {name}: {question}' + (f' On an answer, {first}.' if first else ''))
+            say(f'Ask the PO, {name}: {question}' + f' On an answer, {first}.')
         say('One at a time, each recorded at once: installquestions answered, declined or skipped, then its name.' if due
             else 'No question of the installation is due now.')
         if len(due) < len(QUESTIONS):

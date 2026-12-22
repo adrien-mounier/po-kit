@@ -14,7 +14,7 @@ import subprocess
 import sys
 import unittest
 
-from helpers import (IDENTITY, KIT, OLD_KIT_ENV, committed, edit_json, git, install, old_kit, read_json, read_view, set_proposal,
+from helpers import (IDENTITY, KIT, OLD_KIT_ENV, committed, edit_json, git, install, link, old_kit, read_json, read_view, set_proposal,
                      snapshot, start, subject_operation, succeeded, temporary_folder, without_identity, write_file, write_json)
 
 sys.dont_write_bytecode = True
@@ -78,14 +78,6 @@ def machine(test):
     home.mkdir()
     env = {name: value for name, value in os.environ.items() if not name.upper().startswith('ONEDRIVE')}
     return home, dict(env, HOME=str(home), USERPROFILE=str(home), APPDATA=str(home / 'roaming'), LOCALAPPDATA=str(home / 'local'), **IDENTITY)
-
-
-def link_to(folder, target):
-    """A junction on Windows, where a link needs a right of its own; on a Mac, which has none, a link."""
-    if sys.platform == 'win32':
-        subprocess.run(['cmd', '/c', 'mklink', '/J', str(folder), str(target)], capture_output=True, check=True)
-    else:
-        folder.symlink_to(target, target_is_directory=True)
 
 
 @dataclass
@@ -424,7 +416,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(0, run.returncode, f'first installation, with output: {run.stdout}')
         outside = temporary_folder(self) / 'outside'
         shutil.move(workspace / 'tools', outside)
-        link_to(workspace / 'tools', outside)
+        link(outside, workspace / 'tools')
         before = snapshot(outside, leave_out=())
         write_file(kit / 'workspace-template' / 'tools' / 'commands' / 'added.py', '# Added\n')
         save_kit(kit, 'v2')
@@ -652,7 +644,7 @@ sys.exit(install.main())
     def test_a_synced_folder_is_recognised_whatever_the_case_and_through_a_link_and_one_with_a_similar_name_is_not_taken_for_one(self):
         home, env = machine(self)
         (home / 'Dropbox').mkdir()
-        link_to(home / 'shortcut', home / 'Dropbox')
+        link(home / 'Dropbox', home / 'shortcut')
         self.assert_refused_as_synced('Dropbox', home / 'shortcut' / 'PO workspace', env)
         if (home / 'DROPBOX').exists():
             self.assert_refused_as_synced('Dropbox', home / 'dropBOX' / 'PO workspace', env)
