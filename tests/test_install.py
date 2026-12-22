@@ -573,7 +573,8 @@ class InstallerTests(unittest.TestCase):
         save_kit(kit, 'v1')
         root = temporary_folder(self)
         workspace, skills = root / "Réunion d'équipe" / 'espace PO', root / 'compétences'
-        places = {'workspace': workspace.as_posix(), 'kit': kit.as_posix(), 'skills_folder': skills.as_posix()}
+        places = {'workspace': workspace.as_posix(), 'kit': kit.as_posix(), 'skills_folder': skills.as_posix(),
+                  'installed': sorted((path.name for path in (kit / 'routines').iterdir()), key=str.upper)}
         record = skills / 'po-kit-installation.json'
 
         run = installed(kit, workspace, skills)
@@ -605,8 +606,12 @@ class InstallerTests(unittest.TestCase):
         write_file(skills / 'my-routine' / 'SKILL.md', '# Mine\n')
         write_file(skills / 'my-routine' / 'notes' / 'template.md', 'Mine.\r\n')
         write_file(skills / 'my notes.md', 'Mine too.\n')
-        own = {name: data for name, data in snapshot(skills, leave_out=()).items() if name.startswith('my')}
-        self.assertEqual(3, len(own))
+        # A routine the PO copied to change it carries the installer's mark, and a note may be named as a reference is.
+        shutil.copytree(skills / 'context', skills / 'my-context')
+        write_file(skills / 'po-kit-my-notes.md', 'Mine as well.\n')
+        of_the_po = ('my', 'po-kit-my-')
+        own = {name: data for name, data in snapshot(skills, leave_out=()).items() if name.startswith(of_the_po)}
+        self.assertEqual(6, len(own))
         shutil.rmtree(kit / 'routines' / 'retired')
         (kit / 'routines' / 'po-kit-retired.md').unlink()
         save_kit(kit, 'v2')
@@ -617,7 +622,7 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse((skills / 'retired').exists(), 'the retired routine is still there')
         self.assertFalse((skills / 'po-kit-retired.md').exists(), 'the retired reference is still there')
         self.assertIn('  Removed, no longer in the kit: po-kit-retired.md, retired\n', run.stdout)
-        self.assertEqual(own, {name: data for name, data in snapshot(skills, leave_out=()).items() if name.startswith('my')}, "the PO's own files")
+        self.assertEqual(own, {name: data for name, data in snapshot(skills, leave_out=()).items() if name.startswith(of_the_po)}, "the PO's own files")
         self.assertTrue((skills / 'daily' / 'SKILL.md').is_file(), 'a routine the kit still ships')
         self.assertTrue((skills / 'po-kit-workflow.md').is_file(), 'a reference the kit still ships')
         self.assertNotIn('Removed', installed(kit, workspace, skills).stdout, 'an update that retires nothing')

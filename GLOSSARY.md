@@ -31,7 +31,7 @@ The workspace's `tools/po.py`, through which every command of the register tool 
 _Avoid_: wrapper, runner, entry point
 
 **Installation record**:
-Where the workspace, the kit's clone and the skills folder are on this machine: the file `po-kit-installation.json` in the skills folder, which the installer writes at each run. The routines find the workspace through it when nothing nearer gives it. It belongs to the machine, never to the workspace's history.
+Where the workspace, the kit's clone and the skills folder are on this machine: the file `po-kit-installation.json` in the skills folder, which the installer writes at each run, with the names of what it put there. The routines find the workspace through it when nothing nearer gives it. It belongs to the machine, never to the workspace's history.
 _Avoid_: config, registry, manifest
 
 **Practice workspace**:

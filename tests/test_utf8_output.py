@@ -33,6 +33,7 @@ CHECKED = {
     'workspace-template/tools/weekly/tool.py': "the weekly's tool: weekly starts it, and morning to check today's weekly",
     'workspace-template/tools/source_readiness.py': "the source set-up: readiness and apply start it, and the daily's helper",
     'workspace-template/tools/review.py': "the daily's helper: the agent starts it, through uv",
+    'workspace-template/tools/problem_report.py': 'the problem report: the agent starts it, through uv',
     'workspace-template/tools/install.py': 'the installer: the PO starts it, through uv',
     'scenarios/run.py': 'the scenario runner: started through uv',
 }
@@ -154,6 +155,12 @@ class Utf8OutputTests(unittest.TestCase):
         printed = start(helper, 'begin', '--at', NOW, cwd=self.ws)
         self.assertNotEqual(0, printed.code, printed)
         self.assertIn(TITLE, printed.err, printed)
+
+    def test_the_problem_report_names_whole_the_file_it_wrote(self):
+        printed = start(self.ws / 'tools' / 'problem_report.py', '--step', 'apply', '--error-file', self.ws / 'none.txt', cwd=self.ws)
+
+        self.assertEqual(0, printed.code, printed)
+        self.assertIn(TITLE, printed.out, printed)
 
     def test_the_day_page_server_names_whole_the_file_it_cannot_read(self):
         # The server's own record is no file: the error names it, in the workspace's folder.

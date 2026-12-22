@@ -11,19 +11,19 @@ Run again, it replaces what the kit owns with the kit's current version, and not
                          .gitattributes, and in .gitignore the kit's lines it lacks, every other
                          line kept; committed together
   in the skills folder   one folder per routine of the kit, named after it, and the reference
-                         files the routines share, named po-kit-<name>.md; a routine or a reference
-                         file the kit no longer ships is removed
+                         files the routines share, named po-kit-<name>.md; one the installer put
+                         there and the kit no longer ships is removed
 The register, the inbox, the views, the state, the settings and the connections are the PO's: an
 update never touches them, but once. A workspace made by an earlier kit, its settings older than
 format 2, has its data moved to the shape of this kit by the migration (migration.py): only when the
 register and the files it writes have no unsaved change, all or nothing, in a commit of its own after the update's, with a
 summary of what it moved; when it fails, the update is undone too. The workspace records the kit version in tools/kit-version.txt. A folder
 of the skills folder is the kit's when the installer left its mark in it: one that carries the name
-of a routine without that mark stops the installation, and stays as it is. A reference file is the
-kit's by its name, po-kit-<name>.md.
+of a routine without that mark stops the installation, and stays as it is.
 
 Each run writes the installation record, po-kit-installation.json, in the skills folder: where the
-workspace, the clone of the kit and the skills folder are on this machine. A routine reads it beside
+workspace, the clone of the kit and the skills folder are on this machine, and what the installer put
+in the skills folder, the only names a later update may remove from it. A routine reads it beside
 the references to find the workspace. From the workspace, git's own settings of that folder give the
 skills folder that holds the record: git config po-kit.skills-folder. The history holds neither.
 
@@ -258,17 +258,23 @@ def install():
 
     # --- The installation record ----------------------------------------------------------------
 
+    record = os.path.join(SKILLS, RECORD)
+    try:
+        before = set(json.loads(Path(record).read_text(encoding='utf-8'))['installed'])
+    except (OSError, ValueError, KeyError, TypeError):
+        before = set()
     places = {'workspace': WORKSPACE, 'kit': KIT, 'skills_folder': SKILLS}
-    write_text(os.path.join(SKILLS, RECORD),
-               json.dumps({name: Path(place).as_posix() for name, place in places.items()}, indent=2, ensure_ascii=False) + '\n')
+    write_text(record, json.dumps({**{name: Path(place).as_posix() for name, place in places.items()},
+                                   'installed': [entry.name for entry in listed]}, indent=2, ensure_ascii=False) + '\n')
     git('config', 'po-kit.skills-folder', Path(SKILLS).as_posix())
 
     # --- What the kit no longer ships -----------------------------------------------------------
-    # A folder that carries the mark, a file that carries the name of a reference; a link is left.
+    # Only what the last run recorded that it put there: a copy the PO made of a routine carries the
+    # mark too, and a note of theirs may be named as a reference is. A link is left.
     shipped = {entry.name.casefold() for entry in listed}
-    retired = sorted((entry for entry in os.scandir(SKILLS) if entry.name.casefold() not in shipped and not is_link(entry.path)
-                      and (os.path.exists(os.path.join(entry.path, MARK)) if entry.is_dir()
-                           else entry.name.startswith('po-kit-') and entry.name.endswith('.md'))), key=lambda entry: entry.name)
+    retired = sorted((entry for entry in os.scandir(SKILLS) if entry.name in before and entry.name.casefold() not in shipped
+                      and not is_link(entry.path) and (entry.is_file() or os.path.exists(os.path.join(entry.path, MARK)))),
+                     key=lambda entry: entry.name)
     for entry in retired:
         if entry.is_dir():
             shutil.rmtree(entry.path)
