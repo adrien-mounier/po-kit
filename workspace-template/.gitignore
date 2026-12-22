@@ -8,3 +8,5 @@ __pycache__/
 /state/.morning-*.tmp
 /views/.morning.html.*.tmp
 /state/daily-review/
+/state/problem-error.txt
+/state/problem-report.md
