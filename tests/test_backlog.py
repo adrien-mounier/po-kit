@@ -226,6 +226,14 @@ class BacklogTests(unittest.TestCase):
         self.assertIn('Change 1 is applied already, on 2026-03-03: a change is applied once. Nothing was done.', run.stdout, 'output when applied again')
         self.assertEqual(before, snapshot(workspace), 'files of the workspace when applied again')
 
+    def test_a_tracker_folder_written_with_backslashes_is_the_same_folder_on_a_mac_as_on_windows(self):
+        workspace = backlog_workspace(self, {'mode': 'folder', 'folder': 'exports\\tracker'})
+        set_changes(self, workspace, change(), shown=True)
+
+        run = succeeded(self, workspace, 'backlog', 'apply', '1', code(workspace), '-Today', '2026-03-03')
+
+        self.assertIn('Change 1 applied: written to outbox/tracker/1.md, and logged in state/backlog-log.json.', run.stdout, 'output')
+
     def test_backlog_apply_refuses_a_change_the_po_has_not_approved_writing_nothing(self):
         workspace = backlog_workspace(self)
         for state in ('proposed', 'accepted', 'refused'):

@@ -84,6 +84,18 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual('2026-03-12T10:00:00+01:00', architect['query_from'], 'the next read starts at the cutoff of the scope')
         self.assertEqual('2026-03-11T18:00:00+01:00', read_json(workspace / 'state' / 'last-collect.json')['sources']['mail']['cutoff'], 'the cutoff of the source, unmoved')
 
+    def test_a_source_folder_written_with_backslashes_is_read_by_the_collect_on_a_mac_as_on_windows(self):
+        workspace = readiness_workspace(self, connections={'mail': {'mode': 'folder', 'folder': 'exports\\mail'}})
+
+        tech_lead = scope(plan(self, workspace, '2026-03-12T10:00:00+01:00'), 'the tech lead')
+        self.assertEqual('ready', tech_lead['status'], 'a folder of exports needs no proof')
+        batch = select_scope(self, workspace, tech_lead, [mail('m-rates', '2026-03-11T11:00:00+01:00', 'rates.txt')], '2026-03-12T10:00:00+01:00')
+        self.assertEqual('m-rates', ids(batch['selected']), 'the mail matched')
+        save_scope_read(self, workspace, batch['scope_read'], '2026-03-12T10:00:00+01:00')
+
+        export = succeeded(self, workspace, 'export', '2026-03-01', '-Now', '2026-03-12T10:05:00+01:00')
+        self.assertRegex(export.stdout, r'- mail \| mode: folder \| covered: yes', 'the mail, covered by the collect')
+
     def test_a_scope_stopped_at_the_cap_goes_on_from_where_it_stopped_at_the_next_collect(self):
         workspace = readiness_workspace(self)
         edit_json(workspace / 'settings.json', lambda settings: settings.update(per_source_cap=1))
