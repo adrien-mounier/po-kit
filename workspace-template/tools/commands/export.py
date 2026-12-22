@@ -60,7 +60,7 @@ def format_record(r, record, closed, culture, effort_words, more=()):
         says.append(f"horizon: {text_of(get('horizon'))}")
         says.append(f"clearance: {views.format_clearance(record, get('clearance'), 'by {0}', 'on {0}')}")
         # A subject that names no client concerns them all; a PO who lists none never sees the word.
-        if truthy(get('clients')) or truthy([client for client in piped(field(r.settings, 'clients')) if truthy(client)]):
+        if truthy(get('clients')) or truthy(views.listed_clients(r)):
             says.append(f"clients: {format_value(get('clients')) if truthy(get('clients')) else 'all'}")
         # The scores and the mark it holds, each with its reason.
         for score in ('value', 'feasibility', 'risk'):

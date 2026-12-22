@@ -62,7 +62,9 @@ def write_intake_card(r, subject, language):
     for part in records.INTAKE_PARTS:
         said = trim(format_value(field(subject, part)))
         values[part] = said if said else field(words, 'not_given')
-    if truthy([client for client in piped(field(r.settings, 'clients')) if truthy(client)]):
+    # ponytail: a line that holds {clients}, {mark_name} or {mark} is left out whole, anything else on it
+    # with it, another placeholder too. Cut by table cell or section if a template mixes them.
+    if truthy(views.listed_clients(r)):
         values['clients'] = trim(format_value(field(subject, 'clients'))) or field(words, 'all_clients')
     else:
         text = re.sub(r'(?m)^.*\{clients\}.*(?:\r?\n(?:[ \t]*\r?\n)?|$)', '', text)
@@ -148,9 +150,9 @@ def write_governance_view(r, labels, client):
     for subject in subjects:
         missing = [name for given in piped(field(subject, 'gates')) if matches(field(given, 'state'), 'missing', True)
                    for name in (field(given, 'name') if isinstance(field(given, 'name'), list) else [field(given, 'name')])]
-        out = matches(field(subject, 'clearance'), 'missing gate', True)
-        if out or truthy(missing):
-            missing_tier.append(entry(subject, '', [word('missing_gate') if out else None,
+        missing_gate = matches(field(subject, 'clearance'), 'missing gate', True)
+        if missing_gate or truthy(missing):
+            missing_tier.append(entry(subject, '', [word('missing_gate') if missing_gate else None,
                                                     ps_format(word('missing'), ', '.join(text_of(name) for name in missing)) if truthy(missing) else None]))
     # To confirm: under Now or Next only, a pending clearance, or a gate of the settings stated
     # unknown or not stated. Under Later, pending is where every new request starts, and is no gap.
@@ -269,7 +271,7 @@ def run(r):
     language = text_of(' '.join(words) if truthy(words) else field(field(r.settings, 'languages'), 'default'))
     labels = views.get_labels(language)
     if client is not None:
-        listed = [c for c in piped(field(r.settings, 'clients')) if truthy(c)]
+        listed = views.listed_clients(r)
         if not holds(listed, client, True):
             stop(f"The client '{client}' is not listed. Nothing was written. settings.json lists these clients under 'clients': "
                  f"{', '.join(text_of(c) for c in listed) if truthy(listed) else 'none'}. A client the PO names that is not listed, the PO adds there first.")

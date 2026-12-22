@@ -4,12 +4,10 @@ on the data needed is dropped."""
 import sys
 import unittest
 
-from helpers import commit_all, read_json, read_view, succeeded, write_file
+from helpers import commit_all, read_json, read_view, subject_record, succeeded, write_file
 from test_migration import fixture_workspace, updated
 
 sys.dont_write_bytecode = True
-
-SUBJECTS = 'register/subjects'
 
 
 class DataNeededMoveTests(unittest.TestCase):
@@ -19,13 +17,12 @@ class DataNeededMoveTests(unittest.TestCase):
         run = updated(workspace)
 
         self.assertEqual(0, run.returncode, f'exit code of the update, with output: {run.stdout}')
-        subject = lambda name: read_json(workspace / SUBJECTS / f'{name}.json')
-        memo = subject('credit-memo-assistant')
+        memo = subject_record(workspace, 'credit-memo-assistant')
         self.assertEqual('Data needed, before the update: The credit memos of the last three years, with the decision taken on each.', memo['notes'],
                          'the notes of the credit memo assistant')
         for name in ('credit-memo-assistant', 'branch-kiosks-pilot', 'mobile-onboarding'):
-            self.assertNotIn('data_needed', subject(name), f'the data needed of {name}')
-        self.assertFalse(subject('branch-kiosks-pilot')['notes'], 'the notes of a subject that gave no data needed')
+            self.assertNotIn('data_needed', subject_record(workspace, name), f'the data needed of {name}')
+        self.assertFalse(subject_record(workspace, 'branch-kiosks-pilot')['notes'], 'the notes of a subject that gave no data needed')
         self.assertEqual(['The credit memos of the last three years.', 'The credit memos of the last three years, with the decision taken on each.'],
                          [[entry['previous'], entry['new']] for entry in memo['history'] if entry['field'] == 'data_needed'][0],
                          'the history, as it was written')

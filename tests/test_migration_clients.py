@@ -4,7 +4,7 @@ a client bank still verifies."""
 import sys
 import unittest
 
-from helpers import commit_all, git, read_json, read_view, succeeded, write_json
+from helpers import commit_all, edit_json, git, read_json, read_view, subject_record, succeeded
 from test_migration import fixture_workspace, updated
 
 sys.dont_write_bytecode = True
@@ -25,14 +25,13 @@ class ClientsMoveTests(unittest.TestCase):
         # The move of the AI Act marks names the mark too (test_migration_mark).
         self.assertEqual([name if name != 'banks' else 'clients' for name in before], [name for name in settings if name != 'mark'],
                          'the settings, clients where banks stood')
-        subject = lambda name: read_json(workspace / SUBJECTS / f'{name}.json')
-        self.assertEqual(['Harbour Bank', 'North Bank'], subject('credit-memo-assistant')['clients'], 'clients of the credit memo assistant')
-        self.assertEqual(['North Bank', 'Alpine Bank'], subject('branch-kiosks-pilot')['clients'], 'clients of the branch kiosks pilot')
-        self.assertEqual([], subject('mobile-onboarding')['clients'], 'clients of a subject that named no bank')
+        self.assertEqual(['Harbour Bank', 'North Bank'], subject_record(workspace, 'credit-memo-assistant')['clients'], 'clients of the credit memo assistant')
+        self.assertEqual(['North Bank', 'Alpine Bank'], subject_record(workspace, 'branch-kiosks-pilot')['clients'], 'clients of the branch kiosks pilot')
+        self.assertEqual([], subject_record(workspace)['clients'], 'clients of a subject that named no bank')
         for name in ('credit-memo-assistant', 'branch-kiosks-pilot', 'mobile-onboarding'):
-            self.assertNotIn('banks', subject(name), f'the banks of {name}')
+            self.assertNotIn('banks', subject_record(workspace, name), f'the banks of {name}')
         self.assertEqual([['Harbour Bank'], ['Harbour Bank', 'North Bank']],
-                         [[entry['previous'], entry['new']] for entry in subject('credit-memo-assistant')['history'] if entry['field'] == 'banks'][0],
+                         [[entry['previous'], entry['new']] for entry in subject_record(workspace, 'credit-memo-assistant')['history'] if entry['field'] == 'banks'][0],
                          'the history, as it was written')
         template = (workspace / 'templates' / 'intake-en.md').read_text(encoding='utf-8')
         self.assertIn('| Client banks | {clients} |', template, "the organisation's intake card template")
@@ -55,9 +54,7 @@ class ClientsMoveTests(unittest.TestCase):
     def test_a_workspace_that_listed_no_client_bank_moves_to_an_empty_list_of_clients_and_its_summary_never_names_clients(self):
         workspace = fixture_workspace(self)
         for path in [workspace / 'settings.json'] + sorted((workspace / SUBJECTS).glob('*.json')):
-            record = read_json(path)
-            record['banks'] = []
-            write_json(path, record)
+            edit_json(path, lambda record: record.update(banks=[]))
         git(workspace, 'rm', '-q', 'templates/intake-en.md')
         commit_all(workspace, 'No client bank')
 
@@ -65,7 +62,7 @@ class ClientsMoveTests(unittest.TestCase):
 
         self.assertEqual(0, run.returncode, f'exit code of the update, with output: {run.stdout}')
         self.assertEqual([], read_json(workspace / 'settings.json')['clients'], 'clients of the settings')
-        self.assertEqual([], read_json(workspace / SUBJECTS / 'credit-memo-assistant.json')['clients'], 'clients of a subject')
+        self.assertEqual([], subject_record(workspace, 'credit-memo-assistant')['clients'], 'clients of a subject')
         self.assertNotRegex(run.stdout, '(?i)client', 'the output of the update')
         succeeded(self, workspace, 'check', '-Today', '2026-03-05')
 
