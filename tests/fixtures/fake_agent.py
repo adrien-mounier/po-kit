@@ -84,6 +84,8 @@ import subprocess
 import sys
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parents[2] / 'scenarios'))
+from run import RUN_TIME  # noqa: E402  the runner's own pattern: importing the runner starts nothing
 VALUES = ('Note', 'Connections', 'Proposal', 'Found', 'Unavailable', 'Append', 'Preserve', 'Weekly', 'Snapshot', 'MeetingNotes',
           'Questions', 'Report', 'Say', 'Intake', 'SteeringNotes', 'Read', 'Changes', 'BacklogShow', 'BacklogApply', 'Order',
           'Alerts', 'Now', 'Since', 'Presentation', 'DayPlan', 'Waiting', 'Resolution', 'Finish')
@@ -109,7 +111,7 @@ def dated(text):
     today = date.today()
     if not OLD_KIT:
         offset = datetime.now().astimezone().isoformat()[-6:]
-        text = re.sub(r'(\{(?:today|workday[+-]\d+)\}T[0-9:.]+)\+01:00', lambda found: found[1] + offset, text)
+        text = RUN_TIME.sub(lambda found: found[1] + offset, text)
 
     def workday(found):
         at, step = today, -1 if found[1] == '-' else 1

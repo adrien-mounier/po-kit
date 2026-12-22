@@ -131,6 +131,9 @@ EXAMPLE_BANK = HERE / 'example-bank'
 INSTALLER = KIT / 'workspace-template' / 'tools' / 'install.py'
 NOW = datetime.now(timezone.utc)
 RUN_DAY = NOW.astimezone(timezone(timedelta(hours=12 - NOW.hour)))
+# A time at +01:00 after a date of the run, written at the offset of the run's clock; the fake agent of
+# the tests takes it from here.
+RUN_TIME = re.compile(r'(\{(?:today|workday[+-]\d+)\}T[0-9:.]+)\+01:00')
 # The installer and the register tool commit as whoever git knows on the machine, which may know
 # nobody. In a scenario the commits are those of a fictional PO.
 IDENTITY = {'GIT_AUTHOR_NAME': 'PO Kit scenarios', 'GIT_COMMITTER_NAME': 'PO Kit scenarios',
@@ -275,7 +278,7 @@ def set_run_date(text):
     {workday+N} as the Nth working day after it, {workday-N} before it; a time at +01:00 after one of
     these dates, at the offset of the run's clock."""
     offset = RUN_DAY.isoformat()[-6:]
-    text = re.sub(r'(\{(?:today|workday[+-]\d+)\}T[0-9:.]+)\+01:00', lambda found: found[1] + offset, text)
+    text = RUN_TIME.sub(lambda found: found[1] + offset, text)
     for part, form in (('{year}', '%Y'), ('{month}', '%Y-%m'), ('{today}', '%Y-%m-%d')):
         text = text.replace(part, RUN_DAY.strftime(form))
 

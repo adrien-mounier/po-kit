@@ -1211,7 +1211,7 @@ class DailyScenarioTests(ScenarioTestCase):
         said = []
         for hour in (0, 23):
             utc = datetime.now(timezone.utc)
-            # The machine's time zone, at a whole-hour offset from -12:00 to +14:00, that sets its clock at this hour now.
+            # The machine's time zone, at a whole-hour offset from -09:00 to +14:00, that sets its clock at this hour now.
             offset = (hour - utc.hour) % 24
             offset -= 24 if offset > 14 else 0
             folder = self.root / f'at {hour}'
