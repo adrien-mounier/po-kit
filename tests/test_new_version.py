@@ -278,6 +278,9 @@ class UpdateTests(NewVersionTestCase):
     def test_an_update_whose_installer_fails_at_any_step_leaves_the_workspace_working_with_the_kit_it_had_and_the_clone_where_it_was(self):
         machine = Machine(self)
         git(machine.kit, 'checkout', '-q', 'main')
+        # A workspace of an earlier kit, which the installer also migrates, in a commit of its own.
+        edit_json(machine.workspace / 'settings.json', lambda settings: settings.update(format_version=1))
+        git(machine.workspace, 'commit', '-q', '-am', 'An earlier kit')
         # What the PO has not saved, a line of the .gitignore, which the installer commits, among it.
         with open(machine.workspace / '.gitignore', 'ab') as ignore:
             ignore.write(b'state/mine/\n')
@@ -303,6 +306,7 @@ class UpdateTests(NewVersionTestCase):
                 succeeded(self, machine.workspace, 'morning', '-Now', NOW)
                 git(machine.workspace, 'checkout', '-q', '--', 'views')
                 before = machine.state()
+        self.assertIn('The workspace moved to format 2', said, 'the last step came after the migration')
         self.assertEqual(2, len(machine.copies()), 'the copies made before the two updates')
 
         # Once the publisher corrects it, the update goes through.
