@@ -40,9 +40,9 @@ _Avoid_: card, item, entry, note, ticket
 A stream of work the PO follows: a product the PO steers, a contribution to someone else's product, or a service rendered to the organisation.
 _Avoid_: project, workstream, initiative, epic
 
-**Client bank**:
-A bank of the group that the PO's subjects may concern, listed in the settings. A subject names the client banks it concerns; one that names none concerns them all.
-_Avoid_: affiliate, subsidiary, customer bank
+**Client**:
+An organisation, team or market the PO's subjects serve, listed by name in the settings when the PO wants to tell them apart. A subject names the clients it concerns; one that names none concerns them all. A PO who lists none never sees the word.
+_Avoid_: client bank, customer, account, stakeholder
 
 **Commitment**:
 Something one named person owes another, with or without a due date. Actions are commitments.
@@ -98,17 +98,17 @@ _Avoid_: transformation, impact, change management
 The agent's rating of a subject from 1 to 5, with one reason: its value, its feasibility or its risk. Proposed as an interpreted operation, it counts once the PO says yes.
 _Avoid_: rating, grade, priority
 
-**AI Act mark**:
-Whether a subject would be a high-risk use case under the EU AI Act, true or false, with its reason. A mark to check, never legal advice; shown beside the score, never in it.
-_Avoid_: compliance status, AI Act classification, risk score
+**Mark**:
+The answer, yes or no with its reason, to the one question the PO names in the settings for every subject, such as "AI Act high-risk" or "Uses patient data". Shown beside the score, never in it; never legal advice. A PO who names none has no mark.
+_Avoid_: check (the register tool's verification), flag, compliance status, AI Act mark
 
 **Clearance**:
-Whether someone with authority has approved work on a subject: cleared, pending, out of frame, or none, which is what a subject carries until a clearance is stated. It is independent of the horizon. (French: pastille « feu vert ».)
+Whether someone with authority has approved work on a subject: cleared, pending, missing gate, or none, which is what a subject carries until a clearance is stated. It is independent of the horizon. (French: pastille « feu vert ».)
 _Avoid_: approval status, validation, sign-off
 
-**Out of frame**:
-The clearance of a subject whose work exists while a mandatory gate is missing.
-_Avoid_: non-compliant, blocked, unapproved
+**Missing gate**:
+The clearance of a subject whose work exists while a mandatory gate is missing. (French: validation manquante.)
+_Avoid_: out of frame, non-compliant, blocked, unapproved
 
 **Gate**:
 A mandatory approval step defined by the organisation's governance, such as an architecture review before development.
@@ -259,11 +259,11 @@ The header of a view stating when it was generated, which register state it refl
 _Avoid_: header, metadata, footer
 
 **Portfolio view**:
-The view listing every active subject by horizon, with its clearance and its client banks. Asked for one client bank, it keeps to that bank's subjects and those that name no bank.
+The view listing every active subject by horizon, with its clearance and its clients. Asked for one client, it keeps to that client's subjects and those that name no client.
 _Avoid_: roadmap, board, portfolio overview
 
 **Ranked portfolio**:
-The view ranking the active subjects by value times feasibility, highest first, with risk, the AI Act mark and whether the work changes beside the score; the subjects without both scores follow, not scored. Asked for one client bank, it keeps to that bank's subjects and those that name no bank.
+The view ranking the active subjects by value times feasibility, highest first, with risk, the mark and whether the work changes beside the score; the subjects without both scores follow, not scored. Asked for one client, it keeps to that client's subjects and those that name no client.
 _Avoid_: priority list, leaderboard, scoring board
 
 **Proposed order**:
@@ -275,7 +275,7 @@ The agent's proposal to cut a ticket too large for one sprint into two to four s
 _Avoid_: breakdown, decomposition, sub-tasks
 
 **Intake card**:
-The view of a subject taken in from a request for an AI use case, written from a template: the problem, the client bank, who asks, the data needed and the expected gain, whether the work changes, and the clearance. A part not given is shown as such. A request taken in is a subject under Later, pending; a refused one is closed with its reason. (French: demande de cas d'usage.)
+The view of a subject taken in from a request a colleague sends the PO, written from a template: the problem, who asks, the expected gain, whether the work changes, the mark when the PO names one, and the clearance, with its clients when the PO lists clients. A part not given is shown as such. A request taken in is a subject under Later, pending; a refused one is closed with its reason. (French: fiche de demande.)
 _Avoid_: intake form, request form, use case sheet
 
 **Check report**:
