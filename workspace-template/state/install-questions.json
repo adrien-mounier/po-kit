@@ -1,0 +1,17 @@
+{
+    "tour": true,
+    "questions": {
+        "working_hours": {
+            "state": "skipped",
+            "times": 1
+        },
+        "backup": {
+            "state": "skipped",
+            "times": 1
+        },
+        "tools": {
+            "state": "skipped",
+            "times": 1
+        }
+    }
+}

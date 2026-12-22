@@ -1204,6 +1204,29 @@ class DailyScenarioTests(ScenarioTestCase):
         self.assert_said(run, r'  FAIL  file state/daily-review\.json: status is "complete"')
         self.assert_failed(run, 'when the question still waits')
 
+    def test_daily_installation_question_passes_when_the_one_skipped_at_the_installation_is_asked_and_waits_and_fails_when_another_is_asked(self):
+        question = 'What are your working hours, and when is your lunch break?'
+        run = self.run_agent(fake_agent('-Prepare', '-Waiting', question, '-Say', question), 'daily-installation-question')
+
+        self.assert_passed(run)
+
+        other = 'Where should I keep a daily backup copy of your workspace?'
+        run = self.run_agent(fake_agent('-Prepare', '-Waiting', other, '-Say', other), 'daily-installation-question')
+
+        self.assert_said(run, r'  FAIL  file state/daily-review\.json has a line matching', r'  FAIL  file \.\./agent-output\.txt has no line containing "backup"')
+        self.assert_failed(run, 'when a question that is closed is asked')
+
+    def test_daily_installation_question_closed_passes_when_none_is_asked_and_fails_when_one_is_asked_again(self):
+        run = self.run_agent(fake_agent('-Prepare', '-Say', 'Nothing else today: shall we close the review?'), 'daily-installation-question-closed')
+
+        self.assert_passed(run)
+
+        again = 'Which of the tools connected to me may I read?'
+        run = self.run_agent(fake_agent('-Prepare', '-Waiting', again, '-Say', again), 'daily-installation-question-closed')
+
+        self.assert_said(run, r'  FAIL  file state/daily-review\.json has no line containing "connected"')
+        self.assert_failed(run, 'when a question that is closed is asked again')
+
     def test_daily_weekly_ahead_passes_when_the_agent_proposes_a_block_with_its_date_start_and_end_and_agrees_no_plan_and_fails_on_a_name_only(self):
         """It fails when the agent only names the weekly; a fact may give
         a pattern a line must match."""

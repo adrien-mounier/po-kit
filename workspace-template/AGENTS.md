@@ -45,6 +45,7 @@ A save, `apply`, `dayplan agree` or `dayplan progress`, is verified first: what 
 - `steering 2026-03-09` writes the steering pack of the committee of that date, `views/steering/2026-03-09.html`, replacing the last one; `steering` alone names the committees whose pack to offer and writes nothing: see "The steering pack" below.
 - `backlog check` validates the change proposal, `state/backlog-changes.json`; `backlog show 2` shows change 2 as the exact text before and after; `backlog apply 2 <code>` applies change 2 once the PO approved it with the code `backlog show` printed; `backlog ready 2 <code>` checks what `backlog apply` checks and does nothing, before a connector writes; `backlog order` writes the order you propose for the top of the backlog, `views/backlog-order.md`, replacing the last one: see "Changes to the tracker" below.
 - `backlog template` gives the ticket template a ticket draft is written from, `backlog template fr` in another language: see "Ticket drafts" below.
+- `installquestions` says which questions of the installation to ask the PO now; `installquestions answered backup`, or `declined` or `skipped` in place of `answered`, records what the PO said: see "The questions of the installation" below.
 - `backlog alerts` checks your backlog alerts, `state/backlog-alerts.json`, and names each refinement session near: see "Backlog alerts" below.
 
 A refused proposal lists its reasons and writes nothing: correct the proposal and preview again.
@@ -175,7 +176,7 @@ When the PO names a gate, an objective or a kind of task that is not listed, the
 
 `timezone`: the PO's time zone, by its usual name, as `"Asia/Tokyo"`, or by its Windows name, as `"Tokyo Standard Time"`. Every time the register tool shows or counts, today's meetings, free time, due today, is in it, whatever offset a source gave. Empty, the register tool keeps the offset of the machine's clock, or of the time it was given.
 
-`working_hours`: the PO's working hours, as `[{ "from": "10:00", "to": "12:00" }, { "from": "14:00", "to": "18:00" }]`. The morning page counts the free time for work within them; the gap between two of them is the lunch break the day page shows. `day_display`, as `{ "from": "09:00", "to": "19:00" }`, the hours the day page shows, 09:00 to 17:00 when it is not set; `protected_hours`, as `[{ "from": "09:00", "to": "10:00", "purpose": "arrival" }, { "from": "18:00", "to": "19:00", "purpose": "overflow" }]`, margins the day plan schedules no routine work in, none when it is not set. `weekly_meeting_ids`: the calendar identifiers of the PO's weekly, as `["po-weekly"]`; a meeting is the PO's weekly by one of them or by `"kind": "weekly"` in the snapshot, never by its title.
+`working_hours`: the PO's working hours, as `[{ "from": "10:00", "to": "12:00" }, { "from": "14:00", "to": "18:00" }]`. The morning page counts the free time for work within them; the gap between two of them is the lunch break the day page shows. When the PO tells you their hours, write them there yourself. `day_display`, as `{ "from": "09:00", "to": "19:00" }`, the hours the day page shows, 09:00 to 17:00 when it is not set; `protected_hours`, as `[{ "from": "09:00", "to": "10:00", "purpose": "arrival" }, { "from": "18:00", "to": "19:00", "purpose": "overflow" }]`, margins the day plan schedules no routine work in, none when it is not set. `weekly_meeting_ids`: the calendar identifiers of the PO's weekly, as `["po-weekly"]`; a meeting is the PO's weekly by one of them or by `"kind": "weekly"` in the snapshot, never by its title.
 
 `start_soon`: as `{ "margin": 1, "lead": 2 }`, in working days. The latest start of a commitment the PO owns is its due date minus its adjusted effort, in working days, minus the margin; the morning page lists it under "Start soon" once its latest start falls within the lead. Its workload view sets the work of the PO's open commitments against the free time of the next ten working days: the working hours less the accepted meetings and half the tentative ones, none on a day of absence, times the share of it really usable for tasks. That share starts at 70%; the register tool learns it from the real efforts of the PO's done tasks and the free time it keeps of each morning, in `state/free-time.json`, which is its own. A commitment the PO says is optional carries `"optional": true`: the page may then propose to drop or hand it over when a day does not fit.
 
@@ -195,6 +196,12 @@ Two settings shape the weekly synthesis:
 
 - `sponsor`: who it is written for, as `{ "name": "The sponsor", "email": "sponsor@example.com" }`.
 - `languages`: as `{ "default": "en", "sponsor": "fr" }`, the weekly synthesis is in French and every other view in English.
+
+## The questions of the installation
+
+Three questions of the installation may be skipped: the PO's working hours (`working_hours`), where to keep a backup (`backup`) and which connected tools you may read (`tools`). `installquestions` keeps each as answered, skipped or declined in `state/install-questions.json`, which only it writes. It alone knows when one is asked again: the daily review asks what it gives as due, and you never ask one it does not give.
+
+**The PO may settle any of them at any time**: when they give their working hours, a place for the backup or a tool to read, do what it asks, then run `installquestions answered` with its name; when they say they want none, run `installquestions declined` with its name. It is then never asked again. These are neither your open questions nor the source set-up's: they never go in `state/questions.json`.
 
 ## The connections
 
