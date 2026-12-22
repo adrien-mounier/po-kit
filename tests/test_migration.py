@@ -55,6 +55,7 @@ class MigrationTests(unittest.TestCase):
                          'files the kit owns in the migration commit')
         self.assertEqual('', git(workspace, 'status', '--porcelain'), 'changes left out of the commits')
         succeeded(self, workspace, 'check', '-Today', '2026-03-05')
+        succeeded(self, workspace, 'verify', 'views/sent/portfolio-harbour-bank.md', '--historical')
 
         # A second update finds the format at 2: it moves nothing and commits nothing.
         files, head = snapshot(workspace), git(workspace, 'rev-parse', 'HEAD')
