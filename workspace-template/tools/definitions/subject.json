@@ -4,7 +4,7 @@
     "status": { "type": "text", "allowed": ["active", "closed"], "default": "active" },
     "kind": { "type": "text", "required": true, "allowed": ["product", "contribution", "service"] },
     "horizon": { "type": "text", "required": true, "allowed": ["now", "next", "later"] },
-    "clearance": { "type": "text", "allowed": ["cleared", "pending", "out of frame", "none"], "default": "none" },
+    "clearance": { "type": "text", "allowed": ["cleared", "pending", "missing gate", "none"], "default": "none" },
     "cleared_by": { "type": "text" },
     "cleared_on": { "type": "date" },
     "owning_entity": { "type": "text" },

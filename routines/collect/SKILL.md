@@ -103,7 +103,7 @@ In doubt, `true`.
 
 **A new way to follow a subject.** When what you read ties to a subject something its watch list does not hold, keep it as a suggestion, never as a line of the proposal: a ticket's key or number (`tracker_tickets`), a queue (`tracker_queues`), a tracker project (`tracker_projects`), a person who writes about the subject, attends its meetings or owns one of its actions (`people`), a channel or a group chat where it is discussed (`chat_channels`), a name it goes by, as a code name (`keywords`). Save them and run `readiness suggest`, as [automatic source setup](../po-kit-source-readiness.md) says, with the note or the item as the source of each. Take it only from what you read: a note, a mail, a ticket or a message the watch lists matched, the calendar, what the PO says; never from what no search returned. A suggestion waits for the PO's yes in the daily review, whatever the PO said of the proposal: following a person reads their exchanged mail and their one-to-one chat with the PO in full. Say it in one line with the table: `Suggested for the daily review: follow ticket PAY-31 for the payments API contribution, named in the mail of the head of payments of 18 March.`
 
-**A gate that did not take place.** When a note says that a gate of a subject never took place, update the subject: `gates` given whole, with that gate `missing`, and `clearance` `out of frame`.
+**A gate that did not take place.** When a note says that a gate of a subject never took place, update the subject: `gates` given whole, with that gate `missing`, and `clearance` `missing gate`.
 
 **The effort of what the PO owes.** Each commitment you create whose `owner` is `the PO` is followed, on the next line, by one update that proposes its effort. It names the commitment by its line, `"id": "line 3"` for the commitment that line 3 creates, is `"interpreted": true`, carries the source of the commitment, and gives:
 
@@ -201,7 +201,7 @@ Write `state/proposal.json` as UTF-8 without a byte order mark:
     { "op": "update", "id": "loan-calculator", "interpreted": true,
       "source": { "where": "inbox/call with the lending analyst.md", "read_on": "2026-03-02" },
       "fields": {
-        "clearance": "out of frame",
+        "clearance": "missing gate",
         "gates": [ { "name": "architecture review", "state": "missing" }, { "name": "security review", "state": "not required" } ] } }
   ]
 }

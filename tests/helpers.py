@@ -355,7 +355,7 @@ def built_week():
                          {'source': 'mail', 'cutoff': '2026-03-03T08:20:00+01:00', 'items': 14}],
         'operations': [
             subject_operation(clearance='cleared', cleared_by='the sponsor', cleared_on='2026-02-20', objectives=[1]),
-            subject_operation(title='Branch kiosks pilot', horizon='next', clearance='out of frame', evidence_level='reported'),
+            subject_operation(title='Branch kiosks pilot', horizon='next', clearance='missing gate', evidence_level='reported'),
             subject_operation(title='Paper statements', horizon='later'),
             commitment(title='Present the onboarding pilot to the retail steering committee', subject='line 1', owner='the PO', due_date='2026-03-20', objectives=[1]),
             commitment(title='Send the onboarding figures to the sponsor', subject='line 1', evidence_level='reported'),

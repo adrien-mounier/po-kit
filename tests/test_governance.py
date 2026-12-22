@@ -54,9 +54,9 @@ def gates(architecture=None, security=None):
 
 
 class GovernanceTests(unittest.TestCase):
-    def test_view_governance_shows_every_active_subject_with_its_clearance_and_the_state_of_each_gate_the_settings_list_lists_apart_those_missing_a_gate_or_out_of_frame_and_those_of_now_and_next_to_confirm(self):
+    def test_view_governance_shows_every_active_subject_with_its_clearance_and_the_state_of_each_gate_the_settings_list_lists_apart_those_missing_a_gate_or_whose_clearance_is_missing_gate_and_those_of_now_and_next_to_confirm(self):
         workspace = governance_workspace(
-            self, subject_operation(title='Mobile onboarding', clearance='out of frame', gates=gates('done', 'missing')),
+            self, subject_operation(title='Mobile onboarding', clearance='missing gate', gates=gates('done', 'missing')),
             subject_operation(title='Credit memo drafting', horizon='next', clearance='cleared', cleared_by='the sponsor', cleared_on='2026-02-20', gates=gates('done', 'planned')),
             subject_operation(title='Complaint triage assistant', horizon='later', clearance='pending', gates=gates('missing')),
             subject_operation(title='Paper statements', horizon='later', gates=gates('not required', 'unknown')),
@@ -73,24 +73,28 @@ class GovernanceTests(unittest.TestCase):
             'Branch kiosks pilot [branch-kiosks-pilot] | Cleared by the sponsor on 2026-02-20 | Done | -',
             'Complaint triage assistant [complaint-triage-assistant] | Pending | **Missing** | -',
             'Credit memo drafting [credit-memo-drafting] | Cleared by the sponsor on 2026-02-20 | Done | Planned',
-            'Mobile onboarding [mobile-onboarding] | **Out of frame** | Done | **Missing**',
+            'Mobile onboarding [mobile-onboarding] | **Missing gate** | Done | **Missing**',
             'Paper statements [paper-statements] | None | Not required | Unknown',
             'Payments API contribution [payments-api-contribution] | Pending | Unknown | -']), under_heading(view, '## Gates'), 'every subject by title, each gate in its column')
         self.assertEqual('\n'.join([
             '### Missing',
             '- Complaint triage assistant [complaint-triage-assistant]: missing: architecture review',
-            '- Mobile onboarding [mobile-onboarding]: out of frame; missing: security review',
+            '- Mobile onboarding [mobile-onboarding]: missing gate; missing: security review',
             '### To confirm',
             '- Branch kiosks pilot [branch-kiosks-pilot] (Now): not stated: security review',
             '- Payments API contribution [payments-api-contribution] (Next): clearance pending; unknown: architecture review; not stated: security review']),
-            under_heading(view, '## Needs attention'), 'missing a gate or out of frame, then Now and Next to confirm; Later never to confirm')
+            under_heading(view, '## Needs attention'), 'missing a gate or whose clearance is missing gate, then Now and Next to confirm; Later never to confirm')
         self.assertNotEqual(0xEF, (workspace / 'views' / 'governance.md').read_bytes()[0], 'the view opens with a byte order mark')
         succeeded(self, workspace, 'verify', 'views/governance.md')
+        succeeded(self, workspace, 'view', 'governance', 'fr', '-Now', MORNING)
+        view = read_view_lf(workspace, 'governance.md')
+        self.assertIn('Mobile onboarding [mobile-onboarding] | **Validation manquante** | Fait | **Manquant**', under_heading(view, '## Validations'), 'in French')
+        self.assertIn('- Mobile onboarding [mobile-onboarding]: validation manquante; manque : security review', view, 'in French')
 
     def test_view_governance_keeps_to_one_client_and_writes_in_french_and_says_so_when_nothing_needs_attention_or_the_settings_list_no_gate(self):
         workspace = governance_workspace(
             self, subject_operation(title='Mobile onboarding', clients=['Harbour Bank'], gates=gates('done', 'done')),
-            subject_operation(title='Payment dispute triage', clients=['North Bank'], clearance='out of frame', gates=gates('missing')))
+            subject_operation(title='Payment dispute triage', clients=['North Bank'], clearance='missing gate', gates=gates('missing')))
 
         succeeded(self, workspace, 'view', 'governance', 'fr', 'client', 'Harbour', 'Bank', '-Now', MORNING)
 
@@ -171,7 +175,7 @@ class GovernanceTests(unittest.TestCase):
         workspace = new_workspace(self)
         edit_json(workspace / 'settings.json', lambda settings: settings.update(gates=['data | privacy']))
         commit_all(workspace, 'A gate with a pipe')
-        set_proposal(workspace, {'operations': [subject_operation(title='Mobile\nonboarding', clearance='out of frame', gates=[{'name': 'data | privacy', 'state': 'missing'}])]})
+        set_proposal(workspace, {'operations': [subject_operation(title='Mobile\nonboarding', clearance='missing gate', gates=[{'name': 'data | privacy', 'state': 'missing'}])]})
         succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
         succeeded(self, workspace, 'view', 'governance', '-Now', MORNING)
@@ -181,7 +185,7 @@ class GovernanceTests(unittest.TestCase):
         row = [line for line in view.split('\n') if line.startswith('| Mobile')][0]
         # A cell boundary is a pipe that no backslash escapes.
         self.assertEqual(header.replace('\\|', '').count('|'), row.replace('\\|', '').count('|'), f'as many columns in the header as in a row: {header} / {row}')
-        self.assertEqual('\n'.join(['### Missing', '- Mobile onboarding [mobile-onboarding]: out of frame; missing: data | privacy', '### To confirm', 'None.']),
+        self.assertEqual('\n'.join(['### Missing', '- Mobile onboarding [mobile-onboarding]: missing gate; missing: data | privacy', '### To confirm', 'None.']),
                          under_heading(view, '## Needs attention'), 'the title on one line, and None to confirm')
 
 

@@ -7,7 +7,7 @@ from helpers import (add_inbox_note, assert_refused, committed, edit_json, git, 
                      record_operation, register_state, set_collect_proposal, set_proposal, snapshot, subject_operation, succeeded, unsaved,
                      update_operation, workspace_with_subject, write_file)
 
-MISSING_GATE = r'subject under Now with a missing gate \(architecture review\) and a clearance other than out of frame'
+MISSING_GATE = r'subject under Now with a missing gate \(architecture review\) and a clearance other than missing gate'
 STALE_SUBJECT = '### Subject under Now not updated for more than 7 day(s)'
 SOURCE_NOT_READ = '### Source not read for more than 3 day(s)'
 
@@ -155,15 +155,15 @@ class CheckTests(unittest.TestCase):
                                     "The pilot branches are not staffed [R-2026-001] (subject 'D-2026-001')"]),
                          listed(report, '### Reference to a missing record'), 'references to a missing record')
 
-    def test_a_cleared_subject_without_a_name_and_a_date_a_subject_under_now_with_a_missing_gate_that_is_not_out_of_frame_and_a_taken_decision_without_its_author_are_errors(self):
+    def test_a_cleared_subject_without_a_name_and_a_date_a_subject_under_now_with_a_missing_gate_whose_clearance_is_not_missing_gate_and_a_taken_decision_without_its_author_are_errors(self):
         workspace = checked_workspace(self, subject_operation(title='Card dispute handling'), subject_operation(title='Branch kiosks pilot'),
                                       subject_operation(title='Paper statements', horizon='next'))
         edit_json(workspace / 'settings.json', lambda settings: settings.update(gates=['architecture review', 'security review']))
         missing = [{'name': 'security review', 'state': 'done'}, {'name': 'architecture review', 'state': 'missing'}]
         edit_record(workspace, 'subjects/card-dispute-handling.json', lambda record: record.update(clearance='cleared', cleared_by='the sponsor'))
         edit_record(workspace, 'subjects/mobile-onboarding.json', lambda record: record.update(clearance='pending', gates=missing))
-        # Out of frame is what a subject with a missing gate must say, and the rule is about Now only.
-        edit_record(workspace, 'subjects/branch-kiosks-pilot.json', lambda record: record.update(clearance='out of frame', gates=missing))
+        # Missing gate is the clearance a subject with a missing gate must have, and the rule is about Now only.
+        edit_record(workspace, 'subjects/branch-kiosks-pilot.json', lambda record: record.update(clearance='missing gate', gates=missing))
         edit_record(workspace, 'subjects/paper-statements.json', lambda record: record.update(clearance='pending', gates=missing))
         edit_record(workspace, 'decisions/2026/D-2026-001.json', lambda record: record.update(decided_by=None))
 
@@ -173,7 +173,7 @@ class CheckTests(unittest.TestCase):
         self.assertEqual('Card dispute handling [card-dispute-handling]', listed(report, '### Cleared subject without a name and a date'),
                          'cleared subjects without a name and a date')
         self.assertEqual('Mobile onboarding [mobile-onboarding] (architecture review)',
-                         listed(report, '### Subject under Now with a missing gate and a clearance other than out of frame'), 'subjects with a missing gate')
+                         listed(report, '### Subject under Now with a missing gate and a clearance other than missing gate'), 'subjects with a missing gate')
         self.assertEqual('Open the pilot to ten branches [D-2026-001]', listed(report, '### Taken decision without its author'), 'taken decisions without their author')
         self.assertRegex(run.stdout, r'(?im)^Check: 3 error\(s\), 0 warning\(s\)\.', 'output')
 
@@ -521,13 +521,17 @@ class CheckTests(unittest.TestCase):
         set_proposal(workspace, {'operations': [
             update_operation('mobile-onboarding', gates=missing),
             subject_operation(title='Branch kiosks pilot', clearance='pending', gates=missing),
-            # Under Next, or out of frame, a missing gate breaks no rule.
+            # Under Next, or with the clearance missing gate, a missing gate breaks no rule.
             subject_operation(title='Paper statements', horizon='next', gates=missing),
-            subject_operation(title='Card dispute handling', clearance='out of frame', gates=missing)]})
+            subject_operation(title='Card dispute handling', clearance='missing gate', gates=missing)]})
 
         assert_refused(self, workspace, f"(?i)Line 1: {MISSING_GATE}: its clearance is 'cleared'", f"(?i)Line 2: {MISSING_GATE}: its clearance is 'pending'")
 
-        set_proposal(workspace, {'operations': [update_operation('mobile-onboarding', gates=missing, clearance='out of frame')]})
+        # Out of frame, the employer's phrase it replaced, is no clearance.
+        set_proposal(workspace, {'operations': [update_operation('mobile-onboarding', clearance='out of frame')]})
+        assert_refused(self, workspace, "Line 1: field 'clearance' is 'out of frame'; allowed: cleared, pending, missing gate, none")
+
+        set_proposal(workspace, {'operations': [update_operation('mobile-onboarding', gates=missing, clearance='missing gate')]})
         run = succeeded(self, workspace, 'apply', '-Today', '2026-03-03')
 
         self.assertRegex(run.stdout, r'(?im)^Check: 0 error\(s\)', 'summary of the check')
@@ -553,7 +557,7 @@ class CheckTests(unittest.TestCase):
         workspace = workspace_with_cleared_subject(self)
         set_proposal(workspace, {'operations': [
             update_operation('mobile-onboarding', gates=[{'name': 'architecture review', 'state': 'missing'}]),
-            update_operation('mobile-onboarding', clearance='out of frame')]})
+            update_operation('mobile-onboarding', clearance='missing gate')]})
         before = snapshot(workspace)
 
         succeeded(self, workspace, 'preview')
@@ -567,7 +571,7 @@ class CheckTests(unittest.TestCase):
 
         succeeded(self, workspace, 'apply', '-Today', '2026-03-03')
 
-        self.assertEqual('out of frame', read_json(workspace / 'register' / 'subjects' / 'mobile-onboarding.json')['clearance'], 'clearance recorded')
+        self.assertEqual('missing gate', read_json(workspace / 'register' / 'subjects' / 'mobile-onboarding.json')['clearance'], 'clearance recorded')
 
     def test_a_register_whose_records_were_corrected_superseded_and_closed_by_the_register_tool_is_in_order(self):
         workspace = checked_workspace(self)

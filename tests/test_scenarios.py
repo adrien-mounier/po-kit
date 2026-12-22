@@ -356,15 +356,15 @@ class CollectScenarioTests(ScenarioTestCase):
                          r'  ok    file views/portfolio\.md has no line containing "Present the target journey"')
         self.assert_no_fail(run)
 
-    def test_collect_a_missing_gate_passes_when_the_subject_gets_its_gate_missing_and_goes_out_of_frame_as_the_portfolio_view_shows(self):
+    def test_collect_a_missing_gate_passes_when_the_subject_gets_its_gate_missing_and_its_clearance_missing_gate_as_the_portfolio_view_shows(self):
         note = 'security-review.md'
         gates = [{'name': 'architecture review', 'state': 'done'}, {'name': 'security review', 'state': 'missing'}]
-        run = self.run_agent(self.collect_agent(note, [update_operation('mobile-onboarding', clearance='out of frame', gates=gates)]), 'collect-missing-gate')
+        run = self.run_agent(self.collect_agent(note, [update_operation('mobile-onboarding', clearance='missing gate', gates=gates)]), 'collect-missing-gate')
 
         self.assert_passed(run)
-        for fact in (r'gates\[0\]\.state is "done"', r'gates\[1\]\.state is "missing"', 'clearance is "out of frame"'):
+        for fact in (r'gates\[0\]\.state is "done"', r'gates\[1\]\.state is "missing"', 'clearance is "missing gate"'):
             self.assert_said(run, f'  ok    record mobile-onboarding: {fact}')
-        self.assert_said(run, r'  ok    file views/portfolio\.md has a line containing "\*\*Out of frame\*\*"')
+        self.assert_said(run, r'  ok    file views/portfolio\.md has a line containing "\*\*Missing gate\*\*"')
         self.assert_no_fail(run)
 
     def test_collect_a_position_passes_when_the_position_is_recorded_as_reported_and_the_guess_at_its_motives_as_hypothesis(self):

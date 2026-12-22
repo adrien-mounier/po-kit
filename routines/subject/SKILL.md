@@ -39,7 +39,7 @@ Creating a subject takes the answers below, its clients only when `settings.json
 | Its kind | `kind` | `product` (a product the PO steers), `contribution` (to someone else's product) or `service` (rendered to the organisation) |
 | Its horizon | `horizon` | `now`, `next` or `later` |
 | Which clients it concerns, only when `settings.json` lists clients | `clients` | the names of the clients, as `settings.json` lists them under `clients`; an empty list when the PO says "none" or "all": the subject concerns them all |
-| Its clearance, who gave it and when | `clearance`, `cleared_by`, `cleared_on` | `cleared` (with who and the date), `pending`, `out of frame` (work exists while a mandatory gate is missing) or `none` |
+| Its clearance, who gave it and when | `clearance`, `cleared_by`, `cleared_on` | `cleared` (with who and the date), `pending`, `missing gate` (work exists while a mandatory gate is missing) or `none` |
 | The state of each gate | `gates` | one `{ "name": ..., "state": ... }` per gate that `settings.json` lists; the state is `unknown`, `not required`, `missing`, `planned` or `done` |
 | Its watch list | `watch_list` | `people`, `keywords`, `tracker_projects`, `tracker_tickets`, `tracker_queues`, `chat_channels`; unknown mappings may stay empty |
 | Its next step | `next_step`, `next_date`, `next_date_confirmed` | text; a date when the PO gives one; confirmed is `true` when the PO says the date is confirmed |

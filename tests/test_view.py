@@ -77,16 +77,16 @@ class ViewTests(unittest.TestCase):
         self.assertEqual('Mobile onboarding [mobile-onboarding] | Product | None |  | ', rows(view, 'Now'), 'subjects under Now')
         self.assertNotRegex(view, '(?i)Paper statements|paper-statements', 'the closed subject appears in the view')
 
-    def test_a_cleared_subject_says_who_cleared_it_and_when_and_a_subject_out_of_frame_is_shown_as_such_unlike_a_pending_or_a_cleared_one(self):
+    def test_a_cleared_subject_says_who_cleared_it_and_when_and_a_subject_whose_clearance_is_missing_gate_is_shown_as_such_unlike_a_pending_or_a_cleared_one(self):
         workspace = workspace_with_subjects(self, dict(title='Mobile onboarding', clearance='cleared', cleared_by='the sponsor', cleared_on='2026-02-20'),
-                                            dict(title='Branch kiosks pilot', clearance='out of frame'),
+                                            dict(title='Branch kiosks pilot', clearance='missing gate'),
                                             # Who cleared a subject is shown when it is cleared, and only then.
                                             dict(title='Card dispute handling', clearance='pending', cleared_by='the tech lead', cleared_on='2026-01-10'))
 
         succeeded(self, workspace, 'view', '-Now', MORNING)
 
         shown = rows(read_view(workspace), 'Now').split('\n')
-        self.assertEqual('Branch kiosks pilot [branch-kiosks-pilot] | Product | **Out of frame** |  | ', shown[0], 'the subject out of frame')
+        self.assertEqual('Branch kiosks pilot [branch-kiosks-pilot] | Product | **Missing gate** |  | ', shown[0], 'the subject whose clearance is missing gate')
         self.assertEqual('Card dispute handling [card-dispute-handling] | Product | Pending |  | ', shown[1], 'the pending subject')
         self.assertEqual('Mobile onboarding [mobile-onboarding] | Product | Cleared by the sponsor on 2026-02-20 |  | ', shown[2], 'the cleared subject')
 
@@ -179,14 +179,14 @@ class ViewTests(unittest.TestCase):
 
     def test_a_french_view_says_of_each_subject_its_kind_and_its_clearance_in_french_and_names_the_sources_the_last_collect_did_not_cover(self):
         workspace = workspace_with_subjects(self, dict(title='Mobile onboarding', kind='product', clearance='pending'),
-                                            dict(title='Branch kiosks pilot', kind='contribution', clearance='out of frame'), dict(title='Card dispute handling'))
+                                            dict(title='Branch kiosks pilot', kind='contribution', clearance='missing gate'), dict(title='Card dispute handling'))
         set_collect_proposal(workspace, '2026-03-02T08:30:00+01:00', ['notes', 'mail', 'tracker', 'chat'])
         succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
         succeeded(self, workspace, 'view', 'fr', '-Now', MORNING)
 
         shown = rows(read_view(workspace), 'Maintenant').split('\n')
-        self.assertEqual('Branch kiosks pilot [branch-kiosks-pilot] | Contribution | **Hors cadre** |  | ', shown[0], 'the subject out of frame')
+        self.assertEqual('Branch kiosks pilot [branch-kiosks-pilot] | Contribution | **Validation manquante** |  | ', shown[0], 'the subject whose clearance is missing gate')
         self.assertEqual('Card dispute handling [card-dispute-handling] | Produit | Aucun |  | ', shown[1], 'the subject without clearance')
         self.assertEqual('Mobile onboarding [mobile-onboarding] | Produit | En attente |  | ', shown[2], 'the pending subject')
         self.assertRegex(stamp(self, workspace, 'Vue portefeuille', 'Maintenant'),
