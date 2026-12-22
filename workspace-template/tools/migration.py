@@ -13,8 +13,10 @@ first line and defines move(w), which changes w in place and returns the lines o
 none when it moved nothing:
   w.settings  the settings, as read_json reads them;
   w.records   every record of the register, by its path from the workspace (register/subjects/x.json);
+  w.subjects  the records of the subjects among them;
   w.read(name), w.write(name, text)   any other file of the workspace, as text.
-A record is written only when a move changed it; the settings always, at format 2. Standard library
+rename(fields, old, new), below, renames a field of the settings or of a record where it stands. A
+record is written only when a move changed it; the settings always, at format 2. Standard library
 only.
 """
 import copy
@@ -27,6 +29,8 @@ import subprocess
 from register import Stop, as_written, is_number, json_text, read_all_text, read_json, stop, within_depth, write_text
 
 MOVES = Path(os.path.abspath(__file__)).parent / 'moves'
+# The format of the settings this kit reads, and the migration writes.
+FORMAT = 2
 
 
 class Workspace:
@@ -37,6 +41,10 @@ class Workspace:
         self.records = {path.relative_to(folder).as_posix(): read(path) for path in sorted((folder / 'register').rglob('*.json'))}
         self.texts = {}
 
+    @property
+    def subjects(self):
+        return [record for path, record in self.records.items() if path.startswith('register/subjects/') and isinstance(record, dict)]
+
     def read(self, name):
         """A file of the workspace as text, as a move left it; None when there is none."""
         path = self.folder / name
@@ -44,6 +52,16 @@ class Workspace:
 
     def write(self, name, text):
         self.texts[name] = text
+
+
+def rename(fields, old, new):
+    """Renames a field where it stands, whatever its case: True when the fields held it."""
+    if not any(name.casefold() == old for name in fields):
+        return False
+    items = list(fields.items())
+    fields.clear()
+    fields.update((new if name.casefold() == old else name, value) for name, value in items)
+    return True
 
 
 def read(path):
@@ -59,7 +77,7 @@ def prepare(folder):
     folder = Path(folder)
     try:
         settings = read(folder / 'settings.json')
-        if is_number(settings.get('format_version')) and settings['format_version'] >= 2:
+        if is_number(settings.get('format_version')) and settings['format_version'] >= FORMAT:
             return None
         changes = unsaved(folder, 'register')
         if changes:
@@ -68,20 +86,20 @@ def prepare(folder):
                  *(f'- {name}' for name in changes),
                  'Put them back as they are in the last commit, then run this installer again.')
         w = Workspace(folder, settings)
-        before = copy.deepcopy((w.settings, w.records))
+        before = copy.deepcopy(w.records)
         summary = []
         for path in sorted(MOVES.glob('*.py')):
             spec = importlib.util.spec_from_file_location(f'moves.{path.stem}', path)
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
             summary += module.move(w) or []
-        w.settings['format_version'] = 2
+        w.settings['format_version'] = FORMAT
     except Stop:
         raise
     except Exception as error:
         stop(f'The workspace could not be moved to the shape of the new kit: {" ".join(str(error).split()) or type(error).__name__}. Nothing was updated.',
              'Correct the cause, then run this installer again.')
-    files = {name: json_text(within_depth(record, 20)) + '\n' for name, record in w.records.items() if record != before[1][name]}
+    files = {name: json_text(within_depth(record, 20)) + '\n' for name, record in w.records.items() if record != before[name]}
     # The settings keep the indent the PO edits them in.
     files['settings.json'] = json.dumps(as_written(w.settings), ensure_ascii=False, indent=2) + '\n'
     files.update(w.texts)
@@ -111,7 +129,7 @@ def commit(folder, files, summary):
             (folder / name).parent.mkdir(parents=True, exist_ok=True)
             write_text(folder / name, text)
         git('add', '--', *files)
-        git('commit', '-q', '-m', 'Migrate the workspace to format 2', *(['-m', '\n'.join(summary)] if summary else []), '--', *files)
+        git('commit', '-q', '-m', f'Migrate the workspace to format {FORMAT}', *(['-m', '\n'.join(summary)] if summary else []), '--', *files)
     except BaseException:
         for name, data in kept.items():
             if data is not None:

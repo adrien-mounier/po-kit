@@ -6,7 +6,8 @@ e86c66f, the tip of spec/113 before any change of step 4:
 
     uv run --no-project --python 3.12 python tests/fixtures/workspace-before-step-4/make.py
 
-Run on a later kit, it makes another workspace, or stops: the bundle is never made again. The workspace
+Run again, it overwrites the bundle with what the kit it runs from makes, on a later kit another
+workspace, unless it stops first: never run it again unless the fixture is to change. The workspace
 goes through the kit's own commands wherever one exists (the installer, apply, view), and the rest is
 written as the PO or the agent writes it: the settings and the PO's own files by hand, the open
 questions as a routine leaves them, and a commit by hand for what no command commits. The bundle holds

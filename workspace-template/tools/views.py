@@ -15,7 +15,7 @@ import os
 import re
 import subprocess
 
-from register import (NEWLINE, TOOLS, WORKSPACE, display_timestamp, each, field, git, holds, listed_files, matches, ps_format, read_json,
+from register import (NEWLINE, TOOLS, WORKSPACE, display_timestamp, each, field, git, holds, listed_files, matches, piped, ps_format, read_json,
                       read_timestamp, read_all_text, sort_object, stop, text_of, trim, trim_end, truthy, unique, write_text)
 import records
 
@@ -181,6 +181,11 @@ def format_clearance(subject, clearance, by, on):
 def mark_name(r):
     """The name the settings give the mark, as written; empty when they name none."""
     return trim(text_of(field(r.settings, 'mark')))
+
+
+def listed_clients(r):
+    """The clients the settings list; none when they list none."""
+    return [client for client in piped(field(r.settings, 'clients')) if truthy(client)]
 
 
 def format_mark(subject, yes, no, not_given):

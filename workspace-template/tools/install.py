@@ -232,7 +232,7 @@ def install():
             git('reset', '-q', '--keep', head.stdout.strip().decode())
             stop(f'The workspace could not be moved to the shape of the new kit: {error}. The update was undone: the workspace is as it was, with its kit.',
                  'Correct the cause, then run this installer again.')
-        say('The workspace moved to format 2, in a commit after the update.', *(f'  {line}' for line in migrating[1]), end=os.linesep)
+        say(f'The workspace moved to format {migration.FORMAT}, in a commit after the update.', *(f'  {line}' for line in migrating[1]), end=os.linesep)
 
     # --- The routines ---------------------------------------------------------------------------
     # Each routine replaces the folder installed before, and carries the mark of the installer.

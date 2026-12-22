@@ -6,8 +6,15 @@ import re
 
 LINE = 'Data needed, before the update: '
 # The line that holds the placeholder, with a heading just above it and the blank line after each.
+# ponytail: the line is the unit: anything else on it goes with it, another placeholder too, and a
+# heading just above is taken for the placeholder's own. Cut by table cell or section if a template
+# mixes them.
 TEMPLATE_LINE = re.compile(r'(?m)^(?:#.*\r?\n(?:[ \t]*\r?\n)?)?.*\{data_needed\}.*(?:\r?\n(?:[ \t]*\r?\n)?|$)')
-# ponytail: a question is on the data needed when it names them, in English or French; a question worded otherwise stays.
+# ponytail: an open question records the subject it is about, never the field it asks, so one is taken
+# to be on the data needed when its question or its recommended answer names them, in English or
+# French. One worded otherwise stays, for the PO to dismiss; one that names them for another reason,
+# as whether the data can be had, is dropped too. A field on each question naming what it asks would
+# end the guess.
 ON_DATA_NEEDED = re.compile(r'(?i)data[ _]needed|données nécessaires')
 QUESTIONS = 'state/questions.json'
 
@@ -15,8 +22,8 @@ QUESTIONS = 'state/questions.json'
 def move(w):
     said = []
     moved = []
-    for path, record in w.records.items():
-        if not path.startswith('register/subjects/') or not isinstance(record, dict) or 'data_needed' not in record:
+    for record in w.subjects:
+        if 'data_needed' not in record:
             continue
         answer = record.pop('data_needed')
         if isinstance(answer, str) and answer.strip():

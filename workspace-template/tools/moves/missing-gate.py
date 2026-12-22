@@ -2,7 +2,7 @@
 
 
 def move(w):
-    moved = [record for record in w.records.values() if record.get('clearance') == 'out of frame']
+    moved = [record for record in w.subjects if record.get('clearance') == 'out of frame']
     for record in moved:
         record['clearance'] = 'missing gate'
     if not moved:
