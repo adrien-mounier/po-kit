@@ -13,7 +13,10 @@ Run again, it replaces what the kit owns with the kit's current version, and not
   in the skills folder   one folder per routine of the kit, named after it, and the reference
                          files the routines share, named po-kit-<name>.md
 The register, the inbox, the views, the state, the settings and the connections are the PO's: an
-update never touches them. The workspace records the kit version in tools/kit-version.txt. A folder
+update never touches them, but once. A workspace made by an earlier kit, its settings older than
+format 2, has its data moved to the shape of this kit by the migration (migration.py): only from a
+register with no unsaved change, all or nothing, in a commit of its own after the update's, with a
+summary of what it moved. The workspace records the kit version in tools/kit-version.txt. A folder
 of the skills folder is the kit's when the installer left its mark in it: one that carries the name
 of a routine without that mark stops the installation, and stays as it is.
 
@@ -33,7 +36,8 @@ import sys
 import tempfile
 
 sys.dont_write_bytecode = True
-from register import committer_known, crashed, text_lines, write_text
+import migration
+from register import Stop, committer_known, crashed, text_lines, write_text
 KIT = Path(os.path.abspath(__file__)).parents[2]
 TEMPLATE = KIT / 'workspace-template'
 # What the kit owns in a workspace: tools/, the Markdown files at the top of the template (the
@@ -127,6 +131,9 @@ def main():
     os.environ['PYTHONIOENCODING'] = 'utf-8'
     try:
         return install()
+    except Stop as stopped:
+        say(*stopped.lines)
+        return 1
     except Exception as error:
         return crashed(error)
 
@@ -187,6 +194,9 @@ def install():
     elif not os.path.exists(os.path.join(WORKSPACE, '.git')) or not any(
             os.path.exists(os.path.join(WORKSPACE, 'tools', name)) for name in ('register.py', 'register.ps1')):
         stop(f'{WORKSPACE} holds files and is not a workspace.', 'Give the location of a workspace to update it, or a new or empty folder to create one.')
+    # A workspace made by an earlier kit moves to the shape of this one: worked out before anything
+    # is written, so that a refusal or a failure leaves the workspace as it was.
+    migrating = migration.prepare(WORKSPACE)
 
     for name in KIT_OWNED[:-1]:
         copy_replacing(TEMPLATE / name, os.path.join(WORKSPACE, name))
@@ -212,6 +222,14 @@ def install():
     git('add', '-A', '--', *paths)
     if subprocess.run(['git', '-C', WORKSPACE, 'diff', '--cached', '--quiet', '--', *paths]).returncode:
         git('commit', '-q', '-m', f'Install PO Kit {version}' if first else f'Update PO Kit to {version}', '--', *paths)
+    # The migration is a commit of its own, after the update's.
+    if migrating:
+        try:
+            migration.commit(WORKSPACE, *migrating)
+        except Exception as error:
+            stop(f'The workspace is updated, but its data could not be moved to the shape of the new kit: {error}. Its data is as it was.',
+                 'Correct the cause, then run this installer again.')
+        say('The workspace moved to format 2, in a commit after the update.', *(f'  {line}' for line in migrating[1]), end=os.linesep)
 
     # --- The routines ---------------------------------------------------------------------------
     # Each routine replaces the folder installed before, and carries the mark of the installer.

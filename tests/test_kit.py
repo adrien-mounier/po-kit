@@ -54,7 +54,7 @@ class KitTests(unittest.TestCase):
     def test_the_default_settings_hold_the_delays_the_validation_mode_the_languages_the_cap_the_kinds_of_task_and_empty_gates_objectives_banks_and_sponsor(self):
         settings = read_json(TEMPLATE / 'settings.json')
 
-        self.assertEqual(1, settings['format_version'])
+        self.assertEqual(2, settings['format_version'])
         self.assertEqual({'subject': 7, 'inbox_note': 2, 'source': 3},
                          {name: settings['delays_in_days'][name] for name in ('subject', 'inbox_note', 'source')})
         self.assertEqual('interpreted', settings['validation_mode'])

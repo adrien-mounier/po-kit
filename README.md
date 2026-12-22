@@ -9,7 +9,7 @@ Every example in this repository is fictional: Example Bank and its client banks
 ## How it fits together
 
 - **The kit** is this repository: the routines, the register tool, the workspace template and their tests. An update replaces it whole.
-- **The workspace** is a folder on the PO's machine, under version control. It holds the PO's data and is never touched by an update:
+- **The workspace** is a folder on the PO's machine, under version control. It holds the PO's data and is never touched by an update, but by the migration once, when an earlier kit made it (below):
   - `register/`: the subjects, commitments, decisions, risks and benefits, one file each;
   - `inbox/`: the notes the PO drops for the agent; `inbox/done/` once processed;
   - `views/`: what the agent writes for the PO to read: the portfolio, the day page, the weekly synthesis, presentation and private notes, the steering packs, the check report;
@@ -88,6 +88,8 @@ The kit needs git and `uv` (https://docs.astral.sh/uv/), which starts its Python
     uv run --no-project --python 3.12 python workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder>
 
 A new or empty folder becomes a workspace. Run again, it replaces only what the kit owns: the tools, the routines and their references, the workspace rules; never the PO's data. It ends by running one Python tool of the workspace once.
+
+A workspace made by an earlier kit, its settings older than format 2, is then moved to the kit's new shape by the migration: once, only when the register has no unsaved change (otherwise the update stops with the reason and changes nothing), all or nothing, in a commit of its own after the update's, and it prints what it moved. A second update finds nothing to move.
 
 ## Tests
 

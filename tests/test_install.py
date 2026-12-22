@@ -12,7 +12,7 @@ import subprocess
 import sys
 import unittest
 
-from helpers import (IDENTITY, KIT, OLD_KIT_ENV, git, install, old_kit, read_json, register_state, set_proposal, snapshot,
+from helpers import (IDENTITY, KIT, OLD_KIT_ENV, committed, git, install, old_kit, read_json, set_proposal, snapshot,
                      subject_operation, succeeded, temporary_folder, without_identity, write_file, write_json)
 
 sys.dont_write_bytecode = True
@@ -381,15 +381,19 @@ class InstallerTests(unittest.TestCase):
         set_proposal(workspace, {'operations': [subject_operation()]})
         through_the_old_kit(workspace / 'tools' / 'po.ps1', 'apply', '-Today', '2026-03-02')
         write_file(workspace / 'notes of the PO' / 'steering committee.md', 'The sponsor wants the demo moved to April.\n')
-        mine, register, status = data_snapshot(workspace), register_state(workspace), git(workspace, 'status', '--porcelain')
+        mine, status = data_snapshot(workspace), git(workspace, 'status', '--porcelain')
         self.assertIn('register/subjects/mobile-onboarding.json', mine, 'the subject the old kit saved')
 
         run = installed(KIT, workspace, skills)
 
         self.assertEqual(0, run.returncode, f'exit code of the update, with output: {run.stdout}')
         self.assertEqual([], sorted(path.relative_to(workspace).as_posix() for path in (workspace / 'tools').rglob('*.ps1')), 'PowerShell files left in tools')
-        self.assertEqual(mine, data_snapshot(workspace), "files the kit does not own")
-        self.assertEqual(register, register_state(workspace), 'the register of the last commit')
+        # The migration follows the update, in a commit of its own: every other file of the PO stays as it was.
+        self.assertEqual('Migrate the workspace to format 2', git(workspace, 'log', '-1', '--format=%s').strip(), 'last commit')
+        self.assertRegex(git(workspace, 'log', '-1', '--skip=1', '--format=%s'), '^Update PO Kit to ', 'the commit before the migration')
+        migrated = committed(workspace)
+        self.assertEqual({name: data for name, data in mine.items() if name not in migrated},
+                         {name: data for name, data in data_snapshot(workspace).items() if name not in migrated}, "files the kit does not own, the migration's aside")
         self.assertEqual(status, git(workspace, 'status', '--porcelain'), 'changes the PO has not saved')
         for command in ('check', 'morning', 'view'):
             succeeded(self, workspace, command, '-Today', '2026-03-02')
