@@ -1,10 +1,13 @@
 """Installs the PO Kit on this machine, or updates it. One command, run from a clone of the kit:
 
-    uv run --no-project --python 3.12 python <kit>/workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder>
+    uv run --no-project --python 3.12 python <kit>/workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder> [-Language en|fr]
 
   -Workspace     where the PO's workspace lives. A new or empty folder becomes a workspace: the
-                 kit's template, under version control, with a first commit.
+                 kit's template, under version control, with a first commit. One in a folder synced
+                 to a cloud is refused; the update of a workspace that is there ends with a warning.
   -SkillsFolder  the folder where the agent of this machine looks for its skills.
+  -Language      the language of a new workspace, its weekly synthesis included: en, the default, or
+                 fr. Its settings hold it, with the time zone of the computer; an update changes neither.
 
 Run again, it replaces what the kit owns with the kit's current version, and nothing else:
   in the workspace       tools/, the rules, AGENTS.md, and the companion file that imports them,
@@ -28,7 +31,9 @@ the references to find the workspace. From the workspace, git's own settings of 
 skills folder that holds the record: git config po-kit.skills-folder. The history holds neither.
 
 The kit needs uv, which starts its Python tools, and git, which saves the workspace: without either,
-the installer stops before it writes anything, and it never installs them itself.
+or with a git that does not answer, the installer stops before it writes anything, and it never
+installs them itself. Where git knows no name to commit with, the workspace gets a neutral one, for
+itself alone.
 
 The last step runs one Python tool of the workspace once, harmlessly. This file ships in every
 workspace with the rest of tools/; it is run from the clone of the kit, never from a workspace.
@@ -41,11 +46,13 @@ import shutil
 import stat
 import subprocess
 import sys
-import tempfile
 
 sys.dont_write_bytecode = True
+from cloud_folders import synced_by
 import migration
-from register import Stop, committer_known, crashed, text_lines, write_text
+from problem_report import answer_of, git_program
+from register import Stop, crashed, text_lines, write_text
+from time_zone import machine_zone
 KIT = Path(os.path.abspath(__file__)).parents[2]
 TEMPLATE = KIT / 'workspace-template'
 # What the kit owns in a workspace: tools/, the Markdown files at the top of the template (the
@@ -54,7 +61,9 @@ KIT_OWNED = ['tools', *sorted(path.name for path in TEMPLATE.glob('*.md')), '.gi
 # The mark the installer leaves in each routine folder it installs.
 MARK = 'installed-by-po-kit.txt'
 RECORD = 'po-kit-installation.json'
-USAGE = '  uv run --no-project --python 3.12 python workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder>'
+# Who commits in a workspace on a machine where git knows nobody.
+NEUTRAL = {'user.name': 'PO Kit', 'user.email': 'po-kit@localhost'}
+USAGE = '  uv run --no-project --python 3.12 python workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder> [-Language en|fr]'
 
 
 def say(*lines, end='\n'):
@@ -69,10 +78,10 @@ def stop(*lines):
     sys.exit(1)
 
 
-def locations(args):
-    """The workspace and the skills folder, named in any case, or shortened, or given in this order,
-    as Windows PowerShell has always bound them."""
-    found = {'workspace': '', 'skillsfolder': ''}
+def arguments(args):
+    """The workspace, the skills folder and the language, named in any case, or shortened, or given in
+    this order, as Windows PowerShell has always bound them."""
+    found = {'workspace': '', 'skillsfolder': '', 'language': ''}
     given = iter(args)
     loose = []
     for word in given:
@@ -85,7 +94,7 @@ def locations(args):
     for key in found:
         if not found[key] and loose:
             found[key] = loose.pop(0)
-    return found['workspace'], found['skillsfolder']
+    return found.values()
 
 
 def lines_of(data):
@@ -126,9 +135,17 @@ def copy_replacing(source, target):
         shutil.copy2(source, target)
 
 
-def temporary_folder():
-    """The temporary folder of the machine, as Windows gives it to every program: TMP first."""
-    return (os.environ.get('TMP') if os.name == 'nt' else None) or tempfile.gettempdir()
+def name_who_commits():
+    """The workspace is saved by commits, and git refuses to commit when it does not know who commits.
+    What git lacks is then set, neutral, in the settings of the workspace's own repository: never in
+    the machine's. A name git would make up from the account and the machine is not one it knows: it
+    changes with the network, and git may refuse it at a later save."""
+    if all(subprocess.run(['git', '-C', WORKSPACE, '-c', 'user.useConfigOnly=true', 'var', who], stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL).returncode == 0 for who in ('GIT_AUTHOR_IDENT', 'GIT_COMMITTER_IDENT')):
+        return
+    for setting, neutral in NEUTRAL.items():
+        if not subprocess.run(['git', '-C', WORKSPACE, 'config', setting], stdout=subprocess.PIPE).stdout.strip():
+            git('config', '--local', setting, neutral)
 
 
 def main():
@@ -149,11 +166,15 @@ def main():
 
 def install():
     global WORKSPACE, SKILLS
-    WORKSPACE, SKILLS = locations(sys.argv[1:])
+    WORKSPACE, SKILLS, language = arguments(sys.argv[1:])
     if not WORKSPACE or not SKILLS:
         stop('Give both locations:', USAGE)
     # A location may be given relative to the current folder.
     WORKSPACE, SKILLS = os.path.abspath(WORKSPACE), os.path.abspath(SKILLS)
+    languages = sorted(path.stem for path in (TEMPLATE / 'tools' / 'labels').glob('*.json'))
+    if language and language.casefold() not in languages:
+        stop(f"The kit has no language '{language}'. Nothing was installed.",
+             f'Run this installer again with -Language and one of these: {", ".join(languages)}.')
 
     # The kit's Python tools are started through uv, and the workspace is saved by git. The
     # installer installs neither: without them, nothing is installed.
@@ -163,6 +184,14 @@ def install():
     if not shutil.which('git'):
         stop('The kit needs git, which saves the workspace by commits, and this machine has none on its path. Nothing was installed.',
              'Install git, or ask your IT team to, then run this installer again: https://git-scm.com/downloads')
+    # A program of that name is not enough: on a Mac without Apple's developer tools, git only opens a
+    # window, so git_program does not start it.
+    program = git_program()
+    if not program or answer_of(program, '--version')[1] != 0:
+        stop('git, which saves the workspace, is on this machine and does not answer. Nothing was installed.',
+             *(["On a Mac, git comes with Apple's developer tools, which are missing or do not run. To install them, run this, accept the window Apple opens, and wait for its end:",
+                '  xcode-select --install', 'Then run this installer again. When Apple refuses, ask your IT team to install them.'] if sys.platform == 'darwin' else
+               ['Install git again, or ask your IT team to, then run this installer again: https://git-scm.com/downloads']))
 
     # The kit version is the commit of this clone, or its tag when it has one.
     described = subprocess.run(['git', '-C', str(KIT), 'describe', '--tags', '--always', '--dirty'],
@@ -170,17 +199,6 @@ def install():
     version = ' '.join(described.stdout.splitlines())
     if not version:
         stop('Install from a clone of the kit made with git: its commit is the version the workspace records.')
-
-    # The workspace is saved by commits, and git refuses to commit when it does not know who
-    # commits: asked before anything is written, of the workspace or, when it is yet to create, of
-    # a folder that is in no repository, where git answers with what the machine knows and nothing
-    # else, as it will in the new workspace. The clone of the kit may hold a name of its own. The
-    # installer sets no name for the PO.
-    asked = WORKSPACE if os.path.exists(os.path.join(WORKSPACE, '.git')) else temporary_folder()
-    if not committer_known(asked):
-        stop('git does not know who commits on this machine, and the workspace is saved by commits. Nothing was installed.',
-             'Tell git once, with your own name and address, then run this installer again:',
-             '  git config --global user.name "Your Name"', '  git config --global user.email "you@example.com"')
 
     # A routine is a folder under routines; it becomes the skill of the same name. A folder of that
     # name that the installer did not install is somebody's own skill: it is not replaced.
@@ -194,8 +212,23 @@ def install():
 
     # --- The workspace --------------------------------------------------------------------------
 
+    held = '  Language:  as the settings hold it: an update leaves the language as it is' if language else None
+    synced = synced_by(WORKSPACE)
+    in_a_cloud = f'{WORKSPACE} is in a folder synced to {synced[0]}: {synced[1]}' if synced else ''
+    harm = 'What is there is copied to the cloud, and the synchronisation can damage the history of the workspace.'
     if not os.path.exists(WORKSPACE) or (os.path.isdir(WORKSPACE) and not os.listdir(WORKSPACE)):
+        if synced:
+            stop(in_a_cloud, f'{harm} Nothing was installed.',
+                 f'Choose a folder outside it, as {Path(os.path.expanduser("~")) / "PO workspace"}, then run this installer again with that location.')
         shutil.copytree(TEMPLATE, WORKSPACE, dirs_exist_ok=True)
+        zone, language = machine_zone(), language.casefold() or 'en'
+        settings = Path(WORKSPACE, 'settings.json')
+        # Changed as text: the settings keep the layout the PO edits them in.
+        text = settings.read_bytes().decode('utf-8').replace('"timezone": ""', f'"timezone": "{zone}"')
+        for whose in ('default', 'sponsor'):
+            text = text.replace(f'"{whose}": "en"', f'"{whose}": "{language}"')
+        write_text(settings, text)
+        held = f'  Language:  {language}, and ' + (f'the time zone {zone}' if zone else "the time zone of the computer's clock")
         git('init', '-q')
         # The history keeps every file exactly as it was written.
         git('config', 'core.autocrlf', 'false')
@@ -206,6 +239,7 @@ def install():
     # A workspace made by an earlier kit moves to the shape of this one: worked out before anything
     # is written, so that a refusal or a failure leaves the workspace as it was.
     migrating = migration.prepare(WORKSPACE)
+    name_who_commits()
 
     for name in KIT_OWNED[:-1]:
         copy_replacing(TEMPLATE / name, os.path.join(WORKSPACE, name))
@@ -291,9 +325,12 @@ def install():
         stop('The Python tools of the kit do not run on this machine:', *lines_of(tool.stdout),
              'Correct the cause above, then run this installer again.')
 
-    say(f'PO Kit {version} is installed.', f'  Workspace: {WORKSPACE}', f'  Routines:  {len(routines)}, in {SKILLS}',
+    say(f'PO Kit {version} is installed.', f'  Workspace: {WORKSPACE}', f'  Routines:  {len(routines)}, in {SKILLS}', *([held] if held else []),
         *([f'  Removed, no longer in the kit: {", ".join(entry.name for entry in retired)}'] if retired else []),
-        'The register tool runs on this machine.', 'The Python tools run on this machine.', end=os.linesep)
+        'The register tool runs on this machine.', 'The Python tools run on this machine.',
+        *([f'Warning: {in_a_cloud}', harm,
+           'It works as before. When you can, close your agent, move the workspace to a folder outside it, then run this installer again with the new location.'] if synced else []),
+        end=os.linesep)
     return 0
 
 

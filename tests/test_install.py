@@ -5,15 +5,17 @@ own folder names whole, accents included, whatever the console.
 Every test installs into temporary folders, given explicitly: the installer has no default location,
 so a test cannot reach the machine's real skills folder or a real workspace."""
 from dataclasses import dataclass
+import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 import unittest
 
-from helpers import (IDENTITY, KIT, OLD_KIT_ENV, committed, git, install, old_kit, read_json, set_proposal, snapshot,
-                     subject_operation, succeeded, temporary_folder, without_identity, write_file, write_json)
+from helpers import (IDENTITY, KIT, OLD_KIT_ENV, committed, edit_json, git, install, old_kit, read_json, read_view, set_proposal,
+                     snapshot, start, subject_operation, succeeded, temporary_folder, without_identity, write_file, write_json)
 
 sys.dont_write_bytecode = True
 
@@ -68,6 +70,22 @@ def data_snapshot(workspace):
     """Every file of the workspace that the kit does not own."""
     return {name: data for name, data in snapshot(workspace, leave_out=()).items()
             if not name.startswith('tools/') and name not in ('AGENTS.md', 'CLAUDE.md', '.gitignore')}
+
+
+def machine(test):
+    """The home folder of a machine of its own, with no cloud service, and the environment it gives."""
+    home = temporary_folder(test) / 'home'
+    home.mkdir()
+    env = {name: value for name, value in os.environ.items() if not name.upper().startswith('ONEDRIVE')}
+    return home, dict(env, HOME=str(home), USERPROFILE=str(home), APPDATA=str(home / 'roaming'), LOCALAPPDATA=str(home / 'local'), **IDENTITY)
+
+
+def link_to(folder, target):
+    """A junction on Windows, where a link needs a right of its own; on a Mac, which has none, a link."""
+    if sys.platform == 'win32':
+        subprocess.run(['cmd', '/c', 'mklink', '/J', str(folder), str(target)], capture_output=True, check=True)
+    else:
+        folder.symlink_to(target, target_is_directory=True)
 
 
 @dataclass
@@ -399,7 +417,6 @@ class InstallerTests(unittest.TestCase):
             succeeded(self, workspace, command, '-Today', '2026-03-02')
 
     def test_an_update_refuses_a_kit_folder_of_the_workspace_that_is_a_junction_and_leaves_the_folder_it_points_to_as_it_was(self):
-        # A junction on Windows; on a Mac, which has none, a link.
         kit = new_kit(self)
         save_kit(kit, 'v1')
         workspace, skills = install_target(self)
@@ -407,10 +424,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(0, run.returncode, f'first installation, with output: {run.stdout}')
         outside = temporary_folder(self) / 'outside'
         shutil.move(workspace / 'tools', outside)
-        if sys.platform == 'win32':
-            subprocess.run(['cmd', '/c', 'mklink', '/J', str(workspace / 'tools'), str(outside)], capture_output=True, check=True)
-        else:
-            (workspace / 'tools').symlink_to(outside, target_is_directory=True)
+        link_to(workspace / 'tools', outside)
         before = snapshot(outside, leave_out=())
         write_file(kit / 'workspace-template' / 'tools' / 'commands' / 'added.py', '# Added\n')
         save_kit(kit, 'v2')
@@ -457,20 +471,41 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertEqual(1, len(git(workspace, 'log', '--format=%H').splitlines()), 'commits of the new workspace')
 
-    def test_on_a_machine_where_git_does_not_know_who_commits_the_installer_stops_before_it_writes_anything_and_says_what_to_run(self):
+    def test_on_a_machine_where_git_knows_nobody_a_neutral_name_is_set_for_the_workspace_alone_and_its_later_saves_commit_with_it(self):
+        # The clone of the kit holds a name of its own: it is not the PO's, nor the workspace's.
         kit = new_kit(self)
         save_kit(kit, 'v1')
+        git(kit, 'config', 'user.name', 'The builder of the kit')
+        git(kit, 'config', 'user.email', 'builder@example.com')
         workspace, skills = install_target(self)
+        # Settings with nothing in them: git may then make a name up from the account and the machine.
+        settings = temporary_folder(self) / 'machine.gitconfig'
+        settings.write_bytes(b'')
+        nobody = dict(without_identity(self), GIT_CONFIG_GLOBAL=str(settings))
 
-        run = installed(kit, workspace, skills, env=without_identity(self))
+        run = installed(kit, workspace, skills, env=nobody)
 
-        self.assertEqual(1, run.returncode, f'exit code, with output: {run.stdout}')
-        self.assertRegex(run.stdout, '(?i)git does not know who commits')
-        self.assertRegex(run.stdout, r'(?im)^  git config --global user\.name "Your Name"$')
-        self.assertRegex(run.stdout, r'(?im)^  git config --global user\.email "you@example\.com"$')
-        self.assertNotRegex(run.stdout, r'(?i)fatal|\*\*\*', "the output holds git's own error")
-        self.assertFalse(workspace.exists(), 'a workspace was created')
-        self.assertFalse(skills.exists(), 'a skills folder was created')
+        self.assertEqual(0, run.returncode, run.stdout)
+        self.assertNotRegex(run.stdout, r'(?i)fatal|\*\*\*|who commits', "the PO meets a question about git's name")
+        set_proposal(workspace, {'operations': [subject_operation()]})
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02', env=nobody)
+        self.assertEqual(['PO Kit <po-kit@localhost> PO Kit <po-kit@localhost>'] * 2,
+                         git(workspace, 'log', '--format=%an <%ae> %cn <%ce>').splitlines(), 'who commits, at the installation and at a save')
+        self.assertEqual(b'', settings.read_bytes(), "the machine's git settings")
+
+    def test_a_name_git_knows_is_the_one_the_commits_carry_and_only_what_git_lacks_is_set(self):
+        workspace, skills = install_target(self)
+        settings = temporary_folder(self) / 'machine.gitconfig'
+        for known, carried in ((b'[user]\n\tname = The PO\n\temail = po@example.com\n', 'The PO <po@example.com>'),
+                               (b'[user]\n\tname = The PO\n', 'The PO <po-kit@localhost>')):
+            with self.subTest(carried=carried):
+                settings.write_bytes(known)
+                target = workspace.with_name(f'workspace {len(known)}')
+                run = installed(KIT, target, skills, env=dict(without_identity(self), GIT_CONFIG_GLOBAL=str(settings)))
+                self.assertEqual(0, run.returncode, run.stdout)
+                self.assertEqual(carried, git(target, 'log', '--format=%an <%ae>').strip())
+                self.assertEqual(known, settings.read_bytes(), "the machine's git settings")
+                self.assertNotIn('user.name', git(target, 'config', '--local', '--list'), 'a name set over the one git knows')
 
     def test_on_a_machine_without_uv_the_installer_stops_before_it_writes_anything_says_the_kit_needs_it_and_installs_nothing_itself(self):
         kit = new_kit(self)
@@ -487,21 +522,6 @@ class InstallerTests(unittest.TestCase):
         self.assertRegex(run.stdout, '(?i)needs uv')
         self.assertRegex(run.stdout, '(?i)Nothing was installed')
         self.assertEqual([], list(workspace.iterdir()), 'files in the empty folder given as the workspace')
-        self.assertFalse(skills.exists(), 'a skills folder was created')
-
-    def test_a_name_that_only_the_clone_of_the_kit_holds_does_not_pass_for_one_the_new_workspace_will_have(self):
-        kit = new_kit(self)
-        save_kit(kit, 'v1')
-        git(kit, 'config', 'user.name', 'The builder of the kit')
-        git(kit, 'config', 'user.email', 'builder@example.com')
-        workspace, skills = install_target(self)
-
-        run = installed(kit, workspace, skills, env=without_identity(self))
-
-        self.assertEqual(1, run.returncode, f'exit code, with output: {run.stdout}')
-        self.assertRegex(run.stdout, '(?i)git does not know who commits')
-        self.assertNotRegex(run.stdout, r'(?i)fatal|\*\*\*', "the output holds git's own error")
-        self.assertFalse(workspace.exists(), 'a workspace was created')
         self.assertFalse(skills.exists(), 'a skills folder was created')
 
     def test_a_first_installation_that_could_not_commit_is_completed_by_running_the_installer_again(self):
@@ -536,7 +556,7 @@ class InstallerTests(unittest.TestCase):
         run = install(KIT, '-Workspace', workspace, env=identity)
 
         self.assertEqual(1, run.returncode, f'exit code, with output: {run.stdout}')
-        self.assertIn('  uv run --no-project --python 3.12 python workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder>\n', run.stdout)
+        self.assertIn('  uv run --no-project --python 3.12 python workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder> [-Language en|fr]\n', run.stdout)
         self.assertFalse(workspace.exists(), 'a workspace was created')
 
         run = install(KIT, '-SkillsFolder', skills, env=identity)
@@ -556,6 +576,164 @@ class InstallerTests(unittest.TestCase):
         self.assertIn('Nothing was installed.', run.stdout)
         self.assertFalse(workspace.exists(), 'a workspace was created')
         self.assertFalse(skills.exists(), 'a skills folder was created')
+
+    def test_a_git_that_is_there_and_does_not_answer_stops_the_installer_with_the_reason_before_it_writes_anything(self):
+        workspace, skills = install_target(self)
+        broken = temporary_folder(self)
+        if sys.platform == 'win32':
+            write_file(broken / 'git.cmd', '@exit /b 1\r\n')
+        else:
+            write_file(broken / 'git', '#!/bin/sh\nexit 1\n')
+            (broken / 'git').chmod(0o755)
+
+        run = installed(KIT, workspace, skills, env=dict(os.environ, PATH=str(broken) + os.pathsep + os.environ['PATH'], **IDENTITY))
+
+        self.assertEqual(1, run.returncode, run.stdout)
+        self.assertIn('git, which saves the workspace, is on this machine and does not answer. Nothing was installed.', run.stdout)
+        self.assertFalse(workspace.exists(), 'a workspace was created')
+        self.assertFalse(skills.exists(), 'a skills folder was created')
+
+    def test_on_a_mac_without_apples_developer_tools_the_installer_says_so_and_never_starts_git_which_would_open_a_window(self):
+        # The installer on a Mac of this kind: git is Apple's stand-in, and xcode-select finds no tools.
+        workspace, skills = install_target(self)
+        mac = temporary_folder(self) / 'mac.py'
+        write_file(mac, """import shutil, subprocess, sys
+sys.path.insert(0, sys.argv.pop(1))
+import install
+sys.platform = 'darwin'
+shutil.which = lambda name: f'/usr/bin/{name}'
+def run(command, **options):
+    print('started', *command)
+    return subprocess.CompletedProcess(command, 2, b'', b'')
+subprocess.run = run
+sys.exit(install.main())
+""")
+
+        run = start(mac, KIT / 'workspace-template' / 'tools', '-Workspace', workspace, '-SkillsFolder', skills)
+
+        self.assertEqual(1, run.returncode, run.stdout)
+        self.assertEqual(['started /usr/bin/xcode-select -p'], [line for line in run.stdout.splitlines() if line.startswith('started')])
+        self.assertIn("Apple's developer tools", run.stdout)
+        self.assertIn('  xcode-select --install', run.stdout)
+        self.assertIn('Nothing was installed.', run.stdout)
+        self.assertFalse(workspace.exists(), 'a workspace was created')
+        self.assertFalse(skills.exists(), 'a skills folder was created')
+
+    def assert_refused_as_synced(self, service, workspace, env):
+        home = Path(env['HOME'])
+        before = snapshot(home, leave_out=())
+        run = installed(KIT, workspace, home / 'skills', env=env)
+        self.assertEqual(1, run.returncode, run.stdout)
+        self.assertIn(f'is in a folder synced to {service}: ', run.stdout)
+        self.assertIn('Nothing was installed.', run.stdout)
+        self.assertEqual(before, snapshot(home, leave_out=()), 'files written')
+        self.assertFalse(workspace.exists(), 'a workspace was created')
+        self.assertFalse((home / 'skills').exists(), 'a skills folder was created')
+
+    def test_a_new_workspace_in_a_folder_synced_to_a_cloud_is_refused_with_the_reason_and_nothing_is_written(self):
+        home, env = machine(self)
+        own = home / 'Example Bank'
+        for folder in (own / 'cloud', own / 'files', own / 'mirror' / '.tmp.drivedownload', home / 'roaming' / 'Dropbox', home / '.dropbox'):
+            folder.mkdir(parents=True)
+        env['OneDriveCommercial'] = str(own / 'cloud')
+        write_json(home / '.dropbox' / 'info.json', {'business': {'path': str(own / 'files')}})
+        for service, folder in (('OneDrive', own / 'cloud'), ('OneDrive', home / 'OneDrive'), ('OneDrive', home / 'Library/CloudStorage/OneDrive-ExampleBank'),
+                                ('iCloud', home / 'iCloudDrive'), ('iCloud', home / 'Library/Mobile Documents/com~apple~CloudDocs'),
+                                ('Google Drive', own / 'mirror'), ('Google Drive', home / 'My Drive'), ('Google Drive', home / 'Library/CloudStorage/GoogleDrive-po@example.com'),
+                                ('Dropbox', own / 'files'), ('Dropbox', home / 'Dropbox'), ('Dropbox', home / 'Library/CloudStorage/Dropbox')):
+            with self.subTest(folder=folder.relative_to(home).as_posix()):
+                folder.mkdir(parents=True, exist_ok=True)
+                self.assert_refused_as_synced(service, folder / 'work' / 'PO workspace', env)
+        # Where Dropbox names its folder on Windows.
+        write_json(home / 'roaming' / 'Dropbox' / 'info.json', {'personal': {'path': str(own / 'files')}})
+        (home / '.dropbox' / 'info.json').unlink()
+        self.assert_refused_as_synced('Dropbox', own / 'files' / 'PO workspace', env)
+
+    def test_a_synced_folder_is_recognised_whatever_the_case_and_through_a_link_and_one_with_a_similar_name_is_not_taken_for_one(self):
+        home, env = machine(self)
+        (home / 'Dropbox').mkdir()
+        link_to(home / 'shortcut', home / 'Dropbox')
+        self.assert_refused_as_synced('Dropbox', home / 'shortcut' / 'PO workspace', env)
+        if (home / 'DROPBOX').exists():
+            self.assert_refused_as_synced('Dropbox', home / 'dropBOX' / 'PO workspace', env)
+
+        # An emptied variable names no folder.
+        run = installed(KIT, home / 'Dropbox notes' / 'OneDrive' / 'PO workspace', home / 'skills', env=dict(env, OneDrive=''))
+
+        self.assertEqual(0, run.returncode, run.stdout)
+        self.assertNotIn('synced', run.stdout)
+
+    def test_the_update_of_a_workspace_in_a_synced_folder_warns_and_goes_on(self):
+        home, env = machine(self)
+        kit = new_kit(self)
+        save_kit(kit, 'v1')
+        workspace, skills = home / 'work' / 'PO workspace', home / 'skills'
+        self.assertEqual(0, installed(kit, workspace, skills, env=env).returncode)
+        save_kit(kit, 'v2')
+
+        run = installed(kit, workspace, skills, env=dict(env, OneDrive=str(home / 'work')))
+
+        self.assertEqual(0, run.returncode, run.stdout)
+        self.assertEqual('Update PO Kit to v2', git(workspace, 'log', '-1', '--format=%s').strip())
+        self.assertIn('PO Kit v2 is installed.', run.stdout)
+        self.assertRegex(run.stdout, 'Warning: .* is in a folder synced to OneDrive')
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'iCloud holds the Documents and the Desktop on a Mac only')
+    def test_on_a_mac_the_documents_are_synced_only_when_icloud_holds_them(self):
+        home, env = machine(self)
+        for name in ('Desktop', 'Documents'):
+            (home / name).mkdir()
+        run = installed(KIT, home / 'Documents' / 'PO workspace', home / 'skills', env=env)
+        self.assertEqual(0, run.returncode, run.stdout)
+        self.assertNotIn('synced', run.stdout)
+        shutil.rmtree(home / 'skills')
+
+        if subprocess.run(['/usr/bin/xattr', '-w', 'com.apple.icloud.desktop', '1', str(home / 'Desktop')], capture_output=True).returncode:
+            self.skipTest('this Mac lets no program mark a folder as iCloud does')
+        self.assert_refused_as_synced('iCloud', home / 'Documents' / 'another workspace', env)
+
+    def test_a_new_workspace_holds_the_language_given_and_the_computers_time_zone_its_day_page_is_in_them_and_an_update_changes_neither(self):
+        workspace, skills = install_target(self)
+        identity = dict(os.environ, **IDENTITY)
+
+        run = install(KIT, '-Workspace', workspace, '-SkillsFolder', skills, '-Language', 'FR', env=identity)
+
+        self.assertEqual(0, run.returncode, run.stdout)
+        settings = read_json(workspace / 'settings.json')
+        self.assertEqual({'default': 'fr', 'sponsor': 'fr'}, settings['languages'])
+        self.assertIn(f"  Language:  fr, and the time zone {settings['timezone']}\n", run.stdout)
+        self.assertEqual('', git(workspace, 'status', '--porcelain'), 'the settings are in the first commit')
+        shipped = read_json(KIT / 'workspace-template' / 'settings.json')
+        self.assertEqual({**shipped, 'languages': settings['languages'], 'timezone': settings['timezone']}, settings, 'the other settings')
+        succeeded(self, workspace, 'morning')
+        page = read_view(workspace, 'morning.html')
+        self.assertIn('<html lang="fr"', page)
+        shown = json.loads(re.search(r'<script type="application/json" id="morning-data">(.*?)</script>', page, re.S)[1])['timezone']
+        self.assertTrue(shown, 'the page shows its hours in no zone')
+        # That the zone is the computer's is tested with the time zone module.
+        self.assertEqual(subprocess.run([sys.executable, '-B', '-c', 'import time_zone; print(time_zone.machine_zone())'], cwd=workspace / 'tools',
+                                        capture_output=True, encoding='utf-8').stdout.strip(), settings['timezone'])
+
+        edit_json(workspace / 'settings.json', lambda settings: settings.update(timezone='Asia/Tokyo'))
+        mine = (workspace / 'settings.json').read_bytes()
+        run = install(KIT, '-Workspace', workspace, '-SkillsFolder', skills, '-Language', 'en', env=identity)
+        self.assertEqual(0, run.returncode, run.stdout)
+        self.assertEqual(mine, (workspace / 'settings.json').read_bytes(), 'the settings after an update')
+        self.assertIn('an update leaves the language as it is', run.stdout)
+
+    def test_a_language_the_kit_does_not_have_is_refused_and_nothing_is_written_and_without_one_the_workspace_is_in_the_kits_own(self):
+        workspace, skills = install_target(self)
+
+        run = install(KIT, '-Workspace', workspace, '-SkillsFolder', skills, '-Language', 'de', env=dict(os.environ, **IDENTITY))
+
+        self.assertEqual(1, run.returncode, run.stdout)
+        self.assertIn("The kit has no language 'de'. Nothing was installed.", run.stdout)
+        self.assertIn('en, fr', run.stdout)
+        self.assertFalse(workspace.exists(), 'a workspace was created')
+        self.assertFalse(skills.exists(), 'a skills folder was created')
+
+        self.assertEqual(0, installed(KIT, workspace, skills).returncode)
+        self.assertEqual({'default': 'en', 'sponsor': 'en'}, read_json(workspace / 'settings.json')['languages'])
 
     def test_a_workspace_whose_folder_names_hold_accents_installs_and_the_installer_prints_them_whole(self):
         root = temporary_folder(self)

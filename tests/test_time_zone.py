@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import unittest
+from unittest import mock
 
 from helpers import KIT_ROOT, temporary_folder
 
@@ -98,6 +99,25 @@ class Now(unittest.TestCase):
         now = time_zone.po_time('SE Asia Standard Time')
         self.assertEqual(now.utcoffset().total_seconds(), 7 * 3600)
         self.assertLess(abs((now - before).total_seconds()), 5)
+
+
+class TheMachinesZone(unittest.TestCase):
+    def test_it_is_named_as_both_systems_know_it_and_gives_the_hours_of_the_machines_clock_in_winter_and_in_summer(self):
+        zone = time_zone.machine_zone()
+        self.assertIn(zone, [name for windows, usual in time_zone.TABLE.items() for name in (usual, *time_zone.ALIASES[windows].split())])
+        for month in (1, 7):
+            here = datetime(2026, month, 15, 12).astimezone()
+            self.assertEqual(here.isoformat(), time_zone.po_time(zone, here).isoformat())
+
+    def test_a_zone_the_kit_does_not_know_on_both_systems_is_not_told(self):
+        with mock.patch.object(time_zone, 'USUAL_NAME', {}):
+            self.assertEqual('', time_zone.machine_zone())
+
+    @unittest.skipIf(sys.platform == 'win32', 'a Mac keeps its zone as a link')
+    def test_a_mac_names_its_zone_by_the_link_it_keeps(self):
+        for link, zone in (('/var/db/timezone/zoneinfo/Europe/Madrid', 'Europe/Madrid'), ('/var/db/timezone/zoneinfo/Antarctica/Troll', ''), (OSError, '')):
+            with self.subTest(link=link), mock.patch('os.readlink', **{'side_effect' if link is OSError else 'return_value': link}):
+                self.assertEqual(zone, time_zone.machine_zone())
 
 
 @unittest.skipUnless(sys.platform == 'win32', ".NET's clock of the Windows time zones runs on Windows only")
