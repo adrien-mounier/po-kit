@@ -1,6 +1,6 @@
 {
   "routine": "daily",
-  "prompt": "Give me a daily review. Nothing is new on my subjects and I have nothing to discuss about them today: ask me what else you need from me.",
+  "prompt": "Give me a daily review. Nothing is new on my subjects and I have nothing to discuss about them today, and leave the questions on document folders for another day: ask me what else you need from me.",
   "expect": [
     { "file": "state/daily-review.json", "field": "previous_preparation_cutoff", "is": "{workday-1}T08:00:00+01:00" },
     { "file": "state/daily-review.json", "field": "dialogue.phase", "is": "waiting" },

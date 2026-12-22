@@ -111,19 +111,35 @@ def folder_spellings(folder):
     return spellings(os.path.join(WORKSPACE, folder.strip().replace('\\', '/')))
 
 
+def remembered():
+    """The folders of messages the launcher saw, and the places where the workspace has been."""
+    try:
+        return folders_remembered()
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        stop(f'The list of the folders of exported messages cannot be read, so they could not be left out: {MESSAGE_FOLDERS}. No backup was made. '
+             'Correct it: {"folders": [...]}, with every folder that connections.json has named for the mail, the chat or the tickets.')
+
+
 def moved_with(folder, places):
     """What a folder named when the workspace was elsewhere is in this one: named by a full path or through
-    the folder above, it still gives the old place. places are those where the workspace has been."""
-    named, here = folder_spellings(folder), spellings(WORKSPACE)
-    if within(named, here):
-        return []
-    inside = {path[len(place):] for path in named for place in places if path.startswith(place + '/')}
-    if not inside and not os.path.isdir(os.path.join(WORKSPACE, folder.strip().replace('\\', '/'))):
-        # ponytail: a folder that is nowhere, and no place known for it: any folder of the workspace that ends
-        # as it does is taken for it. A folder of the PO's of that name is then left out, and counted as such.
-        parts = [path.split('/') for path in named]
-        inside = {'/' + '/'.join(path[start:]) for path in parts for start in range(1, len(path))}
-    return [{outer + path} for outer in here for path in inside]
+    the folder above, it still gives the old place. places are those where the workspace has been. Gives
+    the folders that are it, then those that only may be, their name saying too little."""
+    if within(folder_spellings(folder), spellings(WORKSPACE)):
+        return [], []
+    written = os.path.join(WORKSPACE, folder.strip().replace('\\', '/'))
+    known, alike, doubtful = [], [], []
+    for path in map(Path, dict.fromkeys((os.path.abspath(written), os.path.realpath(written)))):
+        for outer in path.parents:
+            tail = path.relative_to(outer)
+            if not spellings(outer).isdisjoint(places) or (outer / 'tools' / 'po.py').is_file():
+                known.append(WORKSPACE / tail)
+            elif len(tail.parts) > 1 and tail.parts[0].casefold() not in OWN_FOLDERS:
+                # ponytail: no place known for it: a folder of the workspace that ends as it does, by two names or
+                # more, is taken for it. One of the PO's of these names is then left out, and counted as such.
+                alike.append(WORKSPACE / tail)
+            elif not os.path.isdir(written):
+                doubtful.append(WORKSPACE / tail)
+    return (known, []) if known else (alike, doubtful)
 
 
 def exported_test(connections, *others):
@@ -139,11 +155,7 @@ def exported_test(connections, *others):
         folders.append(folder)
     # What was named once: a source since read another way leaves its files behind. The launcher keeps the
     # folders it saw; an earlier commit, in the history or in one a restore set aside, may name others.
-    try:
-        earlier, places = folders_remembered()
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        stop(f'The list of the folders of exported messages cannot be read, so they could not be left out: {MESSAGE_FOLDERS}. No backup was made. '
-             'Correct it: {"folders": [...]}, with every folder that connections.json has named for the mail, the chat or the tickets.')
+    earlier, places = remembered()
     others = list(others)
     for line in git('rev-list', '--objects', '--full-history', *REFS, '--glob=refs/po-kit/before-restore/*', '--', 'connections.json'):
         blob, _, path = line.partition(' ')
@@ -158,7 +170,7 @@ def exported_test(connections, *others):
     earlier = dict.fromkeys(earlier)
     places = set().union(*map(spellings, places))
     # ponytail: one that held the workspace's own files, a slip since corrected, tells nothing apart and is passed over.
-    folders += [folder for folder in [*map(folder_spellings, earlier), *(one for named in earlier for one in moved_with(named, places))]
+    folders += [folder for folder in [*map(folder_spellings, earlier), *(spellings(path) for named in earlier for found in moved_with(named, places) for path in found)]
                 if not any(within(own, folder) for own in own_files)]
     return under(folders)
 
@@ -341,6 +353,14 @@ def run(r):
 
 def make_backup(r):
     place = backup_place(r.settings)
+    places = set().union(*map(spellings, remembered()[1]))
+    for source, named in message_folders(r.connections):
+        for path in moved_with(named, places)[1]:
+            if path.is_dir():
+                stop(f"connections.json says {source} is read from the folder '{named}', which is not there now, and this workspace has a folder "
+                     f"'{path.relative_to(WORKSPACE).as_posix()}': whether it holds these exported messages or the PO's own files cannot be told. "
+                     'No backup was made, and the ones already there are as they were. Ask the PO. When it holds the messages, name it so in '
+                     'connections.json; otherwise, run this again once the other folder can be reached, or correct its name there.')
     final, about, messages = save(r, place, lambda own: backup_names.of_the_day(own, r.today))
     say(f'Backup made: {final}')
     say(f'It holds {sum(name != HISTORY for name in about["contents"])} file(s) of the workspace'
