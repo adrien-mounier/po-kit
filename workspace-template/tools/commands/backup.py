@@ -112,8 +112,9 @@ def message_folders(connections):
     return found
 
 
-def exported_test(connections):
-    """The test that says whether a path of the workspace, there now or once, is an exported message."""
+def exported_test(connections, *others):
+    """The test that says whether a path of the workspace, there now or once, is an exported message.
+    others are connections of another time, as those of a backup, which count as an earlier commit's."""
     own_files = [spellings(WORKSPACE / name) for name in OWN_FOLDERS]
     folders = []
     for source, named, folder in message_folders(connections):
@@ -122,14 +123,16 @@ def exported_test(connections):
                  'could not be told from them, nor left out. No backup was made. Give the exported files a folder of their own.')
         folders.append(folder)
     # What an earlier commit named: a source since read another way leaves its files behind.
+    others = list(others)
     for line in git('rev-list', '--objects', '--full-history', *REFS, '--', 'connections.json'):
         blob, _, path = line.partition(' ')
         if path != 'connections.json':
             continue
         try:
-            earlier = json.loads('\n'.join(git('cat-file', 'blob', blob)).lstrip('\ufeff'))
+            others.append(json.loads('\n'.join(git('cat-file', 'blob', blob)).lstrip('\ufeff')))
         except ValueError:
             continue
+    for earlier in others:
         # ponytail: one that held the workspace's own files, a slip since corrected, tells nothing apart and is passed over.
         folders += [folder for _, _, folder in message_folders(earlier) if not any(within(own, folder) for own in own_files)]
     parents = {}
@@ -227,6 +230,48 @@ def sort_out(place, own, today):
     return len(old)
 
 
+def workspace_files(exported):
+    """What a backup of the workspace holds: its files, how many exported messages it leaves out, and
+    the links and folders with a history of their own, whose content it leaves out."""
+    files, messages, left_out = [], 0, []
+    for name in zero_ended('ls-files', '-z', '--cached', '--others', '--exclude-standard'):
+        path = WORKSPACE / name
+        if exported(name.rstrip('/')):
+            messages += 1
+        elif path.is_symlink() or path.is_dir():
+            left_out.append(name.rstrip('/'))
+        elif path.exists():
+            files.append(name)
+    return files, messages, left_out
+
+
+def save(r, place, name_of):
+    """Makes one backup of the workspace in the place, under the name that name_of gives for its
+    identifier: whole, read back, or absent. Gives its path, its list and how many exported messages it
+    leaves out."""
+    exported = exported_test(r.connections)
+    own = identifier()
+    files, messages, left_out = workspace_files(exported)
+    version = WORKSPACE / 'tools' / 'kit-version.txt'
+    about = {'format': FORMAT, 'workspace': own, 'made_at': r.now, 'kit': version.read_text(encoding='utf-8').strip() if version.exists() else '',
+             'commit': git('rev-parse', 'HEAD')[0], 'branch': ''.join(git('branch', '--show-current')),
+             'changes': int(git('rev-list', '--count', 'HEAD')[0]), 'history': not any(map(exported, history_files())), 'left_out': left_out}
+    final = place / name_of(own)
+    partial = place / f'{final.name}.partial'
+    try:
+        contents = write_archive(partial, about, files)
+        read_back(partial, contents)
+        put_in_place(partial, final)
+    except (OSError, zipfile.BadZipFile, zlib.error) as error:
+        stop(f'The backup could not be written: {error}. No backup was made, and the ones already there are as they were.')
+    finally:
+        try:
+            partial.unlink(missing_ok=True)
+        except OSError:
+            pass  # The next backup clears it.
+    return final, {**about, 'contents': contents}, messages
+
+
 def run(r):
     try:
         make_backup(r)
@@ -240,44 +285,18 @@ def run(r):
 
 def make_backup(r):
     place = backup_place(r.settings)
-    exported = exported_test(r.connections)
-    own = identifier()
-    files, messages, left_out = [], 0, []
-    for name in zero_ended('ls-files', '-z', '--cached', '--others', '--exclude-standard'):
-        path = WORKSPACE / name
-        if exported(name.rstrip('/')):
-            messages += 1
-        elif path.is_symlink() or path.is_dir():
-            left_out.append(name.rstrip('/'))
-        elif path.exists():
-            files.append(name)
-    history = not any(map(exported, history_files()))
-    version = WORKSPACE / 'tools' / 'kit-version.txt'
-    about = {'format': FORMAT, 'workspace': own, 'made_at': r.now, 'kit': version.read_text(encoding='utf-8').strip() if version.exists() else '',
-             'commit': git('rev-parse', 'HEAD')[0], 'branch': ''.join(git('branch', '--show-current')),
-             'changes': int(git('rev-list', '--count', 'HEAD')[0]), 'history': history, 'left_out': left_out}
-    final = place / f'po-kit-backup-{own}-{r.today}.zip'
-    partial = place / f'{final.name}.partial'
-    try:
-        read_back(partial, write_archive(partial, about, files))
-        put_in_place(partial, final)
-    except (OSError, zipfile.BadZipFile, zlib.error) as error:
-        stop(f'The backup could not be written: {error}. No backup was made, and the ones already there are as they were.')
-    finally:
-        try:
-            partial.unlink(missing_ok=True)
-        except OSError:
-            pass  # The next backup clears it.
+    final, about, messages = save(r, place, lambda own: f'po-kit-backup-{own}-{r.today}.zip')
     say(f'Backup made: {final}')
-    say(f'It holds {len(files)} file(s) of the workspace' + (f' and its history, {about["changes"]} change(s).' if history else '.'))
+    say(f'It holds {sum(name != HISTORY for name in about["contents"])} file(s) of the workspace'
+        + (f' and its history, {about["changes"]} change(s).' if about['history'] else '.'))
     if messages:
         say(f"Left out: {messages} file(s) of the exported mail, chat messages and tickets, which are other people's.")
-    if not history:
+    if not about['history']:
         say('The history is left out too: a file of these exports was saved in it. The backup holds the workspace as it is now, not how it came there.')
-    for name in left_out:
+    for name in about['left_out']:
         say(f'Left out: {name}, a link or a folder with a history of its own. Its content is not in the backup.')
     try:
-        deleted = sort_out(place, own, parse_day(r.today))
+        deleted = sort_out(place, about['workspace'], parse_day(r.today))
         if deleted:
             say(f'{deleted} older backup(s) of this workspace deleted, past the days and months kept.')
     except OSError as error:

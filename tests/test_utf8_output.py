@@ -35,6 +35,7 @@ CHECKED = {
     'workspace-template/tools/review.py': "the daily's helper: the agent starts it, through uv",
     'workspace-template/tools/problem_report.py': 'the problem report: the agent starts it, through uv',
     'workspace-template/tools/install.py': 'the installer: the PO starts it, through uv',
+    'workspace-template/tools/restore.py': 'the restore on a new computer: the agent starts it, through uv',
     'scenarios/run.py': 'the scenario runner: started through uv',
 }
 NOT_CHECKED = {
@@ -182,6 +183,13 @@ class Utf8OutputTests(unittest.TestCase):
 
         self.assertEqual(0, printed.code, printed)
         self.assertIn(f'Workspace: {workspace}', printed.out, printed)
+
+    def test_the_restore_on_a_new_computer_names_whole_the_backup_it_cannot_find(self):
+        printed = start(KIT_ROOT / 'workspace-template' / 'tools' / 'restore.py', '-Workspace', self.ws.parent / 'restored',
+                        '-SkillsFolder', self.ws.parent / 'skills', self.ws.parent / f'{TITLE}.zip')
+
+        self.assertEqual(1, printed.code, printed)
+        self.assertIn(TITLE, printed.out, printed)
 
     def test_the_scenario_runner_names_whole_a_scenario_it_cannot_find(self):
         printed = start(KIT_ROOT / 'scenarios' / 'run.py', '-Agent', 'no agent is started', TITLE)

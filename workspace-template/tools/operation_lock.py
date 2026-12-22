@@ -11,6 +11,9 @@ token of the operation that holds the lock: a command that operation started its
 its lock. env is the environment to give the commands the operation starts itself, which carries its
 token, PO_KIT_LOCK_TOKEN.
 
+A restore that was killed while it replaced the workspace leaves its journal: every operation is then
+refused the same way, but the restore, restoring=True, which puts the workspace back.
+
 Each holder calls follow_parent() first: it ends when the program that started it ends.
 """
 from contextlib import contextmanager
@@ -24,10 +27,14 @@ import uuid
 
 RUNNING = ('A PO Kit operation is running on this workspace. Nothing was done. '
            'Run the command again once it has ended.')
+# What a restore writes before it replaces the first file, and deletes once the last is in place.
+JOURNAL = '.git/po-kit-restore/journal.json'
+HALFWAY = ('A restore of this workspace stopped halfway, as when the computer goes off. Nothing was done. '
+           'Run restore: it puts the workspace back as it was before that restore.')
 
 
 @contextmanager
-def operation_lock(workspace, let_through=None):
+def operation_lock(workspace, let_through=None, restoring=False):
     path = Path(workspace) / 'state' / 'operation.lock'
     path.parent.mkdir(parents=True, exist_ok=True)
     held = take(path)
@@ -38,6 +45,8 @@ def operation_lock(workspace, let_through=None):
         return
     token = uuid.uuid4().hex
     try:
+        if not restoring and (Path(workspace) / JOURNAL).exists():
+            raise FileExistsError(HALFWAY)
         write(held, json.dumps({'token': token, 'pid': os.getpid()}, separators=(',', ':')).encode('ascii'))
         yield dict(os.environ, PO_KIT_LOCK_TOKEN=token)
     finally:

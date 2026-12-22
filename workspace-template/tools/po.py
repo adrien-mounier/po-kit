@@ -74,7 +74,7 @@ def launch():
         return 1
     with ExitStack() as held:
         try:
-            env = held.enter_context(operation_lock(WORKSPACE, let_through=os.environ.get('PO_KIT_LOCK_TOKEN')))
+            env = held.enter_context(operation_lock(WORKSPACE, let_through=os.environ.get('PO_KIT_LOCK_TOKEN'), restoring=command == 'restore'))
         except FileExistsError as running:
             write_host(str(running))
             return 1

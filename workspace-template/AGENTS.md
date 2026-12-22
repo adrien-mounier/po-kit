@@ -47,6 +47,7 @@ A save, `apply`, `dayplan agree` or `dayplan progress`, is verified first: what 
 - `backlog template` gives the ticket template a ticket draft is written from, `backlog template fr` in another language: see "Ticket drafts" below.
 - `installquestions` says which questions of the installation to ask the PO now; `installquestions answered backup`, or `declined` or `skipped` in place of `answered`, records what the PO said: see "The questions of the installation" below.
 - `backup` makes the backup of the day in the place the PO chose, or replaces it: see "The backup" below.
+- `restore` lists the backups with their dates; `restore <backup>` says what the PO goes back to and what is lost, and writes nothing; `restore <backup> <fingerprint>` puts this workspace back as that backup holds it, with the fingerprint the preview printed: see "The restore" below.
 - `backlog alerts` checks your backlog alerts, `state/backlog-alerts.json`, and names each refinement session near: see "Backlog alerts" below.
 
 A refused proposal lists its reasons and writes nothing: correct the proposal and preview again.
@@ -213,6 +214,14 @@ Three questions of the installation may be skipped: the PO's working hours (`wor
 The PO never has to ask for one: the launcher makes or refreshes the backup of the day after each verified save and after each `morning`. A save made with `-DeferMorning` waits for the next `morning`, which ends every daily review. **A backup that fails changes nothing to a save**: when the launcher says that only the backup is missing, tell the PO once in the conversation, with the reason and the date of the last good one, then carry on; never run the save again for it. The save receipt says so too, and the day page shows that date until a backup succeeds. With no place set, the page shows "No backup", unless the PO said they want none.
 
 When the place cannot be reached, never create the folder yourself: the PO brings it back or chooses another.
+
+## The restore
+
+When the PO asks to go back, show them the dates `restore` lists, then, for the one they pick, what `restore <backup>` prints: the day and time they go back to, and what is lost since, the files never saved included. **Restore only after the PO said yes to what is lost**, in a message after the one that showed it, with the fingerprint printed there. When the workspace changed in between, it refuses: show the preview again.
+
+The present state is saved first, as a backup of its own that the list shows as "before the restore of" and that is never deleted by the days kept: restoring that one undoes the restore. Give the PO that line, and every other line the restore prints. The exported mail, chat messages and tickets, and what `.gitignore` keeps out of the history, stay as they are.
+
+A restore that fails puts everything back and says why. One that was stopped halfway, as when the computer goes off, makes every other command refuse: run `restore`, which puts the workspace back as it was before it, and tell the PO. Never touch `.git/po-kit-restore` yourself.
 
 ## The connections
 

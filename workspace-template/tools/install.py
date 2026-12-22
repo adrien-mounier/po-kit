@@ -50,6 +50,7 @@ import sys
 sys.dont_write_bytecode = True
 from cloud_folders import synced_by
 import migration
+from operation_lock import HALFWAY, JOURNAL
 from problem_report import answer_of, git_program
 from register import Stop, crashed, text_lines, write_text
 from time_zone import machine_zone
@@ -236,6 +237,9 @@ def install():
     elif not os.path.exists(os.path.join(WORKSPACE, '.git')) or not any(
             os.path.exists(os.path.join(WORKSPACE, 'tools', name)) for name in ('register.py', 'register.ps1')):
         stop(f'{WORKSPACE} holds files and is not a workspace.', 'Give the location of a workspace to update it, or a new or empty folder to create one.')
+    # Half of a backup and half of the present: a restore was killed there, and the next one puts it back.
+    if os.path.exists(os.path.join(WORKSPACE, JOURNAL)):
+        stop(HALFWAY)
     # A workspace made by an earlier kit moves to the shape of this one: worked out before anything
     # is written, so that a refusal or a failure leaves the workspace as it was.
     migrating = migration.prepare(WORKSPACE)
