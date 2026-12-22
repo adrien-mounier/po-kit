@@ -25,6 +25,7 @@ PLAN = "state/day-plan.json"
 PROGRESS = "state/day-progress.json"
 RECEIPT = "state/morning-update.json"
 VIEW = "state/morning-view.json"
+BACKUP = "state/backup-status.json"
 
 
 def read(path: Path, default=None):
@@ -139,6 +140,13 @@ def render_failed(workspace: Path):
         receipt = {"version": VERSION, "phase": "view_failed"}
     receipt.update(render_failed=True, render_failed_at=now())
     write(workspace / RECEIPT, receipt)
+
+
+def backup_ended(workspace: Path):
+    """The receipt says how the backup that follows the save ended; the save itself stands as it is."""
+    receipt = read(workspace / RECEIPT)
+    if receipt:
+        write(workspace / RECEIPT, {**receipt, "backup": read(workspace / BACKUP, {})})
 
 
 def text(value, name, max_length=4000):
@@ -437,6 +445,7 @@ def main():
     f.add_argument("--code", type=int, required=True)
     f.add_argument("--defer-render", action="store_true")
     sub.add_parser("render-failed")
+    sub.add_parser("backup-ended")
     args = parser.parse_args()
     ws = args.workspace.resolve()
     if not (ws / "settings.json").is_file() or not (ws / "register").is_dir():
@@ -456,6 +465,9 @@ def main():
         result = begin_update(ws, args.operation)
     elif args.command == "finish-update":
         result = finish_update(ws, args.id, args.code, defer_render=args.defer_render)
+    elif args.command == "backup-ended":
+        backup_ended(ws)
+        result = {}
     else:
         render_failed(ws)
         result = {"view_refreshed": False}

@@ -88,7 +88,7 @@ class BackupTests(unittest.TestCase):
         self.assertRegex(copy.name, rf'^po-kit-backup-[0-9a-f]{{32}}-{DAY}\.zip$')
         self.assertIn(str(copy), said)
         listed, folder = unpacked(self, copy)
-        not_kept = ['state/operation.lock', 'state/morning-update.json', 'state/morning-view.json', 'state/daily-review/working.json']
+        not_kept = ['state/operation.lock', 'state/morning-update.json', 'state/morning-view.json', 'state/daily-review/working.json', 'state/backup-status.json']
         self.assertEqual(snapshot(workspace, not_kept), snapshot(folder / 'files', []))
 
         clone = temporary_folder(self) / 'clone'
@@ -210,7 +210,8 @@ class BackupTests(unittest.TestCase):
         a_file = temporary_folder(self) / 'Backups'
         a_file.write_bytes(b'no folder')
         set_place(workspace, '')
-        before = snapshot(workspace, [*LAUNCHER_FILES, 'settings.json'])
+        aside = [*LAUNCHER_FILES, 'settings.json', 'state/backup-status.json']
+        before = snapshot(workspace, aside)
         for place, reason in ((gone, f'The backup place cannot be reached: {gone}'), (a_file, 'The backup place cannot be reached'),
                               (workspace / 'state', 'is in the workspace itself'), (workspace, 'is in the workspace itself'), ('', 'No backup place is set')):
             with self.subTest(place=place):
@@ -220,7 +221,7 @@ class BackupTests(unittest.TestCase):
         edit_json(workspace / 'settings.json', lambda settings: settings.pop('backup_folder'))
         self.refused(workspace, 'No backup place is set')
         self.assertFalse(gone.parent.exists(), 'a place that is not there was created')
-        self.assertEqual(before, snapshot(workspace, [*LAUNCHER_FILES, 'settings.json']))
+        self.assertEqual(before, snapshot(workspace, aside))
 
     def test_a_second_copy_the_same_day_replaces_the_first_and_the_day_is_the_pos_in_their_time_zone(self):
         workspace = new_workspace(self)

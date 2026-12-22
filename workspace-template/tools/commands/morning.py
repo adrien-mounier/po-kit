@@ -34,6 +34,8 @@ review prepared and how far each source was read. Its blocks follow, in this ord
   sort       To sort: the pending proposal, the unclassified items, the stale subjects and the
              agent's open questions of state/questions.json, each with its age in working days, as
              one count line that opens in place
+The bar at the top also says "No backup" while the PO has neither chosen a place nor said they want
+none, and the date of the last good backup while the backup fails.
 The agent's file is verified as verify checks a view: one that cites a record missing or superseded
 is left off whole, and the blocks it feeds say they could not be written. An item has its button
 once, in its highest block; a lower block shows its line with a pointer to it. Each block is one
@@ -63,7 +65,7 @@ import re
 import sys
 import traceback
 
-from register import (NEWLINE, SPACE, TOOLS, WORKSPACE, as_written, assert_register_committed, compare, differs, display_timestamp, each, field,
+from register import (NEWLINE, SPACE, TOOLS, WORKSPACE, as_written, assert_register_committed, backup_status, compare, differs, display_timestamp, each, field,
                       git, holds, matches, parse_day, piped, ps_format, ps_json, read_all_text, read_json, read_timestamp, say, sort_object, stop,
                       text_lines, text_of, trim, truthy, unique, workspace_moment, write_json)
 import meeting_context
@@ -387,6 +389,20 @@ class Morning:
                 detail += '; untested searches: ' + ', '.join(text_of(name) for name in untested)
             out.append(f'<p class="sources">Setup - {html(self.source_name(source))}: {html(detail)}.</p>')
         return out
+
+    def backup_line(self):
+        """What the top of the page says of the backup, and whether it is a warning: nothing when all is
+        well or the PO wants none."""
+        if not trim(text_of(field(self.r.settings, 'backup_folder'))):
+            answers = WORKSPACE / 'state' / 'install-questions.json'
+            answer = field(field(read_json(answers), 'questions'), 'backup') if answers.exists() else None
+            return {} if matches(field(answer, 'state'), 'declined', True) else {'text': self.say('no_backup'), 'failing': False}
+        status = backup_status()
+        if not status.get('failing'):
+            return {}
+        last = status.get('last_good')
+        return {'text': self.say('backup_failing', views.format_date(parse_day(last[:10]), self.say('far_date'), self.culture)) if last
+                else self.say('backup_never'), 'failing': True}
 
     # --- The blocks -------------------------------------------------------------------------------
 
@@ -1022,7 +1038,7 @@ class Morning:
                            'note': note, 'weekly_links': meeting_context.weekly_meeting_links(self.r, meeting, self.meetings, self.language) or ''})
         context = as_written({
             'version': 2, 'date': self.r.today, 'now': self.r.now, 'language': self.language, 'timezone': field(self.r.settings, 'timezone'),
-            'legacy_page': page, 'blocks_html': '\n'.join(blocks), 'meetings': meetings,
+            'backup': self.backup_line(), 'legacy_page': page, 'blocks_html': '\n'.join(blocks), 'meetings': meetings,
             # Only a snapshot read today can say what changed since the day plan was agreed (#58).
             'calendar_read': truthy(self.calendar), 'meeting_briefs': briefs,
             'day_off': truthy(self.calendar) and workload.is_absent(self.calendar, self.r.today)})
