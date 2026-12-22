@@ -155,6 +155,16 @@ class ProblemReportTests(unittest.TestCase):
         for part in ('fatal: unable to access ', ': refused', f'cloned from {PAGE}/issues, not '):
             self.assertIn(part, text)
 
+    def test_a_client_named_by_a_word_of_the_kit_goes_even_when_the_settings_are_cut_short(self):
+        workspace = new_workspace(self)
+        edit_json(workspace / 'settings.json', lambda settings: settings.update(clients=['Target', 'Page'], sponsor={'name': 'Mark State'}))
+        settings = (workspace / 'settings.json').read_text(encoding='utf-8')
+        (workspace / 'settings.json').write_text(settings[:settings.rindex('State') + 3], encoding='utf-8')
+
+        _, text = report(self, workspace, 'the target of page 2 is refused by mark')
+
+        self.assertIn('the [name] of [name] 2 is refused by [name]', text)
+
     def test_a_password_is_taken_out_however_it_is_written(self):
         workspace = new_workspace(self)
 

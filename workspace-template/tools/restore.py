@@ -191,11 +191,17 @@ def unpacked(copy, stage, present):
     with zipfile.ZipFile(copy.path) as archive:
         for name, entry in copy.files.items():
             target = new / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            # Refused when it is there already: two names that this system takes for one file.
-            with archive.open(entry) as source, open(target, 'xb') as written:
-                if backup.copied(source, written) != copy.contents[entry]:
-                    raise OSError(f'{copy.path} changed while it was read')
+            try:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                # Refused when it is there already: two names that this system takes for one file.
+                with archive.open(entry) as source, open(target, 'xb') as written:
+                    if backup.copied(source, written) != copy.contents[entry]:
+                        raise OSError(f'{copy.path} changed while it was read')
+            except FileNotFoundError:
+                if os.name == 'nt' and len(str(target)) >= 248:
+                    stop(f'The path of {name} is too long for Windows once the restore adds its own folder. Nothing was changed. '
+                         'Move the workspace to a folder with a shorter path, run the installer on it there, then restore again.')
+                raise
             modified = copy.about['contents'][entry].get('modified')
             if type(modified) is int:
                 os.utime(target, (modified, modified))

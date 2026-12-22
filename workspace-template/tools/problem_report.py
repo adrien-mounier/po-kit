@@ -415,6 +415,11 @@ def learn_workspace(cleaner, workspace):
                 failed.append(path)
                 for value in LETTERS.findall(part) + re.findall(r'"([^"\n]*)"', part):
                     cleaner.learn(value)
+                if path.name == 'settings.json':
+                    # The clients and the sponsor, as far as they can still be read, the last one cut perhaps.
+                    for held in re.findall(r'(?i)"(?:clients|banks)"\s*:\s*\[([^\]]*)|"sponsor"\s*:\s*\{[^}]*?"name"\s*:\s*("[^"]*)', part):
+                        for name in re.findall(r'"([^"]*)"?', ''.join(held)):
+                            cleaner.learn_certain(name)
     for line in (read_text(workspace / 'workspace-context.md') or '').splitlines():
         cleaner.learn(line, prose=True)
     return not failed
@@ -530,7 +535,8 @@ def main():
              f'- Step that failed: {on_one_line(given.step, not known)}',
              f'- Agent: {on_one_line(given.agent, False) or "not given"}',
              f'- Kit: {kit_versions(git, workspace)}',
-             f'- System: {platform.platform()}',
+             # On a Mac, platform() starts two programs to say no more than this.
+             '- System: ' + (f'macOS-{platform.mac_ver()[0]}-{platform.machine()}' if sys.platform == 'darwin' else platform.platform()),
              f'- Python: {platform.python_version()}',
              # uv names itself to what it starts, for when it is not on the path.
              f'- uv: {version_of(shutil.which("uv") or os.environ.get("UV"))}',

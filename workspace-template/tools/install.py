@@ -56,7 +56,7 @@ from machine import RECORD, is_link, put_in_place, read_record, remove
 import migration
 from operation_lock import HALFWAY, JOURNAL, follow_parent
 from problem_report import answer_of, git_program
-from register import Stop, crashed, text_lines, write_text
+from register import Stop, crashed, remember_message_folders, text_lines, write_text
 from time_zone import machine_zone
 KIT = Path(os.path.abspath(__file__)).parents[2]
 TEMPLATE = KIT / 'workspace-template'
@@ -367,6 +367,9 @@ def install():
     write_text(partial, json.dumps({**{name: Path(place).as_posix() for name, place in places.items()}, 'version': version,
                                     'installed': [entry.name for entry in listed]}, indent=2, ensure_ascii=False) + '\n')
     put_in_place(partial, os.path.join(SKILLS, RECORD))
+    # Before the PO moves the workspace, as the warning below may ask: a full path to a folder of messages in it
+    # then names the old place, and a backup must know that folder still.
+    remember_message_folders(WORKSPACE)
     git('config', 'po-kit.skills-folder', Path(SKILLS).as_posix())
 
     say(f'PO Kit {version} is installed.', f'  Workspace: {WORKSPACE}', f'  Routines:  {len(routines)}, in {SKILLS}', *([held] if held else []),

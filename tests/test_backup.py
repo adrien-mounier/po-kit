@@ -4,6 +4,7 @@ from datetime import date, timedelta
 import hashlib
 import json
 import os
+import shutil
 import stat
 import subprocess
 import unittest
@@ -124,6 +125,75 @@ class BackupTests(unittest.TestCase):
                 self.assertTrue({'files/exports/calendar/monday.md', 'files/exports/mailing list.md'} <= set(listed['contents']))
                 self.assertTrue(listed['history'])
                 self.assertIn('Left out: 3 file(s) of the exported mail, chat messages and tickets', said)
+
+    def test_exported_mail_is_left_out_once_the_workspace_has_moved_however_its_folder_was_named_and_whatever_became_of_the_old_place(self):
+        for how, named, by_a_command, copied, saved in (
+                ('moved, a command having run before', '{}/exports/mail', True, False, False),
+                ('moved, no command having run before', '{}/exports/mail', False, False, False),
+                ('copied, the first still there', '{}/exports/mail', True, True, False),
+                ('moved, the message saved in the history', '{}/exports/mail', True, False, True),
+                ('renamed, named through the folder above', '../workspace/exports/mail', True, False, False)):
+            with self.subTest(how):
+                first = new_workspace(self)
+                # Under a name of its own, the folder above being the same after a renaming.
+                workspace = first.rename(temporary_folder(self) / 'workspace')
+                write_file(workspace / 'exports' / 'mail' / '1.md', MESSAGE)
+                write_file(workspace / 'exports' / 'mine.md', 'My own note')
+                exports(workspace, mail=named.format(workspace.as_posix()))
+                if by_a_command:
+                    succeeded(self, workspace, 'check')
+                if saved:
+                    git(workspace, 'add', '-A')
+                    commit_all(workspace, 'By hand')
+                moved = workspace.with_name('moved')
+                (shutil.copytree if copied else shutil.move)(workspace, moved)
+                place = with_place(self, moved)
+
+                said = self.backup(moved)
+
+                held, listed = carried(self, self.only_copy(place))
+                self.assertNotIn(MESSAGE, held)
+                self.assertIn('files/exports/mine.md', listed['contents'])
+                self.assertEqual(not saved, listed['history'])
+                self.assertIn('Left out: 1 file(s) of the exported mail', said)
+
+    def test_a_backup_that_the_place_did_not_keep_as_written_is_refused_and_the_first_stays(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        self.backup(workspace)
+        first = self.only_copy(place).read_bytes()
+        # A disk that changes one byte of what it is given.
+        tool = workspace / 'tools' / 'commands' / 'backup.py'
+        tool.write_text(tool.read_text(encoding='utf-8') + """
+
+whole = write_archive
+
+
+def write_archive(path, about, files):
+    contents = whole(path, about, files)
+    data = bytearray(path.read_bytes())
+    data[len(data) // 2] ^= 255
+    path.write_bytes(data)
+    return contents
+""", encoding='utf-8')
+
+        self.refused(workspace, 'The backup could not be written', 'the ones already there are as they were')
+
+        self.assertEqual(first, self.only_copy(place).read_bytes())
+
+    @unittest.skipUnless(os.name == 'nt', 'only Windows keeps a file that another program holds from being read')
+    def test_a_file_that_another_program_holds_is_named_with_what_to_do(self):
+        import msvcrt
+        workspace = new_workspace(self)
+        with_place(self, workspace)
+        write_file(workspace / 'inbox' / 'open note.md', 'A note open elsewhere.')
+        with open(workspace / 'inbox' / 'open note.md', 'r+b') as held:
+            msvcrt.locking(held.fileno(), msvcrt.LK_NBLCK, 5)
+            try:
+                self.refused(workspace, 'inbox/open note.md', 'another program', 'Close it')
+            finally:
+                held.seek(0)
+                msvcrt.locking(held.fileno(), msvcrt.LK_UNLCK, 5)
 
     def test_exported_mail_outside_the_workspace_is_left_out_when_a_link_in_the_workspace_leads_to_it(self):
         workspace = new_workspace(self)

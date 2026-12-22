@@ -358,7 +358,10 @@ def run(r):
     if not r.arguments:
         return show_list(r)
     copy = chosen(r, r.arguments[0])
-    present = Present(r, copy)
+    try:
+        present = Present(r, copy)
+    except PermissionError as error:
+        stop(f'{error.filename or "A file of the workspace"} cannot be read: another program holds it. Nothing was changed. Close it there, then run this again.')
     if len(r.arguments) == 1:
         return preview(r, copy, present)
     if r.arguments[1].casefold() != present.fingerprint:

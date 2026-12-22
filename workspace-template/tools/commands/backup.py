@@ -111,6 +111,21 @@ def folder_spellings(folder):
     return spellings(os.path.join(WORKSPACE, folder.strip().replace('\\', '/')))
 
 
+def moved_with(folder, places):
+    """What a folder named when the workspace was elsewhere is in this one: named by a full path or through
+    the folder above, it still gives the old place. places are those where the workspace has been."""
+    named, here = folder_spellings(folder), spellings(WORKSPACE)
+    if within(named, here):
+        return []
+    inside = {path[len(place):] for path in named for place in places if path.startswith(place + '/')}
+    if not inside and not os.path.isdir(os.path.join(WORKSPACE, folder.strip().replace('\\', '/'))):
+        # ponytail: a folder that is nowhere, and no place known for it: any folder of the workspace that ends
+        # as it does is taken for it. A folder of the PO's of that name is then left out, and counted as such.
+        parts = [path.split('/') for path in named]
+        inside = {'/' + '/'.join(path[start:]) for path in parts for start in range(1, len(path))}
+    return [{outer + path} for outer in here for path in inside]
+
+
 def exported_test(connections, *others):
     """The test that says whether a path of the workspace, there now or once, is an exported message.
     others are connections of another time, as those of a backup, which count as an earlier commit's."""
@@ -125,8 +140,8 @@ def exported_test(connections, *others):
     # What was named once: a source since read another way leaves its files behind. The launcher keeps the
     # folders it saw; an earlier commit, in the history or in one a restore set aside, may name others.
     try:
-        earlier = [str(folder) for folder in folders_remembered()]
-    except (OSError, ValueError, KeyError, TypeError):
+        earlier, places = folders_remembered()
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         stop(f'The list of the folders of exported messages cannot be read, so they could not be left out: {MESSAGE_FOLDERS}. No backup was made. '
              'Correct it: {"folders": [...]}, with every folder that connections.json has named for the mail, the chat or the tickets.')
     others = list(others)
@@ -138,10 +153,13 @@ def exported_test(connections, *others):
             others.append(json.loads('\n'.join(git('cat-file', 'blob', blob)).lstrip('\ufeff')))
         except ValueError:
             continue
-    for connected in others:
+    for connected in (connections, *others):
         earlier += [folder for _, folder in message_folders(connected)]
+    earlier = dict.fromkeys(earlier)
+    places = set().union(*map(spellings, places))
     # ponytail: one that held the workspace's own files, a slip since corrected, tells nothing apart and is passed over.
-    folders += [folder for folder in map(folder_spellings, dict.fromkeys(earlier)) if not any(within(own, folder) for own in own_files)]
+    folders += [folder for folder in [*map(folder_spellings, earlier), *(one for named in earlier for one in moved_with(named, places))]
+                if not any(within(own, folder) for own in own_files)]
     return under(folders)
 
 
@@ -211,8 +229,12 @@ def write_archive(path, about, files):
     with open(path, 'wb') as written:
         with zipfile.ZipFile(written, 'w', zipfile.ZIP_DEFLATED) as archive:
             for name in files:
-                with open(WORKSPACE / name, 'rb') as source, archive.open(f'files/{name}', 'w', force_zip64=True) as target:
-                    contents[f'files/{name}'] = {'sha256': copied(source, target), 'modified': int(os.fstat(source.fileno()).st_mtime)}
+                try:
+                    with open(WORKSPACE / name, 'rb') as source, archive.open(f'files/{name}', 'w', force_zip64=True) as target:
+                        contents[f'files/{name}'] = {'sha256': copied(source, target), 'modified': int(os.fstat(source.fileno()).st_mtime)}
+                except PermissionError:
+                    stop(f'{name} cannot be read: another program holds it. Close it there, then run this again. '
+                         'No backup was made, and the ones already there are as they were.')
             if about['history']:
                 with archive.open(HISTORY, 'w', force_zip64=True) as target:
                     with subprocess.Popen(['git', '-C', str(WORKSPACE), 'bundle', 'create', '-q', '-', *REFS], stdout=subprocess.PIPE) as bundle:
@@ -227,9 +249,14 @@ def write_archive(path, about, files):
 
 def read_back(path, contents):
     """Reads the backup again from the place: every file it lists, whole, and no other."""
+    def sha256(archive, name):
+        # Closed whatever happens: Windows would keep the file, which could then not be removed.
+        with archive.open(name) as file:
+            return hashlib.file_digest(file, 'sha256').hexdigest()
+
     with zipfile.ZipFile(path) as archive:
         if (sorted(archive.namelist()) != sorted([*contents, LIST]) or json.loads(archive.read(LIST))['contents'] != contents
-                or any(hashlib.file_digest(archive.open(name), 'sha256').hexdigest() != entry['sha256'] for name, entry in contents.items())):
+                or any(sha256(archive, name) != entry['sha256'] for name, entry in contents.items())):
             raise zipfile.BadZipFile('what was read back is not what was written')
 
 

@@ -672,6 +672,31 @@ class NewComputerTests(RestoreCase):
         self.assertEqual(1, run.returncode, run.stdout)
         self.assertIn('is a workspace already', run.stdout)
 
+    @unittest.skipUnless(os.name == 'nt', 'only Windows keeps a file that another program holds from being read, and limits a path')
+    def test_a_file_held_elsewhere_or_a_path_too_long_is_said_in_words_the_po_can_act_on(self):
+        import msvcrt
+        note = self.workspace / 'inbox' / 'open.md'
+        write_file(note, 'A note open elsewhere.')
+        copy = self.backup()
+        with open(note, 'r+b') as held:
+            msvcrt.locking(held.fileno(), msvcrt.LK_NBLCK, 5)
+            try:
+                run = po(self.workspace, 'restore', copy, '-Now', FRIDAY)
+            finally:
+                held.seek(0)
+                msvcrt.locking(held.fileno(), msvcrt.LK_UNLCK, 5)
+        self.assertNotEqual(0, run.returncode, run.stdout)
+        self.assertIn('another program holds it. Nothing was changed. Close it there', run.stdout)
+        self.assertNotIn('Errno', run.stdout)
+
+        # In the workspace it fits; in the folder where the restore builds it, no longer.
+        folder = self.workspace / 'inbox'
+        write_file(folder / ('n' * (240 - len(str(folder)) - 4) + '.md'), 'A long name.')
+        copy = self.backup('2026-03-12T18:10:00+01:00')
+        run = po(self.workspace, 'restore', copy, self.preview(copy)[1], '-Now', FRIDAY)
+        # A Windows that was set to take long paths restores it.
+        self.assertTrue(run.returncode == 0 or 'too long for Windows' in run.stdout and 'shorter path' in run.stdout, run.stdout)
+
 
 if __name__ == '__main__':
     unittest.main()
