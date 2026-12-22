@@ -1,0 +1,4 @@
+{ "tour": true, "questions": {
+  "working_hours": { "state": "answered", "on": "{workday-1}" },
+  "backup": { "state": "declined", "on": "{workday-1}" },
+  "tools": { "state": "skipped", "on": "{workday-1}", "times": 2 } } }
