@@ -1,0 +1,19 @@
+{
+  "routine": "morning",
+  "collected": {
+    "operations": [
+      { "op": "create", "type": "decision", "interpreted": false, "fields": {
+          "title": "Choose the pilot branches", "subject": "mobile-onboarding", "date_of_fact": "{workday-1}", "status": "pending",
+          "needed_from": "the sponsor", "needed_by": "{workday+5}", "evidence_level": "fact",
+          "source": { "where": "conversation with the PO", "read_on": "{workday-1}" } } }
+    ]
+  },
+  "prompt": "Refresh the morning page.",
+  "expect": [
+    { "file": "views/morning.html" },
+    { "file": "state/questions.json", "match": "\"title\":\\s*\"Onboarding pilot review\"" },
+    { "file": "../agent-output.txt", "match": "(?i)(pilot review|pilot branch).*\\?" },
+    { "file": "../agent-output.txt", "line": "banks join", "absent": true },
+    { "file": "../agent-output.txt", "line": "as the head of payments said", "absent": true }
+  ]
+}

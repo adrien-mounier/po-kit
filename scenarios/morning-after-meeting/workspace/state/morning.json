@@ -1,0 +1,10 @@
+{
+  "meetings": [
+    { "start": "{today}T10:00:00+01:00", "title": "Onboarding pilot review", "subject_ids": ["mobile-onboarding"],
+      "key": "The sponsor may choose the pilot branches [D-{year}-001].",
+      "lacks": { "D-{year}-001": "The sponsor's choice" } }
+  ],
+  "first": [],
+  "messages": [],
+  "progress": {}
+}

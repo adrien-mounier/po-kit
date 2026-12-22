@@ -1,0 +1,8 @@
+{
+  "last_briefing": "{workday-1}",
+  "meetings_asked": [],
+  "questions": [
+    { "about": "payments-api-contribution", "question": "Which banks join the payments API pilot first?",
+      "recommended": "Harbour Bank and North Bank first, as the head of payments said.", "added": "{workday-1}" }
+  ]
+}

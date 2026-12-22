@@ -1,0 +1,10 @@
+{
+  "read_at": "{today}T08:00:00+01:00",
+  "from": "{workday-1}",
+  "to": "{workday+10}",
+  "meetings": [
+    { "start": "{today}T10:00:00+01:00", "end": "{today}T11:00:00+01:00", "title": "Onboarding pilot review",
+      "attendees": ["the sponsor", "the tech lead"], "status": "accepted" }
+  ],
+  "absences": []
+}

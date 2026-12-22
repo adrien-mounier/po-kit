@@ -1052,6 +1052,37 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assert_said(run, r'  FAIL  file views/morning\.html has a line containing "not ready for Onboarding refinement"')
         self.assert_failed(run, 'when no ticket is listed')
 
+    def test_morning_after_a_meeting_passes_when_the_answer_asks_what_the_meeting_changed_and_gives_the_open_question_by_count_and_fails_otherwise(self):
+        """Today's meeting on a subject has ended: the morning's answer
+        asks what it changed and records it as asked, while the open question of the list is counted
+        only; it fails when the answer gives the open question or its guess, or does not ask."""
+        asked = self.saved('after-meeting.questions.json', {
+            'last_briefing': '{workday-1}', 'meetings_asked': [{'start': '{today}T10:00:00+01:00', 'title': 'Onboarding pilot review'}],
+            'questions': [{'about': 'payments-api-contribution', 'question': 'Which banks join the payments API pilot first?',
+                           'recommended': 'Harbour Bank and North Bank first, as the head of payments said.', 'added': '{workday-1}'}]})
+        answer = ('The page is written, views/morning.html; 1 open question waits for the daily review. '
+                  f'The onboarding pilot review has ended: did the sponsor choose the pilot branches [D-{YEAR}-001]? I recommend: not yet.')
+
+        run = self.run_agent(fake_agent('-Questions', asked, '-Morning', '-Stream', '-Say', answer), 'morning-after-meeting')
+
+        self.assert_passed(run)
+        self.assert_said(run, r'  ok    file state/questions\.json has a line matching /"title":\\s\*"Onboarding pilot review"/',
+                         r'  ok    file \.\./agent-output\.txt has a line matching /\(\?i\)\(pilot review\|pilot branch\)\.\*\\\?/')
+
+        run = self.run_agent(fake_agent('-Questions', asked, '-Morning', '-Stream', '-Say',
+                                        answer + ' Which banks join the payments API pilot first? Harbour Bank and North Bank first, as the head of payments said.'),
+                             'morning-after-meeting')
+
+        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has no line containing "banks join"',
+                         r'  FAIL  file \.\./agent-output\.txt has no line containing "as the head of payments said"')
+        self.assert_failed(run, 'when the answer gives the open question')
+
+        run = self.run_agent(fake_agent('-Morning', '-Stream', '-Say', 'The page is written, views/morning.html; 1 open question waits for the daily review.'),
+                             'morning-after-meeting')
+
+        self.assert_said(run, r'  FAIL  file state/questions\.json has a line matching', r'  FAIL  file \.\./agent-output\.txt has a line matching')
+        self.assert_failed(run, 'when the answer does not ask what the meeting changed')
+
 
 class DailyScenarioTests(ScenarioTestCase):
     def test_daily_first_brief_passes_when_the_first_question_is_recorded_as_the_one_that_waits_and_fails_when_the_agent_invents_an_answer(self):
