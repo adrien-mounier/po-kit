@@ -73,7 +73,7 @@ Done when it ends without error and prints no `Not verified`.
 
 ## 5. Tell the PO
 
-Your answer is short, and gives your open questions by their count only: never what one asks nor its guess, a real effort's included, though the collect alone would ask it in its answer; the daily review asks them. Only a meeting of today on a subject that the clock shows has ended, and that is not in `meetings_asked`, is asked about now: after your answer, ask what it changed, as `AGENTS.md` says.
+Your answer is short, and gives your open questions by their count only, as `2 open questions wait for the daily review`: never what one is about, its text nor its guess, a real effort's included, though the collect alone would ask it in its answer; the daily review asks them. Only a meeting of today on a subject that has ended by the clock, which you read as the collect does, and that is not in `meetings_asked`, is asked about now: after your answer, ask what it changed, as `AGENTS.md` says.
 
 1. What the collect did, in one sentence: each record written with its identifier, the notes filed, how many lines wait for the PO, what went to unclassified, what the check found.
 2. Then what the page holds, in two lines, from the counts that `morning` printed: first what is late, due today, and each task to start today by its title as `morning` printed it, and a day that does not fit with the suggestion `morning` printed; then the rest, the open questions by their count only, ending with where the page is, `views/morning.html`, to open in a browser.
