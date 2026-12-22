@@ -20,9 +20,9 @@ def a_po(test):
     home.mkdir()
     write_file(home / 'gitconfig', '[user]\n\tname = Zoé Marchetti\n\temail = zoe@example.com\n')
     known = ('USERNAME', 'USER', 'LOGNAME', 'USERPROFILE', 'HOME', 'HOMEPATH', 'GIT_AUTHOR_NAME', 'GIT_COMMITTER_NAME',
-             'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_EMAIL')
+             'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_EMAIL', 'COMPUTERNAME', 'HOSTNAME', 'USERDOMAIN')
     return dict({name: value for name, value in os.environ.items() if name.upper() not in known},
-                USERNAME='zmarchetti7', USER='zmarchetti7', LOGNAME='zmarchetti7', USERPROFILE=str(home), HOME=str(home),
+                USERNAME='zmarchetti7', USER='zmarchetti7', LOGNAME='zmarchetti7', COMPUTERNAME='ZM-LAPTOP', USERDOMAIN='ZM-LAPTOP', USERPROFILE=str(home), HOME=str(home),
                 GIT_CONFIG_GLOBAL=str(home / 'gitconfig'), GIT_CONFIG_NOSYSTEM='1')
 
 
@@ -58,7 +58,8 @@ def a_workspace_with_names(test):
 class ProblemReportTests(unittest.TestCase):
     def assertHoldsNone(self, text, *names):
         # The kit's own page, which the report may name, holds a name of its own.
-        said = plain(text.replace(PAGE, ''))
+        # The system may be a Windows Server, which is no name either.
+        said = plain(re.sub('(?m)^- System: .*', '', text.replace(PAGE, '')))
         self.assertEqual([], [name for name in names if plain(name) in said], text)
 
     def test_from_a_workspace_the_report_holds_the_step_the_error_and_the_versions(self):
