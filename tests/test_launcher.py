@@ -7,11 +7,13 @@ import sys
 import time
 import unittest
 
-from helpers import KIT, git, new_kit_only, new_workspace, operation_lock, po, read_json, register, snapshot, succeeded, temporary_folder, write_json
+from helpers import KIT, git, new_kit_only, new_workspace, operation_lock, po, read_json, register, snapshot, subject_operation, succeeded, temporary_folder, write_json
 from test_operation_lock import HOLD
 
 sys.dont_write_bytecode = True
 RUNNING = 'A PO Kit operation is running on this workspace. Nothing was done. Run the command again once it has ended.'
+# The program that starts a tool and waits for it, as uv does in the start the routines name.
+STARTER = [sys.executable, '-c', 'import subprocess, sys; sys.exit(subprocess.call(sys.argv[1:]))']
 
 
 class LauncherTests(unittest.TestCase):
@@ -30,12 +32,13 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(direct.stdout, run.stdout)
         self.assertIn('No proposal is pending.', run.stdout)
 
-    def hold(self, *args, starter=()):
+    def hold(self, *args, starter=(), tool=('po.py', 'hold')):
         """Starts an operation through the launcher that runs until the test releases it: a command in
         Python added to this workspace only. It returns once the operation holds the lock. starter is
-        the program that starts the launcher, when the launcher is not started directly."""
+        the program that starts the launcher, when the launcher is not started directly; tool, the
+        program of the workspace's tools started in its place and its command."""
         (self.workspace / 'tools' / 'commands' / 'hold.py').write_text(HOLD, encoding='ascii')
-        process = subprocess.Popen([*starter, sys.executable, '-B', str(self.workspace / 'tools' / 'po.py'), 'hold', *args],
+        process = subprocess.Popen([*starter, sys.executable, '-B', str(self.workspace / 'tools' / tool[0]), *tool[1:], *args],
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
         self.addCleanup(lambda: process.poll() is None and process.kill())
         self.addCleanup(lambda: (self.workspace / 'state' / 'release').write_text(''))
@@ -130,7 +133,19 @@ class LauncherTests(unittest.TestCase):
     def test_killing_the_program_that_started_the_launcher_frees_the_lock(self):
         # The start the routines name is uv, which starts the launcher and waits for it: an agent
         # that kills the start, at the end of its time limit, kills uv and not the launcher.
-        starter = self.hold(starter=[sys.executable, '-c', 'import subprocess, sys; sys.exit(subprocess.call(sys.argv[1:]))'])
+        self.assert_killing_the_starter_frees_the_lock(self.hold(starter=STARTER))
+
+    @new_kit_only("the daily's helper ending with the program that started it, new in #107")
+    def test_killing_the_program_that_started_the_daily_s_helper_frees_the_lock(self):
+        # The helper holds the lock while its append previews the draft: here, a preview that runs
+        # until the test releases it.
+        (self.workspace / 'tools' / 'commands' / 'preview.py').write_text(HOLD, encoding='ascii')
+        draft = self.elsewhere / 'draft.json'
+        write_json(draft, {'operations': [subject_operation(title='Branch finder')]})
+        self.assert_killing_the_starter_frees_the_lock(
+            self.hold(starter=STARTER, tool=('review.py', 'append', str(draft), '--expected-proposal-hash', 'absent')))
+
+    def assert_killing_the_starter_frees_the_lock(self, starter):
         starter.kill()
         starter.wait(timeout=60)
         starter.stdout.close()  # the launcher and the command it started write to it
@@ -138,7 +153,7 @@ class LauncherTests(unittest.TestCase):
         deadline = time.monotonic() + 60
         while (run := po(self.workspace, 'check')).returncode:
             self.assertEqual(RUNNING, run.stdout.strip())
-            self.assertLess(time.monotonic(), deadline, 'the launcher outlived the program that started it')
+            self.assertLess(time.monotonic(), deadline, 'the lock outlived the program that started its holder')
             time.sleep(0.5)
 
 

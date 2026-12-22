@@ -19,7 +19,7 @@ import sys
 import uuid
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.dont_write_bytecode = True
-from operation_lock import operation_lock
+from operation_lock import follow_parent, operation_lock
 from time_zone import po_time
 
 
@@ -340,6 +340,7 @@ def main():
     append.add_argument("--expected-proposal-hash", required=True)
     sub.add_parser("calendar-window").add_argument("--at")
     args = parser.parse_args()
+    follow_parent()
     helper = Review(Path(__file__).resolve().parent.parent)
     with lock(helper.workspace) as env:
         if args.command == "context":
