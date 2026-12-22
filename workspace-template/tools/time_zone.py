@@ -15,7 +15,8 @@ from datetime import datetime, timedelta, timezone
 from functools import cache
 import sys
 
-UNKNOWN = "Unknown workspace timezone '{}'. Use a Windows timezone ID in settings.json."
+UNKNOWN = ("Unknown workspace timezone '{}'. Name it in settings.json by its usual name, as Europe/Paris, "
+           "or by its Windows name, as Romance Standard Time.")
 
 
 def po_time(zone, moment=None):

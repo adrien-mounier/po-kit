@@ -65,7 +65,7 @@ class FixedMoments(unittest.TestCase):
         with self.assertRaises(ValueError) as stopped:
             time_zone.po_time('Antarctica/Troll', at('2026-07-01T12:00:00+00:00'))
         self.assertEqual(str(stopped.exception),
-                         "Unknown workspace timezone 'Antarctica/Troll'. Use a Windows timezone ID in settings.json.")
+                         "Unknown workspace timezone 'Antarctica/Troll'. Name it in settings.json by its usual name, as Europe/Paris, or by its Windows name, as Romance Standard Time.")
 
     def test_a_windows_name_in_any_case_as_windows_reads_it(self):
         self.assertTime('romance standard time', '2026-07-01T12:00:00+00:00', '2026-07-01T14:00:00+02:00')
@@ -79,7 +79,7 @@ class FixedMoments(unittest.TestCase):
             with self.subTest(zone=zone), self.assertRaises(ValueError) as stopped:
                 time_zone.po_time(zone, at('2026-03-02T08:00:00+01:00'))
             self.assertEqual(str(stopped.exception),
-                             f"Unknown workspace timezone '{zone}'. Use a Windows timezone ID in settings.json.")
+                             f"Unknown workspace timezone '{zone}'. Name it in settings.json by its usual name, as Europe/Paris, or by its Windows name, as Romance Standard Time.")
 
     def test_an_empty_setting_keeps_the_offset_of_the_moment(self):
         for zone in ('', '   '):

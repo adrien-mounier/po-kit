@@ -165,7 +165,7 @@ The register tool checks the file as it checks your notes: a decision cited that
 
 When the PO names a gate, an objective, a client bank or a kind of task that is not listed, the PO adds it there first.
 
-`timezone`: the PO's time zone, as a Windows time zone name, as `"Tokyo Standard Time"`. Every time the register tool shows or counts, today's meetings, free time, due today, is in it, whatever offset a source gave. Empty, the register tool keeps the offset of the machine's clock, or of the time it was given.
+`timezone`: the PO's time zone, by its usual name, as `"Asia/Tokyo"`, or by its Windows name, as `"Tokyo Standard Time"`. Every time the register tool shows or counts, today's meetings, free time, due today, is in it, whatever offset a source gave. Empty, the register tool keeps the offset of the machine's clock, or of the time it was given.
 
 `working_hours`: the PO's working hours, as `[{ "from": "10:00", "to": "12:00" }, { "from": "14:00", "to": "18:00" }]`. The morning page counts the free time for work within them; the gap between two of them is the lunch break the day page shows. `day_display`, as `{ "from": "09:00", "to": "19:00" }`, the hours the day page shows, 09:00 to 17:00 when it is not set; `protected_hours`, as `[{ "from": "09:00", "to": "10:00", "purpose": "arrival" }, { "from": "18:00", "to": "19:00", "purpose": "overflow" }]`, margins the day plan schedules no routine work in, none when it is not set. `weekly_meeting_ids`: the calendar identifiers of the PO's weekly, as `["po-weekly"]`; a meeting is the PO's weekly by one of them or by `"kind": "weekly"` in the snapshot, never by its title.
 
