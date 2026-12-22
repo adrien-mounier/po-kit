@@ -200,6 +200,20 @@ class RestoreTests(RestoreCase):
 
         self.assertEqual(before, state(self.workspace))
 
+    def test_the_copy_an_update_makes_first_is_listed_as_such_and_restored_and_no_later_backup_deletes_it(self):
+        copy = self.backup()
+        before = state(self.workspace)
+        kept = copy.replace('.zip', '-before-update-1.10.zip')
+        os.rename(self.place / copy, self.place / kept)
+        self.work_on()
+
+        self.assertIn(f'- Wednesday 11 March 2026, before the update to version 1.10: {kept}', succeeded(self, self.workspace, 'restore').stdout)
+        self.restore(kept)
+
+        self.assertEqual(before, state(self.workspace))
+        succeeded(self, self.workspace, 'backup', '-Now', '2028-06-01T18:00:00+01:00')
+        self.assertTrue((self.place / kept).exists(), 'the days kept deleted the copy made before an update')
+
     def test_with_no_backup_place_the_present_state_is_saved_beside_the_workspace_and_a_backup_is_given_by_its_path(self):
         copy = self.place / self.backup()
         unplugged = self.root / 'unplugged'

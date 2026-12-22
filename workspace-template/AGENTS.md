@@ -210,7 +210,7 @@ Three questions of the installation may be skipped: the PO's working hours (`wor
 
 The daily review looks for a new version of the kit with `update check` and offers it at its end. The PO may also say "update" at any time, which is their yes: run `update`. **Never run it without the PO's yes.**
 
-`update` copies the workspace first, in the backup place or else beside this folder, and prints where: tell the PO, since nothing ever deletes that copy but them. Then it brings the kit's clone on this machine to the new version and runs that version's installer. When it says the kit is up to date, there is nothing more to do. When it refuses or fails, it says why and leaves the kit as it was: give the PO the reason, and never change, clean or remove anything in the clone yourself.
+`update` copies the workspace first, in the backup place or else beside this folder, and prints where: tell the PO, since nothing ever deletes that copy but them, and `restore` lists it. Then it brings the kit's clone on this machine to the new version and runs that version's installer. When it says the kit is up to date, there is nothing more to do. When it refuses or fails, it says why and leaves the kit as it was: give the PO the reason, and never change, clean or remove anything in the clone yourself.
 
 **Once it has installed a version, read this file again, then the routine you follow and the references it names, before you do anything else**: what you read earlier may no longer hold.
 

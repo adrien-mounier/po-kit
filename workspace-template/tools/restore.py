@@ -38,9 +38,10 @@ from register import (Stop, crashed, field, is_iso_date, is_number, load_command
 
 backup = load_command('backup')
 KIT = Path(os.path.abspath(__file__)).parents[2]
-# The name of a backup: that of a day, or one made before a restore, which the days kept never count nor
-# delete: its own day and time, then those of the backup that was restored.
-NAME = re.compile(r'po-kit-backup-(?P<workspace>[0-9a-f]{32})-(?P<day>[0-9-]{10})(-(?P<time>[0-9]{6})-before-(?P<to>[0-9-]{10})-(?P<at>[0-9]{4}))?\.zip')
+# The name of a backup: that of a day, or one made before a restore or an update, which the days kept never
+# count nor delete: before a restore, its own day and time, then those of the backup that was restored.
+NAME = re.compile(r'po-kit-backup-(?P<workspace>[0-9a-f]{32})-(?P<day>[0-9-]{10})(-(?P<time>[0-9]{6})-before-(?P<to>[0-9-]{10})-(?P<at>[0-9]{4})'
+                  r'|-before-update-(?P<version>[0-9.]+))?\.zip')
 # The file that marks the folder where a workspace is rebuilt on a new computer: only such a folder is removed.
 MADE_HERE = 'made-by-po-kit-restore.txt'
 # What git runs of its own accord stays off, for this program's git and the installer's: the settings of
@@ -107,7 +108,8 @@ def listed(folder):
 
 
 def line_of(match, path):
-    before = f', before the restore of {in_words(match["to"], match["at"])}' if match['to'] else ''
+    before = (f', before the restore of {in_words(match["to"], match["at"])}' if match['to'] else
+              f', before the update to version {match["version"]}' if match['version'] else '')
     return f'- {in_words(match["day"], match["time"] or "")}{before}: {path.name}'
 
 
@@ -175,9 +177,9 @@ class Backup:
 
     @property
     def undoes(self):
-        """Whether it was made before a restore: it gives back what was there, even what the check refuses."""
+        """Whether it was made before a restore or an update: it gives back what was there, even what the check refuses."""
         named = NAME.fullmatch(self.path.name)
-        return bool(named and named['to'])
+        return bool(named and (named['to'] or named['version']))
 
 
 # --- The workspace of a backup, rebuilt aside -----------------------------------------------------
