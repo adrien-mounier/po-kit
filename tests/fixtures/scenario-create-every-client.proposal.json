@@ -8,7 +8,7 @@
         "title": "Group data platform",
         "kind": "service",
         "horizon": "later",
-        "banks": [],
+        "clients": [],
         "evidence_level": "fact",
         "source": { "where": "conversation with the PO", "read_on": "2026-03-02" },
         "gates": [

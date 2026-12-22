@@ -10,7 +10,7 @@
     "owning_entity": { "type": "text" },
     "sponsor": { "type": "text" },
     "decider": { "type": "text" },
-    "banks": { "type": "list", "items": { "type": "text", "allowed_from": "banks" } },
+    "clients": { "type": "list", "items": { "type": "text", "allowed_from": "clients" } },
     "gates": {
       "type": "list",
       "items": {

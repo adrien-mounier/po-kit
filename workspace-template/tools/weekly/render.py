@@ -56,12 +56,12 @@ class Renderer:
     def owner(self, value):
         return self.text("the_po") if is_po(value, self.m["settings"]) else value or self.text("owner_unknown")
 
-    def banks(self, subject):
-        given = subject.get("banks") or []
-        configured = self.m["settings"].get("banks") or []
-        if given and configured and set(given) == set(configured):
-            return self.text("all_banks")
-        return ", ".join(given) if given else self.text("bank_unknown")
+    def clients(self, subject):
+        # Nothing for a subject that names none: it concerns them all, as the export says.
+        given = subject.get("clients") or []
+        if given and set(given) == set(self.m["settings"].get("clients") or []):
+            return self.text("all_clients")
+        return ", ".join(given)
 
     def identifier(self, value):
         return f'<span class="id">{esc(value)}</span>'
@@ -183,7 +183,7 @@ class Renderer:
                     f'<span>{index+1} / {total}</span><button type="button" data-step="1"{" disabled" if index+1 == total else ""}>{esc(self.text("following"))}</button></div>'
                     f'<span class="walk"><kbd>↑</kbd><kbd>↓</kbd> {esc(self.text("walk_hint"))} · <kbd>{esc(self.text("escape"))}</kbd> {esc(self.text("back_hint"))}</span>')
         return (f'<article class="pane" id="{esc(identifier)}" aria-labelledby="t-{esc(subject["id"])}">'
-                f'<header><div class="d-head"><h2 class="d-title" id="t-{esc(subject["id"])}">{esc(subject["title"])}</h2>{self.move(subject)} {self.flag(subject)}<span class="bank">{esc(self.banks(subject))}</span></div>'
+                f'<header><div class="d-head"><h2 class="d-title" id="t-{esc(subject["id"])}">{esc(subject["title"])}</h2>{self.move(subject)} {self.flag(subject)}<span class="bank">{esc(self.clients(subject))}</span></div>'
                 f'<a class="back" href="#s1">{esc(self.text("all_subjects"))}</a></header>'
                 f'<div class="scroll">{self.advance(subject)}{content}</div><footer>{controls}</footer></article>')
 
@@ -225,7 +225,7 @@ class Renderer:
                 next_date = esc(next_date)
             changed = self.statement(subject["changed"], citation=False) if subject["changed"] else esc(self.text("no_change"))
             cls = "subject row" + (" is-quiet" if subject["word"] == "quiet" else "")
-            rows.append(f'<li><a class="{cls}" href="#sujet-{esc(subject["id"])}"><span class="who"><span class="nm">{esc(subject["title"])}</span><span class="bank">{esc(self.banks(subject))}</span></span>'
+            rows.append(f'<li><a class="{cls}" href="#sujet-{esc(subject["id"])}"><span class="who"><span class="nm">{esc(subject["title"])}</span><span class="bank">{esc(self.clients(subject))}</span></span>'
                         f'{self.percent(subject)}{self.move(subject)}<span class="chg">{changed}</span><span>{self.flag(subject)}</span><span class="nextd">{next_date}</span><span class="chev" aria-hidden="true"></span></a></li>')
         if not rows:
             rows = [f'<li class="empty"><p class="t">{esc(self.text("no_subject"))}</p></li>']
@@ -308,7 +308,7 @@ class Renderer:
         rows = []
         for b in self.m["benefits"]:
             s = self.m["active"][b["subject"]]
-            rows.append(f'<li class="value"><div class="who"><h3>{esc(s["title"])}</h3><span class="bank">{esc(self.banks(s))}</span></div>'
+            rows.append(f'<li class="value"><div class="who"><h3>{esc(s["title"])}</h3><span class="bank">{esc(self.clients(s))}</span></div>'
                         f'<p class="metric">{esc(b["metric"])} {self.identifier(b["id"])}<span class="sub">{esc(self.value_date(b))}</span></p>'
                         f'<p class="v-now">{self.measure(b, b["today_value"], "unmeasured")}</p><p class="v-goal">{self.measure(b, b.get("target"), "no_target")}</p></li>')
         header = "".join(f'<span>{esc(self.text(k))}</span>' for k in ("subject", "metric", "today", "goal"))

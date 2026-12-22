@@ -8,7 +8,8 @@ The same register state, the same date and the same moment given as -Now print t
 What it prints, in this order:
   # Export of the register since <date>
   ## Stamp                  the stamp of the view to write from this export, ready to copy
-  ## Active subjects        with horizon, clearance and client banks ("all" when it names none),
+  ## Active subjects        with horizon, clearance and clients when the settings list some ("all"
+                            when it names none),
                             then the scores and the AI Act mark it holds, each with its reason
   ## Changes since <date>   each record recorded since, each field corrected since
   ## Open commitments       with owner and due date; one the PO owns also with its effort,
@@ -58,8 +59,9 @@ def format_record(r, record, closed, culture, effort_words, more=()):
     if kind('subject'):
         says.append(f"horizon: {text_of(get('horizon'))}")
         says.append(f"clearance: {views.format_clearance(record, get('clearance'), 'by {0}', 'on {0}')}")
-        # A subject that names no client bank concerns them all.
-        says.append(f"banks: {format_value(get('banks')) if truthy(get('banks')) else 'all'}")
+        # A subject that names no client concerns them all; a PO who lists none never sees the word.
+        if truthy(get('clients')) or truthy([client for client in piped(field(r.settings, 'clients')) if truthy(client)]):
+            says.append(f"clients: {format_value(get('clients')) if truthy(get('clients')) else 'all'}")
         # The scores and the AI Act mark it holds, each with its reason.
         for score in ('value', 'feasibility', 'risk'):
             if get(f'{score}_score') is not None:

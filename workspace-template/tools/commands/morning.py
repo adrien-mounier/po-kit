@@ -488,12 +488,12 @@ class Morning:
             time = format_minutes(workload.minutes(get('start')))
             length = workload.minutes(get('end')) - workload.minutes(get('start'))
             booked += length
-            banks = ''.join(f' <span class="bank">{html(bank)}</span>' for bank in each(brief['banks']))
+            clients = ''.join(f' <span class="bank">{html(client)}</span>' for client in each(brief['clients']))
             tentative = matches(get('status'), 'tentative', True)
             duration = self.format_duration(length) + (f", {said('tentative')}" if tentative else '')
             lines += [f'<li class="mtg{" is-tentative" if tentative else ""}">', '<details>', '<summary>', f'<span class="t">{time}</span>',
                       f'<span class="opener">{icon("chev", "i chev")}</span>', '<span class="m">',
-                      f'<span class="m-title">{html(get("title"))}{banks} <span class="dur">{html(duration)}</span></span>']
+                      f'<span class="m-title">{html(get("title"))}{clients} <span class="dur">{html(duration)}</span></span>']
             if trim(text_of(field(note, 'key'))):
                 lines.append(f'<span class="m-key">{self.format_text(field(note, "key"))}</span>')
             lines += ['</span>', '</summary>', '<dl class="brief">']

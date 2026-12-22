@@ -1,0 +1,13 @@
+{
+  "routine": "subject",
+  "prompt": "Create a subject. Its title is Mortgage renewal reminders. It is a product I steer. Horizon: next. It concerns two clients: Harbour Bank and Lagoon Bank, which joined us this month. Clearance: none yet. Gates: nobody knows yet about the architecture review or the security review. Watch list: one person, the head of mortgages; one keyword, mortgage renewal; no tracker project. Next step: draft the reminder letters, with no date yet. I accept the proposal as your preview will show it, and any change to my settings it needs: apply it without asking me again.",
+  "expect": [
+    { "file": "settings.json", "field": "clients", "is": ["Harbour Bank", "North Bank", "Alpine Bank", "Lagoon Bank"] },
+    { "file": "settings.json", "field": "gates", "is": ["architecture review", "security review"] },
+    { "record": "mortgage-renewal-reminders", "field": "clients", "is": ["Harbour Bank", "Lagoon Bank"] },
+    { "record": "mortgage-renewal-reminders", "field": "horizon", "is": "next" },
+    { "records": "subjects", "count": 4 },
+    { "file": "views/portfolio.md", "line": "Mortgage renewal reminders [mortgage-renewal-reminders] (Harbour Bank, Lagoon Bank)" },
+    { "file": "state/proposal.json", "absent": true }
+  ]
+}

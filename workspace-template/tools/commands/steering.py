@@ -277,11 +277,11 @@ def run(r):
     rows = []
     for rank, subject in enumerate(ranked['scored'], 1):
         score = views.score(subject)
-        banks = ''.join(f'<span class="bank">{html(bank)}</span>' for bank in piped(field(subject, 'banks')) if truthy(bank))
+        clients = ''.join(f'<span class="bank">{html(client)}</span>' for client in piped(field(subject, 'clients')) if truthy(client))
         mark = views.format_ai_act_mark(subject, f"<span class=\"mark\">{ICON['warn']} {html(say('high_risk'))}</span>", html(say('not_high_risk')), html(say('not_given')))
         work_changes = field(subject, 'work_changes')
         changes = html(field(field(field(labels, 'intake'), 'work_changes'), text_of(work_changes))) if truthy(work_changes) else html(say('not_given'))
-        named = f'{cited(subject)}{banks}'
+        named = f'{cited(subject)}{clients}'
         rows.append({'h': 24.5 + 21.75 * get_lines(named, 47), 'html': NEWLINE.join([
             '<tr>',
             f'<td><span class="rank">{rank}</span></td>',

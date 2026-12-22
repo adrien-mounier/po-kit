@@ -15,8 +15,8 @@ def governance_workspace(test, *operations):
     edit_json(workspace / 'settings.json', lambda settings: settings.update(
         gates=['architecture review', 'security review'],
         objectives=[{'number': 1, 'title': 'Halve the time to open an account'}, {'number': 2, 'title': 'Serve every client bank from one platform'}],
-        banks=['Harbour Bank', 'North Bank']))
-    commit_all(workspace, 'Gates, objectives and client banks')
+        clients=['Harbour Bank', 'North Bank']))
+    commit_all(workspace, 'Gates, objectives and clients')
     set_proposal(workspace, {'operations': list(operations)})
     succeeded(test, workspace, 'apply', '-Today', '2026-03-02')
     return workspace
@@ -91,15 +91,15 @@ class GovernanceTests(unittest.TestCase):
         self.assertIn('Mobile onboarding [mobile-onboarding] | **Validation manquante** | Fait | **Manquant**', under_heading(view, '## Validations'), 'in French')
         self.assertIn('- Mobile onboarding [mobile-onboarding]: validation manquante; manque : security review', view, 'in French')
 
-    def test_view_governance_keeps_to_one_client_bank_and_writes_in_french_and_says_so_when_nothing_needs_attention_or_the_settings_list_no_gate(self):
+    def test_view_governance_keeps_to_one_client_and_writes_in_french_and_says_so_when_nothing_needs_attention_or_the_settings_list_no_gate(self):
         workspace = governance_workspace(
-            self, subject_operation(title='Mobile onboarding', banks=['Harbour Bank'], gates=gates('done', 'done')),
-            subject_operation(title='Payment dispute triage', banks=['North Bank'], clearance='missing gate', gates=gates('missing')))
+            self, subject_operation(title='Mobile onboarding', clients=['Harbour Bank'], gates=gates('done', 'done')),
+            subject_operation(title='Payment dispute triage', clients=['North Bank'], clearance='missing gate', gates=gates('missing')))
 
-        succeeded(self, workspace, 'view', 'governance', 'fr', 'bank', 'Harbour', 'Bank', '-Now', MORNING)
+        succeeded(self, workspace, 'view', 'governance', 'fr', 'client', 'Harbour', 'Bank', '-Now', MORNING)
 
         view = read_view_lf(workspace, 'governance.md')
-        self.assertIn('> Filtrée sur la banque cliente Harbour Bank', view, 'the stamp names the bank')
+        self.assertIn('> Filtrée sur le client Harbour Bank', view, 'the stamp names the client')
         self.assertEqual('Mobile onboarding [mobile-onboarding] (Harbour Bank) | Aucun | Fait | Fait', under_heading(view, '## Validations'), 'the subject of Harbour Bank, in French')
         self.assertNotIn('payment-dispute-triage', view, 'the subject of North Bank is shown')
         self.assertRegex(view, '(?i)## À traiter\n\nRien à traiter\\.', 'nothing needs attention')

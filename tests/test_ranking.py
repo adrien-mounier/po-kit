@@ -4,7 +4,7 @@ import unittest
 
 from helpers import (KIT, assert_refused, commit_all, new_workspace, po, read_check_report, read_json, rows, set_proposal,
                      subject_operation, succeeded, update_operation, write_json)
-from test_intake import workspace_with_banks
+from test_intake import workspace_with_clients
 
 MORNING = '2026-03-02T09:15:00+01:00'
 HIGH_RISK = '**\u26a0 High-risk**'
@@ -22,9 +22,9 @@ def scored_operation(title, value, feasibility, **fields):
 
 
 def ranked_workspace(test, *operations):
-    """A workspace whose settings list the client banks of Example Bank, and whose register holds these
+    """A workspace whose settings list the clients of Example Bank, and whose register holds these
     subjects, recorded on 2 March 2026."""
-    workspace = workspace_with_banks(test, 'Harbour Bank', 'North Bank')
+    workspace = workspace_with_clients(test, 'Harbour Bank', 'North Bank')
     set_proposal(workspace, {'operations': list(operations)})
     succeeded(test, workspace, 'apply', '-Today', '2026-03-02')
     return workspace
@@ -89,7 +89,7 @@ class RankingTests(unittest.TestCase):
     def test_view_ranking_orders_the_subjects_by_value_times_feasibility_highest_first_ties_by_value_then_title_with_risk_and_whether_the_work_changes_in_their_own_columns_under_a_stamp(self):
         workspace = ranked_workspace(self, scored_operation('Paper statements', 2, 5, risk_score=1, risk_reason='Nothing sensitive.'),
                                      scored_operation('Credit memo drafting', 5, 2, work_changes='yes', work_changes_reason='Analysts review a draft.'),
-                                     scored_operation('Complaint triage assistant', 4, 4, banks=['Harbour Bank'], risk_score=3, risk_reason='Customer data.'),
+                                     scored_operation('Complaint triage assistant', 4, 4, clients=['Harbour Bank'], risk_score=3, risk_reason='Customer data.'),
                                      scored_operation('Branch kiosks pilot', 5, 2, work_changes='no', work_changes_reason='A screen is added.'),
                                      scored_operation('Card dispute handling', 4, None),
                                      subject_operation(title='Mobile onboarding', work_changes='unknown'))
@@ -126,21 +126,21 @@ class RankingTests(unittest.TestCase):
         self.assertEqual(f'Loan applicant screening [loan-applicant-screening] | - | - | - | {HIGH_RISK} | -', rows(view, 'Not scored'),
                          'the high-risk subject not scored, marked')
 
-    def test_view_ranking_keeps_to_the_subjects_of_one_client_bank_and_those_that_name_none_says_so_in_its_stamp_and_writes_its_labels_in_french(self):
+    def test_view_ranking_keeps_to_the_subjects_of_one_client_and_those_that_name_none_says_so_in_its_stamp_and_writes_its_labels_in_french(self):
         workspace = ranked_workspace(
-            self, scored_operation('Complaint triage assistant', 4, 4, banks=['Harbour Bank'], work_changes='yes', work_changes_reason='Agents stop sorting by hand.'),
-            scored_operation('Payment dispute triage', 5, 5, banks=['North Bank']),
+            self, scored_operation('Complaint triage assistant', 4, 4, clients=['Harbour Bank'], work_changes='yes', work_changes_reason='Agents stop sorting by hand.'),
+            scored_operation('Payment dispute triage', 5, 5, clients=['North Bank']),
             scored_operation('Instant credit scoring', 3, 2, ai_act_high_risk=True, ai_act_reason='It scores the creditworthiness of retail customers.'))
 
-        succeeded(self, workspace, 'view', 'ranking', 'fr', 'bank', 'Harbour', 'Bank', '-Now', MORNING)
+        succeeded(self, workspace, 'view', 'ranking', 'fr', 'client', 'Harbour', 'Bank', '-Now', MORNING)
 
         view = read_ranking(workspace)
         self.assertRegex(view, '^# Portefeuille classé\n', 'the title in French')
-        self.assertIn('\n> Filtrée sur la banque cliente Harbour Bank', view, 'the stamp names the bank')
+        self.assertIn('\n> Filtrée sur le client Harbour Bank', view, 'the stamp names the client')
         self.assertEqual('\n'.join([
             '1 | Complaint triage assistant [complaint-triage-assistant] (Harbour Bank) | 16 | 4 | 4 | - | - | Oui',
             '2 | Instant credit scoring [instant-credit-scoring] | 6 | 3 | 2 | - | **\u26a0 Haut risque** | -']), rows(view, 'Classés'),
-            'the subjects of Harbour Bank and those of every bank')
+            'the subjects of Harbour Bank and those of every client')
         self.assertNotIn('payment-dispute-triage', view, 'the subject of North Bank is shown')
         self.assertIn('## Non notés\n\nAucun sujet.', view, 'none left unscored')
 
@@ -154,12 +154,12 @@ class RankingTests(unittest.TestCase):
         run = succeeded(self, workspace, 'export', '2026-03-02', '-Now', MORNING)
 
         lines = run.stdout.split('\n')
-        self.assertIn('- Instant credit scoring [instant-credit-scoring] | subject | fact | horizon: later | clearance: none | banks: all | '
+        self.assertIn('- Instant credit scoring [instant-credit-scoring] | subject | fact | horizon: later | clearance: none | clients: all | '
                       'value: 5, It saves the analysts hours each week. | feasibility: 4, The data is at hand. | risk: 4, A refused loan hurts a customer. | '
                       'AI Act high-risk: yes, It scores the creditworthiness of retail customers.', lines, 'the scored subject')
-        self.assertIn('- Mobile onboarding [mobile-onboarding] | subject | fact | horizon: now | clearance: none | banks: all | AI Act high-risk: no, No AI decides anything.',
+        self.assertIn('- Mobile onboarding [mobile-onboarding] | subject | fact | horizon: now | clearance: none | clients: all | AI Act high-risk: no, No AI decides anything.',
                       lines, 'the subject not high-risk')
-        self.assertIn('- Paper statements [paper-statements] | subject | fact | horizon: now | clearance: none | banks: all', lines, 'the subject without scores')
+        self.assertIn('- Paper statements [paper-statements] | subject | fact | horizon: now | clearance: none | clients: all', lines, 'the subject without scores')
 
     def test_the_collect_and_subject_routines_propose_scores_on_a_line_of_their_own_interpreted_each_with_its_reason_and_the_ai_act_mark_as_a_mark_to_check_from_the_areas_of_annex_iii_never_as_legal_advice(self):
         for routine in ('collect', 'subject'):

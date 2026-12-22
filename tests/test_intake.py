@@ -11,23 +11,23 @@ CARD = 'views/intake/complaint-triage-assistant.md'
 def intake_operation(**fields):
     """A request for an AI use case of Example Bank, taken in as a subject with every intake part;
     fields works as in subject_operation."""
-    intake = {'title': 'Complaint triage assistant', 'horizon': 'later', 'clearance': 'pending', 'banks': ['Harbour Bank'],
+    intake = {'title': 'Complaint triage assistant', 'horizon': 'later', 'clearance': 'pending', 'clients': ['Harbour Bank'],
               'problem': 'Complaints wait three days before anyone reads them.', 'requested_by': 'the head of customer care of Harbour Bank',
               'data_needed': 'Two years of complaint mails, with their category.', 'expected_gain': 'Every complaint routed within one hour.'}
     return subject_operation(**{**intake, **fields})
 
 
-def workspace_with_banks(test, *banks):
-    """A workspace whose settings list these client banks, committed."""
+def workspace_with_clients(test, *clients):
+    """A workspace whose settings list these clients, committed."""
     workspace = new_workspace(test)
-    edit_json(workspace / 'settings.json', lambda settings: settings.update(banks=list(banks)))
-    commit_all(workspace, 'Client banks')
+    edit_json(workspace / 'settings.json', lambda settings: settings.update(clients=list(clients)))
+    commit_all(workspace, 'Clients')
     return workspace
 
 
 def intake_workspace(test, *operations):
     """A workspace whose settings list Harbour Bank, and whose register holds these subjects."""
-    workspace = workspace_with_banks(test, 'Harbour Bank')
+    workspace = workspace_with_clients(test, 'Harbour Bank')
     set_proposal(workspace, {'operations': list(operations)})
     succeeded(test, workspace, 'apply', '-Today', '2026-03-02')
     return workspace
@@ -66,7 +66,7 @@ class IntakeTests(unittest.TestCase):
         self.assertRegex(run.stdout, r'(?i)Check: 0 error\(s\)', 'summary')
 
     def test_a_request_taken_in_records_its_intake_parts_the_problem_who_asks_the_data_needed_and_the_expected_gain(self):
-        workspace = workspace_with_banks(self, 'Harbour Bank', 'North Bank')
+        workspace = workspace_with_clients(self, 'Harbour Bank', 'North Bank')
         set_proposal(workspace, {'operations': [intake_operation()]})
 
         succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
@@ -77,8 +77,8 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual('Two years of complaint mails, with their category.', subject['data_needed'], 'data needed')
         self.assertEqual('Every complaint routed within one hour.', subject['expected_gain'], 'expected gain')
 
-    def test_check_warns_of_a_subject_under_later_pending_whose_intake_parts_are_incomplete_and_names_the_parts_missing(self):
-        workspace = intake_workspace(self, intake_operation(), intake_operation(title='Credit memo drafting', banks=None, data_needed=None),
+    def test_check_warns_of_a_subject_under_later_pending_whose_intake_parts_are_incomplete_and_names_the_parts_missing_never_its_clients(self):
+        workspace = intake_workspace(self, intake_operation(clients=None), intake_operation(title='Credit memo drafting', clients=None, data_needed=None),
                                      # Not an intake: under Now, or under Later with another clearance.
                                      subject_operation(title='Mobile onboarding', clearance='pending'),
                                      subject_operation(title='Paper statements', horizon='later'))
@@ -87,10 +87,10 @@ class IntakeTests(unittest.TestCase):
 
         report = read_check_report(workspace)
         self.assertRegex(report, r'### Subject under Later, pending, with an incomplete intake\r?\n\r?\n'
-                                 r'- Credit memo drafting \[credit-memo-drafting\] \(missing: client bank, data needed\)\r?\n', 'the warning')
+                                 r'- Credit memo drafting \[credit-memo-drafting\] \(missing: data needed\)\r?\n', 'the warning')
         self.assertNotRegex(report, '(?i)complaint-triage-assistant|mobile-onboarding|paper-statements', 'a subject warned of wrongly')
 
-    def test_view_intake_writes_the_intake_card_of_a_subject_stamped_as_a_view_its_five_parts_whether_the_work_changes_and_its_clearance(self):
+    def test_view_intake_writes_the_intake_card_of_a_subject_stamped_as_a_view_its_clients_its_parts_whether_the_work_changes_and_its_clearance(self):
         workspace = intake_workspace(self, intake_operation(work_changes='yes', work_changes_reason='Care agents stop sorting complaints by hand.'))
 
         run = succeeded(self, workspace, 'view', 'intake', 'complaint-triage-assistant', '-Now', MORNING)
@@ -98,7 +98,7 @@ class IntakeTests(unittest.TestCase):
         self.assertRegex(run.stdout, r'(?i)views\\intake\\complaint-triage-assistant\.md', 'output')
         card = read_card(workspace)
         self.assertRegex(card, r'^# Intake card: Complaint triage assistant \[complaint-triage-assistant\]\n\n> Generated: 2026-03-02T09:15:00\+01:00\.\n', 'title and stamp')
-        for part in ('## Problem\n\nComplaints wait three days before anyone reads them.', '## Client bank\n\nHarbour Bank',
+        for part in ('\nClients: Harbour Bank\n\n## Problem\n\nComplaints wait three days before anyone reads them.',
                      '## Who asks\n\nthe head of customer care of Harbour Bank', '## Data needed\n\nTwo years of complaint mails, with their category.',
                      '## Expected gain\n\nEvery complaint routed within one hour.',
                      '## Does the way people work change?\n\nYes: Care agents stop sorting complaints by hand.', '## Clearance\n\nPending\n'):
@@ -106,13 +106,13 @@ class IntakeTests(unittest.TestCase):
         self.assertNotEqual(0xEF, (workspace / CARD).read_bytes()[0], 'the card opens with a byte order mark')
         succeeded(self, workspace, 'verify', CARD)
 
-    def test_a_part_missing_from_the_intake_card_is_shown_as_not_given_never_left_out_and_so_is_the_work_changes_answer(self):
-        workspace = intake_workspace(self, intake_operation(banks=None, data_needed=None))
+    def test_a_part_missing_from_the_intake_card_is_shown_as_not_given_never_left_out_and_so_is_the_work_changes_answer_and_no_client_is_all_of_them(self):
+        workspace = intake_workspace(self, intake_operation(clients=None, data_needed=None))
 
         succeeded(self, workspace, 'view', 'intake', 'complaint-triage-assistant', '-Now', MORNING)
 
         card = read_card(workspace)
-        self.assertIn('## Client bank\n\nnot given\n', card, 'the client bank')
+        self.assertIn('\nClients: all\n', card, 'the clients of a subject that names none')
         self.assertIn('## Data needed\n\nnot given\n', card, 'the data needed')
         self.assertIn('## Does the way people work change?\n\nnot given\n', card, 'the work changes answer')
 
@@ -127,6 +127,7 @@ class IntakeTests(unittest.TestCase):
         self.assertIn('\nEn attente\n', card, 'the clearance')
         self.assertIn('\nComplaints wait three days before anyone reads them.\n', card, 'the problem, as recorded')
         self.assertIn('\n> Génération : 2026-03-02', card, 'the stamp in French')
+        self.assertIn('\nClients : Harbour Bank\n', card, 'the clients')
         succeeded(self, workspace, 'verify', CARD)
 
     def test_view_intake_of_a_subject_the_register_does_not_hold_or_without_a_subject_is_refused_and_writes_nothing(self):
@@ -144,14 +145,14 @@ class IntakeTests(unittest.TestCase):
         kit_template = workspace / 'tools' / 'templates' / 'intake-en.md'
         kit_before = kit_template.read_bytes()
         write_file(workspace / 'templates' / 'intake-en.md',
-                   '# Use case request {title} [{id}]\n\n{stamp}\n\nPain: {problem}\nBank: {banks}\nRequester: {requested_by}\n'
+                   '# Use case request {title} [{id}]\n\n{stamp}\n\nPain: {problem}\nClients: {clients}\nRequester: {requested_by}\n'
                    'Data: {data_needed}\nValue: {expected_gain}\nNew way of working: {work_changes}\nGo-ahead: {clearance}\n')
 
         succeeded(self, workspace, 'view', 'intake', 'complaint-triage-assistant', '-Now', MORNING)
 
         card = read_card(workspace)
         self.assertRegex(card, r'^# Use case request Complaint triage assistant \[complaint-triage-assistant\]\n', 'the title of the organisation')
-        self.assertIn('\nRequester: the head of customer care of Harbour Bank\nData: Two years', card, 'the parts, as the organisation lays them out')
+        self.assertIn('\nClients: Harbour Bank\nRequester: the head of customer care of Harbour Bank\nData: Two years', card, 'the parts, as the organisation lays them out')
         self.assertIn('\nNew way of working: not given\nGo-ahead: Pending\n', card, 'the work changes answer and the clearance')
         self.assertEqual(kit_before, kit_template.read_bytes(), "the kit's template")
 
@@ -186,7 +187,7 @@ class IntakeTests(unittest.TestCase):
 
     def test_a_template_that_leaves_out_a_part_of_the_card_is_refused_with_the_parts_it_lacks_and_writes_nothing(self):
         workspace = intake_workspace(self, intake_operation())
-        write_file(workspace / 'templates' / 'intake-en.md', '# {title} [{id}]\n\n{stamp}\n\n{problem} {banks} {requested_by} {expected_gain} {clearance}\n')
+        write_file(workspace / 'templates' / 'intake-en.md', '# {title} [{id}]\n\n{stamp}\n\n{problem} {clients} {requested_by} {expected_gain} {clearance}\n')
         before = snapshot(workspace)
 
         run = po(workspace, 'view', 'intake', 'complaint-triage-assistant', '-Now', MORNING)
@@ -194,6 +195,27 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(1, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertRegex(run.stdout, r'(?i)templates\\intake-en\.md lacks \{data_needed\}, \{work_changes\}', 'the parts it lacks')
         self.assertEqual(before, snapshot(workspace), 'files of the workspace')
+
+    def test_when_the_settings_list_no_client_the_card_leaves_out_every_line_that_names_clients_and_a_template_without_them_is_taken(self):
+        workspace = new_workspace(self)
+        set_proposal(workspace, {'operations': [intake_operation(clients=None)]})
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
+        write_file(workspace / 'templates' / 'intake-en.md',
+                   '# {title} [{id}]\n\n{stamp}\n\n| Part | Answer |\n|---|---|\n| Problem | {problem} |\n| Clients | {clients} |\n| Requested by | {requested_by} |\n'
+                   '| Data needed | {data_needed} |\n| Expected gain | {expected_gain} |\n| Work changes | {work_changes} |\n| Clearance | {clearance} |\n')
+
+        succeeded(self, workspace, 'view', 'intake', 'complaint-triage-assistant', '-Now', MORNING)
+
+        card = read_card(workspace)
+        self.assertIn('| Problem | Complaints wait three days before anyone reads them. |\n| Requested by | the head of customer care of Harbour Bank |\n', card,
+                      "the organisation's card, without its line of clients")
+        self.assertNotIn('Clients', card, 'the card names clients')
+
+        write_file(workspace / 'templates' / 'intake-en.md', '# {title} [{id}]\n\n{stamp}\n\n{problem} {requested_by} {data_needed} {expected_gain} {work_changes} {clearance}\n')
+
+        succeeded(self, workspace, 'view', 'intake', 'complaint-triage-assistant', '-Now', MORNING)
+
+        self.assertIn('\nComplaints wait three days before anyone reads them. the head of customer care', read_card(workspace), 'the card of a template without clients')
 
 
 if __name__ == '__main__':

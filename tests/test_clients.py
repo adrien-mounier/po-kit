@@ -1,0 +1,161 @@
+"""The clients a subject concerns: listed by name in the settings when the PO wants to tell them apart,
+named by the subject, shown by the views and used to keep to one client's subjects. A PO who lists
+none never sees the word."""
+import re
+import unittest
+
+from helpers import (assert_refused, commit_all, new_workspace, po, read_check_report, read_json, read_page, read_view, set_proposal, snapshot,
+                     subject_operation, succeeded, text, update_operation, workspace_with_subject, write_json)
+from test_meetings import MORNING, TODAYS_MEETINGS, set_calendar
+
+CLIENTS = ['Harbour Bank', 'North Bank', 'Alpine Bank']
+
+
+def set_clients(workspace, clients):
+    """Lists the clients in the settings, as the PO would."""
+    settings = read_json(workspace / 'settings.json')
+    settings['clients'] = clients
+    write_json(workspace / 'settings.json', settings)
+
+
+def workspace_with_clients(test):
+    """A workspace of Example Bank whose settings list three clients, and whose subjects concern
+    Harbour Bank, North Bank, all of them, and Harbour Bank with Alpine Bank."""
+    workspace = new_workspace(test)
+    set_clients(workspace, CLIENTS)
+    set_proposal(workspace, {'operations': [
+        subject_operation(clients=['Harbour Bank']),
+        subject_operation(title='Branch kiosks pilot', clients=['North Bank']),
+        subject_operation(title='Card dispute handling'),
+        subject_operation(title='Loan calculator', horizon='later', clients=['Alpine Bank', 'Harbour Bank'])]})
+    succeeded(test, workspace, 'apply', '-Today', '2026-03-02')
+    return workspace
+
+
+def visible(page):
+    """A page as its reader sees it: its text, without its scripts and its styles."""
+    return text(re.sub(r'(?is)<(script|style)\b.*?</\1>', ' ', page))
+
+
+class ClientsTests(unittest.TestCase):
+    def test_a_subject_names_the_clients_it_concerns_among_those_the_settings_list(self):
+        workspace = new_workspace(self)
+        set_clients(workspace, CLIENTS)
+        set_proposal(workspace, {'operations': [subject_operation(clients=['Harbour Bank', 'North Bank'])]})
+
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
+
+        self.assertEqual(['Harbour Bank', 'North Bank'], read_json(workspace / 'register' / 'subjects' / 'mobile-onboarding.json')['clients'], 'clients recorded')
+
+    def test_settings_with_no_list_of_clients_and_a_subject_recorded_without_them_keep_working_and_a_subject_proposed_without_them_concerns_them_all(self):
+        workspace = workspace_with_subject(self)
+        # No list of clients in the settings, no field on the subject, as an older workspace holds them.
+        for path in (workspace / 'settings.json', workspace / 'register' / 'subjects' / 'mobile-onboarding.json'):
+            old = read_json(path)
+            del old['clients']
+            write_json(path, old)
+        commit_all(workspace, 'A workspace without clients')
+        set_proposal(workspace, {'operations': [subject_operation(title='Card dispute handling'), update_operation('mobile-onboarding', horizon='next')]})
+
+        run = succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
+
+        self.assertRegex(run.stdout, r'(?i)Check: 0 error\(s\)', 'check after apply')
+        self.assertEqual([], read_json(workspace / 'register' / 'subjects' / 'card-dispute-handling.json')['clients'],
+                         'clients recorded for a subject proposed without them')
+        self.assertRegex(read_view(workspace), r'(?i)\| Card dispute handling \[card-dispute-handling\] +\| Product \|', 'the subject without clients in the portfolio view')
+
+    def test_the_portfolio_view_shows_the_clients_of_a_subject_beside_its_title_and_nothing_beside_a_subject_that_concerns_them_all(self):
+        workspace = new_workspace(self)
+        set_clients(workspace, CLIENTS)
+        set_proposal(workspace, {'operations': [subject_operation(clients=['North Bank', 'Harbour Bank']), subject_operation(title='Card dispute handling')]})
+
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
+
+        view = read_view(workspace)
+        self.assertRegex(view, r'(?i)\| Mobile onboarding \[mobile-onboarding\] \(North Bank, Harbour Bank\) +\| Product \|', 'the subject with clients')
+        self.assertRegex(view, r'(?i)\| Card dispute handling \[card-dispute-handling\] +\| Product \|', 'the subject without clients')
+
+    def test_view_for_one_client_lists_its_subjects_and_those_that_name_no_client_and_its_stamp_names_the_client(self):
+        workspace = workspace_with_clients(self)
+
+        run = succeeded(self, workspace, 'view', 'client', 'Harbour', 'Bank', '-Now', '2026-03-02T09:15:00+01:00')
+
+        view = read_view(workspace)
+        self.assertRegex(view, r'(?i)\[mobile-onboarding\] \(Harbour Bank\)', 'the subject of the client')
+        self.assertRegex(view, r'(?i)\[card-dispute-handling\] +\|', 'the subject that names no client')
+        self.assertRegex(view, r'(?i)\[loan-calculator\] \(Alpine Bank, Harbour Bank\)', 'the subject of the client and another')
+        self.assertNotRegex(view, '(?i)branch-kiosks-pilot', 'the subject of another client is in the view')
+        self.assertRegex(view, r'\n> Filtered on the client Harbour Bank: its subjects and those that name no client\.\r?\n\r?\n## Now', 'stamp')
+        self.assertRegex(run.stdout, r"Portfolio view written in 'en' for the client Harbour Bank: views\\portfolio\.md", 'output')
+
+    def test_view_for_one_client_in_another_language_with_the_name_given_whole_an_unlisted_client_is_refused_and_bank_is_no_longer_taken(self):
+        workspace = workspace_with_clients(self)
+
+        succeeded(self, workspace, 'view', 'fr', 'client', 'North Bank', '-Now', '2026-03-02T09:15:00+01:00')
+
+        view = read_view(workspace)
+        self.assertRegex(view, '(?i)^# Vue portefeuille', 'title of the view')
+        self.assertRegex(view, r'(?i)\[branch-kiosks-pilot\] \(North Bank\)', 'the subject of the client')
+        self.assertNotRegex(view, '(?i)mobile-onboarding|loan-calculator', 'a subject of another client is in the view')
+        self.assertRegex(view, r'\n> Filtrée sur le client North Bank : ses sujets et ceux qui ne nomment aucun client\.\r?\n', 'stamp')
+
+        before = snapshot(workspace)
+        for client in ('South Bank', 'harbour bank', ''):
+            run = po(workspace, 'view', 'client', client, '-Now', '2026-03-02T09:15:00+01:00')
+
+            self.assertEqual(1, run.returncode, f"exit code for '{client}', with output: {run.stdout}")
+            self.assertRegex(run.stdout, r"settings\.json lists these clients under 'clients': Harbour Bank, North Bank, Alpine Bank\. "
+                                         r"A client the PO names that is not listed, the PO adds there first\.", f"output for '{client}'")
+            self.assertEqual(before, snapshot(workspace), f"files of the workspace for '{client}'")
+        for command in (('view', 'bank', 'Harbour Bank'), ('view', 'ranking', 'bank', 'Harbour Bank'), ('view', 'governance', 'bank', 'Harbour Bank')):
+            run = po(workspace, *command, '-Now', '2026-03-02T09:15:00+01:00')
+
+            self.assertEqual(1, run.returncode, f'exit code of {command}, with output: {run.stdout}')
+            self.assertIn('Nothing was written.', run.stdout, f'output of {command}')
+            self.assertEqual(before, snapshot(workspace), f'files of the workspace after {command}')
+
+    def test_export_gives_the_clients_of_each_subject_and_says_all_of_a_subject_that_names_none(self):
+        workspace = workspace_with_clients(self)
+
+        run = succeeded(self, workspace, 'export', '2026-03-01', '-Now', '2026-03-02T09:15:00+01:00')
+
+        self.assertRegex(run.stdout, r'(?im)^- Loan calculator \[loan-calculator\] \| subject \| fact \| horizon: later \| clearance: none \| clients: Alpine Bank, Harbour Bank$', 'a subject of two clients')
+        self.assertRegex(run.stdout, r'(?im)^- Card dispute handling \[card-dispute-handling\] \| subject \| fact \| horizon: now \| clearance: none \| clients: all$', 'a subject that names no client')
+
+    def test_an_unlisted_client_is_refused_at_preview_and_at_apply_on_a_new_subject_and_on_an_update_and_the_refusal_says_the_po_adds_it_to_the_settings(self):
+        workspace = workspace_with_subject(self)
+        set_clients(workspace, ['Harbour Bank', 'North Bank'])
+        commit_all(workspace, 'The PO lists the clients')
+        set_proposal(workspace, {'operations': [subject_operation(title='Card dispute handling', clients=['Harbour Bank', 'Alpine Bank']),
+                                                update_operation('mobile-onboarding', clients=['harbour bank'])]})
+
+        assert_refused(self, workspace, "Line 1: field 'clients' is 'Alpine Bank'; settings.json lists under 'clients': Harbour Bank, North Bank\\. "
+                                        "The PO adds one that is not listed there first\\.",
+                       "Line 2: field 'clients' is 'harbour bank'; settings.json lists under 'clients': Harbour Bank, North Bank\\. ")
+
+    def test_a_workspace_that_lists_no_client_shows_the_word_nowhere_in_its_pages_its_intake_card_its_check_its_export_its_brief_or_its_day_page(self):
+        workspace = new_workspace(self)
+        set_proposal(workspace, {'operations': [
+            subject_operation(clearance='cleared', cleared_by='the sponsor', cleared_on='2026-02-20', watch_list={'keywords': ['credit memo']}),
+            subject_operation(title='Complaint triage assistant', horizon='later', clearance='pending', evidence_level='reported',
+                              problem='Complaints wait three days before anyone reads them.', requested_by='the head of customer care',
+                              data_needed='Two years of complaint mails.', expected_gain='Every complaint routed within one hour.')]})
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
+        set_calendar(workspace, TODAYS_MEETINGS)
+
+        said = {'export': succeeded(self, workspace, 'export', '2026-03-01', '-Now', MORNING).stdout,
+                'brief': succeeded(self, workspace, 'brief', '-Now', MORNING).stdout}
+        for command in (('view', 'ranking'), ('view', 'governance'), ('view', 'intake', 'complaint-triage-assistant'), ('morning',)):
+            said[' '.join(command)] = succeeded(self, workspace, *command, '-Now', MORNING).stdout
+
+        pages = {'portfolio view': read_view(workspace), 'ranked portfolio': read_view(workspace, 'ranking.md'),
+                 'governance checklist': read_view(workspace, 'governance.md'), 'intake card': read_view(workspace, 'intake/complaint-triage-assistant.md'),
+                 'check report': read_check_report(workspace), 'day page': visible(read_page(workspace)), **said}
+        for name, page in pages.items():
+            self.assertNotRegex(page, '(?i)client', f'the {name}')
+        self.assertIn('Credit memo pilot check-in', pages['brief'], 'the brief names the meeting')
+        self.assertNotIn('incomplete intake', pages['check report'], 'a request whose card is whole is flagged')
+
+
+if __name__ == '__main__':
+    unittest.main()

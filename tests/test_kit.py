@@ -51,7 +51,7 @@ class KitTests(unittest.TestCase):
         self.assertEqual([], list((workspace / 'register').rglob('*.json')), 'records in a new workspace')
         self.assertFalse((workspace / 'state' / 'proposal.json').exists(), 'a new workspace has a pending proposal')
 
-    def test_the_default_settings_hold_the_delays_the_validation_mode_the_languages_the_cap_the_kinds_of_task_and_empty_gates_objectives_banks_and_sponsor(self):
+    def test_the_default_settings_hold_the_delays_the_validation_mode_the_languages_the_cap_the_kinds_of_task_and_empty_gates_objectives_clients_and_sponsor(self):
         settings = read_json(TEMPLATE / 'settings.json')
 
         self.assertEqual(2, settings['format_version'])
@@ -63,7 +63,7 @@ class KitTests(unittest.TestCase):
         self.assertTrue(type(cap) is int and cap > 0, f'the per-source cap is not a positive number: {cap!r}')
         self.assertEqual([], settings['gates'])
         self.assertEqual([], settings['objectives'])
-        self.assertEqual([], settings['banks'], 'client banks')
+        self.assertEqual([], settings['clients'], 'clients')
         self.assertEqual(['steering pack', 'intake review', 'ticket refinement', 'client meeting preparation'], settings['task_kinds'])
         self.assertEqual({'name': '', 'email': ''}, {name: settings['sponsor'][name] for name in ('name', 'email')})
 
@@ -151,11 +151,11 @@ class KitTests(unittest.TestCase):
         self.assertNotRegex(daily + preparation, '(?i)grill|tracker checks|booking helper',
                             "the daily refers to a skill of another machine or the work machine's own helpers")
 
-    def test_the_workspace_rules_say_how_the_settings_list_the_gates_the_objectives_and_the_client_banks(self):
+    def test_the_workspace_rules_say_how_the_settings_list_the_gates_the_objectives_and_the_clients(self):
         rules = text_of(TEMPLATE / 'AGENTS.md')
 
         for pattern in (r'`gates`: .*\["architecture review", "security review"\]', r'`objectives`: .*\{ "number": 1, "title": "[^"]+" \}',
-                        r'`banks`: .*\["Harbour Bank", "North Bank"\]', 'view bank Harbour Bank'):
+                        r'`clients`: .*\["[^"]+", "[^"]+"\]', 'view client '):
             self.assertRegex(rules, '(?i)' + pattern)
 
     def test_the_workspace_rules_say_how_the_connections_declare_a_source_off_read_from_a_folder_or_read_through_a_connector_whose_every_search_is_proven(self):

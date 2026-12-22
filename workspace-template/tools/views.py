@@ -103,13 +103,13 @@ def format_cap_reached(read):
 
 # --- The stamp ------------------------------------------------------------------------------------
 
-def stamp(r, labels, bank=None):
+def stamp(r, labels, client=None):
     """The stamp that opens every view, as lines of Markdown. It is produced here and nowhere else:
       > Generated: 2026-03-02T09:15:00+01:00.
       > Register state: 4b825dc642cb.
       > Last collect: 2026-03-02T08:30:00+01:00.
       > Sources not covered by the last collect: mail, tracker.
-    or, in place of the last two lines, that no collect has run yet. A view kept to one client bank
+    or, in place of the last two lines, that no collect has run yet. A view kept to one client
     adds a line that names it.
 
     The register state is the start of the name git gives to the content of register/, which git
@@ -128,8 +128,8 @@ def stamp(r, labels, bank=None):
         lines.append(said('not_covered', ', '.join(not_covered) if not_covered else field(words, 'none')))
     else:
         lines.append(said('no_collect'))
-    if bank:
-        lines.append(said('bank', bank))
+    if client:
+        lines.append(said('client', client))
     return [f'> {line}' for line in lines]
 
 
@@ -160,9 +160,9 @@ def table_row(cells):
 
 
 def subject_title(subject):
-    """A subject as a row names it: its title, its identifier, and its client banks when it names any."""
-    banks = field(subject, 'banks')
-    return f"{text_of(field(subject, 'title'))} [{text_of(field(subject, 'id'))}]" + (f' ({records.format_value(banks)})' if truthy(banks) else '')
+    """A subject as a row names it: its title, its identifier, and its clients when it names any."""
+    clients = field(subject, 'clients')
+    return f"{text_of(field(subject, 'title'))} [{text_of(field(subject, 'id'))}]" + (f' ({records.format_value(clients)})' if truthy(clients) else '')
 
 
 def format_clearance(subject, clearance, by, on):
@@ -195,11 +195,11 @@ def equals_bool(value, wanted):
     return value == int(wanted) if records.is_number(value) else False
 
 
-def active_subjects(bank=None):
-    """The active subjects, in the order of their identifiers. Given a client bank, only those that
-    name it or name no bank."""
+def active_subjects(client=None):
+    """The active subjects, in the order of their identifiers. Given a client, only those that name
+    it or name no client."""
     return [subject for subject in records.read_records_of('subject')
-            if matches(field(subject, 'status'), 'active', True) and (not bank or not truthy(field(subject, 'banks')) or holds(field(subject, 'banks'), bank, True))]
+            if matches(field(subject, 'status'), 'active', True) and (not client or not truthy(field(subject, 'clients')) or holds(field(subject, 'clients'), client, True))]
 
 
 def score(subject):
@@ -220,24 +220,24 @@ def score(subject):
     raise RuntimeError(f"The operation '{text_of(value)} * {text_of(feasibility)}' is not defined.")
 
 
-def ranked_subjects(bank=None):
+def ranked_subjects(client=None):
     """The active subjects as the ranked portfolio orders them: those with both a value and a
     feasibility score by value times feasibility, highest first, ties by value, then title
     (scored); the others by title (others)."""
-    subjects = active_subjects(bank)
+    subjects = active_subjects(client)
     scored = lambda subject: field(subject, 'value_score') is not None and field(subject, 'feasibility_score') is not None
     title = lambda subject: text_of(field(subject, 'title'))
     return {'scored': sort_object([s for s in subjects if scored(s)], (score, True), (lambda s: field(s, 'value_score'), True), title),
             'others': sort_object([s for s in subjects if not scored(s)], title)}
 
 
-def portfolio_horizons(labels, bank=None):
+def portfolio_horizons(labels, client=None):
     """The portfolio view below its title and its stamp, as lines: every active subject under its
     horizon. export prints these lines too, for the weekly synthesis that opens with them. Given a
-    client bank, only the subjects that name it or name no bank."""
+    client, only the subjects that name it or name no client."""
     portfolio = field(labels, 'portfolio')
     words = lambda name: text_of(field(portfolio, name))
-    subjects = active_subjects(bank)
+    subjects = active_subjects(client)
     # The benefits in play of each subject, open or achieved, follow its title when it has any.
     benefits = {}
     for benefit in records.read_records_of('benefit'):
@@ -264,7 +264,7 @@ def portfolio_horizons(labels, bank=None):
             counted = ([benefits.get(text_of(item).casefold()) for item in get('id')] if isinstance(get('id'), list)
                        else benefits.get(text_of(get('id')).casefold()))
             # A date that is not confirmed is not shown, so that the view never promises it. The
-            # banks of a subject follow its title; a subject that names none concerns everyone.
+            # clients of a subject follow its title; a subject that names none concerns them all.
             title = subject_title(subject) + (', ' + ps_format(words('benefits'), counted) if truthy(counted) else '')
             cells = [title, field(field(portfolio, 'kinds'), text_of(get('kind'))), clearance,
                      text_of(get('next_date')) if truthy(get('next_date_confirmed')) else '', text_of(get('next_step'))]
@@ -273,11 +273,11 @@ def portfolio_horizons(labels, bank=None):
     return lines
 
 
-def write_portfolio_view(r, labels, bank=None):
+def write_portfolio_view(r, labels, client=None):
     """Writes the portfolio view, views/portfolio.md: its title, its stamp, then its horizons. Given a
-    client bank, the view keeps to its subjects, and its stamp says so. view writes it, and apply
+    client, the view keeps to its subjects, and its stamp says so. view writes it, and apply
     after every write."""
-    lines = [f"# {text_of(field(field(labels, 'portfolio'), 'title'))}", ''] + stamp(r, labels, bank) + portfolio_horizons(labels, bank)
+    lines = [f"# {text_of(field(field(labels, 'portfolio'), 'title'))}", ''] + stamp(r, labels, client) + portfolio_horizons(labels, client)
     write_text(WORKSPACE / 'views' / 'portfolio.md', NEWLINE.join(lines) + NEWLINE)
 
 
