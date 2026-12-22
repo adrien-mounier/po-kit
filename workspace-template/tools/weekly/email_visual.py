@@ -31,6 +31,9 @@ from reportlab.lib.styles import ParagraphStyle
 
 WIDTH, HEIGHT = 1200, 675
 BLUE, INK, MUTED, PALE, WHITE = '#334155', '#16314A', '#536779', '#F3F6FA', '#FFFFFF'
+# Arial and Arial bold, where Windows and a Mac keep them.
+FONTS = (('C:/Windows/Fonts/arial.ttf', 'C:/Windows/Fonts/arialbd.ttf') if sys.platform == 'win32' else
+         ('/System/Library/Fonts/Supplemental/Arial.ttf', '/System/Library/Fonts/Supplemental/Arial Bold.ttf'))
 
 
 def render(data, prefix):
@@ -39,11 +42,11 @@ def render(data, prefix):
         raise ValueError('Select one to six cards for one email visual.')
     prefix.parent.mkdir(parents=True, exist_ok=True)
     pdf, pptx, png = (prefix.with_suffix(ext) for ext in ('.pdf', '.pptx', '.png'))
-    pdfmetrics.registerFont(TTFont('Arial', 'C:/Windows/Fonts/arial.ttf'))
-    pdfmetrics.registerFont(TTFont('Arial-Bold', 'C:/Windows/Fonts/arialbd.ttf'))
+    for name, font in zip(('Arial', 'Arial-Bold'), FONTS):
+        pdfmetrics.registerFont(TTFont(name, font))
     c = canvas.Canvas(str(pdf), pagesize=(WIDTH, HEIGHT))
     c.setTitle(data['title'])
-    c.setAuthor('Example Bank')
+    c.setAuthor('PO Kit')
     prs = Presentation()
     prs.slide_width, prs.slide_height = Pt(WIDTH), Pt(HEIGHT)
     slide = prs.slides.add_slide(prs.slide_layouts[6])

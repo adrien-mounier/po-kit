@@ -328,8 +328,8 @@ def run(r):
         if get('kind') == 'edit':
             where = text_of(field(tracker, 'folder'))
             shown = f"{where}/{text_of(get('ticket'))}.txt".replace('\\', '/')
-            name = f"{text_of(get('ticket'))}.txt"
-            path = os.path.join(where, name) if rooted(where) else os.path.join(r.workspace, f'{where}{os.sep}{name}'.lstrip('\\/'))
+            # Either slash parts the path, as on Windows; a forward one is a separator on a Mac too.
+            path = shown if rooted(where) else os.path.join(r.workspace, shown.lstrip('/'))
             read = read_all_text(path).replace('\r\n', '\n') if os.path.isfile(path) else None
             if read is None or ticket_text(read, text_of(get('field'))) != trim(get('before').replace('\r\n', '\n')):
                 stop(f"Change {ident} is not applied: ticket {text_of(get('ticket'))}, as last read in {shown}, no longer holds its text before. "
