@@ -140,6 +140,16 @@ class ProblemReportTests(unittest.TestCase):
         for part in ('fatal: unable to access ', ': refused', f'cloned from {PAGE}/issues, not '):
             self.assertIn(part, text)
 
+    def test_a_password_is_taken_out_however_it_is_written(self):
+        workspace = new_workspace(self)
+
+        _, text = report(self, workspace, 'password: hunter2 api_key: sk-live-998, {"client_secret": "my cat 7", \'pwd\' : \'oh no\'}\n'
+                                          'Authorization: Basic dXNlcjpwYXNz\nAuthorization: Bearer abc.DEF\nKeyError: missing key: the line is refused')
+
+        self.assertHoldsNone(text, 'hunter', 'sk-live', 'my cat', 'oh no', 'dxnl', 'abc.def')
+        for part in ('password: ', 'KeyError: ', 'line is refused'):
+            self.assertIn(part, text)
+
     def test_a_traceback_of_the_kit_stays_whole_but_for_its_folders(self):
         workspace = a_workspace_with_names(self)
         rest = ('    settings = read_json(TOOLS / \'settings.json\')\njson.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)\n'

@@ -347,7 +347,8 @@ def addresses(text):
     text = re.sub(r'''(?:mailto:)?[^\s<>"'(),;:\[\]=]+@[^\s<>"'(),;]*\w''', ADDRESS, text)
     text = re.sub(rf'''(?<![\w.-])(?:www\.[\w.-]+|(?:[\w-]+\.)+(?:{DOMAINS}))(?![\w-]|\.\w)(?::\d+)?(?:[/?#][^\s"'<>]*)?''', ADDRESS, text, flags=re.IGNORECASE)
     text = re.sub(r'(?<![\d.])(?!127\.0\.0\.1\b)\d{1,3}(?:\.\d{1,3}){3}(?![\d.]*\d)(?::\d+)?', ADDRESS, text)
-    text = re.sub(r'(?i)\b((?:\w+[_-])?(?:token|password|passwd|pwd|secret|key|signature|sig)\s*=\s*|bearer\s+)[^\s"\'&,;]+', rf'\1{NAME}', text)
+    text = re.sub(r"""(?i)\b((?:\w+[_-])?(?:token|password|passwd|pwd|secret|key|signature|sig)["']?\s*[=:]\s*|authorization:\s*\w+\s+|bearer\s+)"""
+                  r"""(?:"[^"\n]*"|'[^'\n]*'|[^\s"'&,;]+)""", rf'\1{NAME}', text)
     # A long run of letters and digits: a token, or a commit, which nobody needs here.
     return re.sub(r'(?<![\w/\\])(?=[\w+=-]*\d)(?=[\w+=-]*[A-Za-z])[\w+=-]{24,}', NAME, text)
 
