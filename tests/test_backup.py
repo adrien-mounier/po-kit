@@ -129,7 +129,7 @@ class BackupTests(unittest.TestCase):
     def test_exported_mail_is_left_out_once_the_workspace_has_moved_however_its_folder_was_named_and_whatever_became_of_the_old_place(self):
         for how, named, by_a_command, copied, saved in (
                 ('moved, a command having run before', '{}/exports/mail', True, False, False),
-                ('moved, no command having run before', '{}/exports/mail', False, False, False),
+                ('moved, no command having run before but the installer', '{}/exports/mail', False, False, False),
                 ('copied, the first still there', '{}/exports/mail', True, True, False),
                 ('moved, the message saved in the history', '{}/exports/mail', True, False, True),
                 ('renamed, named through the folder above', '../workspace/exports/mail', True, False, False)):
@@ -139,6 +139,7 @@ class BackupTests(unittest.TestCase):
                 workspace = first.rename(temporary_folder(self) / 'workspace')
                 write_file(workspace / 'exports' / 'mail' / '1.md', MESSAGE)
                 write_file(workspace / 'exports' / 'mine.md', 'My own note')
+                succeeded(self, workspace, 'check')  # As the installer does, it leaves where the workspace is.
                 exports(workspace, mail=named.format(workspace.as_posix()))
                 if by_a_command:
                     succeeded(self, workspace, 'check')
@@ -157,43 +158,56 @@ class BackupTests(unittest.TestCase):
                 self.assertEqual(not saved, listed['history'])
                 self.assertIn('Left out: 1 file(s) of the exported mail', said)
 
-    def test_exported_mail_named_by_a_full_path_is_left_out_of_a_workspace_whose_old_place_the_kit_never_knew(self):
-        for how, folder, workspace_stays in (('an export tool goes on writing at the old place', 'exports/mail', False),
-                                             ('the old workspace is still there', 'mail', True), ('in the inbox', 'inbox/mail', True)):
-            with self.subTest(how):
-                workspace, old = new_workspace(self), temporary_folder(self) / 'old'
-                write_file(workspace / folder / '1.md', MESSAGE)
-                write_file(old / folder / '1.md', MESSAGE)
-                if workspace_stays:
-                    write_file(old / 'tools' / 'po.py', '')
-                exports(workspace, mail=old / folder)
-                place = with_place(self, workspace)
+    def test_a_folder_that_has_the_name_of_an_outside_one_is_asked_about_once_and_the_answer_is_kept(self):
+        for name in ('mail', 'inbox/mail', 'exports/mail', 'documents'):
+            for whose in ('own', 'exported'):
+                with self.subTest(name, whose=whose):
+                    # Moved before the kit kept where a workspace has been, or a name that is alike by chance: it cannot tell.
+                    workspace, elsewhere = new_workspace(self), temporary_folder(self) / 'elsewhere'
+                    place = with_place(self, workspace)
+                    self.backup(workspace)
+                    first = self.only_copy(place).read_bytes()
+                    write_file(workspace / name / '1.md', MESSAGE)
+                    write_file(elsewhere / name / '1.md', MESSAGE)
+                    exports(workspace, mail=elsewhere / name)
 
-                said = self.backup(workspace)
+                    said = self.refused(workspace, f"the folder '{name}' of this workspace", 'Ask the PO', f'backup own "{name}"', f'backup exported "{name}"')
+                    self.assertNotIn(MESSAGE, said or '')
+                    self.assertEqual(first, self.only_copy(place).read_bytes())
 
-                self.assertNotIn(MESSAGE, carried(self, self.only_copy(place))[0])
-                self.assertIn('Left out: 1 file(s) of the exported mail', said)
+                    succeeded(self, workspace, 'backup', whose, name.replace('/', '\\'), '-Now', f'{DAY}T18:10:00+01:00')
+                    # Whatever becomes of the outside folder and of its name in the connections.
+                    elsewhere.rename(elsewhere.with_name('away'))
+                    self.backup(workspace)
+                    exports(workspace, mail=elsewhere.with_name('away') / 'renamed')
+                    self.backup(workspace)
+                    self.assertEqual(whose == 'own', f'files/{name}/1.md' in carried(self, self.only_copy(place))[1]['contents'])
 
-    def test_a_folder_of_the_po_named_as_an_outside_mail_folder_is_in_the_backup_and_none_is_made_while_that_one_is_away(self):
-        for name in ('documents', 'inbox/done'):
-            with self.subTest(name):
-                workspace, share = new_workspace(self), temporary_folder(self) / 'share'
-                place = with_place(self, workspace)
-                write_file(workspace / name / 'plan.md', 'My own plan')
-                write_file(share / name / '1.md', MESSAGE)
-                exports(workspace, mail=share / name)
-                self.backup(workspace)
-                first = self.only_copy(place).read_bytes()
-                self.assertIn(f'files/{name}/plan.md', carried(self, self.only_copy(place))[1]['contents'])
+    def test_an_outside_folder_named_as_one_of_the_kits_own_never_stops_a_backup(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        write_file(workspace / 'inbox' / 'mine.md', 'My own note')
+        exports(workspace, mail=temporary_folder(self) / 'away' / 'Inbox', chat=temporary_folder(self) / 'away' / 'Mail')
+        self.backup(workspace)
+        self.assertIn('files/inbox/mine.md', carried(self, self.only_copy(place))[1]['contents'])
 
-                share.rename(share.with_name('away'))
-                self.refused(workspace, 'which is not there now', f"a folder '{name}'", 'Ask the PO')
-
-                self.assertEqual(first, self.only_copy(place).read_bytes())
-                # The PO says whose it is: once the connections name the folder, the backup is made, without it.
-                exports(workspace, mail=name)
-                self.backup(workspace)
-                self.assertNotIn(f'files/{name}/plan.md', carried(self, self.only_copy(place))[1]['contents'])
+    def test_what_the_po_says_of_a_folder_can_be_changed_and_names_a_folder_of_the_workspace(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        write_file(workspace / 'documents' / 'plan.md', 'My own plan')
+        # Named for the mail by mistake, then corrected: the PO's word gives it back.
+        exports(workspace, mail='documents')
+        self.backup(workspace)
+        exports(workspace, mail='exports/mail')
+        self.backup(workspace)
+        self.assertNotIn('files/documents/plan.md', carried(self, self.only_copy(place))[1]['contents'])
+        for whose, inside in (('own', True), ('exported', False), ('own', True)):
+            succeeded(self, workspace, 'backup', whose, 'documents', '-Now', f'{DAY}T18:10:00+01:00')
+            self.assertEqual(inside, 'files/documents/plan.md' in carried(self, self.only_copy(place))[1]['contents'])
+        for words in (('own', '../elsewhere'), ('own', str(place)), ('own', '.'), ('own', ''), ('exported', 'inbox'), ('exported', '.'), ('own',), ('other', 'documents')):
+            run = po(workspace, 'backup', *words, '-Now', f'{DAY}T18:10:00+01:00')
+            self.assertEqual(1, run.returncode, (words, run.stdout))
+            self.assertIn('Nothing was done.', run.stdout)
 
     def test_a_backup_that_the_place_did_not_keep_as_written_is_refused_and_the_first_stays(self):
         workspace = new_workspace(self)

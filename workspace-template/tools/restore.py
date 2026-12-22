@@ -35,7 +35,7 @@ from backup_names import NAME
 from cloud_folders import synced_by
 from machine import NOTHING_RUN, git, put_in_place, remove
 import migration
-from register import (Stop, crashed, field, is_iso_date, is_number, load_command, print_utf8, read_json, read_timestamp, say, stop, workspace_moment,
+from register import (Stop, crashed, field, is_iso_date, is_number, keep_folders, load_command, print_utf8, read_json, read_timestamp, say, stop, workspace_moment,
                       write_host, write_text)
 
 backup = load_command('backup')
@@ -133,6 +133,8 @@ class Backup:
                     if entry.filename != backup.LIST and self.sha256(archive, entry.filename) != self.contents[entry.filename]:
                         raise ValueError(f'{entry.filename} is not as it was saved')
                 self.connections = self.read(archive, 'connections.json')
+                self.message_folders = {name: [str(folder) for folder in folders] for name, folders in about.get('message_folders', {'folders': []}).items()
+                                        if name in ('folders', 'places', 'own')}
         # A file that is no backup, or was cut or changed, fails in many ways: each is a refusal.
         except (OSError, zipfile.BadZipFile, zlib.error, EOFError, ValueError, KeyError, TypeError, AttributeError, RuntimeError) as error:
             stop(f'This backup cannot be used, {self.path}: {error}. Nothing was changed. Choose another one.')
@@ -208,6 +210,8 @@ def unpacked(copy, stage, present):
         git(stage, 'init', '-q', 'new')
         if present:
             shutil.copyfile(present / '.git' / 'config', new / '.git' / 'config')
+        else:
+            keep_folders(copy.message_folders, new)
         git(new, 'config', 'core.autocrlf', 'false')
         if copy.about['history']:
             with archive.open(backup.HISTORY) as source, open(stage / backup.HISTORY, 'wb') as written:

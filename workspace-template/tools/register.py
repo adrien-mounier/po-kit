@@ -155,12 +155,12 @@ def record_backup(at, failure=None):
 
 
 # --- The folders of exported messages ---------------------------------------------------------------
-# .git/po-kit-message-folders.json: every folder that connections.json was ever seen to name for the mail,
-# the chat messages or the tickets, as it named it. No backup holds what is in one. The file is this
-# machine's, in no history and no backup, so that a restore, which brings older connections back,
-# never makes the kit forget a folder; nothing is ever taken out of it.
-# It keeps too where the workspace has been: a folder in it, named by a full path, moves with it, and
-# its name does not.
+# .git/po-kit-message-folders.json is what the backup goes by to leave these messages out: folders, every
+# folder that connections.json was ever seen to name for the mail, the chat messages or the tickets, as it
+# named it; places, where the workspace has been, since a folder in it that was named by a full path moves
+# with it and its name does not; own, the folders of the workspace the PO said hold their own files. It is
+# in no history, so that a restore, which brings older connections back, never makes the kit forget a
+# folder; a backup carries it, for the computer it is brought back on.
 MESSAGE_FOLDERS = WORKSPACE / '.git' / 'po-kit-message-folders.json'
 
 
@@ -172,27 +172,31 @@ def message_folders(connections):
 
 
 def folders_remembered(workspace=WORKSPACE):
-    """The folders of messages, then the places where the workspace has been."""
     path = Path(workspace, MESSAGE_FOLDERS.relative_to(WORKSPACE))
     held = read_json(path) if path.exists() else {'folders': []}
-    return [str(folder) for folder in held['folders']], [str(place) for place in held.get('places', [])]
+    return {'folders': [str(folder) for folder in held['folders']],
+            **{name: [str(folder) for folder in held.get(name, [])] for name in ('places', 'own')}}
+
+
+def keep_folders(held, workspace=WORKSPACE):
+    path = Path(workspace, MESSAGE_FOLDERS.relative_to(WORKSPACE))
+    partial = path.with_suffix('.partial')
+    write_json(partial, {name: list(dict.fromkeys(folders)) for name, folders in held.items()})
+    os.replace(partial, path)
 
 
 def remember_message_folders(workspace=WORKSPACE):
     """Keeps the folders connections.json names now, and where the workspace is. The launcher calls it before
     and after every command, since the connections may be changed by hand before any commit holds them, and
     the installer at its end."""
-    path = Path(workspace, MESSAGE_FOLDERS.relative_to(WORKSPACE))
     try:
         named = [folder for _, folder in message_folders(read_json(Path(workspace, 'connections.json')))]
-        known, been = folders_remembered(workspace)
+        held = folders_remembered(workspace)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return  # The command says what is wrong with the connections, and backup with the list.
     places = [str(workspace), os.path.realpath(workspace)]
-    if path.parent.is_dir() and not (set(named) <= set(known) and set(places) <= set(been)):
-        partial = path.with_suffix('.partial')
-        write_json(partial, {'folders': list(dict.fromkeys([*known, *named])), 'places': list(dict.fromkeys([*been, *places]))})
-        os.replace(partial, path)
+    if Path(workspace, '.git').is_dir() and not (set(named) <= set(held['folders']) and set(places) <= set(held['places'])):
+        keep_folders({**held, 'folders': [*held['folders'], *named], 'places': [*held['places'], *places]}, workspace)
 
 
 # --- Values as the register tool in PowerShell read them ------------------------------------------

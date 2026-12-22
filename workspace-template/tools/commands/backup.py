@@ -2,6 +2,8 @@
 this workspace that are no longer kept.
 
     backup
+    backup own <folder>        records that a folder of the workspace holds the PO's own files, then makes it
+    backup exported <folder>   records that it holds exported mail, chat messages or tickets, then makes it
 
 The place is backup_folder in settings.json, a full path or one from the workspace; the command never
 creates it. A backup is one file, po-kit-backup-<identifier of the workspace>-<day>.zip, the day being
@@ -13,12 +15,15 @@ the PO's. The identifier is in state/workspace-id.json, which the first backup w
                    kit, its version; commit and branch, the last commit; changes, how many commits the
                    history holds; history, whether it is in the file; contents, for each file its sha256
                    and, for one of the workspace, when it was last modified, in seconds; left_out, the
-                   paths whose content is not in it, being a link or a folder with a history of its own
+                   paths whose content is not in it, being a link or a folder with a history of its own;
+                   message_folders, what the kit remembers of the folders of exported messages
 
 What the folders named in connections.json hold is left out, those of the notes and the calendar aside:
 the mail, the chat messages and the tickets exported there are other people's. A folder it named once,
-in an earlier commit or when a command of the launcher ran, counts too. When any commit of the history
-holds such a file, the history is left out.
+in an earlier commit or when a command of the launcher ran, counts too, and so does one named by a full
+path before the workspace moved. The kit never guesses: when a folder named is not in the workspace, as far
+as it knows, and one of the workspace has its name, it makes no backup until the PO said whose files that
+one holds, once. When any commit of the history holds an exported file, the history is left out.
 
 What the installer put in a skills folder inside the workspace is left out: another computer has its own.
 
@@ -44,8 +49,8 @@ import zlib
 
 import backup_names
 from machine import RECORD, put_in_place, read_record, skills_folder
-from register import (MESSAGE_FOLDERS, WORKSPACE, Stop, field, folders_remembered, git, is_iso_date, message_folders, parse_day, read_json, record_backup,
-                      say, stop, text_of, write_json)
+from register import (MESSAGE_FOLDERS, WORKSPACE, Stop, field, folders_remembered, git, is_iso_date, keep_folders, message_folders, parse_day, read_json,
+                      record_backup, say, stop, text_of, write_json)
 
 FORMAT = 1
 LIST = 'backup.json'
@@ -112,7 +117,7 @@ def folder_spellings(folder):
 
 
 def remembered():
-    """The folders of messages the launcher saw, and the places where the workspace has been."""
+    """What the kit remembers of the folders of messages: folders, places and own."""
     try:
         return folders_remembered()
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
@@ -120,26 +125,32 @@ def remembered():
              'Correct it: {"folders": [...]}, with every folder that connections.json has named for the mail, the chat or the tickets.')
 
 
-def moved_with(folder, places):
-    """What a folder named when the workspace was elsewhere is in this one: named by a full path or through
-    the folder above, it still gives the old place. places are those where the workspace has been. Gives
-    the folders that are it, then those that only may be, their name saying too little."""
-    if within(folder_spellings(folder), spellings(WORKSPACE)):
-        return [], []
-    written = os.path.join(WORKSPACE, folder.strip().replace('\\', '/'))
-    known, alike, doubtful = [], [], []
-    for path in map(Path, dict.fromkeys((os.path.abspath(written), os.path.realpath(written)))):
-        for outer in path.parents:
-            tail = path.relative_to(outer)
-            if not spellings(outer).isdisjoint(places) or (outer / 'tools' / 'po.py').is_file():
-                known.append(WORKSPACE / tail)
-            elif len(tail.parts) > 1 and tail.parts[0].casefold() not in OWN_FOLDERS:
-                # ponytail: no place known for it: a folder of the workspace that ends as it does, by two names or
-                # more, is taken for it. One of the PO's of these names is then left out, and counted as such.
-                alike.append(WORKSPACE / tail)
-            elif not os.path.isdir(written):
-                doubtful.append(WORKSPACE / tail)
-    return (known, []) if known else (alike, doubtful)
+def now_at(folder, places):
+    """The spellings of the folders of this workspace that a folder is, when it was named while the workspace
+    was in one of the places, by a full path or through the folder above."""
+    # ponytail: an outside folder that lies where the workspace once was is taken for one of it, and left out if it
+    # exists here too; "backup own" gives it back.
+    tails = {path[len(outer):] for place in places for path in spellings(os.path.join(place, folder.strip().replace('\\', '/')))
+             for outer in spellings(place) if path.startswith(outer + '/')}
+    return [{here + tail for here in spellings(WORKSPACE)} for tail in sorted(tails)]
+
+
+def in_doubt(folder, places, settled):
+    """The folders of this workspace that may be one named elsewhere: they have its name, hold a file or did in
+    the history, and nothing says whose. settled are the folders that something was said of."""
+    if within(folder_spellings(folder), spellings(WORKSPACE)) or now_at(folder, places):
+        return []
+    path, found, once = Path(os.path.abspath(WORKSPACE / folder.strip().replace('\\', '/'))), [], None
+    for outer in reversed(path.parents):
+        tail = path.relative_to(outer).as_posix()
+        here = spellings(WORKSPACE / tail)
+        if any(within(here, folder) for folder in settled) or any(within(spellings(WORKSPACE / name), here) for name in OWN_FOLDERS):
+            continue
+        if once is None:
+            once = [spellings(WORKSPACE / name) for name in history_files()]
+        if any(file.is_file() for file in (WORKSPACE / tail).rglob('*')) or any(within(file, here) for file in once):
+            found.append(tail)
+    return found
 
 
 def exported_test(connections, *others):
@@ -155,7 +166,8 @@ def exported_test(connections, *others):
         folders.append(folder)
     # What was named once: a source since read another way leaves its files behind. The launcher keeps the
     # folders it saw; an earlier commit, in the history or in one a restore set aside, may name others.
-    earlier, places = remembered()
+    held = remembered()
+    earlier, places, own = held['folders'], held['places'], [spellings(WORKSPACE / folder) for folder in held['own']]
     others = list(others)
     for line in git('rev-list', '--objects', '--full-history', *REFS, '--glob=refs/po-kit/before-restore/*', '--', 'connections.json'):
         blob, _, path = line.partition(' ')
@@ -168,10 +180,15 @@ def exported_test(connections, *others):
     for connected in (connections, *others):
         earlier += [folder for _, folder in message_folders(connected)]
     earlier = dict.fromkeys(earlier)
-    places = set().union(*map(spellings, places))
     # ponytail: one that held the workspace's own files, a slip since corrected, tells nothing apart and is passed over.
-    folders += [folder for folder in [*map(folder_spellings, earlier), *(spellings(path) for named in earlier for found in moved_with(named, places) for path in found)]
-                if not any(within(own, folder) for own in own_files)]
+    folders += [folder for named in earlier for folder in [folder_spellings(named), *now_at(named, places)]
+                if not any(within(one, folder) for one in own_files) and not any(folder & one for one in own)]
+    for named in earlier:
+        for tail in in_doubt(named, places, [*folders, *own]):
+            stop(f"The kit cannot tell whose files the folder '{tail}' of this workspace holds: it has the name of '{named}', which connections.json gives, "
+                 "or once gave, for exported mail, chat messages or tickets. No backup was made, and the ones already there are as they were. Ask the PO, "
+                 f'then run: backup own "{tail}" when they are the PO\'s own files, or: backup exported "{tail}" when they are these messages, which no '
+                 'backup holds. The answer is kept.')
     return under(folders)
 
 
@@ -323,7 +340,8 @@ def save(r, place, name_of):
     version = WORKSPACE / 'tools' / 'kit-version.txt'
     about = {'format': FORMAT, 'workspace': own, 'made_at': r.now, 'kit': version.read_text(encoding='utf-8').strip() if version.exists() else '',
              'commit': git('rev-parse', 'HEAD')[0], 'branch': ''.join(git('branch', '--show-current')),
-             'changes': int(git('rev-list', '--count', 'HEAD')[0]), 'history': not any(map(exported, history_files())), 'left_out': left_out}
+             'changes': int(git('rev-list', '--count', 'HEAD')[0]), 'history': not any(map(exported, history_files())), 'left_out': left_out,
+             'message_folders': remembered()}
     final = place / name_of(own)
     partial = place / f'{final.name}.partial'
     try:
@@ -340,7 +358,27 @@ def save(r, place, name_of):
     return final, {**about, 'contents': contents}, messages
 
 
+def settle(whose, folder):
+    """Keeps what the PO said of a folder of the workspace."""
+    path, root = Path(os.path.abspath(WORKSPACE / folder.strip().replace('\\', '/'))), Path(os.path.abspath(WORKSPACE))
+    if root not in path.parents:
+        stop(f"'{folder}' is no folder of this workspace. Give it from the workspace, as \"exports/mail\". Nothing was done.")
+    named, here = path.relative_to(root), spellings(path)
+    if whose == 'exported' and any(within(spellings(WORKSPACE / name), here) for name in OWN_FOLDERS):
+        stop(f"'{folder}' holds the workspace's own files: exported messages need a folder of their own. Nothing was done.")
+    held = remembered()
+    own = [one for one in held['own'] if not here & spellings(WORKSPACE / one)]
+    if whose == 'own':
+        keep_folders({**held, 'own': [*own, named.as_posix()]})
+    else:
+        keep_folders({**held, 'own': own, 'folders': [*held['folders'], named.as_posix()]})
+
+
 def run(r):
+    if r.arguments:
+        if len(r.arguments) != 2 or r.arguments[0] not in ('own', 'exported'):
+            stop('backup takes no argument, or own or exported and a folder of the workspace. Nothing was done.')
+        settle(*r.arguments)
     try:
         make_backup(r)
     except Exception as error:
@@ -353,14 +391,6 @@ def run(r):
 
 def make_backup(r):
     place = backup_place(r.settings)
-    places = set().union(*map(spellings, remembered()[1]))
-    for source, named in message_folders(r.connections):
-        for path in moved_with(named, places)[1]:
-            if path.is_dir():
-                stop(f"connections.json says {source} is read from the folder '{named}', which is not there now, and this workspace has a folder "
-                     f"'{path.relative_to(WORKSPACE).as_posix()}': whether it holds these exported messages or the PO's own files cannot be told. "
-                     'No backup was made, and the ones already there are as they were. Ask the PO. When it holds the messages, name it so in '
-                     'connections.json; otherwise, run this again once the other folder can be reached, or correct its name there.')
     final, about, messages = save(r, place, lambda own: backup_names.of_the_day(own, r.today))
     say(f'Backup made: {final}')
     say(f'It holds {sum(name != HISTORY for name in about["contents"])} file(s) of the workspace'

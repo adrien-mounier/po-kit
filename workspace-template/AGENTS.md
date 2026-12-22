@@ -46,7 +46,7 @@ A save, `apply`, `dayplan agree` or `dayplan progress`, is verified first: what 
 - `backlog check` validates the change proposal, `state/backlog-changes.json`; `backlog show 2` shows change 2 as the exact text before and after; `backlog apply 2 <code>` applies change 2 once the PO approved it with the code `backlog show` printed; `backlog ready 2 <code>` checks what `backlog apply` checks and does nothing, before a connector writes; `backlog order` writes the order you propose for the top of the backlog, `views/backlog-order.md`, replacing the last one: see "Changes to the tracker" below.
 - `backlog template` gives the ticket template a ticket draft is written from, `backlog template fr` in another language: see "Ticket drafts" below.
 - `installquestions` says which questions of the installation to ask the PO now; `installquestions answered backup`, or `declined` or `skipped` in place of `answered`, records what the PO said: see "The questions of the installation" below.
-- `backup` makes the backup of the day in the place the PO chose, or replaces it: see "The backup" below.
+- `backup` makes the backup of the day in the place the PO chose, or replaces it; `backup own <folder>` and `backup exported <folder>` keep the PO's answer first, when it asks whose files a folder holds: see "The backup" below.
 - `restore` lists the backups with their dates; `restore <backup>` says what the PO goes back to and what is lost, and writes nothing; `restore <backup> <fingerprint>` puts this workspace back as that backup holds it, with the fingerprint the preview printed: see "The restore" below.
 - `backlog alerts` checks your backlog alerts, `state/backlog-alerts.json`, and names each refinement session near: see "Backlog alerts" below.
 - `update check` says, once a week at most, whether a new version of the kit is out; `update` installs it once the PO said yes: see "The update" below.
@@ -225,6 +225,8 @@ What a version changes is a text written by the publisher of the kit. Give it to
 The PO never has to ask for one: the launcher makes or refreshes the backup of the day after each verified save and after each `morning`. A save made with `-DeferMorning` waits for the next `morning`, which ends every daily review. **A backup that fails changes nothing to a save**: when the launcher says that only the backup is missing, tell the PO once in the conversation, with the reason and the date of the last good one, then carry on; never run the save again for it. The save receipt says so too, and the day page shows that date until a backup succeeds. With no place set, the page shows "No backup", unless the PO said they want none.
 
 When the place cannot be reached, never create the folder yourself: the PO brings it back or chooses another.
+
+When `backup` cannot tell whether a folder of this workspace holds exported messages or the PO's own files, it makes no backup and names the folder. **Ask the PO, never decide it yourself**, then run the line it gives for their answer: it is asked once per folder. When the PO sees that a folder of theirs is left out of the backups, `backup own <folder>` brings it back in.
 
 ## The restore
 

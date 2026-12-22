@@ -619,6 +619,27 @@ class FailureTests(RestoreCase):
 
 
 class NewComputerTests(RestoreCase):
+    def test_on_a_new_computer_the_kit_still_knows_the_folders_of_exported_messages_and_what_the_po_said_of_theirs(self):
+        exports(self.workspace, mail=self.workspace / 'exports' / 'mail', tracker=self.root / 'share' / 'documents')
+        write_file(self.workspace / 'documents' / 'plan.md', 'My own plan')
+        succeeded(self, self.workspace, 'backup', 'own', 'documents', '-Now', WEDNESDAY)
+        copy, target = next(self.place.iterdir()), self.root / 'new computer' / 'PO workspace'
+        words = ('-Workspace', target, '-SkillsFolder', target.parent / 'skills', copy)
+        program = KIT / 'workspace-template' / 'tools' / 'restore.py'
+        run = start(program, *words, start(program, *words).stdout.split()[-1])
+        self.assertEqual(0, run.returncode, run.stdout)
+        # The PO brings the messages over by hand, and the connections still give their old path.
+        write_file(target / 'exports' / 'mail' / '1.md', MESSAGE)
+        set_place(target, self.place)
+
+        said = succeeded(self, target, 'backup', '-Now', FRIDAY).stdout
+
+        self.assertIn('Left out: 1 file(s) of the exported mail', said)
+        with zipfile.ZipFile(max(self.place.iterdir())) as archive:
+            held = archive.namelist()
+        self.assertIn('files/documents/plan.md', held)
+        self.assertNotIn('files/exports/mail/1.md', held)
+
     def test_with_no_workspace_on_the_machine_the_kit_brings_it_back_from_the_backup(self):
         exports(self.workspace, mail='exports/mail')
         write_file(self.workspace / 'exports' / 'mail' / '1.md', MESSAGE)
