@@ -91,7 +91,9 @@ A new or empty folder becomes a workspace, in the language given (English withou
 
 A workspace made by an earlier kit, its settings older than format 2, is then moved to the kit's new shape by the migration: once, only when the register and the files it writes, as the settings, have no unsaved change, the agent's open questions aside (otherwise the update stops with the reason and changes nothing), all or nothing, in a commit of its own after the update's, and it prints what it moved. When it fails, the update is undone too, so that the workspace keeps working with the kit it had. A second update finds nothing to move.
 
-From a workspace, the agent does the update itself, once the PO says yes: `update` copies the workspace first, brings the clone to the latest release and runs its installer. The daily looks for a release once a week at most, by asking this repository for its tags and nothing else, and offers it at its end, in one line. A clone that holds changes of its own is refused and left as it is; an update that fails is undone, in the clone, the workspace and the skills folder.
+From a workspace, the agent does the update itself, once the PO says yes: `update` copies the workspace first, brings the clone to the latest release and runs its installer. The daily looks for a release once a week at most, by asking this repository for its tags and nothing else, and offers it at its end, in one line. A clone that holds changes of its own is refused and left as it is; an update that fails is undone, in the clone, the workspace and the skills folder, and one that was stopped halfway is finished by the next.
+
+On a new computer, a workspace comes back from one of its backups with `workspace-template/tools/restore.py`, run from the clone: given the folder of the backups it lists them, given one it says what comes back, and it then creates the workspace and installs the routines. The head of that file gives the command.
 
 ## Tests
 

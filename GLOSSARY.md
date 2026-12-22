@@ -31,7 +31,7 @@ The workspace's `tools/po.py`, through which every command of the register tool 
 _Avoid_: wrapper, runner, entry point
 
 **Installation record**:
-Where the workspace, the kit's clone and the skills folder are on this machine: the file `po-kit-installation.json` in the skills folder, which the installer writes at each run, with the names of what it put there. The routines find the workspace through it when nothing nearer gives it. It belongs to the machine, never to the workspace's history.
+Where the workspace, the kit's clone and the skills folder are on this machine: the file `po-kit-installation.json` in the skills folder, which the installer writes at the end of each run, with the version installed and the names of what it put there. The routines find the workspace through it when nothing nearer gives it. It belongs to the machine, never to the workspace's history.
 _Avoid_: config, registry, manifest
 
 **Release**:
@@ -43,7 +43,7 @@ A workspace holding a fictional example, for a new PO who wants to look around b
 _Avoid_: demo, sandbox, sample data
 
 **Backup**:
-A dated copy of the workspace, without the exported mail, chat messages and tickets, kept in a place the PO chose. There is one per day at most, and a PO may choose to have none.
+A dated copy of the workspace, without the exported mail, chat messages and tickets, kept in a place the PO chose. There is one per day at most, and a PO may choose to have none. A restore and an update make one too, of the state before them, which the days kept neither count nor delete; it goes beside the workspace when no place can be used.
 _Avoid_: snapshot (which is the calendar's), archive, export (which is the register's digest)
 
 **Restore**:
