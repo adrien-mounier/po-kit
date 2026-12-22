@@ -16,7 +16,7 @@ The register, the inbox, the views, the state, the settings and the connections 
 update never touches them, but once. A workspace made by an earlier kit, its settings older than
 format 2, has its data moved to the shape of this kit by the migration (migration.py): only from a
 register with no unsaved change, all or nothing, in a commit of its own after the update's, with a
-summary of what it moved. The workspace records the kit version in tools/kit-version.txt. A folder
+summary of what it moved; when it fails, the update is undone too. The workspace records the kit version in tools/kit-version.txt. A folder
 of the skills folder is the kit's when the installer left its mark in it: one that carries the name
 of a routine without that mark stops the installation, and stays as it is.
 
@@ -222,12 +222,15 @@ def install():
     git('add', '-A', '--', *paths)
     if subprocess.run(['git', '-C', WORKSPACE, 'diff', '--cached', '--quiet', '--', *paths]).returncode:
         git('commit', '-q', '-m', f'Install PO Kit {version}' if first else f'Update PO Kit to {version}', '--', *paths)
-    # The migration is a commit of its own, after the update's.
+    # The migration is a commit of its own, after the update's. When it fails, the update is undone
+    # too: the new tools refuse the data in its old shape, which the old ones still read. --keep
+    # leaves any other unsaved file as it is.
     if migrating:
         try:
             migration.commit(WORKSPACE, *migrating)
         except Exception as error:
-            stop(f'The workspace is updated, but its data could not be moved to the shape of the new kit: {error}. Its data is as it was.',
+            git('reset', '-q', '--keep', head.stdout.strip().decode())
+            stop(f'The workspace could not be moved to the shape of the new kit: {error}. The update was undone: the workspace is as it was, with its kit.',
                  'Correct the cause, then run this installer again.')
         say('The workspace moved to format 2, in a commit after the update.', *(f'  {line}' for line in migrating[1]), end=os.linesep)
 

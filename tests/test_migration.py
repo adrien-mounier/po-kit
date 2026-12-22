@@ -12,7 +12,7 @@ import unittest
 
 from helpers import (FIXTURES, IDENTITY, KIT, committed, git, install, read_json, snapshot, subject_record, succeeded, temporary_folder,
                      write_file)
-from test_install import data_snapshot, new_kit, save_kit
+from test_install import new_kit, save_kit
 
 sys.dont_write_bytecode = True
 
@@ -101,30 +101,28 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(files, snapshot(workspace, leave_out=()), 'files of the workspace after a move failed')
         self.assertEqual(head, git(workspace, 'rev-parse', 'HEAD').strip(), 'commits of the workspace after a move failed')
 
-        # The move corrected, the settings cannot be written: the update is committed, and the data stays as it was.
+        # The move corrected, the settings cannot be written: the update is undone too, so that the old kit keeps working on its data.
         write_file(move, renames + "    return ['Mobile onboarding was renamed.']\n")
         save_kit(kit, 'v2')
         settings = workspace / 'settings.json'
         os.chmod(settings, stat.S_IREAD)
-        data = data_snapshot(workspace)
 
         run = updated(workspace, kit)
 
         self.assertEqual(1, run.returncode, f'exit code of the update, with output: {run.stdout}')
-        self.assertIn('Its data is as it was.', run.stdout)
-        self.assertEqual(['Update PO Kit to v2'], subjects(workspace, head), 'commits of the update')
-        self.assertEqual(data, data_snapshot(workspace), 'files the kit does not own after the migration failed to write')
-        self.assertEqual('', git(workspace, 'status', '--porcelain'), 'changes left by the migration')
+        self.assertIn('The update was undone', run.stdout)
+        self.assertEqual(files, snapshot(workspace, leave_out=()), 'files of the workspace after the migration failed to write')
+        self.assertEqual(head, git(workspace, 'rev-parse', 'HEAD').strip(), 'commits of the workspace after the migration failed to write')
+        self.assertFalse((workspace.parent / 'skills').exists(), 'the routines were installed')
 
-        # Run again once the settings can be written: the migration is committed, with what the move says.
+        # Run again once the settings can be written: the update and the migration are committed, with what the move says.
         os.chmod(settings, stat.S_IREAD | stat.S_IWRITE)
-        updated_at = git(workspace, 'rev-parse', 'HEAD').strip()
 
         run = updated(workspace, kit)
 
         self.assertEqual(0, run.returncode, f'exit code of the update, with output: {run.stdout}')
         self.assertIn('  Mobile onboarding was renamed.', run.stdout)
-        self.assertEqual(['Migrate the workspace to format 2'], subjects(workspace, updated_at), 'commits of the update run again')
+        self.assertEqual(['Update PO Kit to v2', 'Migrate the workspace to format 2'], subjects(workspace, head), 'commits of the update run again')
         self.assertEqual('Mobile onboarding (moved)', subject_record(workspace)['title'])
         self.assertTrue({'register/subjects/mobile-onboarding.json', 'settings.json'} <= set(committed(workspace)), 'files of the migration commit')
 
