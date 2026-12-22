@@ -17,7 +17,8 @@ What it takes out of the step and of the error, in this order, each leaving a ma
      the machine and the name git knows. A name of several words goes whole, whatever its case, its
      accents and what separates its words, and so does each of its words alone. A word the kit itself
      uses, as data or page, is an ordinary one: alone, it goes only where it has a capital, and only
-     for a name written with capitals;
+     for a name written with capitals. The clients and the sponsor of the settings go whatever their
+     case, each of their words too, even where the error then reads less well;
   4. when a source of names could not be read, or there is no workspace to read, every other word with
      a capital and every quoted text that is neither the kit's nor the system's.
 When in doubt, more is taken out.
@@ -148,6 +149,13 @@ class Cleaner:
                     if not word.isascii():
                         self.accented.add(word)
 
+    def learn_certain(self, name):
+        """Takes a client or the sponsor: every word of the name goes, an ordinary one included, but one as
+        "the", unless the name holds no other."""
+        self.learn(name)
+        words = {fold(word) for word in [*words_of(name), *re.findall(r'\w+', name)] if len(word) > 1}
+        self.words |= words - STOPWORDS or words
+
     def unknown(self, word):
         """Whether a word may be a name: it has a capital, or neither the kit nor the system uses it."""
         return any(part[0].isupper() or fold(part) not in self.ordinary for part in words_of(word))
@@ -274,7 +282,7 @@ class Cleaner:
         for token in re.finditer(r'\w+', text):
             parts = [fold(part) for part in words_of(token[0])]
             letters = ''.join(parts)
-            if not self.words.isdisjoint(parts) \
+            if not self.words.isdisjoint([*parts, fold(token[0])]) \
                     or not self.ordinary.issuperset(parts) and any(word in letters for word in inside) \
                     or letters in self.capitals and LETTERS.search(token[0])[0][0].isupper():
                 out.update(range(*token.span()))
@@ -397,7 +405,11 @@ def learn_workspace(cleaner, workspace):
             continue
         for part in text.splitlines() if path.suffix == '.jsonl' else [text]:
             try:
-                learn_values(cleaner, json.loads(part or 'null'))
+                held = json.loads(part or 'null')
+                learn_values(cleaner, held)
+                if path.name == 'settings.json':
+                    for name in certain_names(held):
+                        cleaner.learn_certain(name)
             except (ValueError, RecursionError):
                 # A file cut short, or broken by hand: any word of it may be a name.
                 failed.append(path)
@@ -406,6 +418,15 @@ def learn_workspace(cleaner, workspace):
     for line in (read_text(workspace / 'workspace-context.md') or '').splitlines():
         cleaner.learn(line, prose=True)
     return not failed
+
+
+def certain_names(settings):
+    """The clients and the sponsor of the settings; a workspace of an earlier kit names its clients as banks."""
+    for setting, value in settings.items() if isinstance(settings, dict) else ():
+        if setting.casefold() in ('clients', 'banks'):
+            yield from (name for name in (value if isinstance(value, list) else [value]) if isinstance(name, str))
+        elif setting.casefold() == 'sponsor' and isinstance(value, dict):
+            yield from (name for key, name in value.items() if key.casefold() == 'name' and isinstance(name, str))
 
 
 def learn_values(cleaner, value):

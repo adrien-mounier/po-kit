@@ -96,10 +96,24 @@ class ProblemReportTests(unittest.TestCase):
 
     def test_a_subject_named_by_a_common_word_leaves_the_error_readable(self):
         workspace = a_workspace_with_names(self)
+        # The subject alone bears it: a client's name goes whatever its case.
+        edit_json(workspace / 'settings.json', lambda settings: settings['clients'].remove('Data'))
 
         _, text = report(self, workspace, 'ValueError: the data of the page cannot be read: mark it, no data was written\nSubject Data is closed')
 
         self.assertIn('ValueError: the data of the page cannot be read: mark it, no data was written\nSubject [name] is closed', text)
+
+    def test_a_client_or_a_sponsor_named_with_common_words_is_taken_out_whatever_its_case_even_where_the_error_reads_less_well(self):
+        workspace = new_workspace(self)
+        edit_json(workspace / 'settings.json', lambda settings: settings.update(
+            clients=['Target', 'The Key', 'Steering Committee', 'N26', 'ON'], sponsor={'name': 'Will Page', 'email': ''}))
+
+        _, text = report(self, workspace, 'cannot read the target\ntarget_table is missing\nexports/target/list.txt\nno key here\nTARGET!\n'
+                                          'the steering committee\nthe n26 file\nwork for on\nthe page of will\nthe column stays')
+
+        self.assertHoldsNone(text.partition('```text')[2].partition('```')[0], 'target', 'key', 'steering', 'committee', 'n26', 'will', 'page')
+        self.assertIn('work for [name]\n', text)
+        self.assertIn('the column stays', text)
 
     def test_folders_are_taken_out_however_they_are_written_and_the_files_of_the_kit_stay(self):
         workspace, env = a_workspace_with_names(self), a_po(self)

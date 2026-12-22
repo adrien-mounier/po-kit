@@ -101,6 +101,24 @@ class InstallQuestionTests(unittest.TestCase):
         self.questions('answered', 'working_hours', day=SECOND)
         self.assertEqual([], self.due(SECOND), 'after the PO gave the working hours')
 
+    def test_a_question_whose_setting_the_po_filled_is_not_asked_and_the_hours_of_the_template_are_no_answer(self):
+        for name in EVERY:
+            self.questions('skipped', name)
+        self.hold_the_tour()
+        self.begin_daily(SECOND)
+        edit_json(self.workspace / 'settings.json', lambda settings: settings.update(backup_folder='../Backups'))
+        self.assertEqual(read_json(KIT / 'workspace-template' / 'settings.json')['working_hours'], read_json(self.workspace / 'settings.json')['working_hours'])
+        self.assertEqual(['working_hours', 'tools'], self.due(SECOND), 'the hours are still those of the template')
+
+        edit_json(self.workspace / 'settings.json', lambda settings: settings.update(
+            working_hours=[{'from': '10:00', 'to': '12:00'}, {'from': '14:00', 'to': '18:00'}]))
+        self.assertEqual(['tools'], self.due(SECOND))
+        self.assertIn('Do not ask the PO about the working hours, the backup.', self.questions(day=SECOND))
+
+        # A workspace made before the kit asked these questions, whose PO already chose a place.
+        (self.workspace / 'state' / 'install-questions.json').unlink()
+        self.assertEqual([], self.due(SECOND))
+
     def test_until_the_working_hours_are_answered_the_command_has_the_agent_say_which_hours_it_assumes(self):
         assumed = 'say that you assume the working hours 09:00 to 18:00,'
         self.assertIn(assumed, self.questions(), 'in the tour')
