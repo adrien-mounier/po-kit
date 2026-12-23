@@ -2,6 +2,7 @@
 and what protects the two folders. Driven as the agent does, on the fictional work of Example Bank."""
 import json
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -351,6 +352,26 @@ class WikiCheckTests(unittest.TestCase):
                 write_file(path, f'{as_it_was}\n{text}\n')
                 self.assertEqual([f'wiki/supplier-access.md repeats a date that {record} holds, "{date}": take it out of the page, the record keeps it.'],
                                  self.faults(workspace))
+
+    def test_a_line_of_the_list_cites_the_records_its_page_cites_and_ends_with_the_date_of_that_page(self):
+        workspace = self.with_what_moves()
+        add(workspace / 'wiki' / 'supplier-access.md', '\nThe list is promised: [C-2026-001].\n')
+        listed = workspace / 'wiki' / 'index.md'
+        as_it_was = listed.read_text(encoding='utf-8')
+
+        def faults(date, line, page='supplier-access'):
+            path = workspace / 'wiki' / f'{page}.md'
+            path.write_text(re.sub('(?m)^Date: .*', f'Date: {date}', path.read_text(encoding='utf-8')), encoding='utf-8')
+            write_file(listed, re.sub(rf'(?m)^.*\({page}\.md\).*', line, as_it_was))
+            return self.faults(workspace)
+        repeated = 'wiki/index.md repeats a date that C-2026-001 holds, "{}": take it out of the page, the record keeps it.'
+
+        self.assertEqual([repeated.format('20 April')], faults('2026-04-01', '- [Supplier access](supplier-access.md): the list due 20 April. 2026-04-01'))
+        self.assertEqual([repeated.format('2026-04-20')], faults('2026-04-20', '- [Supplier access](supplier-access.md): the list due 2026-04-20. 2026-04-20'))
+        self.assertEqual([repeated.format('2026-04-20')], faults('2026-04-01', '- [Supplier access](supplier-access.md): the list is due 2026-04-20'))
+        self.assertEqual([], faults('2026-04-20', '- [Supplier access](supplier-access.md): who asks for it. 2026-04-20'), 'the date of the page')
+        self.assertEqual([], faults('2026-04-01', '- [Security team](security-team.md): what it opens from 20 April. 2026-04-01', 'security-team'),
+                         'a page that cites no record')
 
     def test_a_date_that_does_not_move_or_that_leaves_a_doubt_is_no_fault(self):
         workspace = self.with_what_moves()
