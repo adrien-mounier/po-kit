@@ -14,6 +14,14 @@ _Avoid_: framework, harness, template repo
 The folder on one machine that holds one PO's real data: the register, the views and that machine's connections.
 _Avoid_: project, wiki, repo
 
+**Wiki**:
+What the agent knows of the PO's work that lasts: mechanisms, processes, people's roles, terms. A set of linked pages the agent writes and maintains by itself, without asking, from sources it keeps unchanged, and consults to answer the PO at any time. What moves (a status, a date, who owes what) is in the register, never here.
+_Avoid_: knowledge base, knowledge centre, memory, documentation
+
+**Raw source**:
+A note, a document or the full copy of a mail, a chat message or a ticket, from which the wiki's pages are built. It is kept as it was received and never rewritten; a copied message opens with a short dated note saying who said it and why it is kept. Each page names the raw sources it rests on, and when a page and its raw source differ, the raw source is right.
+_Avoid_: working note, input, reference
+
 **Connections**:
 The per-machine description of which sources are reachable and how. (French: fiche de branchements.)
 _Avoid_: integrations, config, plugins
@@ -47,7 +55,7 @@ A workspace holding a fictional example, for a new PO who wants to look around b
 _Avoid_: demo, sandbox, sample data
 
 **Backup**:
-A dated copy of the workspace, without the exported mail, chat messages and tickets, kept in a place the PO chose. There is one per day at most, and a PO may choose to have none. A restore and an update make one too, of the state before them, which the days kept neither count nor delete; it goes beside the workspace when no place can be used.
+A dated copy of the workspace, raw sources included, without the rest of the exported mail, chat messages and tickets, kept in a place the PO chose. There is one per day at most, and a PO may choose to have none. A restore and an update make one too, of the state before them, which the days kept neither count nor delete; it goes beside the workspace when no place can be used.
 _Avoid_: snapshot (which is the calendar's), archive, export (which is the register's digest)
 
 **Restore**:
