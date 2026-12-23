@@ -19,8 +19,8 @@ AGENTS = r'(?i)\b(Claude|Codex|Copilot|Gemini|MCP)\b'
 PLACEHOLDERS = r'(?<!type\()<(HOME|KIT|WORKSPACE|account-id|host|internal-tool|mail-connector|port|tracker-connector|url)>'
 # The kit teaches with examples any PO recognises: what the agent and a newcomer read names no bank,
 # loan, branch, credit memo or retail committee. Example Bank stays in the tests and the scenarios.
-BANKING = r'(?i)\b(?:banks?|banking|loans?|lending|branch(?:es)?|credit|retail (?:steering )?committee)\b'
-TEACHING = r'routines/|workspace-template/(AGENTS|CLAUDE)\.md$|(README|PRODUCT)\.md$'
+BANKING = r'(?i)\b(?:banks?|banking|loans?|lending|branch(?:es)?|credit|retail (?:steering )?committee|banques?|bancaires?|crédits?)\b'
+TEACHING = r'routines/|workspace-template/(AGENTS|CLAUDE)\.md$|workspace-template/tools/templates/practice-note-|(README|PRODUCT)\.md$'
 # The file that holds these lists: this one.
 HOLDING_THE_LISTS = ('tests/test_kit.py',)
 
@@ -127,7 +127,8 @@ class KitTests(unittest.TestCase):
                          re.findall(BANKING, 'Harbour Bank asks for a loan calculator in the pilot branches, a credit memo for the Retail steering committee, the head of lending.'))
         self.assertEqual([], re.findall(BANKING, 'Acme Retail asks for a checkout redesign for the steering committee; a bankruptcy, a branchless flow.'))
         files = [file for file in kit_files() if re.match(TEACHING, file)]
-        for file in ('routines/collect/SKILL.md', 'routines/po-kit-workflow.md', 'workspace-template/AGENTS.md', 'README.md', 'PRODUCT.md'):
+        for file in ('routines/collect/SKILL.md', 'routines/po-kit-workflow.md', 'workspace-template/AGENTS.md', 'README.md', 'PRODUCT.md',
+                     'workspace-template/tools/templates/practice-note-en.md', 'workspace-template/tools/templates/practice-note-fr.md'):
             self.assertIn(file, files)
         self.assertEqual([], named(KIT, files, BANKING), 'banking examples')
 

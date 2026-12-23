@@ -32,6 +32,14 @@ from time_zone import po_time
 TOOLS = Path(os.path.abspath(__file__)).parent
 WORKSPACE = TOOLS.parent
 NEWLINE = os.linesep
+# The mark the installer leaves in a practice workspace (practice.py).
+PRACTICE = '.git/po-kit-practice-workspace.json'
+
+
+def is_practice(workspace=WORKSPACE):
+    """Whether a folder is a practice workspace: it holds the mark itself, and not through a link."""
+    mark = Path(workspace, PRACTICE)
+    return mark.is_file() and not any(os.path.islink(path) or os.path.isjunction(path) for path in (mark, mark.parent))
 
 
 class Stop(Exception):
@@ -944,6 +952,10 @@ def run(args):
     if not re.fullmatch('[a-z]+', command) or not in_python.exists():
         known = ', '.join(sorted(p.stem for p in commands.iterdir() if p.suffix == '.py'))
         stop(f"Unknown command '{command}'. Commands: {known}.")
+    if command in ('backup', 'restore', 'update') and is_practice():
+        if (command, arguments) == ('update', ['check']):
+            return 0  # No update is offered there: the daily has nothing to tell.
+        stop('This is a practice workspace: it is never backed up, updated nor restored. Nothing was done.')
     connections = read_po_file('connections.json')
     # The validation mode says what a routine has applied without asking the PO: nothing (all), or
     # the plain facts of a proposal (interpreted). A routine reads it in what preview prints.

@@ -66,8 +66,8 @@ import sys
 import traceback
 
 from register import (NEWLINE, SPACE, TOOLS, WORKSPACE, as_written, assert_register_committed, backup_status, backup_waits_for, compare, differs,
-                      display_timestamp, each, field, git, holds, matches, parse_day, piped, ps_format, ps_json, read_all_text, read_json, read_timestamp, say,
-                      sort_object, stop, text_lines, text_of, trim, truthy, unique, workspace_moment, write_json)
+                      display_timestamp, each, field, git, holds, is_practice, matches, parse_day, piped, ps_format, ps_json, read_all_text, read_json,
+                      read_timestamp, say, sort_object, stop, text_lines, text_of, trim, truthy, unique, workspace_moment, write_json)
 import meeting_context
 import notes
 import records
@@ -392,7 +392,9 @@ class Morning:
 
     def backup_line(self):
         """What the top of the page says of the backup, and whether it is a warning: nothing when all is
-        well or the PO wants none."""
+        well, the PO wants none, or this is a practice workspace."""
+        if is_practice():
+            return {}
         if not trim(text_of(field(self.r.settings, 'backup_folder'))):
             answers = WORKSPACE / 'state' / 'install-questions.json'
             answer = field(field(read_json(answers), 'questions'), 'backup') if answers.exists() else None
