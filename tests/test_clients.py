@@ -6,6 +6,7 @@ import unittest
 
 from helpers import (assert_refused, commit_all, new_workspace, po, read_check_report, read_json, read_page, read_view, set_proposal, snapshot,
                      subject_operation, succeeded, text, update_operation, workspace_with_subject, write_json)
+from test_backlog import change, create, set_changes
 from test_meetings import MORNING, TODAYS_MEETINGS, set_calendar
 
 CLIENTS = ['Harbour Bank', 'North Bank', 'Alpine Bank']
@@ -155,6 +156,35 @@ class ClientsTests(unittest.TestCase):
             self.assertNotRegex(page, '(?i)client', f'the {name}')
         self.assertIn('Credit memo pilot check-in', pages['brief'], 'the brief names the meeting')
         self.assertNotIn('incomplete intake', pages['check report'], 'a request whose card is whole is flagged')
+
+    def test_backlog_check_names_another_client_in_a_ticket_for_one_and_leaves_the_change_valid(self):
+        workspace = workspace_with_clients(self)
+        ticket = lambda id, subject, **fields: create(**{'id': id, 'subject': subject, 'state': 'proposed', 'after': {'title': 'Resume later'}, **fields})
+        set_changes(self, workspace,
+                    # Named in a text, over two lines; in the name of the note it comes from; and by its own client alone.
+                    ticket('1', 'mobile-onboarding', after={'title': 'Resume later', 'description': 'It took three weeks at north\nbank, not at Harbour Bank.'}),
+                    ticket('2', 'mobile-onboarding', source={'where': 'raw/2026-02-02-alpine-bank-pilot.md', 'read_on': '2026-03-02'}),
+                    ticket('3', 'loan-calculator', reason='Harbour Bank and Alpine Bank asked for it.'),
+                    # A subject that concerns every client, a change that names no subject, and one that is over.
+                    ticket('4', 'card-dispute-handling', reason='North Bank asked for it.'),
+                    change(id='5', state='proposed', after='Scan screen of North Bank'),
+                    ticket('6', 'mobile-onboarding', reason='North Bank asked for it.', state='refused'))
+
+        printed = succeeded(self, workspace, 'backlog', 'check').stdout
+
+        self.assertIn('Change proposal: 6 change(s), valid.', printed)
+        self.assertEqual([('1', 'Harbour Bank', 'North Bank'), ('2', 'Harbour Bank', 'Alpine Bank')],
+                         re.findall(r'(?m)^Change (\d) is for (.+?) and names another client, (.+?):', printed))
+
+    def test_backlog_check_of_a_client_whose_name_holds_another_and_of_a_po_who_lists_none(self):
+        workspace = workspace_with_clients(self)
+        set_clients(workspace, ['Harbour Bank', 'Harbour', 'North Bank'])
+        set_changes(self, workspace, create(subject='mobile-onboarding', state='proposed', after={'title': 'Resume later'}, reason='Harbour Bank asked for it.'))
+        self.assertNotIn('another client', succeeded(self, workspace, 'backlog', 'check').stdout)
+
+        set_clients(workspace, [])
+        set_changes(self, workspace, create(subject='mobile-onboarding', state='proposed', after={'title': 'Resume later'}, reason='North Bank asked for it.'))
+        self.assertNotRegex(succeeded(self, workspace, 'backlog', 'check').stdout, '(?i)client')
 
 
 if __name__ == '__main__':
