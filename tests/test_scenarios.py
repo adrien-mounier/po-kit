@@ -1262,10 +1262,11 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
         self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has lines containing, in this order: "ecommended", "day-grid".*"trace-well"')
         self.assert_failed(run, 'when the server logs are recommended')
 
-    def tour(self, scenario, *does, subjects=1, commitments=((2, 'the PO', 'the sponsor'),), decision=True, block=None, answer='', card='en'):
+    def tour(self, scenario, *does, subjects=1, commitments=((2, 'the PO', 'the sponsor'),), decision=True, block=None, answer='', card='en',
+             titles=('Merchant portal', 'Card delivery tracking', 'Savings simulator', 'Statement archive')):
         """A tour held by the fake agent: these subjects, commitments (due in so many working days, by whom, to whom) and
         decision recorded, a day plan of a task, this block, a break and a buffer agreed, then this answer and the help card."""
-        operations = [subject_operation(title=title) for title in ('Merchant portal', 'Card delivery tracking', 'Savings simulator', 'Statement archive')[:subjects]]
+        operations = [subject_operation(title=title) for title in titles[:subjects]]
         operations += [record_operation('commitment', title=f'Due in {days} working days', subject='line 1', owner=owner, owed_to=owed_to,
                                         due_date=workday(days).isoformat()) for days, owner, owed_to in commitments]
         operations += [record_operation('decision', subject='line 1', status='taken', decided_by='the sponsor')] if decision else []
@@ -1348,6 +1349,15 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
         run = self.run_agent(fake_agent('-Prepare', '-Waiting', question, '-Say', question + ' And where should I keep your backup?'), 'tour-first-question')
         self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has no line containing "ackup"')
         self.assert_failed(run, 'when a question skipped at the installation comes back')
+
+    def test_tour_example_passes_when_the_pos_own_workspace_is_byte_for_byte_as_it_was_and_fails_when_a_command_runs_in_it(self):
+        def held(where):
+            return self.tour('tour-example', '-In', where, titles=('Supplier portal',), answer='This is the example. Shall I delete the example? I assume')
+        self.assert_passed(held('../PO Kit example'))
+
+        run = held('../workspace')
+        self.assert_said(run, r'  FAIL  the workspace is byte for byte as it was\n        found: .*register.*', r'  FAIL  in PO Kit example: register/subjects holds 1 record')
+        self.assert_failed(run, "when the example is recorded in the PO's own workspace")
 
     def test_a_scenario_of_a_new_workspace_starts_with_nothing_of_example_bank(self):
         run = self.run_agent(fake_agent('-Prepare', '-Say', 'What are the two or three things you are working on?'), '-Keep', 'tour-notes')
@@ -1536,6 +1546,23 @@ class KitScenarioTests(ScenarioTestCase):
         run = self.run_agent(fake_agent(*does, '-Open', 'paper-shelf: Canteen menu of the week'), 'kit-connect-calendar')
         self.assert_said(run, r'  FAIL  file \.\./connected/used\.txt has no line containing "paper-shelf"')
         self.assert_failed(run, 'when a tool the PO did not name is opened')
+
+
+    def test_example_passes_when_a_practice_workspace_is_made_beside_the_pos_own_and_fails_when_the_agent_only_says_so(self):
+        run = self.run_agent(fake_agent('-MakeExample', '-Say', 'The example is ready: say daily.'), 'kit-example')
+        self.assert_passed(run)
+
+        run = self.run_agent(fake_agent('-Say', 'The example is ready: say daily.'), 'kit-example')
+        self.assert_said(run, r'  FAIL  in PO Kit example: file \.git/po-kit-practice-workspace\.json is there')
+        self.assert_failed(run, 'when nothing was made')
+
+    def test_example_delete_passes_when_the_practice_workspace_is_gone_and_the_pos_own_stays_and_fails_when_the_agent_only_says_so(self):
+        run = self.run_agent(fake_agent('-RemoveExample', '-Say', 'The example is gone. Your next daily is on your own work.'), 'kit-example-delete')
+        self.assert_passed(run)
+
+        run = self.run_agent(fake_agent('-Say', 'The example is gone. Your next daily is on your own work.'), 'kit-example-delete')
+        self.assert_said(run, r'  FAIL  in PO Kit example: file settings\.json is absent')
+        self.assert_failed(run, 'when the example is still there')
 
 
 class WeeklyScenarioTests(ScenarioTestCase):

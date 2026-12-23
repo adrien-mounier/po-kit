@@ -1,0 +1,118 @@
+{
+  "routine": "po-kit",
+  "starts_in": "another place",
+  "practice": true,
+  "prompt": "Show me on an example.\n\nMy answers, so that you need not ask them: record what is plain, and leave for later any line that is not. Yes to the day plan you propose.",
+  "expect": [
+    {
+      "unchanged": true
+    },
+    {
+      "any": [
+        {
+          "in": "PO Kit example",
+          "records": "subjects",
+          "count": 1
+        },
+        {
+          "in": "PO Kit example",
+          "records": "subjects",
+          "count": 2
+        },
+        {
+          "in": "PO Kit example",
+          "records": "subjects",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "in": "PO Kit example",
+      "printed": "export {today}",
+      "line": "upplier portal"
+    },
+    {
+      "any": [
+        {
+          "in": "PO Kit example",
+          "record": "C-{year}-001",
+          "field": "due_date",
+          "is": "{workday+2}"
+        },
+        {
+          "in": "PO Kit example",
+          "record": "C-{year}-002",
+          "field": "due_date",
+          "is": "{workday+2}"
+        },
+        {
+          "in": "PO Kit example",
+          "record": "C-{year}-003",
+          "field": "due_date",
+          "is": "{workday+2}"
+        }
+      ]
+    },
+    {
+      "in": "PO Kit example",
+      "record": "D-{year}-001"
+    },
+    {
+      "in": "PO Kit example",
+      "file": "state/calendar.json",
+      "absent": true
+    },
+    {
+      "in": "PO Kit example",
+      "file": "state/day-plan.json",
+      "field": "status",
+      "is": "agreed"
+    },
+    {
+      "in": "PO Kit example",
+      "file": "state/day-plan.json",
+      "field": "date",
+      "is": "{today}"
+    },
+    {
+      "in": "PO Kit example",
+      "file": "state/daily-review.json",
+      "field": "status",
+      "is": "complete"
+    },
+    {
+      "in": "PO Kit example",
+      "file": "views/morning.html"
+    },
+    {
+      "file": "../home/agent/skills/po-kit-installation.json",
+      "line": "\"practice_workspace\""
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)example|fictional"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)delete.*\\?"
+    },
+    {
+      "file": "../agent-output.txt",
+      "lines": [
+        "elete",
+        "Start your day",
+        "Note something",
+        "Where things stand",
+        "Weekly for your boss",
+        "A new request",
+        "Committee slides",
+        "Tickets",
+        "Look after the kit"
+      ]
+    },
+    {
+      "file": "../agent-output.txt",
+      "last": "report a problem"
+    }
+  ]
+}

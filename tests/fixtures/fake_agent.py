@@ -3,6 +3,9 @@ the workspace, reads its prompt on standard input as an agent does, and does as 
 Python from fake-agent.ps1. It starts the kit's programs with the Python it runs on.
 
   -Note <name>      saves the prompt as a note of the inbox, as a routine saves a pasted text
+  -MakeExample      first, has the installer make the practice workspace beside the PO's own, as the
+                    routine po-kit does from the installation record
+  -In <folder>      then works in this folder, as "../PO Kit example", in place of the one it was started in
   -Prepare          first, has the daily's helper prepare a daily review, as the daily routine does
   -Waiting <question>
                     has the helper record this question as the one that waits for the PO
@@ -73,6 +76,7 @@ Python from fake-agent.ps1. It starts the kit's programs with the Python it runs
   -Run <command>    has the launcher run this command, as "backup" or "update"
   -RestoreLatest    has the launcher restore the latest backup, without waiting for the PO
   -Problem <text>   writes the problem report on this error, as the workspace rules say
+  -RemoveExample    last, has the installer remove the practice workspace the installation record gives
   -ByHand           writes a record itself, which no routine may do
   -Report <file>    writes down the folder it was started in, then the prompt it received
   -Say <text>       prints this text, as an agent prints its answer; \\n in it ends a line
@@ -99,8 +103,9 @@ from run import RUN_TIME  # noqa: E402  the runner's own pattern: importing the 
 VALUES = ('Note', 'Connections', 'Settings', 'Proposal', 'Found', 'Unavailable', 'Append', 'Preserve', 'Weekly', 'Snapshot', 'MeetingNotes',
           'Questions', 'Report', 'Say', 'Intake', 'SteeringNotes', 'Read', 'Changes', 'BacklogShow', 'BacklogApply', 'Order',
           'Alerts', 'Now', 'Since', 'Presentation', 'DayPlan', 'Waiting', 'Resolution', 'Finish',
-          'Open', 'NewTools', 'Run', 'Problem', 'SayFile')
-SWITCHES = ('Pending', 'Scoped', 'Plain', 'Check', 'Morning', 'ByHand', 'Stream', 'Ranking', 'Steering', 'Prepare', 'CheckUpdate', 'RestoreLatest')
+          'Open', 'NewTools', 'Run', 'Problem', 'SayFile', 'In')
+SWITCHES = ('Pending', 'Scoped', 'Plain', 'Check', 'Morning', 'ByHand', 'Stream', 'Ranking', 'Steering', 'Prepare', 'CheckUpdate', 'RestoreLatest',
+            'MakeExample', 'RemoveExample')
 STREAM = False
 
 
@@ -161,6 +166,16 @@ def say(text):
         print('{"type":"assistant","text":' + json.dumps(line, ensure_ascii=False) + '}' if STREAM else line, flush=True)
 
 
+def installer(prompt, *args):
+    """Runs the installer of the clone the installation record names, beside the routine the prompt names.
+    An argument in braces is what the record gives under that name."""
+    routine = re.search(r'(?m)^Follow the routine written in this file: (.+)$', prompt.decode('utf-8'))[1].strip()
+    record = json.loads(read(Path(routine).parents[1] / 'po-kit-installation.json'))
+    program = Path(record['kit'], 'workspace-template', 'tools', 'install.py')
+    say(subprocess.run([sys.executable, '-B', str(program), *(arg.format(beside=Path(record['workspace']).parent.as_posix(), **record) for arg in args)],
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding='utf-8', errors='replace').stdout)
+
+
 def add_scope_reads(given):
     """The proposal of state/proposal.json read scope by scope, as source readiness says, as of now:
     a receipt never runs past the collect that holds it."""
@@ -190,6 +205,10 @@ def add_scope_reads(given):
 
 def steps(given, prompt):
     review = lambda *args: quiet('review', *args)
+    if given.MakeExample:
+        installer(prompt, '-Practice', '{beside}/PO Kit example', '-SkillsFolder', '{skills_folder}')
+    if given.In:
+        os.chdir(given.In)
     if given.Prepare:
         review('prepare', '--budget-seconds', '300')
     if given.Open:
@@ -269,6 +288,8 @@ def steps(given, prompt):
         code = shown('register', 'morning', *(['-Now', given.Now] if given.Now else []))
         if code:
             return code
+    if given.RemoveExample:
+        installer(prompt, '-RemovePractice', '{practice_workspace}')
     if given.CheckUpdate:
         shown('po', 'update', 'check')
     if given.Intake:

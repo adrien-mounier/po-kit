@@ -1,6 +1,6 @@
 ---
 name: po-kit
-description: Look after the PO Kit itself - show the help card of what the PO can ask, connect a tool, make a backup, go back to an earlier one, update the kit, report a problem with it. Use when the PO says "help", "connect my calendar", "backup", "restore", "update" or "report a problem", asks what you can do for them or which tools you can read, or says it in French, as "aide", "connecte mon agenda", "sauvegarde", "restaurer", "mise à jour" or "signaler un problème".
+description: Look after the PO Kit itself - show the help card of what the PO can ask, connect a tool, make a backup, go back to an earlier one, update the kit, report a problem with it, show the kit on a fictional example and delete that example. Use when the PO says "help", "connect my calendar", "backup", "restore", "update", "report a problem", "show me on an example" or "delete the example", asks what you can do for them or which tools you can read, or says it in French, as "aide", "connecte mon agenda", "sauvegarde", "restaurer", "mise à jour", "signaler un problème", "montre-moi sur un exemple" or "supprime l'exemple".
 ---
 
 # Look after the kit
@@ -39,3 +39,21 @@ As "The update" says:
 ## "report a problem"
 
 As "A problem with the kit" says. When neither the PO nor this conversation gives what failed, ask what they were doing and what they saw, then write the report. Show it whole in your answer, with the address of the issues page.
+
+## "show me on an example"
+
+The example is a practice workspace, apart from the PO's own. The places in these commands are those of the installation record, `po-kit-installation.json`, beside the folder of this routine.
+
+1. When the record gives a `practice_workspace`, use it. Otherwise make one: `<folder>` is the one that holds the PO's own workspace, or their home folder when they have none, and `<language>` is `en` or `fr`, as the PO writes. What this prints is for you.
+
+       uv run --no-project --python 3.12 python "<kit>/workspace-template/tools/install.py" -Practice "<folder>/PO Kit example" -SkillsFolder "<skills_folder>" -Language <language>
+
+2. Hold the [daily](../daily/SKILL.md) in it now, unless the PO wants it later. When `prepare` says that its tour is over, offer to delete it and make a new one.
+
+## "delete the example"
+
+Those words, or a yes to your offer, are the PO's yes. Run this from a folder outside the example; never delete a folder yourself.
+
+    uv run --no-project --python 3.12 python "<kit>/workspace-template/tools/install.py" -RemovePractice "<practice_workspace>"
+
+Then tell the PO that the example is gone and that their next "daily" is on their own work, or, when the record gives no `workspace`, what workspace resolution has you say to a PO who has none of their own. Without a `practice_workspace` in the record, say that there is no example to delete.

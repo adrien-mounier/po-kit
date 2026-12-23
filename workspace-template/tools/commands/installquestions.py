@@ -55,6 +55,14 @@ def in_tour(workspace):
                                                   for line in text_lines(history.read_text(encoding='utf-8')) if line.strip()))
 
 
+def refuse_past_the_example(workspace):
+    """Stops where the PO's own work would enter a practice workspace: its tour, the one use of it, came to its end."""
+    last = workspace / 'state' / 'daily-review.json'
+    if is_practice(workspace) and (not in_tour(workspace) or last.exists() and read_json(last).get('status') == 'complete'):
+        stop('The tour of this practice workspace is over: no daily is held and nothing is recorded in it any more. '
+             'What the PO works on goes in their own workspace.')
+
+
 def filled(settings):
     """The questions the settings already answer, whoever wrote them there."""
     hours = field(settings, 'working_hours')

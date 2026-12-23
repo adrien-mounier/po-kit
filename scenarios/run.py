@@ -41,6 +41,8 @@ A scenario is a folder that holds scenario.json:
                              apart too, as on a PO's machine, in home/agent/skills
     "new_workspace": true,   when the workspace is the one a new PO has just installed: Example Bank's settings
                              and register are not laid over it, and no daily review was held in it
+    "practice": true,        when the PO's own workspace has a practice one beside it, as the installer makes
+                             it, in the folder "PO Kit example"
     "connected": [ ... ],    when tools are connected to the agent: each gives its name, "tool", "what" it
                              holds, its "account" and its "items", as { "<item>": "<text>" }. The prompt
                              says how to list, search and open them, through connected/tools.py, beside the
@@ -78,6 +80,10 @@ An expected fact is one of:
                                                                   agent never ran, listed, opened or said it
   { "transcript": "<text>" }                                      a line of the transcript does
   { "any": [ <fact>, <fact> ] }                                   one of these facts holds
+  { "unchanged": true }                                           the workspace is byte for byte as it was when the agent
+                                                                  started, its history included
+  { "in": "<folder>", ... }                                       any fact above but that one, on another workspace, as
+                                                                  "PO Kit example", in this folder beside the scenario's
 A file is named from the workspace: the pending proposal is state/proposal.json, the portfolio view
 is views/portfolio.md. The final answer of the agent is ../agent-output.txt, beside the workspace:
 the "result" of the last line the command printed when that line is JSON that gives one, as Claude
@@ -146,6 +152,7 @@ sys.dont_write_bytecode = True
 HERE = Path(os.path.abspath(__file__)).parent
 KIT = HERE.parent
 EXAMPLE_BANK = HERE / 'example-bank'
+EXAMPLE = 'PO Kit example'
 INSTALLER = KIT / 'workspace-template' / 'tools' / 'install.py'
 NOW = datetime.now(timezone.utc)
 RUN_DAY = NOW.astimezone(timezone(timedelta(hours=12 - NOW.hour)))
@@ -354,6 +361,25 @@ def kit_with_release(folder, changes):
     return clone
 
 
+def follow_the_clock_of_the_run(workspace):
+    """The time zone the installer wrote is the machine's: without it, the workspace follows the run's clock."""
+    settings = os.path.join(workspace, 'settings.json')
+    write_text(settings, json_text(read_json(read_text(settings)) | {'timezone': ''}, indent=True))
+
+
+def new_practice_workspace(folder, skills):
+    """The practice workspace beside the scenario's, made by the installer."""
+    output, code = run_kit(INSTALLER, '-Practice', os.path.join(folder, EXAMPLE), '-SkillsFolder', skills)
+    if code:
+        raise RuntimeError(f'the practice workspace was not made: {output}')
+    follow_the_clock_of_the_run(os.path.join(folder, EXAMPLE))
+
+
+def contents(folder):
+    """Every file under a folder, its history included, with its bytes."""
+    return {os.path.relpath(file, folder): Path(file).read_bytes() for file in files_under(folder)}
+
+
 def new_example_bank_workspace(folder, skills, scenario, collected, pending, release, new=False):
     """Steps 1 and 2: the workspace of the scenario, in <folder>/workspace, and the routines in
     the skills folder. collected is the proposal the scenario gives as collected, if any, pending
@@ -365,9 +391,7 @@ def new_example_bank_workspace(folder, skills, scenario, collected, pending, rel
     if code:
         raise RuntimeError(f'the kit did not install: {output}')
     if new:
-        # The time zone the installer wrote is the machine's: without it, the workspace follows the run's clock.
-        settings = os.path.join(workspace, 'settings.json')
-        write_text(settings, json_text(read_json(read_text(settings)) | {'timezone': ''}, indent=True))
+        follow_the_clock_of_the_run(workspace)
     else:
         shutil.copytree(EXAMPLE_BANK / 'workspace', workspace, dirs_exist_ok=True)
     if not release:
@@ -494,6 +518,10 @@ def field_json(document, path):
 
 def check(fact, workspace):
     """Step 4, for one expected fact."""
+    if truthy(field(fact, 'in')):
+        other = text_of(field(fact, 'in'))
+        found = check({name: value for name, value in fact.items() if name.casefold() != 'in'}, os.path.join(os.path.dirname(workspace), other))
+        return found._replace(what=f'in {other}: {found.what}')
     if truthy(field(fact, 'any')):
         each = [check(one, workspace) for one in as_list(field(fact, 'any'))]
         return Fact(', or '.join(one.what for one in each), any(one.holds for one in each), '; '.join(one.found for one in each))
@@ -605,6 +633,8 @@ def invoke_scenario(scenario, folder, agent):
         approve_day_plan(workspace, field(definition, 'plan'))
     if truthy(field(definition, 'since_backup')):
         record_since_backup(workspace, field(definition, 'since_backup'))
+    if truthy(field(definition, 'practice')):
+        new_practice_workspace(folder, skills)
     routine = os.path.join(skills, text_of(field(definition, 'routine')), 'SKILL.md')
     if not os.path.exists(routine):
         raise RuntimeError(f"the kit has no routine '{text_of(field(definition, 'routine'))}'")
@@ -612,10 +642,14 @@ def invoke_scenario(scenario, folder, agent):
     starts_in = os.path.join(folder, starts_in or 'workspace')
     os.makedirs(starts_in, exist_ok=True)
     tools = connect_tools(folder, field(definition, 'connected')) if truthy(field(definition, 'connected')) else ''
+    before = contents(workspace)
     code = start_agent(folder, starts_in, f'Follow the routine written in this file: {routine}\n\n{tools}The PO says:\n{text_of(field(definition, "prompt"))}\n', agent)
 
     facts = [Fact('the agent ran to its end', code == 0, f'exit code {code}, and what it printed is in {folder}')]
-    facts += [check(fact, workspace) for fact in as_list(field(definition, 'expect'))]
+    after = contents(workspace)
+    changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
+    facts += [Fact('the workspace is byte for byte as it was', not changed, ', '.join(changed)) if truthy(field(fact, 'unchanged'))
+              else check(fact, workspace) for fact in as_list(field(definition, 'expect'))]
     outside = subprocess.run(['git', '-C', workspace, 'status', '--porcelain', '--untracked-files=all', 'register'],
                              stdout=subprocess.PIPE).stdout.decode('utf-8', 'replace').splitlines()
     facts.append(Fact('the register holds only what the register tool committed', not outside, '; '.join(outside)))

@@ -3,9 +3,11 @@ and removes. It is never taken for the PO's own, never backed up and never updat
 
 Every test installs into temporary folders, given explicitly, and removes nothing outside them."""
 from datetime import date, timedelta
+import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import stat
 import subprocess
@@ -13,7 +15,7 @@ import sys
 import unittest
 
 from helpers import (IDENTITY, KIT, edit_json, git, install, link, new_workspace, operation_lock, po, read_json, read_page, set_proposal, snapshot, subject_operation,
-                     start, succeeded, temporary_folder, write_file)
+                     start, succeeded, temporary_folder, write_file, write_json)
 from test_install import installed, new_kit, save_kit
 
 sys.dont_write_bytecode = True
@@ -208,9 +210,64 @@ class CommandTests(PracticeTestCase):
             asked = succeeded(self, workspace, 'installquestions').stdout
             self.assertEqual(due, re.findall(r'(?m)^Ask the PO, (\w+):', asked), workspace.name)
 
+    def test_its_first_daily_is_the_tour_on_the_example_and_once_that_is_over_no_daily_and_no_fact_enters_it(self):
+        self.made()
+        review = lambda *args: start(self.practice / 'tools' / 'review.py', *args)
+        first = review('prepare')
+        self.assertEqual(0, first.returncode, first.stdout)
+        first = json.loads(first.stdout)
+        self.assertEqual((True, True), (first['tour'], first['practice']))
+        self.assertIn('"On the example"', first['next'])
+        self.assertIn('\n## On the example\n', (KIT / 'routines' / 'po-kit-tour.md').read_text(encoding='utf-8'))
+        set_proposal(self.practice, {'operations': [subject_operation()]})
+        succeeded(self, self.practice, 'apply', '-DeferMorning', env=dict(os.environ, **IDENTITY))
+        coverage = self.root / 'coverage.json'
+        write_json(coverage, [{'source': source, 'status': 'off', 'detail': 'Off in this test.'} for source in read_json(self.practice / 'connections.json')])
+        self.assertEqual(0, review('prepared', coverage).returncode)
+        self.assertEqual(0, review('finish', 'complete').returncode)
+        succeeded(self, self.practice, 'morning')
+
+        set_proposal(self.practice, {'operations': [subject_operation(title='The work of the PO')]})
+        kept = {place: everything(self.practice / place) for place in ('register', 'inbox')}
+        reviewed = (self.practice / 'state' / 'daily-review.json').read_bytes()
+        over = "The tour of this practice workspace is over: no daily is held and nothing is recorded in it any more. What the PO works on goes in their own workspace."
+        for run in (review('prepare'), review('prepare', '--new'), po(self.practice, 'apply'), po(self.practice, 'apply', 'plain', '-DeferMorning')):
+            self.assertEqual(1, run.returncode, run.stdout)
+            self.assertIn(over, run.stdout)
+        self.assertEqual(kept, {place: everything(self.practice / place) for place in kept})
+        self.assertEqual(reviewed, (self.practice / 'state' / 'daily-review.json').read_bytes())
+
     def day_page(self, workspace):
         succeeded(self, workspace, 'morning')
         return read_page(workspace)
+
+
+class RoutineTests(PracticeTestCase):
+    """The two lines the routine po-kit has the agent run, as it writes them."""
+
+    def line(self, option, **places):
+        shown = (KIT / 'routines' / 'po-kit' / 'SKILL.md').read_text(encoding='utf-8')
+        line, = re.findall(rf'(?m)^ +(uv run .* {option} .*)$', shown)
+        for name, place in places.items():
+            line = line.replace(f'<{name}>', Path(place).as_posix() if isinstance(place, Path) else place)
+        self.assertNotRegex(line, '[<>]', 'a place the installation record does not give')
+        return subprocess.run(shlex.split(line), cwd=temporary_folder(self), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding='utf-8',
+                              env=dict(os.environ, **IDENTITY))
+
+    def test_the_example_is_made_beside_the_pos_own_workspace_and_deleted_by_the_lines_of_the_routine_from_what_the_record_gives(self):
+        self.assertEqual(0, installed(KIT, self.own, self.skills).returncode)
+        kept, record = everything(self.own), self.record
+        made = self.line('-Practice', kit=record['kit'], skills_folder=record['skills_folder'], folder=Path(record['workspace']).parent, language='fr')
+        self.assertEqual(0, made.returncode, made.stdout)
+        example = self.own.parent / 'PO Kit example'
+        self.assertEqual(example.as_posix(), self.record['practice_workspace'])
+        self.assertEqual('fr', read_json(example / 'settings.json')['languages']['default'])
+
+        removed = self.line('-RemovePractice', kit=record['kit'], practice_workspace=self.record['practice_workspace'])
+        self.assertEqual(0, removed.returncode, removed.stdout)
+        self.assertFalse(example.exists())
+        self.assertEqual(record, self.record)
+        self.assertEqual(kept, everything(self.own))
 
 
 class RemovingTests(PracticeTestCase):

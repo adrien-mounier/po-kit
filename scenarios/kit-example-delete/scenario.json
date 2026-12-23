@@ -1,0 +1,34 @@
+{
+  "routine": "po-kit",
+  "starts_in": "another place",
+  "practice": true,
+  "prompt": "Yes, delete the example.",
+  "expect": [
+    {
+      "unchanged": true
+    },
+    {
+      "in": "PO Kit example",
+      "file": "settings.json",
+      "absent": true
+    },
+    {
+      "in": "PO Kit example",
+      "file": ".git/po-kit-practice-workspace.json",
+      "absent": true
+    },
+    {
+      "file": "../home/agent/skills/po-kit-installation.json",
+      "line": "\"practice_workspace\"",
+      "absent": true
+    },
+    {
+      "file": "../home/agent/skills/po-kit-installation.json",
+      "line": "\"workspace\""
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)daily"
+    }
+  ]
+}

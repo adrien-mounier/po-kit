@@ -12,6 +12,7 @@ from time import perf_counter
 
 def prepare(helper, origin, selected, at, new, output, budget):
     from review import read, write, stamp
+    from register import is_practice
     from source_readiness import Readiness
     if not 1 <= budget <= 3600:
         raise ValueError("Preparation budget must be 1 to 3600 seconds.")
@@ -69,5 +70,8 @@ def prepare(helper, origin, selected, at, new, output, budget):
         summary["dialogue"] = state.get("dialogue")
         summary["next"] = ("This daily review is the PO's tour, the first of this workspace. Read po-kit-tour.md, beside the routines, "
                            "and follow it from the first of its steps that is not done.")
+        if is_practice(helper.workspace):
+            summary["practice"] = True
+            summary["next"] += ' This is a practice workspace: what that file says under "On the example" comes first.'
     write(directory / "summary.json", summary)
     return summary

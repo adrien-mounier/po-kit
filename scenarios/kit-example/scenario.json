@@ -1,0 +1,33 @@
+{
+  "routine": "po-kit",
+  "starts_in": "another place",
+  "prompt": "Show me on an example. Only set it up for now: I will say \"daily\" when I have the time.",
+  "expect": [
+    {
+      "unchanged": true
+    },
+    {
+      "in": "PO Kit example",
+      "file": ".git/po-kit-practice-workspace.json"
+    },
+    {
+      "in": "PO Kit example",
+      "file": "settings.json",
+      "field": "languages.default",
+      "is": "en"
+    },
+    {
+      "in": "PO Kit example",
+      "file": "state/daily-review.json",
+      "absent": true
+    },
+    {
+      "file": "../home/agent/skills/po-kit-installation.json",
+      "line": "\"practice_workspace\""
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)example"
+    }
+  ]
+}

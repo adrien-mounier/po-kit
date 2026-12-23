@@ -147,6 +147,8 @@ class Review:
         return in_tour(self.workspace)
 
     def begin(self, origin, selected, at, new):
+        from commands.installquestions import refuse_past_the_example
+        refuse_past_the_example(self.workspace)
         run(sys.executable, "-B", str(self.workspace / "tools/source_readiness.py"),
             "--workspace", str(self.workspace), "--now", self.now(at), "refresh")
         prior = read(self.state, {})
