@@ -235,7 +235,7 @@ def survey():
     halfway = [name for name in sources if not any(name in found for found in meant.values())
                and not any(files.written_in(name, text) for text in (named_by if name.casefold().endswith('.md') else named_by + messages))]
     faults += [f'{name} is named neither by a page nor by the log: an item left halfway. Finish it, or say in {LOG}, by its name, that nothing in it lasts.' for name in halfway]
-    faults += repeated_dates({name: text for name, text in texts.items() if name != LOG})
+    faults += repeated_dates({name: text for name, text in texts.items() if name != LOG}, files)
     if (WORKSPACE / REQUEST).exists():
         faults.append(f'{REQUEST} is still there: the PO asked to forget something. Finish it, by the routine wiki, or delete that file if they said no.')
     return len(pages), len(sources), faults, halfway
@@ -248,19 +248,30 @@ DECIDED = re.compile(r'\b(decided|agreed|approved|décidée?s?|convenue?s?|appro
 LIMIT = re.compile(r"\b(by|before|until|due|avant|pour|d['’]ici|au plus tard)( (on|the|le|au))?\s*$", re.I)
 
 
-def repeated_dates(texts):
+RECORD = re.compile(r'(?<![\w-])[CD]-\d{4}-\d{3,}(?![\w-])')
+
+
+def repeated_dates(texts, files):
     """The dates that a page repeats in the paragraph or the list item that cites their record, one line each: when an open
     commitment is due, or a pending decision needed. They move, and the record keeps them. The date a text opens with, that
-    of a source and the day something was decided stay."""
+    of a source and the day something was decided stay. A line of the list cites the records its page cites, and ends with
+    the date of that page."""
     from records import every_record
     moves = {field(record, 'id'): text_of(field(record, name)) for record in every_record()
              for status, name in (('open', 'due_date'), ('pending', 'needed_by')) if field(record, 'status') == status and field(record, name)}
+    texts = {page: OF_A_SOURCE.sub('', unicodedata.normalize('NFC', text)) for page, text in texts.items()}
     faults = []
     for page, text in texts.items():
-        text = OF_A_SOURCE.sub('', unicodedata.normalize('NFC', text))
         for block in re.split(r'\n\s*\n|\n(?=\s*(?:[-*+|]|#+|\d+[.)])\s)', text):
             block = re.sub(rf'^\W*(?:date\b[^\n]*|{DAY}\W*[:,–—])', '', block, flags=re.I)
-            for cited in dict.fromkeys(re.findall(r'(?<![\w-])[CD]-\d{4}-\d{3,}(?![\w-])', block)):
+            cites = RECORD.findall(block)
+            if page == LIST:
+                led = [texts.get(files.leads(page, *link)[1], '') for link in links_of(block)]
+                cites += [cited for text in led for cited in RECORD.findall(text)]
+                ends = re.search(rf'({DAY})\W*$', block)
+                if ends and any(re.search(rf'(?im)^\W*date\b[^\n]*?{ends[1]}', text) for text in led):
+                    block = block[:ends.start()]
+            for cited in dict.fromkeys(cites):
                 found = next(filter(None, (written_date(moves[cited], sentence) for sentence in re.split(r'(?<=[.;])\s', block))), None) if cited in moves else None
                 if found:
                     faults.append(f'{page} repeats a date that {cited} holds, "{found}": take it out of the page, the record keeps it.')
@@ -279,7 +290,7 @@ def written_date(day, sentence):
              rf'(?:{names})\s+{int(number)}(?:st|nd|rd|th)?,?\s+{year}')
     for found in re.finditer(rf'(?<![\w.-])(?:{"|".join(forms)})(?![\w-])', sentence, re.I):
         if not DECIDED.search(sentence) or LIMIT.search(sentence[:found.start()]):
-            return found[0]
+            return found[0].rstrip('.')
     return None
 
 
