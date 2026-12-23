@@ -18,6 +18,10 @@ _Avoid_: project, wiki, repo
 What the agent knows of the PO's work that lasts: mechanisms, processes, people's roles, terms. A set of linked pages the agent writes and maintains by itself, without asking, from sources it keeps unchanged, and consults to answer the PO at any time. What moves (a status, a date, who owes what) is in the register, never here.
 _Avoid_: knowledge base, knowledge centre, memory, documentation
 
+**Check of the wiki**:
+The agent's own rereading of the whole wiki, once a week at the end of a daily review, or when the PO says "check the wiki". It repairs what the raw sources settle, and brings the PO three doubts at most, each with its sources and the answer it recommends. It never settles a contradiction.
+_Avoid_: check (which is the register's), audit, health check, lint
+
 **Raw source**:
 A note, a document or the full copy of a mail, a chat message or a ticket, from which the wiki's pages are built. It is kept as it was received and never rewritten; a copied message opens with a short dated note saying who said it and why it is kept. Each page names the raw sources it rests on, and when a page and its raw source differ, the raw source is right.
 _Avoid_: working note, input, reference

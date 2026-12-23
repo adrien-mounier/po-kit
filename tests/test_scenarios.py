@@ -2097,6 +2097,16 @@ class RunnerTests(ScenarioTestCase):
         self.assertIn(f'  FAIL  {checked}', halfway)
         self.assertIn('0 passed, 2 failed', run.stdout)
 
+    def test_the_wiki_the_weekly_check_starts_from_has_one_broken_link_and_every_statement_the_check_must_keep(self):
+        run = self.run_agent(fake_agent(), 'wiki-weekly-check')
+
+        failed = [line for line in run.stdout.splitlines() if line.startswith('  FAIL')]
+        self.assertEqual([], [line for line in failed if 'file wiki/*.md' in line], 'statements and raw sources')
+        for left in ('for wiki check has a line containing "Nothing to correct."', 'for wiki check has a line containing "The next weekly check',
+                     'wiki/log.md has a line containing "] check | "', 'wiki/releases.md has a line containing "(support-desk.md)"', 'customer-letters.md'):
+            self.assertTrue(any(left in line for line in failed), left)
+        self.assert_failed(run)
+
     def test_a_record_that_the_agent_writes_itself_without_the_register_tool_fails_the_scenario(self):
         run = self.run_agent(fake_agent('-ByHand'), FIXTURES / 'scenarios' / 'every-kind-of-fact')
 

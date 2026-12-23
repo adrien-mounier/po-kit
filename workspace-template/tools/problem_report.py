@@ -182,6 +182,8 @@ class Cleaner:
         text = re.sub(r'\x1b\[[0-9;?]*[A-Za-z]', '', text.replace('\r\n', '\n').replace('\r', '\n'))
         # No invisible character, nor one that passes for a mark of this program.
         text = ''.join(c for c in unicodedata.normalize('NFC', text) if c in '\n\t' or unicodedata.category(c)[0] != 'C')
+        # What a page said until a check of the wiki reworded it is in no file any more: wiki save quotes it, alone on its line.
+        text = re.sub(r'(?m)^(\s*- )".*"\s*$', rf'\1{NAME}', text)
         # Addresses first, which an escaped space would cut once decoded; then again, once decoded.
         text = unicodedata.normalize('NFC', decoded(addresses(text)))
         text = self.without_names(self.without_folders(addresses(text)))

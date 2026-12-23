@@ -33,6 +33,8 @@ A scenario is a folder that holds scenario.json:
                              scenario's own files (its calendar snapshot among them)
     "since_backup": { ... }, when the scenario starts with a backup to go back to: a proposal applied
                              after the backup, made in the folder that holds the workspace
+    "wiki_saved": true,      when the scenario's own wiki was saved by an earlier session, as wiki save does: without it, its files
+                             are what a session wrote and did not save
     "release": "...",        when a new version of the kit is out, 1.1, with this text for what it
                              changes: the workspace is then installed from version 1.0, of a clone
                              whose repository is a folder beside the workspace
@@ -663,6 +665,10 @@ def invoke_scenario(scenario, folder, agent):
     workspace = os.path.join(folder, 'workspace')
     if truthy(field(definition, 'plan')):
         approve_day_plan(workspace, field(definition, 'plan'))
+    if truthy(field(definition, 'wiki_saved')):
+        output, code = register(workspace, 'wiki', 'save')
+        if code:
+            raise RuntimeError(f'the wiki the scenario starts with was not saved: {output}')
     if truthy(field(definition, 'since_backup')):
         record_since_backup(workspace, field(definition, 'since_backup'))
     if truthy(field(definition, 'practice')):
