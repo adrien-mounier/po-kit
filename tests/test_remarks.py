@@ -178,7 +178,7 @@ class WikiTests(RemarkCase):
         for rule in LINES.values():
             self.assertRegex(routine, rf'(?m)^ +{re.escape(rule)}$')
         rules = (KIT / 'workspace-template/AGENTS.md').read_text(encoding='utf-8')
-        self.assertIn(f'`{PRIVATE}`', rules)
+        self.assertIn(f"`{PRIVATE.replace(PERSON, '<person>')}`", rules)
         self.assertIn(f'`{CUT}`', rules)
 
 

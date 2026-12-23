@@ -53,7 +53,7 @@ A page looks like this:
 - **The date** is that of the page's latest source: it tells the PO how fresh the page is.
 - **Each statement carries the link to its raw source**, with what it is and its date, so that the original is one step away. A paragraph drawn from one source carries it once, at its end; one you extend from another keeps the first link too.
 - **A proposal, a wish or a guess** is written as what that person said, never as a fact.
-- **A remark about a person's performance or career** follows rule 4 of `AGENTS.md`. Left out, its mark takes its place in what you save in `raw/`, and in a note of `inbox/` before it is filed. Kept, it is a paragraph of its own on that person's page, opening with its mark, as does a raw source you save with one; the list, the log, the names of files and your one line say "a note on the tech lead", no more.
+- **A remark about a person's performance or career** follows rule 4 of `AGENTS.md`. Left out, its mark takes its place in what you save in `raw/`, and in a note of `inbox/` before it is filed. Kept, it is a paragraph of its own on that person's page, opening with its mark, as does a raw source you save with one; the list, the log, the names of files and your one line say "a note on <person>", no more.
 - **What you concluded yourself** opens with "Worked out by the agent", and names what it rests on. When the whole page is your conclusion, the mark stands on the line of its date: `Date: 2026-04-01. Worked out by the agent.`
 
 ## When sources disagree

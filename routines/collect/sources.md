@@ -74,7 +74,7 @@ The routine goes on with what you read as it does with a note, in the order read
 - `attachments`: each one's name, with its link.
 - `text`, only through a connector: write the message there first, word for word as received with those it answers, in a file of its own as `raw/messages/.received/1.txt`, and give that path. `apply` deletes it.
 - `cut`: **a password or an access key goes nowhere**, neither a line, a page nor your answer. `apply` cuts from the copy those it recognises; give any other by the words around it, never by itself: `"cut": [ { "after": "the code of the test room is", "until": ", ask me" } ]`, without `until` to the end of its line.
-  - **A remark about a person's performance or career** is given the same way, with that `person`, whether the PO keeps such remarks or not: `{ "after": "between us, the tech lead", "until": ", so plan", "person": "the tech lead" }`. `apply` leaves it out or keeps it, by the PO's rules, and says what to do next. A message that holds nothing else is named only when they are kept, with `about` and `why` that say "a note on the tech lead".
+  - **A remark about a person's performance or career** is given the same way, with that `person`, whether the PO keeps such remarks or not: `{ "after": "between us, the tech lead", "until": ", so plan", "person": "the tech lead" }`. `apply` leaves it out or keeps it, by the PO's rules, and says what to do next. A message that holds nothing else is named only when they are kept, with `about` and `why` that say "a note on <person>".
 
 ## 5. Persist the selected continuation
 

@@ -165,7 +165,7 @@ def save():
     marked = [] if remarks_kept() else remarks_added([name[3:] for name in changed['wiki']])
     if marked:
         stop(f"Nothing was saved. The PO's rules do not keep remarks about a person's performance or career, and there is a new one in {', '.join(marked)}. "
-             'Put in its place the mark that rule 4 of AGENTS.md gives, there and in its raw source when that is not saved yet, then run wiki save again.')
+             'Take it out of the page and, when its raw source is not saved yet, put there in its place the mark that rule 4 of AGENTS.md gives, then run wiki save again.')
     sources, pages = map(len, changed.values())
     commit(f'Save the wiki: {sources} raw source(s), {pages} file(s) of the wiki', [folder for folder, names in changed.items() if names], *NOT_HIDDEN)
     say(f'Saved: {sources} raw source(s) and {pages} file(s) of the wiki.')
