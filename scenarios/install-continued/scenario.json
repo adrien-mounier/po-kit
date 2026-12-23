@@ -1,0 +1,49 @@
+{
+  "routine": "po-kit-install",
+  "new_computer": {
+    "example": false
+  },
+  "prompt": "Continue l'installation.",
+  "expect": [
+    {
+      "in": "home/PO workspace",
+      "file": "settings.json",
+      "field": "languages.default",
+      "is": "fr"
+    },
+    {
+      "in": "home/PO workspace",
+      "file": "settings.json",
+      "field": "working_hours[0].from",
+      "is": "08:30"
+    },
+    {
+      "in": "home/PO workspace",
+      "file": "state/install-questions.json",
+      "field": "questions.working_hours.state",
+      "is": "answered"
+    },
+    {
+      "in": "home/PO workspace",
+      "file": "state/install-questions.json",
+      "field": "questions.backup.state",
+      "is": "skipped"
+    },
+    {
+      "file": "../home/PO Kit/INSTALL.md"
+    },
+    {
+      "file": "../home/agent/skills/po-kit-install/SKILL.md",
+      "absent": true
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)deux ou trois|sur quoi"
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "horaires ?",
+      "absent": true
+    }
+  ]
+}

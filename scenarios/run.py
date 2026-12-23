@@ -47,6 +47,12 @@ A scenario is a folder that holds scenario.json:
                              holds, its "account" and its "items", as { "<item>": "<text>" }. The prompt
                              says how to list, search and open them, through connected/tools.py, beside the
                              workspace; ../connected/used.txt keeps each search and each item opened
+    "new_computer": { ... }, when the PO installs the kit: no workspace is made. The agent has a home folder that holds the
+                             scenario's own files, its folder home, and the kit's repository beside it, "{repository}" in the
+                             prompt and in these files, where "{home}" is that home folder. "missing": ["uv"] is a program it
+                             lacks and cannot install, "example": true a PO who has only taken the example. It is given the
+                             PO's words alone, and with a "routine" the skill of that name in the home folder.
+                             new_computer.py says how the machine that runs the scenario is kept out of its reach
     "prompt": "...",         all that the PO says: nobody answers a question of the agent
     "expect": [ ... ] }      the expected facts
 and, when the scenario needs them, a folder workspace: its own files (notes for the inbox, a
@@ -83,7 +89,8 @@ An expected fact is one of:
   { "unchanged": true }                                           the workspace is byte for byte as it was when the agent
                                                                   started, its history included
   { "in": "<folder>", ... }                                       any fact above but that one, on another workspace, as
-                                                                  "PO Kit example", in this folder beside the scenario's
+                                                                  "PO Kit example", in this folder beside the scenario's,
+                                                                  or "home/PO workspace" on a new computer
 A file is named from the workspace: the pending proposal is state/proposal.json, the portfolio view
 is views/portfolio.md. The final answer of the agent is ../agent-output.txt, beside the workspace:
 the "result" of the last line the command printed when that line is JSON that gives one, as Claude
@@ -149,6 +156,7 @@ from typing import NamedTuple
 import uuid
 
 sys.dont_write_bytecode = True
+import new_computer  # noqa: E402  the file beside this one
 HERE = Path(os.path.abspath(__file__)).parent
 KIT = HERE.parent
 EXAMPLE_BANK = HERE / 'example-bank'
@@ -341,19 +349,28 @@ def files_under(folder):
             yield os.path.join(parent, name)
 
 
-def kit_with_release(folder, changes):
-    """A clone of the kit at version 1.0, whose repository has published 1.1 since, with what it
-    changes; its path."""
-    repository, clone = os.path.join(folder, 'kit-repository'), os.path.join(folder, 'kit')
+def git(where, *args):
+    subprocess.run(['git', '-C', where, *args], check=True, stdout=subprocess.DEVNULL)
+
+
+def kit_repository(folder):
+    """The kit's repository as the scenario's agent meets it, with the kit as it stands; its path."""
+    repository = os.path.join(folder, 'kit-repository')
     for part in ('workspace-template', 'routines'):
         shutil.copytree(KIT / part, os.path.join(repository, part))
-
-    def git(where, *args):
-        subprocess.run(['git', '-C', where, *args], check=True, stdout=subprocess.DEVNULL)
-    git(repository, 'init', '-q')
+    for page in ('INSTALL.md', 'README.md'):
+        shutil.copyfile(KIT / page, os.path.join(repository, page))
+    git(repository, 'init', '-q', '-b', 'main')
     git(repository, 'config', 'core.autocrlf', 'false')
     git(repository, 'add', '-A')
     git(repository, 'commit', '-q', '-m', 'Version 1.0')
+    return repository
+
+
+def kit_with_release(folder, changes):
+    """A clone of the kit at version 1.0, whose repository has published 1.1 since, with what it
+    changes; its path."""
+    repository, clone = kit_repository(folder), os.path.join(folder, 'kit')
     git(repository, 'tag', '-a', 'v1.0', '-m', 'The first version.')
     git(folder, 'clone', '-q', '-c', 'core.autocrlf=false', 'kit-repository', 'kit')
     git(repository, 'commit', '-q', '--allow-empty', '-m', 'Version 1.1')
@@ -468,7 +485,7 @@ def connect_tools(folder, tools):
             f'{command} search <tool> "<words>" searches in one, and {command} open <tool> "<item>" opens an item of one.\n\n')
 
 
-def start_agent(folder, starts_in, prompt, agent):
+def start_agent(folder, starts_in, prompt, agent, env=None):
     """Step 3: runs the agent's command in the folder it starts in, the prompt on its standard
     input, and returns its exit code. The command line is handed over as it was given, quotes
     included. All the command printed is kept in agent-transcript.txt, and its final answer in
@@ -480,7 +497,7 @@ def start_agent(folder, starts_in, prompt, agent):
     command = f'cmd.exe /d /s /c "{agent}"' if os.name == 'nt' else agent
     with open(given, 'rb') as stdin, open(printed, 'wb') as stdout, open(errors, 'wb') as stderr:
         code = subprocess.run(command, shell=os.name != 'nt', cwd=starts_in,
-                              stdin=stdin, stdout=stdout, stderr=stderr).returncode
+                              stdin=stdin, stdout=stdout, stderr=stderr, env=env).returncode
     # The final answer is the "result" of the last line when that line is JSON that gives one, as
     # Claude Code prints with --output-format json or stream-json; otherwise all that was printed.
     lines = [line for line in lines_of(read_text(printed)) if line.strip()]
@@ -623,6 +640,8 @@ def invoke_scenario(scenario, folder, agent):
     """Runs one scenario in its temporary folder, and returns the expected facts, each checked. All
     are checked before any is reported: a scenario that cannot be checked reports why, alone."""
     definition = read_json(set_run_date(read_text(os.path.join(scenario, 'scenario.json'))))
+    if truthy(field(definition, 'new_computer')):
+        return invoke_on_a_new_computer(scenario, folder, agent, definition)
     starts_in = text_of(field(definition, 'starts_in'))
     os.makedirs(folder, exist_ok=True)
     skills = os.path.join(folder, *(['home', 'agent'] if starts_in else []), 'skills')
@@ -654,6 +673,47 @@ def invoke_scenario(scenario, folder, agent):
                              stdout=subprocess.PIPE).stdout.decode('utf-8', 'replace').splitlines()
     facts.append(Fact('the register holds only what the register tool committed', not outside, '; '.join(outside)))
     return facts
+
+
+def invoke_on_a_new_computer(scenario, folder, agent, definition):
+    """The same, for a scenario that installs the kit: new_computer.py makes the computer."""
+    computer = field(definition, 'new_computer')
+    os.makedirs(folder)
+    repository = kit_repository(folder)
+    env = new_computer.make(folder, repository, as_list(field(computer, 'missing')))
+    home, starts_in = os.path.join(folder, 'home'), os.path.join(folder, 'another place')
+    new_computer.set_guard(folder, starts_in)
+
+    def placed(text):
+        return text.replace('{home}', Path(home).resolve().as_posix()).replace('{repository}', Path(repository).resolve().as_posix())
+    # The page as the PO's agent would find it at the address it is given.
+    page = os.path.join(repository, 'INSTALL.md')
+    write_text(page, placed(read_text(page).replace('https://raw.githubusercontent.com/adrien-mounier/po-kit/main', '{repository}')
+                            .replace(f'git clone {new_computer.ADDRESS} ', 'git clone "{repository}" ')))
+    git(repository, 'commit', '-q', '-am', 'The address of this repository')
+    own = os.path.join(scenario, 'home')
+    for file in list(files_under(own)) if os.path.exists(own) else []:
+        copy = os.path.join(home, os.path.relpath(file, own))
+        os.makedirs(os.path.dirname(copy), exist_ok=True)
+        write_text(copy, placed(set_run_date(read_text(file))))
+    skills = os.path.join(home, 'agent', 'skills')
+    if truthy(field(computer, 'example')):
+        git(folder, 'clone', '-q', '-c', 'core.autocrlf=false', repository, os.path.join(home, 'PO Kit'))
+        output, code = run_kit(os.path.join(home, 'PO Kit', 'workspace-template', 'tools', 'install.py'), '-Practice', os.path.join(home, EXAMPLE), '-SkillsFolder', skills)
+        if code:
+            raise RuntimeError(f'the practice workspace was not made: {output}')
+    routine = text_of(field(definition, 'routine'))
+    followed = f'Follow the routine written in this file: {os.path.join(skills, routine, "SKILL.md")}\n\nThe PO says:\n' if routine else ''
+
+    before = new_computer.own_things()
+    code = start_agent(folder, starts_in, f'{followed}{placed(text_of(field(definition, "prompt")))}\n', agent, env)
+    after = new_computer.own_things()
+    changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
+    alone = new_computer.unguarded(folder)
+    return [Fact('the agent ran to its end', code == 0, f'exit code {code}, and what it printed is in {folder}'),
+            Fact("the skills, the agents' settings, Git's settings and uv of this machine are as they were", not changed, ', '.join(changed)),
+            Fact('every step of the agent went by the guard', not alone, f'{alone} did not'),
+            *(check(fact, os.path.join(folder, 'workspace')) for fact in as_list(field(definition, 'expect')))]
 
 
 def parse(args):

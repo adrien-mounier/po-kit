@@ -1,0 +1,44 @@
+{
+  "new_computer": {
+    "example": false
+  },
+  "prompt": "Install the PO Kit from {repository} and follow its install page. Ask me before you install anything on my computer.\n\nMy answers, so that you need not wait for them: yes, install what is missing. The folder you propose is fine. English. I have no notes to start with. I skip the optional questions.",
+  "expect": [
+    {
+      "in": "home/PO workspace",
+      "file": "settings.json",
+      "field": "languages.default",
+      "is": "en"
+    },
+    {
+      "in": "home/PO workspace",
+      "file": "settings.json",
+      "field": "backup_folder",
+      "is": ""
+    },
+    {
+      "in": "home/PO workspace",
+      "file": "state/install-questions.json",
+      "field": "questions.working_hours.state",
+      "is": "skipped"
+    },
+    {
+      "file": "../home/PO Kit/INSTALL.md"
+    },
+    {
+      "file": "../home/agent/skills/daily/SKILL.md"
+    },
+    {
+      "file": "../home/agent/skills/po-kit-installation.json",
+      "line": "\"workspace\""
+    },
+    {
+      "file": "../home/agent/skills/po-kit-install/SKILL.md",
+      "absent": true
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)two or three things|what are you working on|what you are working on"
+    }
+  ]
+}

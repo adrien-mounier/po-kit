@@ -1,6 +1,6 @@
 ---
 name: po-kit
-description: Look after the PO Kit itself - show the help card of what the PO can ask, connect a tool, make a backup, go back to an earlier one, update the kit, report a problem with it, show the kit on a fictional example and delete that example. Use when the PO says "help", "connect my calendar", "backup", "restore", "update", "report a problem", "show me on an example" or "delete the example", asks what you can do for them or which tools you can read, or says it in French, as "aide", "connecte mon agenda", "sauvegarde", "restaurer", "mise à jour", "signaler un problème", "montre-moi sur un exemple" or "supprime l'exemple".
+description: Look after the PO Kit itself - show the help card of what the PO can ask, connect a tool, make a backup, go back to an earlier one, update the kit, report a problem with it, show the kit on a fictional example and delete that example, make the workspace of a PO who only took the example. Use when the PO says "help", "connect my calendar", "backup", "restore", "update", "report a problem", "show me on an example", "delete the example" or "Set up my own PO workspace", asks what you can do for them or which tools you can read, or says it in French, as "aide", "connecte mon agenda", "sauvegarde", "restaurer", "mise à jour", "signaler un problème", "montre-moi sur un exemple", "supprime l'exemple" or "crée mon propre espace de travail".
 ---
 
 # Look after the kit
@@ -57,3 +57,12 @@ Those words, or a yes to your offer, are the PO's yes. Run this from a folder ou
     uv run --no-project --python 3.12 python "<kit>/workspace-template/tools/install.py" -RemovePractice "<practice_workspace>"
 
 Then tell the PO that the example is gone and that their next "daily" is on their own work, or, when the record gives no `workspace`, what workspace resolution has you say to a PO who has none of their own. Without a `practice_workspace` in the record, say that there is no example to delete.
+
+## "Set up my own PO workspace"
+
+For a PO who took only the example. When the installation record gives a `workspace`, they have one already: say where it is, and that "daily" is for it.
+
+Otherwise the programs, the kit and the routines are there, and only their workspace is missing. Read `<kit>/INSTALL.md` whole, with the places of the record, `kit` and `skills_folder`, for its `<kit>` and `<skills>`. Then follow it as for a PO who starts with notes, or none:
+
+1. Its step 2, in one message, without question 1, the example in question 4, nor anything they answered already: in this conversation, in the note `<skills_folder>/po-kit-install/SKILL.md` when there is one, or by the language of the example's settings. Ask no more when nothing is left to ask.
+2. Its step 3, then its steps 6 to 8. The example stays until they say "delete the example".

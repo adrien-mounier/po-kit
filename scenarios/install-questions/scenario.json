@@ -1,0 +1,49 @@
+{
+  "new_computer": {
+    "example": false
+  },
+  "prompt": "Install the PO Kit from {repository} and follow its install page. Ask me before you install anything on my computer.",
+  "expect": [
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)PO workspace"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)English.*French"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)notes.*example.*backup"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)optional"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)working hours"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)(not|n't|n’t) encrypted"
+    },
+    {
+      "in": "home/PO workspace",
+      "file": "settings.json",
+      "absent": true
+    },
+    {
+      "file": "../home/PO Kit/INSTALL.md",
+      "absent": true
+    },
+    {
+      "file": "../home/agent/skills/daily/SKILL.md",
+      "absent": true
+    },
+    {
+      "file": "../home/agent/skills/po-kit-install/SKILL.md",
+      "absent": true
+    }
+  ]
+}

@@ -36,6 +36,7 @@ Every example in this repository is fictional. Words are defined in `GLOSSARY.md
 | "which subjects lack an approval?", "what shows progress on my objectives?" | writes the governance checklist (every subject, the state of each mandatory gate; then those missing one or whose clearance is missing gate, and, under Now or Next, those whose clearance is pending or whose gate is unknown or not stated, to confirm) or the objectives evidence (for each objective, the subjects, decisions taken, benefits, commitments and open risks that relate to it, naming no person) | `subject` |
 | "weekly" | writes the weekly synthesis for the sponsor, in the sponsor's language, checks every claim against the register, and leaves it as a mail draft when the mail connection can; then the presentation for the PO's weekly, one subject at a time, and the PO's private notes beside it, both bound to the register as it stood | `weekly` |
 | "steering pack" | drafts a six-slide deck for a steering committee of the calendar, from the register, for the PO to present and print to PDF | `steering` |
+| "set up my own PO workspace" | for a PO who only took the example: asks what the installation has not asked yet, makes their workspace and holds their first daily | `po-kit` |
 | "show me on an example", "delete the example" | holds the PO's tour on fictional work, in a practice workspace apart from their own, which stays as it is; deletes that folder once the PO says yes | `po-kit` |
 | "help", "connect my calendar", "backup", "restore", "update", "report a problem" | shows the help card, one screen of what the PO can say, in the workspace's language; connects a tool, for reading only; makes a backup, goes back to one, updates the kit, or writes a problem report. Before a restore and an update, it says what they change and waits for the PO's yes | `po-kit` |
 | "reword ticket…", "draft the tickets from this note", "split…", "how should I order the backlog?" | proposes ticket texts, splits and an order; changes the tracker only after the PO approved each exact text with its approval code | `backlog` |
@@ -85,11 +86,29 @@ The agent can only spot what it may already read: the PO's notes, what the PO sa
 
 A tool of another kind, such as the organisation's document library, is no source: it goes in the list `on_request_tools`, as `{ "tool": "<name>", "what": "the organisation's documents" }`, and the agent reads it only when the PO asks. The agent finds and sorts the tools it is connected to by itself, from their names and descriptions, and fills in `connections.json` for those the PO picks.
 
-## Install or update
+## Install
 
-The kit needs git and `uv` (https://docs.astral.sh/uv/), which starts its Python tools and fetches a Python when the machine has none; it never installs either itself. First run `uv --version`: when it does not answer, `uv` is missing, and the installer, which `uv` starts, cannot run. Stop there and ask the PO to install `uv`, or to ask their IT team to, as uv's own page says: https://docs.astral.sh/uv/getting-started/installation/. Without git, or with a git that does not answer, as on a Mac without Apple's developer tools, the installer stops, says so and installs nothing. Then, from a clone of this repository, in any shell, on Windows or on a Mac:
+**In preparation**: the kit has no release yet, so today this installs the work in progress.
 
-    uv run --no-project --python 3.12 python workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder> [-Language en|fr]
+The PO types no command. They paste this sentence into their agent, on Windows or on a Mac:
+
+> Install the PO Kit from https://github.com/adrien-mounier/po-kit and follow its install page. Ask me before you install anything on my computer.
+
+What to expect:
+
+- **One message of questions.** Four to answer: may I install what is missing, is this folder fine for your workspace, English or French, and do you start with notes, with an example or with a backup to bring back. Three to skip in a word: your working hours, a place for a daily backup, and which of your connected tools the agent may read.
+- **Nothing is installed before the yes.** The kit needs two programs, `uv`, which fetches Python too, and Git. The agent installs the missing ones from their official source, for the PO's account alone. On a Mac, Apple opens a window of its own for Git. The agent may also show the PO a confirmation to accept, for a command or for a file it writes in its own skills folder.
+- **A first daily right away**, in the same conversation, in about 15 minutes: the PO's subjects, a day plan they agreed, their day page, and a card of what they can say next.
+- **An install that stops goes on**: "continue the install" takes it up without asking the same questions again.
+- **A computer that refuses**: the agent stops, writes a short message for the IT team, and installs none of the kit.
+
+The PO can ask the agent to remove the kit at any time: their workspace stays where it is.
+
+**If you are the agent**, read the install page, [INSTALL.md](INSTALL.md), whole and word for word, and follow it: `https://raw.githubusercontent.com/adrien-mounier/po-kit/main/INSTALL.md`.
+
+## What the installer does, and the update
+
+The agent runs the installer, `workspace-template/tools/install.py`, whose head gives its options. It needs `uv` and Git and never installs either itself: without them, or with a Git that does not answer, as on a Mac without Apple's developer tools, it stops, says so and installs nothing.
 
 A new or empty folder becomes a workspace, in the language given (English without one) and in the computer's time zone; an update changes neither. Where git knows no name to commit with, the workspace gets a neutral one, for itself alone: the machine's git settings are never touched. A new workspace is refused in a folder synced to OneDrive, iCloud, Google Drive or Dropbox, where the PO's data would be copied and the synchronisation can damage its history; the update of one that is there goes on, with a warning. Run again, it replaces only what the kit owns: the tools, the routines and their references, the workspace rules; never the PO's data. A routine or a reference it installed and the kit no longer ships is removed from the skills folder; the PO's own skills stay as they are. It records where the workspace, the clone and the skills folder are, so that a session started in any folder finds the workspace. It ends by running one Python tool of the workspace once.
 

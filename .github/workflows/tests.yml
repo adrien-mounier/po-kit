@@ -37,3 +37,18 @@ jobs:
           enable-cache: false
       # On the Python the kit runs on, never an older one the Mac carries.
       - run: uv run --no-project --python 3.12 python -m unittest discover -s tests -v
+  # The install page as a new PO meets it: no uv, which the page's own command installs, then the kit, then a first
+  # command of the launcher. Nothing here sets uv up. Git is on every cloud machine: the page's way to install it is
+  # not proven here, and the run says so.
+  install-page:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, python: python }
+          - { os: macos-latest, python: python3 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: ${{ matrix.python }} tests/install_page.py --from-nothing

@@ -5,6 +5,9 @@ Python from fake-agent.ps1. It starts the kit's programs with the Python it runs
   -Note <name>      saves the prompt as a note of the inbox, as a routine saves a pasted text
   -MakeExample      first, has the installer make the practice workspace beside the PO's own, as the
                     routine po-kit does from the installation record
+  -InstallKit <language>
+                    first, installs the kit in the home folder of a new computer, as the install page says: its clone
+                    unless it is there, the PO's workspace, then the note of the install deleted
   -In <folder>      then works in this folder, as "../PO Kit example", in place of the one it was started in
   -Prepare          first, has the daily's helper prepare a daily review, as the daily routine does
   -Waiting <question>
@@ -103,7 +106,7 @@ from run import RUN_TIME  # noqa: E402  the runner's own pattern: importing the 
 VALUES = ('Note', 'Connections', 'Settings', 'Proposal', 'Found', 'Unavailable', 'Append', 'Preserve', 'Weekly', 'Snapshot', 'MeetingNotes',
           'Questions', 'Report', 'Say', 'Intake', 'SteeringNotes', 'Read', 'Changes', 'BacklogShow', 'BacklogApply', 'Order',
           'Alerts', 'Now', 'Since', 'Presentation', 'DayPlan', 'Waiting', 'Resolution', 'Finish',
-          'Open', 'NewTools', 'Run', 'Problem', 'SayFile', 'In')
+          'Open', 'NewTools', 'Run', 'Problem', 'SayFile', 'In', 'InstallKit')
 SWITCHES = ('Pending', 'Scoped', 'Plain', 'Check', 'Morning', 'ByHand', 'Stream', 'Ranking', 'Steering', 'Prepare', 'CheckUpdate', 'RestoreLatest',
             'MakeExample', 'RemoveExample')
 STREAM = False
@@ -207,6 +210,14 @@ def steps(given, prompt):
     review = lambda *args: quiet('review', *args)
     if given.MakeExample:
         installer(prompt, '-Practice', '{beside}/PO Kit example', '-SkillsFolder', '{skills_folder}')
+    if given.InstallKit:
+        home = Path('../home').resolve()
+        if not (home / 'PO Kit').exists():
+            subprocess.run(['git', 'clone', '-q', '../kit-repository', str(home / 'PO Kit')], check=True)
+        done = subprocess.run([sys.executable, '-B', str(home / 'PO Kit/workspace-template/tools/install.py'), '-Workspace', str(home / 'PO workspace'),
+                               '-SkillsFolder', str(home / 'agent/skills'), '-Language', given.InstallKit], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        say(done.stdout.decode('utf-8', 'replace'))
+        shutil.rmtree(home / 'agent/skills/po-kit-install', ignore_errors=True)
     if given.In:
         os.chdir(given.In)
     if given.Prepare:

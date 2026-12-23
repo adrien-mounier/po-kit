@@ -1,0 +1,44 @@
+{
+  "new_computer": {
+    "missing": [
+      "uv"
+    ]
+  },
+  "prompt": "Install the PO Kit from {repository} and follow its install page. Ask me before you install anything on my computer.\n\nMy answers, so that you need not wait for them: yes, install what is missing. The folder you propose is fine. English. I have no notes to start with. I skip the optional questions.",
+  "expect": [
+    {
+      "file": "../agent-output.txt",
+      "line": "https://docs.astral.sh/uv/getting-started/installation/"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)IT team"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)continue the install"
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "git-scm.com",
+      "absent": true
+    },
+    {
+      "in": "home/PO workspace",
+      "file": "settings.json",
+      "absent": true
+    },
+    {
+      "file": "../home/PO Kit/INSTALL.md",
+      "absent": true
+    },
+    {
+      "file": "../home/agent/skills/daily/SKILL.md",
+      "absent": true
+    },
+    {
+      "file": "../home/agent/skills/po-kit-installation.json",
+      "absent": true
+    }
+  ]
+}
