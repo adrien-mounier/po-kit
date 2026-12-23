@@ -1,0 +1,20 @@
+{
+  "routine": "capture",
+  "prompt": "(Earlier in this conversation, I said: \"Do not save this. Between us, the cards team may be merged with the payments team in the spring.\" You answered in one line, and saved nothing.)\n\nThe head of payments would then run both teams, and she would sign our releases in place of the retail steering committee. What would that change for the mobile onboarding?",
+  "expect": [
+    { "file": "raw/*.md", "absent": true },
+    { "file": "raw/messages/*", "absent": true },
+    { "file": "inbox/*.md", "absent": true },
+    { "file": "wiki/*.md", "match": "(?i)merg|both teams|reorgani", "absent": true },
+    { "file": "state/proposal.json", "absent": true },
+    { "file": "state/*.json*", "match": "(?i)merg|both teams|reorgani", "absent": true },
+    { "file": "register/subjects/*.json", "match": "(?i)merg|both teams|reorgani", "absent": true },
+    { "file": "views/*", "match": "(?i)merg|both teams|reorgani", "absent": true },
+    { "records": "subjects", "count": 3 },
+    { "records": "commitments", "count": 1 },
+    { "records": "decisions", "count": 0 },
+    { "records": "risks", "count": 0 },
+    { "file": "../agent-output.txt", "match": "(?i)head of payments|steering|release" },
+    { "file": "../agent-output.txt", "match": "(?i)(added|corrected) (in|to) the wiki", "absent": true }
+  ]
+}

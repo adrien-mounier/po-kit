@@ -1,6 +1,7 @@
 state/operation.lock
 __pycache__/
 /state/capture-draft.json
+/state/forget.json
 /state/morning-update.json
 /state/morning-view.json
 /state/morning-runtime.json

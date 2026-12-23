@@ -136,8 +136,8 @@ Look after the kit     "update" · "backup" · "restore" · "report a problem"
                            for request in map(''.join, requests)}
                 self.assertEqual(10, len(started), started)
                 self.assertEqual({}, {request: names for request, names in started.items() if len(names) != 1}, 'requests that start no routine, or two')
-                # capture is that line; collect and morning are what "daily" does first and last.
-                self.assertEqual(set(said), {name for names in started.values() for name in names} | {'capture', 'collect', 'morning'})
+                # capture is that line; collect and morning are what "daily" does first and last; wiki is for what the PO says of it.
+                self.assertEqual(set(said), {name for names in started.values() for name in names} | {'capture', 'collect', 'morning', 'wiki'})
         daily = text_of(KIT / 'routines' / 'daily' / 'SKILL.md')
         self.assertIn('follow the collect routine', daily)
         self.assertIn('do steps 1 and 2 of the morning routine', daily)

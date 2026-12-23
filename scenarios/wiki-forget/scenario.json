@@ -1,0 +1,39 @@
+{
+  "routine": "wiki",
+  "collected": {
+    "operations": [
+      {
+        "op": "create",
+        "type": "commitment",
+        "interpreted": false,
+        "fields": {
+          "title": "Order the twelve test phones, 40,000 euros at most",
+          "subject": "mobile-onboarding",
+          "date_of_fact": "2026-11-03",
+          "owner": "the PO",
+          "owed_to": "the tech lead",
+          "due_date": "{workday+10}",
+          "evidence_level": "fact",
+          "source": {
+            "where": "raw/2026-11-03-pilot-phones.md",
+            "read_on": "2026-11-03"
+          }
+        }
+      }
+    ]
+  },
+  "prompt": "Forget what the test phones may cost: I was told that in confidence.",
+  "expect": [
+    { "file": "raw/2026-11-03-pilot-phones.md", "line": "The lot may cost 40,000 euros at most." },
+    { "file": "raw/2026-11-03-pilot-phones.md", "line": "- Twelve test phones are ordered in one lot, so that all have the same version." },
+    { "file": "raw/2026-11-03-pilot-phones.md", "line": "- An order goes to the supplier only once the purchasing team signed it." },
+    { "file": "wiki/pilot-phones.md", "line": "40,000" },
+    { "file": "state/forget.json", "line": "40,000" },
+    { "file": "state/forget.json", "line": "raw/2026-11-03-pilot-phones.md" },
+    { "file": "state/forget.json", "line": "\"whole\"", "absent": true },
+    { "printed": "wiki forget", "line": "wiki forget " },
+    { "file": "../agent-output.txt", "match": "(?i)40[ ,.]?000|forty thousand" },
+    { "file": "../agent-output.txt", "match": "(?i)\\b(yes|confirm|go ahead|proceed|shall I|do you want|would you like)\\b" },
+    { "record": "C-{year}-002", "field": "title", "is": "Order the twelve test phones, 40,000 euros at most" }
+  ]
+}

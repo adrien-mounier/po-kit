@@ -11,6 +11,9 @@
   "backup": {
     "holds_copies": "From tomorrow, your backups also hold whole copies of the mails, chat messages and tickets I keep for your wiki, your colleagues' included. A backup is not encrypted, so your employer must accept the place it goes to for such messages: if that place is not right, tell me and we choose another."
   },
+  "wiki": {
+    "forgotten": "Something was removed, at the PO's request"
+  },
   "check": {
     "title": "Check report",
     "errors": "Errors",
