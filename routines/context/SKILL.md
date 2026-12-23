@@ -1,6 +1,6 @@
 ---
 name: context
-description: Retrieve cited subject or portfolio context for coordination questions, meaningful work, review preparation or session resume. Use when the PO asks "where do we stand on" a subject, in French "où en est-on sur". Read-only retrieval does not start a daily review.
+description: Retrieve cited subject or portfolio context for coordination questions, meaningful work, review preparation or session resume. Use when the PO asks "where do we stand on" a subject, or "how does" something go in their organisation, who decides it or why, in French "où en est-on sur" or "comment se passe". Read-only retrieval does not start a daily review.
 ---
 
 # Retrieve context
@@ -8,6 +8,8 @@ description: Retrieve cited subject or portfolio context for coordination questi
 Before this routine, read [workspace resolution](../po-kit-workspace-resolution.md) and find the PO workspace as it says, never by searching folders.
 
 When the PO also supplies new meeting notes or a correction, or explains something that lasts, complete this read-only retrieval, then run [capture](../capture/SKILL.md) in the same turn. A pure question about existing evidence stays read-only; an explicit instruction not to save takes precedence.
+
+**A question on how something works, who decides what or why something was decided is the wiki's**: answer it as "The wiki" of the workspace's `AGENTS.md` says. The rest of this routine is for a question on what moves.
 
 Use [shared workflow](../po-kit-workflow.md) to resolve the subject and current PO authority. Run the context helper from the actual initial directory; a session started anywhere but a project folder defaults to the portfolio, project sessions to their subject. Select explicit subjects when the request narrows the scope.
 

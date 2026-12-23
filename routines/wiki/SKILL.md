@@ -1,6 +1,6 @@
 ---
 name: wiki
-description: Look after the wiki when the PO asks for that by name - check it and repair it, take back something they said or handed over, once they said yes to exactly what goes, or keep the remarks about people it leaves out by default. Use when the PO says "check the wiki", "forget that" or "keep my remarks about people", or no longer wants them kept, or in French "vérifie le wiki", "oublie ça" or "garde mes remarques sur les personnes". A question the wiki answers needs no routine.
+description: Look after the wiki when the PO asks for that by name - check it and repair it, take back something they said or handed over, once they said yes to exactly what goes, take in what they wrote before it, their older notes or an older wiki, a few at a time, or keep the remarks about people it leaves out by default. Use when the PO says "check the wiki", "forget that", "take in my older notes", "take in my older wiki" or "keep my remarks about people", or no longer wants these kept, or in French "vérifie le wiki", "oublie ça", "reprends mes anciennes notes", "reprends mon ancien wiki" or "garde mes remarques sur les personnes". A question the wiki answers needs no routine.
 ---
 
 # Look after the wiki
@@ -32,6 +32,15 @@ When the conversation shows that the PO already saw what goes and said yes, `sta
 6. **Tell the PO** what the command says to tell: it is gone from the wiki and its sources; the history and the backups made before still hold it; which records of the register still say it, by their identifiers, with your offer to correct them. On a yes to that offer, follow [capture](../capture/SKILL.md).
 
 From step 4 on, nothing you write repeats what was removed: neither the log, nor a page, nor a record's reason, nor your answer.
+
+## "take in my older notes", or "my older wiki"
+
+What the PO wrote before the wiki enters it by small batches, and they may stop after any. A yes to the offer of a daily starts here too, and so does "go on" after a batch. `wiki older` alone counts, chooses and copies: the sources it gives are the ones to take in.
+
+1. **Run `wiki older`** for the notes. For an older wiki, run `wiki older "<folder>"` with the folder the PO names, which is only read; for one begun before, `wiki older raw/older/<its name>`.
+2. **Take in the batch it gives**, source by source, as it says. When it gives none, tell the PO that all is taken in.
+3. **Run it again**: a source it gives a second time is not done. Finish it, then correct what `wiki check` names.
+4. **Tell the PO** in one line what the wiki learned, then how many are left, and what the command could not read or copy. Ask whether to go on, and **end your turn there**.
 
 ## The remarks about people
 

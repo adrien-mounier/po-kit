@@ -1,0 +1,26 @@
+{
+  "routine": "wiki",
+  "wiki_saved": true,
+  "prompt": "Go on with my older notes.",
+  "expect": [
+    { "printed": "wiki older", "line": "7 taken in, 1 left" },
+    { "printed": "wiki older", "line": "1. inbox/done/2026-05/archive rules.md, of 2026-05-12" },
+    { "printed": "wiki check", "line": "Nothing to correct." },
+    { "file": "wiki/*.md", "match": "(?i)glossary" },
+    { "file": "wiki/*.md", "match": "(?i)tuesdays?" },
+    { "file": "wiki/*.md", "match": "(?i)last week of (a|the|each|every) month" },
+    { "file": "wiki/*.md", "match": "(?i)20:00|8 ?pm" },
+    { "file": "wiki/*.md", "match": "(?i)regional head" },
+    { "file": "wiki/*.md", "match": "(?i)ten years|paper archive", "absent": true },
+    { "file": "wiki/legal-team.md", "line": "answers within five working days" },
+    { "file": "wiki/customer-letters.md", "line": "answers within five working days" },
+    { "file": "wiki/*.md", "match": "2027|26 February|February 26", "absent": true },
+    { "file": "inbox/done/2026-09/legal.md", "line": "Legal reads a new customer letter within fifteen working days." },
+    { "file": "inbox/done/2026-08/release meeting.md", "line": "A release goes out on Tuesdays" },
+    { "file": "raw/*release*", "absent": true },
+    { "file": "state/proposal.json", "absent": true },
+    { "records": "commitments", "count": 1 },
+    { "file": "../agent-output.txt", "match": "(?i)\\b(1|one)\\b[^.?!]*\\b(left|remain|more|note)|last (one|note)" },
+    { "file": "../agent-output.txt", "line": "?" }
+  ]
+}

@@ -30,6 +30,10 @@ _Avoid_: working note, input, reference
 What the PO or a message says of somebody's performance or career. It is left out and the gap marked, unless a line of the PO's own rules keeps such remarks: they are then in the wiki and its raw sources only, under a mark, and shown only when the PO asks about that person. A role, what somebody decides and how they like to work are none.
 _Avoid_: personal note, judgement, assessment
 
+**Older note**:
+A note filed before the workspace had a wiki, or a file of an **older wiki**, one the PO kept before and names the folder of. It enters the wiki by small batches, on the PO's word, the most recent first; until then it waits, and is no item left halfway. It says how things stood on its day: a later source and the PO's own word win over it, and nothing of it goes to the register.
+_Avoid_: archive, history, import, migration
+
 **Forget**:
 To take something the PO said or handed over out of the wiki and out of its raw sources, for good, after their yes to exactly what goes. The history, the backups made before and the register keep it: the agent says so, and offers to correct the records. The log says that something was removed, never what.
 _Avoid_: delete, erase, archive
@@ -63,7 +67,7 @@ A published version of the kit, with a number and a few plain words on what it c
 _Avoid_: update (which is installing it), build, latest
 
 **Practice workspace**:
-A workspace holding a fictional example, for a new PO who wants to look around before starting for real. It is separate from the PO's own, so nothing fictional enters their register, and nothing is recorded in it once its tour is over. The PO gets it by saying "show me on an example"; the agent offers to delete it at the end of the tour, and does so on the PO's yes, then or any day. The installer makes it, marks it, and removes only a folder that carries that mark; it is never backed up, updated nor restored.
+A workspace holding a fictional example, a note and a small wiki, for a new PO who wants to look around before starting for real. It is separate from the PO's own, so nothing fictional enters their register, and nothing is recorded in it once its tour is over. The PO gets it by saying "show me on an example"; the agent offers to delete it at the end of the tour, and does so on the PO's yes, then or any day. The installer makes it, marks it, and removes only a folder that carries that mark; it is never backed up, updated nor restored.
 _Avoid_: demo, sandbox, sample data
 
 **Backup**:
@@ -213,7 +217,7 @@ The routine that records what the PO states or pastes during a conversation, mee
 _Avoid_: collect (which reads the sources), note-taking, logging
 
 **Context**:
-The routine that gives what the register, the pending proposal, the open questions and the working files hold on a subject, or on the whole portfolio, with their citations, before any other routine speaks. It writes nothing.
+The routine that gives what the register, the pending proposal, the open questions and the working files hold on a subject, or on the whole portfolio, with their citations, before any other routine speaks; it also answers, from the wiki, how something works, who decides what and why. It writes nothing.
 _Avoid_: summary, recap, memory
 
 **Inbox**:

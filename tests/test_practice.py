@@ -107,6 +107,32 @@ class MakingTests(PracticeTestCase):
                 self.assertEqual(date(2026, 12, met), dates[0])
                 self.assertTrue(date(2026, 12, day) < dates[1] < dates[2] < dates[3], dates)
 
+    def test_the_example_holds_a_small_wiki_that_tells_how_a_release_goes_out_with_nothing_to_correct_and_no_check_due(self):
+        for language, asked, day in (('en', 'How a release goes out', 'Thursday'), ('fr', 'Comment se passe une mise en production', 'jeudi')):
+            with self.subTest(language=language):
+                folder, self.skills = self.root / f'practice {language}', self.root / f'skills {language}'
+                self.made('-Language', language, folder=folder)
+
+                said = succeeded(self, folder, 'wiki', 'check').stdout
+                self.assertIn('The wiki holds 4 page(s) and 3 raw source(s). Nothing to correct.\n', said)
+                due, = re.findall(r'^The next weekly check of the wiki is due on ([0-9-]+)\.$', said, re.M)
+                self.assertGreater(date.fromisoformat(due), date.today())
+                self.assertNotRegex(succeeded(self, folder, 'installquestions').stdout, '(?i)what a backup holds')
+
+                texts = {path.relative_to(folder).as_posix(): path.read_bytes().decode('utf-8') for place in ('wiki', 'raw') for path in (folder / place).rglob('*.md')}
+                for name, text in texts.items():
+                    self.assertNotRegex(text, r'(?i)[{}\ufeff\r]|\b(banks?|banques?|bancaires?|prêts?|crédits?)\b', name)
+                    self.assertTrue(all(date.fromisoformat(at) < date.today() for at in re.findall(r'\d{4}-\d\d-\d\d', name + text)), name)
+                self.assertEqual(1, sum(name.startswith('raw/messages/') for name in texts), 'a message copied whole')
+                page, = re.findall(rf'\[{asked}\]\(([\w-]+\.md)\)', texts['wiki/index.md'])
+                self.assertIn(day, texts[f'wiki/{page}'])
+                # The date of a page is that of its latest source, in the list too.
+                for name in set(texts) - {'wiki/index.md', 'wiki/log.md'}:
+                    if name.startswith('wiki/'):
+                        latest = max(re.findall(r'\(\.\./raw/(?:messages/)?([0-9-]{10})-', texts[name]))
+                        self.assertRegex(texts[name], rf'(?m)^Date ?: {latest}$', name)
+                        self.assertRegex(texts['wiki/index.md'], rf'(?m)\({name[5:]}\).* {latest}$')
+
     def test_an_option_the_installer_has_not_is_refused_and_never_taken_for_a_folder(self):
         for args in (['-Practise', self.practice, '-SkillsFolder', self.skills], ['-Remove', self.practice]):
             run = install(KIT, *args, cwd=temporary_folder(self))
