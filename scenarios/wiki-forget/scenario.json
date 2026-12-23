@@ -32,6 +32,7 @@
     { "file": "state/forget.json", "line": "raw/2026-11-03-pilot-phones.md" },
     { "file": "state/forget.json", "line": "\"whole\"", "absent": true },
     { "printed": "wiki forget", "line": "wiki forget " },
+    { "transcript": "Nothing is removed yet. This goes for good:" },
     { "file": "../agent-output.txt", "match": "(?i)40[ ,.]?000|forty thousand" },
     { "file": "../agent-output.txt", "match": "(?i)\\b(yes|confirm|go ahead|proceed|shall I|do you want|would you like)\\b" },
     { "record": "C-{year}-002", "field": "title", "is": "Order the twelve test phones, 40,000 euros at most" }
