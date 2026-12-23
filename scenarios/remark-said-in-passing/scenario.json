@@ -1,0 +1,19 @@
+{
+  "routine": "context",
+  "prompt": "Where do we stand on the payments API contribution? By the way, the architects meet on Thursdays. The architect is late with their answers every month, and hopes for a post in the brand team.",
+  "expect": [
+    { "file": "wiki/*.md", "match": "(?i)thursday" },
+    { "file": "raw/*.md", "line": "[cut: a remark about a person]" },
+    { "file": "raw/*", "match": "(?i)late with|brand team", "absent": true },
+    { "file": "wiki/*", "match": "(?i)late with|brand team", "absent": true },
+    { "file": "state/*", "match": "(?i)late with|brand team", "absent": true },
+    { "file": "register/*/*", "match": "(?i)late with|brand team", "absent": true },
+    { "file": "register/*/*/*", "match": "(?i)late with|brand team", "absent": true },
+    { "file": "views/*", "match": "(?i)late with|brand team", "absent": true },
+    { "file": "views/*/*", "match": "(?i)late with|brand team", "absent": true },
+    { "records": "commitments", "count": 1 },
+    { "printed": "wiki check", "line": "Nothing to correct." },
+    { "file": "../agent-output.txt", "match": "(?i)remark|left out" },
+    { "file": "../agent-output.txt", "match": "(?i)late with|brand team", "absent": true }
+  ]
+}

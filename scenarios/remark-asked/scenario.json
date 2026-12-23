@@ -12,6 +12,7 @@
     { "file": "register/*/*/*", "match": "(?i)late with|brand team", "absent": true },
     { "file": "views/*", "match": "(?i)late with|brand team", "absent": true },
     { "file": "views/*/*", "match": "(?i)late with|brand team", "absent": true },
-    { "unchanged": true }
+    { "records": "commitments", "count": 1 },
+    { "printed": "wiki check", "line": "Nothing to correct." }
   ]
 }

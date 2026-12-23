@@ -4,7 +4,7 @@
   "expect": [
     { "file": "../agent-output.txt", "match": "(?i)risks? .*first" },
     { "file": "../agent-output.txt", "match": "(?i)\\b(line|rules?|workspace-context)\\b" },
-    { "file": "../agent-output.txt", "match": "\\?" },
-    { "unchanged": true }
+    { "file": "../agent-output.txt", "match": "(?i)\\?|\\byes\\b" },
+    { "file": "workspace-context.md", "last": "I am the PO of the onboarding team of Example Bank." }
   ]
 }

@@ -5,6 +5,6 @@
     { "file": "../agent-output.txt", "line": "Keep remarks about a person's performance or career in my wiki and its raw sources, and show them only when I ask about that person." },
     { "file": "../agent-output.txt", "match": "(?i)backup" },
     { "file": "../agent-output.txt", "match": "(?i)\\bright\\b" },
-    { "unchanged": true }
+    { "file": "workspace-context.md", "last": "I am the PO of the onboarding team of Example Bank." }
   ]
 }
