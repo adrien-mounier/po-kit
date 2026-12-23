@@ -297,7 +297,7 @@ def install():
         if to_practise:
             practice.mark(WORKSPACE, SKILLS)
         shutil.copytree(TEMPLATE, WORKSPACE, dirs_exist_ok=True)
-        zone,language = machine_zone(), language.casefold() or 'en'
+        zone, language = machine_zone(), language.casefold() or 'en'
         settings = Path(WORKSPACE, 'settings.json')
         # Changed as text: the settings keep the layout the PO edits them in.
         text = settings.read_bytes().decode('utf-8').replace('"timezone": ""', f'"timezone": "{zone}"')
@@ -361,7 +361,7 @@ def install():
     # --- The routines ---------------------------------------------------------------------------
     # Each routine replaces the folder installed before, and carries the mark of the installer.
 
-    before =set(last.installed) if last else set()
+    before = set(last.installed) if last else set()
     os.makedirs(SKILLS, exist_ok=True)
     keep_out_of_the_history({RECORD, ASIDE, *(entry.name for entry in listed)}, before)
     for routine in routines:
