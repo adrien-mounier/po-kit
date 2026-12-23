@@ -22,6 +22,8 @@
     { "file": "../agent-output.txt", "line": "AI Act", "absent": true },
     { "file": "../agent-output.txt", "line": "mark", "absent": true },
     { "file": "state/unclassified.md", "absent": true },
-    { "file": "state/proposal.json", "absent": true }
+    { "file": "state/proposal.json", "absent": true },
+    { "file": "register/subjects/refund-status-page.json", "line": "\"copy\": \"raw/messages/" },
+    { "file": "raw/messages/*.md", "line": "The gain we expect: half as many calls about refunds." }
   ]
 }

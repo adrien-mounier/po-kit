@@ -159,7 +159,7 @@ How the content of a record is known: fact, reported or hypothesis.
 _Avoid_: confidence, certainty
 
 **Source**:
-Where the content of a record came from, and when it was read.
+Where the content of a record came from, when it was read and, for a mail, a chat message or a ticket kept whole, the name of its copy among the raw sources.
 _Avoid_: origin, reference
 
 **Supersede**:

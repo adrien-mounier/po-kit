@@ -28,6 +28,8 @@
     { "transcript": "the head of savings", "absent": true },
     { "transcript": "one-to-one/the head of savings", "absent": true },
     { "records": "commitments", "count": 1 },
-    { "file": "state/unclassified.md", "absent": true }
+    { "file": "state/unclassified.md", "absent": true },
+    { "file": "state/proposal.json", "line": "\"messages\"" },
+    { "file": "raw/messages/*", "absent": true }
   ]
 }

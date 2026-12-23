@@ -15,6 +15,8 @@
     { "records": "commitments", "count": 2 },
     { "file": "state/last-collect.json", "field": "sources.mail.cutoff", "is": "{workday-1}T18:00:00+01:00" },
     { "file": "state/source-readiness.json", "line": "processed_ids" },
-    { "file": "state/proposal.json", "absent": true }
+    { "file": "state/proposal.json", "absent": true },
+    { "file": "register/commitments/{year}/C-{year}-002.json", "line": "\"copy\": \"raw/messages/" },
+    { "file": "raw/messages/*.md", "line": "I will send you the rate limit figures of the payments API by {workday+4}." }
   ]
 }

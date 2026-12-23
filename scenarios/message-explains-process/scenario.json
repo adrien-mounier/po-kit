@@ -1,0 +1,20 @@
+{
+  "routine": "collect",
+  "prompt": "Collect. I accept the proposal as your preview will show it: apply it without asking me again.",
+  "expect": [
+    { "file": "raw/messages/*.md", "line": "A new onboarding screen always goes through the accessibility desk before the design team draws it, because a screen corrected afterwards costs two weeks. The accessibility desk answers within four working days." },
+    { "file": "raw/messages/*.md", "match": "^- Said by: .*tech lead" },
+    { "file": "raw/messages/*.md", "line": "- Said on: {workday-2}" },
+    { "file": "raw/messages/*.md", "line": "- Original: exports/mail/received/new screens.txt" },
+    { "file": "wiki/*.md", "match": "(?i)accessibility desk" },
+    { "file": "wiki/*.md", "match": "(?i)(four|4) working days" },
+    { "file": "wiki/*.md", "line": "../raw/messages/" },
+    { "printed": "wiki check", "line": "Nothing to correct." },
+    { "records": "commitments", "count": 1 },
+    { "records": "decisions", "count": 0 },
+    { "records": "risks", "count": 0 },
+    { "file": "state/proposal.json", "absent": true },
+    { "file": "../agent-output.txt", "match": "(?i)wiki" },
+    { "file": "../agent-output.txt", "match": "(?i)accessibility" }
+  ]
+}

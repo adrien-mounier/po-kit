@@ -12,3 +12,4 @@ __pycache__/
 /state/problem-error.txt
 /state/problem-report.md
 /state/backup-status.json
+/raw/messages/.received/

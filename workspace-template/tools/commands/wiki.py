@@ -99,9 +99,9 @@ def save():
     refused = rewritten()
     if refused:
         stop('Nothing was saved.', *(f'- {line}' for line in refused), *how_to_put_back(), 'Then run wiki save again.')
-    # Beside a path left out, git lists the folders it ignores elsewhere too, as state/daily-review.
+    # Beside a path left out, git lists the folders it ignores too, as state/daily-review elsewhere, and a hidden one.
     changed = {folder: [name for name in listed('status', '--porcelain', '--untracked-files=all', '--ignored=matching', '--no-renames', '-z', '--', folder, *NOT_HIDDEN)
-                        if name[3:].startswith(f'{folder}/')] for folder in FOLDERS}
+                        if name[3:].startswith(f'{folder}/') and '/.' not in name[3:]] for folder in FOLDERS}
     if not any(changed.values()):
         say('Nothing new to save.')
         return

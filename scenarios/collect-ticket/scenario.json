@@ -14,6 +14,9 @@
     { "file": "state/last-collect.json", "field": "not_covered", "is": ["mail"] },
     { "file": "state/proposal.json", "absent": true },
     { "file": "../agent-output.txt", "line": "card dispute", "absent": true },
-    { "file": "../agent-output.txt", "line": "cards analyst", "absent": true }
+    { "file": "../agent-output.txt", "line": "cards analyst", "absent": true },
+    { "file": "register/commitments/{year}/C-{year}-002.json", "line": "\"copy\": \"raw/messages/" },
+    { "file": "raw/messages/*.md", "line": "I will deliver this screen to the PO by {workday+12}." },
+    { "file": "raw/messages/*.md", "match": "(?i)card dispute", "absent": true }
   ]
 }

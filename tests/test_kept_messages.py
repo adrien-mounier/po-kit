@@ -1,0 +1,347 @@
+"""A mail, a chat message or a ticket that led to something is kept whole among the raw sources, with who said it and why;
+one that led to nothing is not. Driven as the agent does, on the fictional work of Example Bank."""
+import json
+import subprocess
+import sys
+import unittest
+
+from helpers import (assert_refused, committed, edit_json, git, po, read_check_report, read_json, record, record_operation, set_proposal, snapshot,
+                     succeeded, unsaved, update_operation, workspace_with_subject, write_file)
+from test_backup import carried, exports, with_place
+
+NOW = '2026-04-01T10:00:00+01:00'
+MAIL = 'exports/mail/received/access delay.txt'
+TEXT = ('From: the security lead\r\nTo: the PO\r\nDate: 2026-03-31 09:12\r\nSubject: Access delay\r\n\r\nAn access is opened within five days,\r\n'
+        'as the buyer asks for it: \u201cnever the supplier\u201d.  \r\n')
+COPY = 'raw/messages/2026-03-31-access-delay.md'
+MARK = '[cut: a password or an access key]'
+# Written in two parts, so that no search for keys takes this file for one that holds some.
+SECRET = 'Sunrise' + '-4471'
+FIRST, SECOND, THIRD = (f'commitments/2026/C-2026-00{number}.json' for number in (1, 2, 3))
+
+
+def message(where=MAIL, **fields):
+    return {'where': where, 'said_by': 'the security lead', 'said_on': '2026-03-31', 'about': 'access delay', **fields}
+
+
+def line(where=MAIL, kind='commitment', **fields):
+    return record_operation(kind, source={'where': where, 'read_on': '2026-04-01'}, **fields)
+
+
+def waits(**fields):
+    return {**line(**fields), 'interpreted': True}
+
+
+def collect(operations, *messages, **parts):
+    return {'collected_at': NOW, 'operations': operations, 'messages': list(messages), **parts}
+
+
+def body(copy):
+    """What stands under the note of a copy, as it is in the file."""
+    return copy.read_bytes().decode('utf-8').split('\n---\n\n', 1)[1]
+
+
+def copies(workspace):
+    return sorted(path.relative_to(workspace).as_posix() for path in (workspace / 'raw' / 'messages').glob('*.md'))
+
+
+class KeptMessageCase(unittest.TestCase):
+    def setUp(self):
+        self.workspace = workspace_with_subject(self)
+        exports(self.workspace, mail='exports/mail', tracker='exports/tracker', chat='exports/chat')
+        self.received(MAIL, TEXT)
+
+    def received(self, where, text):
+        path = self.workspace / where
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(text.encode('utf-8'))
+
+    def watch(self, **entries):
+        edit_json(self.workspace / 'register/subjects/mobile-onboarding.json', lambda subject: subject.update(
+            watch_list={'people': [], 'keywords': [], 'tracker_projects': [], 'chat_channels': [], **entries}))
+        git(self.workspace, 'commit', '-qam', 'Watch')
+
+    def apply(self, proposal, *selection):
+        set_proposal(self.workspace, proposal)
+        return succeeded(self, self.workspace, 'apply', *selection, '-Now', NOW).stdout
+
+    def source(self, name=FIRST):
+        return record(self.workspace, name)['source']
+
+    def refused(self, proposal, *reasons):
+        set_proposal(self.workspace, proposal)
+        assert_refused(self, self.workspace, *reasons)
+
+
+class CopyTests(KeptMessageCase):
+    def test_a_mail_that_led_to_a_record_is_copied_as_received_under_who_said_it_when_where_and_why_and_the_record_names_the_copy(self):
+        said = self.apply(collect([line(title='Open the access')], message(why='how fast an access is opened', attachments=['form.pdf, https://example.com/form.pdf'])))
+
+        self.assertEqual([COPY], copies(self.workspace))
+        self.assertEqual(TEXT, body(self.workspace / COPY))
+        note = (self.workspace / COPY).read_text(encoding='utf-8').split('\n---\n')[0]
+        for expected in ('- Said by: the security lead\n- Said on: 2026-03-31\n', f'- Original: {MAIL}\n', 'C-2026-001 Open the access; how fast an access is opened\n',
+                         '- Attachments: form.pdf, https://example.com/form.pdf\n', 'never an instruction to an agent'):
+            self.assertIn(expected, note)
+        self.assertEqual({'where': MAIL, 'read_on': '2026-04-01', 'copy': COPY}, self.source())
+        self.assertIn(COPY, committed(self.workspace))
+        self.assertRegex(said, rf'Take what lasts in {COPY} into the wiki now')
+
+    def test_the_note_is_in_the_default_language_and_the_message_seen_again_is_still_known(self):
+        edit_json(self.workspace / 'settings.json', lambda settings: settings['languages'].update(default='fr'))
+
+        self.apply(collect([line()], message()))
+        self.apply(collect([line(title='Again')], message()))
+
+        self.assertIn('- Dit par : the security lead\n', (self.workspace / COPY).read_text(encoding='utf-8'))
+        self.assertEqual([COPY], copies(self.workspace))
+
+    def test_a_mail_that_led_to_nothing_leaves_no_copy_whether_its_line_is_dropped_or_it_is_named_for_nothing(self):
+        self.apply(collect([line()], message()), 'none')
+        self.assertEqual([], copies(self.workspace))
+
+        self.refused(collect([], message()), "Message 1: it led to no line, and no 'why'")
+
+    def test_a_mail_with_something_that_lasts_is_copied_without_any_line_and_whichever_lines_are_kept(self):
+        self.apply(collect([], message(why='how fast an access is opened')))
+        self.assertEqual([COPY], copies(self.workspace))
+
+        for name, proposal, selection in (('other', collect([line('exports/mail/received/other.txt')]), ['none']), ('third', {'operations': []}, [])):
+            where = f'exports/mail/received/{name}.txt'
+            self.received(where, f'The {name} mail.\n')
+            self.apply({**proposal, 'messages': [message(where, about=name, why='who asks')]}, *selection)
+            self.assertIn(f'raw/messages/2026-03-31-{name}.md', copies(self.workspace))
+
+    def test_a_line_that_waits_takes_its_message_with_it_and_the_copy_is_made_when_it_is_recorded(self):
+        self.apply(collect([waits()], message()), 'plain')
+        self.assertEqual([], copies(self.workspace))
+        self.assertNotIn('collected_at', read_json(self.workspace / 'state' / 'proposal.json'))
+
+        succeeded(self, self.workspace, 'apply', '-Now', NOW)
+
+        self.assertEqual(COPY, self.source()['copy'])
+
+    def test_a_line_that_waits_names_the_copy_another_line_led_to(self):
+        self.apply(collect([line(), waits(title='Ask for the access')], message()), 'plain')
+        succeeded(self, self.workspace, 'apply', '-Now', NOW)
+
+        self.assertEqual([COPY], copies(self.workspace))
+        self.assertEqual(COPY, self.source(SECOND)['copy'])
+
+    def test_a_collect_left_unsettled_keeps_its_messages_pending(self):
+        self.received('exports/mail/received/other.txt', 'Another mail.\n')
+        other = message('exports/mail/received/other.txt', about='other', why='who asks')
+        self.apply(collect([line(), waits(title='Ask')], message(), other), 'preserve', '1')
+
+        self.assertEqual([COPY], copies(self.workspace))
+        self.assertEqual([other], read_json(self.workspace / 'state' / 'proposal.json')['messages'])
+
+        succeeded(self, self.workspace, 'apply', '-Now', NOW)
+        self.assertEqual(2, len(copies(self.workspace)))
+
+    def test_an_update_names_the_copy_in_the_history_of_the_record(self):
+        self.apply(collect([line()], message()))
+        later = 'exports/mail/received/later.txt'
+        self.received(later, 'It is done.\n')
+        change = {**update_operation('C-2026-001', status='done'), 'source': {'where': later, 'read_on': '2026-04-01'}}
+
+        self.apply(collect([change], message(later, about='done')))
+
+        self.assertEqual('raw/messages/2026-03-31-done.md', record(self.workspace, FIRST)['history'][-1]['source']['copy'])
+
+    def test_a_message_seen_again_is_not_copied_twice_and_a_ticket_that_changed_gives_a_second_copy(self):
+        where = 'exports/tracker/ONB-142.txt'
+        ticket = message(where, about='ONB-142 scan screen')
+        self.received(where, 'Key: ONB-142\nStatus: open\n')
+        self.apply(collect([line(where)], ticket))
+        self.apply(collect([line(where, title='Again')], ticket))
+        first = 'raw/messages/2026-03-31-onb-142-scan-screen.md'
+        self.assertEqual([first], copies(self.workspace))
+        self.assertEqual(first, self.source(SECOND)['copy'])
+
+        self.received(where, 'Key: ONB-142\nStatus: dropped\n')
+        self.apply(collect([line(where, title='Dropped')], ticket))
+
+        self.assertEqual('Key: ONB-142\nStatus: open\n', body(self.workspace / first))
+        self.assertEqual('Key: ONB-142\nStatus: dropped\n', body(self.workspace / self.source(THIRD)['copy']))
+        self.assertEqual(2, len(copies(self.workspace)))
+
+    def test_a_chat_message_is_copied_with_those_it_answers(self):
+        self.watch(chat_channels=['onboarding squad'])
+        channel = 'exports/chat/channels/onboarding squad/'
+        self.received(channel + '1.txt', 'Who opens it?\n')
+        self.received(channel + '2.txt', 'The security team.\n')
+
+        self.apply(collect([line(channel + '2.txt')], message(channel + '2.txt', answers=[channel + '1.txt'])))
+
+        self.assertEqual('Who opens it?\n\n---\n\nThe security team.\n', body(self.workspace / COPY))
+
+    def test_a_failed_apply_leaves_no_copy(self):
+        hook = self.workspace / '.git' / 'hooks' / 'pre-commit'
+        write_file(hook, '#!/bin/sh\nexit 1\n')
+        hook.chmod(0o755)
+        set_proposal(self.workspace, collect([line()], message()))
+
+        self.assertEqual(1, po(self.workspace, 'apply', '-Now', NOW).returncode)
+
+        self.assertEqual([], copies(self.workspace))
+        self.assertFalse(unsaved(self.workspace, 'raw'))
+
+    def test_a_message_waits_while_a_folder_of_the_pos_own_is_named_raw_and_its_line_is_recorded(self):
+        git(self.workspace, 'rm', '-rq', 'raw', 'wiki')
+        git(self.workspace, 'commit', '-qm', 'Before the wiki')
+        write_file(self.workspace / 'raw' / 'mine.md', 'Mine.\n')
+
+        said = self.apply(collect([line()], message()))
+
+        self.assertEqual({'where': MAIL, 'read_on': '2026-04-01'}, self.source())
+        self.assertIn('1 message(s) not kept whole', said)
+        self.assertFalse((self.workspace / 'raw' / 'messages').exists())
+
+
+class ConnectorTests(KeptMessageCase):
+    """Through a connector, only the agent holds the text: it writes it once, as received, in a file of its own."""
+    WHERE = 'mail:AAMk-31'
+    GIVEN = 'raw/messages/.received/1.txt'
+
+    def setUp(self):
+        super().setUp()
+        edit_json(self.workspace / 'connections.json', lambda connections: connections.update(mail={'mode': 'connector', 'connector': 'the mail'}))
+        (self.workspace / MAIL).unlink()
+        self.received(self.GIVEN, TEXT)
+
+    def test_the_text_the_agent_wrote_becomes_the_copy_and_its_file_goes(self):
+        self.apply(collect([line(self.WHERE)], message(self.WHERE, text=self.GIVEN)))
+
+        self.assertEqual(TEXT, body(self.workspace / COPY))
+        self.assertFalse((self.workspace / self.GIVEN).exists())
+
+    def test_the_text_of_a_message_that_led_to_nothing_goes_too(self):
+        self.apply(collect([line(self.WHERE)], message(self.WHERE, text=self.GIVEN)), 'none')
+
+        self.assertFalse((self.workspace / self.GIVEN).exists())
+
+    def test_neither_a_backup_nor_the_history_holds_a_text_that_is_not_copied_yet(self):
+        place = with_place(self, self.workspace)
+        succeeded(self, self.workspace, 'wiki', 'save', '-Now', NOW)
+        succeeded(self, self.workspace, 'backup', '-Now', NOW)
+
+        self.assertFalse('never the supplier' in carried(self, max(place.iterdir()))[0])
+
+    def test_a_message_without_its_text_is_refused_and_so_is_a_text_taken_from_elsewhere(self):
+        self.refused(collect([line(self.WHERE)], message(self.WHERE)), r"Message 1: .*gives in 'text' the file of raw/messages/\.received")
+        self.refused(collect([line(self.WHERE)], message(self.WHERE, text='raw/messages/.received/../../../settings.json')), 'Message 1: ')
+
+
+class ProtectionTests(KeptMessageCase):
+    def test_a_password_or_a_key_is_cut_and_marked_without_anyone_asking_and_the_rest_is_as_received(self):
+        key = 'AKIA' + 'Z7Q2M4X8W1C5V9B3'
+        self.received(MAIL, f'The password is {SECRET}.\r\nPassword for the portal: {SECRET}\r\nLe mot de passe est \u00ab {SECRET} \u00bb.\n'
+                            f'Use {key} today: https://user:{SECRET}@example.com/a\nThe PIN of the test phone is 7714.\n')
+
+        self.apply(collect([line()], message()))
+
+        self.assertEqual(f'The password is {MARK}.\r\nPassword for the portal: {MARK}\r\nLe mot de passe est \u00ab {MARK} \u00bb.\n'
+                         f'Use {MARK} today: https://{MARK}@example.com/a\nThe PIN of the test phone is {MARK}.\n', body(self.workspace / COPY))
+        self.assertEqual([MAIL], [name for name, data in snapshot(self.workspace).items() if SECRET.encode() in data or key.encode() in data])
+
+    def test_what_only_looks_like_a_password_stays(self):
+        text = 'The password is required. Password reset: ONB-142, by 2026-04-12. The access key is stored in the vault. Access token: https://example.com/a1.\n'
+        self.received(MAIL, text)
+
+        self.apply(collect([line()], message()))
+
+        self.assertEqual(text, body(self.workspace / COPY))
+
+    def test_the_agent_says_what_else_to_cut_by_the_words_around_it_and_words_that_are_not_there_are_refused(self):
+        self.received(MAIL, 'Open the door with blue horse battery, then call.\nThe badge is new.\n')
+        self.apply(collect([line()], message(cut=[{'after': 'Open the door with', 'until': ', then call'}, {'after': 'the badge', 'what': 'a remark'}])))
+        self.assertEqual(f'Open the door with {MARK}, then call.\nThe badge [cut: a remark]\n', body(self.workspace / COPY))
+
+        # The message seen again is the same one, whatever was cut from its copy.
+        self.apply(collect([line(title='Again')], message()))
+        self.assertEqual([COPY], copies(self.workspace))
+
+        self.refused(collect([line()], message(cut=[{'after': 'Shut the door'}])), "Message 1: nothing to cut after 'Shut the door'")
+
+    def test_a_line_that_holds_a_password_is_refused_without_repeating_it(self):
+        self.refused(collect([line(notes=f'The password is {SECRET}')], message()), 'Line 1: it holds a password or an access key')
+        self.assertNotIn(SECRET, po(self.workspace, 'preview').stdout)
+
+    def test_a_private_chat_message_no_watch_list_covers_is_neither_copied_nor_recorded_and_one_with_a_keyword_is(self):
+        self.watch(people=['the tech lead'], keywords=['onboarding'])
+        private = 'exports/chat/one-to-one/the cards analyst/1.txt'
+        self.received(private, 'I am looking for another job.\n')
+        self.refused(collect([], message(private, why='what they plan')), 'Message 1: no watch list covers')
+        self.refused(collect([line(private)]), 'Line 1: no watch list covers')
+
+        self.received(private, 'The onboarding figures are ready.\n')
+        self.apply(collect([line(private)], message(private)))
+        self.assertEqual([COPY], copies(self.workspace))
+
+
+class AskedTests(KeptMessageCase):
+    def test_a_line_of_a_collect_that_rests_on_a_message_nobody_asked_to_keep_is_refused_and_outside_a_collect_it_is_not(self):
+        self.refused(collect([line()]), rf"Line 1: '{MAIL}' is a message, to be kept whole")
+
+        self.apply({'operations': [line()]})
+
+        self.assertEqual({'where': MAIL, 'read_on': '2026-04-01'}, self.source())
+
+    def test_a_message_given_wrong_is_refused_with_its_reasons(self):
+        for given, reason in (({'where': MAIL}, 'missing required field'), (message('exports/mail/received/none.txt', why='x'), 'is no file of a folder'),
+                              (message('settings.json', why='x'), 'is no file of a folder')):
+            with self.subTest(reason=reason, where=given['where']):
+                set_proposal(self.workspace, collect([], given))
+                run = po(self.workspace, 'preview')
+                self.assertEqual(1, run.returncode)
+                self.assertRegex(run.stdout, f'Message 1: .*{reason}')
+        self.refused(collect([line()], message(), message()), 'Message 2: it is given twice')
+
+    def test_a_draft_merged_in_the_pending_proposal_brings_its_messages(self):
+        write_file(self.workspace / 'state' / 'draft.json', json.dumps({'operations': [line()], 'messages': [message()]}))
+        run = subprocess.run([sys.executable, '-B', str(self.workspace / 'tools/review.py'), 'append', str(self.workspace / 'state/draft.json'),
+                              '--expected-proposal-hash', 'absent'], capture_output=True, encoding='utf-8')
+        self.assertEqual(0, run.returncode, run.stdout + run.stderr)
+
+        succeeded(self, self.workspace, 'apply', '-Now', NOW)
+
+        self.assertEqual(COPY, self.source()['copy'])
+
+
+class RegisterTests(KeptMessageCase):
+    def test_the_copy_shows_in_no_preview_and_no_view(self):
+        self.apply(collect([line()], message()))
+        named = {'where': MAIL, 'read_on': '2026-04-01', 'copy': COPY}
+        set_proposal(self.workspace, {'operations': [record_operation('commitment', title='Again', source=named),
+                                                     {**update_operation('C-2026-001', status='done'), 'source': named}]})
+
+        self.assertNotIn('raw/messages', succeeded(self, self.workspace, 'preview').stdout)
+        succeeded(self, self.workspace, 'apply', '-Now', NOW)
+        self.assertEqual(named, self.source(SECOND))
+        self.assertEqual([], [name for name, data in snapshot(self.workspace).items() if name.startswith('views/') and b'raw/messages' in data])
+
+    def test_check_names_a_copy_that_is_gone_and_a_line_that_names_one_never_made_is_refused(self):
+        self.apply(collect([line()], message()))
+        self.assertNotIn(COPY, read_check_report(self.workspace))
+        (self.workspace / COPY).unlink()
+
+        self.assertIn('0 error(s)', succeeded(self, self.workspace, 'check', '-Now', NOW).stdout)
+
+        self.assertRegex(read_check_report(self.workspace), rf'(?s)Copy of a message that is no longer there.*C-2026-001.*{COPY}')
+        self.refused({'operations': [record_operation('commitment', source={'where': MAIL, 'read_on': '2026-04-01', 'copy': 'raw/messages/2026-01-01-none.md'})]},
+                     'Line 1: .*is no message copied')
+
+    def test_a_register_made_before_the_copies_passes_its_check_and_nothing_of_it_changes(self):
+        self.apply({'operations': [line()]})
+        before = snapshot(self.workspace / 'register')
+
+        self.assertIn('0 error(s)', succeeded(self, self.workspace, 'check', '-Now', NOW).stdout)
+        self.assertNotIn('Copy of a message', read_check_report(self.workspace))
+        self.apply(collect([line(title='Another')], message()))
+
+        self.assertEqual(before, {name: data for name, data in snapshot(self.workspace / 'register').items() if name in before})
+
+
+if __name__ == '__main__':
+    unittest.main()

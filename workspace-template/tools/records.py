@@ -33,6 +33,7 @@ from register import (TOOLS, WORKSPACE, NEWLINE, SPACE, compare, differs, dotnet
 #   set_by        "tool" when only the register tool writes it
 #   items         the definition of each item of a list
 #   fields        the definitions of the fields of an object
+#   left_out_when_empty   true when a record that gives none does not show the field
 #
 # A type's file also says how its records are filed and identified:
 #   folder             the folder of the type, in the workspace
@@ -154,8 +155,10 @@ def complete_value(definition, value):
     kind = text_of(field(definition, 'type')).lower()
     if kind == 'object':
         given = value if isinstance(value, dict) else {}
-        return {name: complete_value(defined, next((v for n, v in given.items() if n.casefold() == name.casefold()), None))
-                for name, defined in (field(definition, 'fields') or {}).items()}
+        completed = {name: complete_value(defined, next((v for n, v in given.items() if n.casefold() == name.casefold()), None))
+                     for name, defined in (field(definition, 'fields') or {}).items()}
+        return {name: value for name, value in completed.items()
+                if text_of(value) or not truthy(field(field(field(definition, 'fields'), name), 'left_out_when_empty'))}
     if kind == 'list':
         return [complete_value(field(definition, 'items'), item) for item in each(value)]
     if value is None:
@@ -504,7 +507,8 @@ CHECK_RULES = {
               'cleared_without_name_and_date', 'missing_gate_not_stated', 'taken_decision_without_author', 'effort_of_another_person', 'score_without_reason',
               'value_without_date', 'invalid_stage_progress'),
     'warning': ('commitment_without_owner', 'commitment_without_due_date', 'commitment_overdue', 'decision_past_its_date', 'subject_stale',
-                'inbox_note_old', 'source_stale', 'unclassified_old', 'intake_incomplete', 'benefit_stale', 'on_request_tools_malformed'),
+                'inbox_note_old', 'source_stale', 'unclassified_old', 'intake_incomplete', 'benefit_stale', 'copy_gone',
+                'on_request_tools_malformed'),
 }
 
 
@@ -518,6 +522,7 @@ def check_delays(r):
 
 def check_findings(r, labels):
     """Every finding of the check on the register as it is on disk."""
+    import copies
     import views
     details = field(field(labels, 'check'), 'details')
     detail = lambda name, *args: ps_format(field(details, name), *args)
@@ -569,6 +574,12 @@ def check_findings(r, labels):
                 findings.append({'rule': 'reference_to_missing_record', 'about': about, 'detail': f"{link} '{named}'"})
         for broken in record_rules(r, file['type'], record):
             findings.append({'rule': broken['rule'], 'about': about, 'detail': broken.get('detail')})
+
+        # A copy is proof whatever became of the record: that of its source, and of each change in its history.
+        sources = [get('source'), *(field(entry, 'source') for entry in piped(get('history')))]
+        for copy in dict.fromkeys(trim(text_of(field(source, 'copy'))) for source in sources):
+            if copy and not copies.is_there(copy):
+                findings.append({'rule': 'copy_gone', 'about': about, 'detail': copy})
 
         # The warnings are about the records still in play, and read fields that must be valid.
         if invalid:

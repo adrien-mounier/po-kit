@@ -9,6 +9,8 @@
     { "record": "C-{year}-002", "field": "source.where", "is": "exports/mail/sent/scope of our contribution.txt" },
     { "records": "commitments", "count": 2 },
     { "printed": "export {today}", "line": "- mail | mode: folder | covered: yes" },
-    { "file": "state/proposal.json", "absent": true }
+    { "file": "state/proposal.json", "absent": true },
+    { "file": "register/commitments/{year}/C-{year}-002.json", "line": "\"copy\": \"raw/messages/" },
+    { "file": "raw/messages/*.md", "line": "From: the PO" }
   ]
 }
