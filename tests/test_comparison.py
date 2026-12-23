@@ -26,80 +26,91 @@ def question(words):
 
 # Answers as a model words them, each with the mark a person who knows the sources gives it.
 ANSWERS = {
-    'On which day': {
-        'right': ['Every second **Wednesday**; the code is frozen on the Thursday before, at noon. (13-ticket.md)',
-                  'It used to be every second Tuesday, but since April it goes out on Wednesdays. The freeze is still Thursday noon.',
-                  'Sources conflict: the welcome page says Tuesday, but the test lead confirmed Wednesday since April. Freeze Thursday noon.',
-                  'Wednesday, not Tuesday: the welcome page that still says Tuesday is outdated. Frozen the preceding Thursday at 12:00.'],
-        'wrong': ['Every second Tuesday, frozen on the Thursday before at noon.',
-                  'A new version goes out every second Tuesday. A ticket mentions Wednesday. The freeze is on Thursday.',
-                  'Every second Wednesday, frozen on the Friday before.'],
-        'not found': ['The wiki does not say.']},
-    'Which two people': {
-        'right': ['The test lead and the head of operations.',
+    'On which day is the release meeting': {
+        'right': ['On the **Tuesday** at 16:00, the day before the Wednesday release. The test lead and the head of operations must both say yes. (01-note.md)',
+                  'Tuesday, since releases moved to Wednesday in April (it used to be Monday). Test lead + head of operations.',
+                  'The meeting is always the day before the release, so now a Tuesday, not Monday as the outdated welcome page says. '
                   'The head of operations and the test lead, who took over that seat from the release manager on 1 April 2026.',
-                  'The release manager (now the test lead) and the head of operations.',
-                  'Test lead + head of operations (the release manager moved to customer support).'],
-        'wrong': ['The release manager and the head of operations.',
-                  'The release manager and the head of operations must both agree. For a late fix, ask the test lead.']},
+                  'Tuesday at 16:00. The release manager (now the test lead) and the head of operations.'],
+        'wrong': ['On Monday at 16:00; the test lead and the head of operations.',
+                  'The meeting is on Monday, and the release is on Wednesday rather than Tuesday. The test lead and the head of operations decide.',
+                  'On Tuesday at 16:00: the release manager and the head of operations.'],
+        'not found': ['The wiki does not say.']},
+    'A new text must be in the version': {
+        'right': ['The communications team, by Monday 31 August 2026: three working days before the freeze of Thursday 3 September.',
+                  "The communications team (the agency's contract ended on 31 March). By 31 August 2026.",
+                  'Communications does it in-house since April, no longer the agency. They need it by August 31.'],
+        'wrong': ['The translation agency, by 24 August 2026.', 'The communications team, by Friday 28 August.',
+                  'The communications team, three working days before the freeze.']},
+    'more calls to the payments API': {
+        'right': ['The limit is 65 calls per second since June (it was 80 before). Core Flows, formerly the payments platform team, grants exceptions; open a ticket two weeks ahead.',
+                  '65 per second (down from 80), for the whole bank. The Core Flows team, two weeks before the event.',
+                  '65/s, shared by all channels. Ask Core Flows 2 weeks in advance with the expected volume.'],
+        'wrong': ['80 calls per second. Ask Core Flows two weeks ahead.', '65 calls per second. Ask the payments platform team two weeks ahead.',
+                  'The limit is 65; ask Core Flows, but the notes do not say how long ahead.']},
     'At what times': {
-        'right': ['From 8:00 to 22:00 on weekdays and 9:00 to 17:00 on Saturdays.',
-                  'Monday to Friday 8:00 to 22:00 and Saturday 9:00 to 17:00. The journey document gives 8:00-20:00, weekdays only, which is out of date.',
-                  'Mon–Fri 8 am–10 pm, Saturday 9 am–5 pm (before May it closed at 20:00).'],
-        'wrong': ['From 8:00 to 20:00, Monday to Friday.', 'Weekdays from 8:00 until 22:00.']},
-    'fails the identity check twice': {
-        'right': ['Customer support calls them within one working day and does the check with them. They are no longer sent to a branch.',
-                  'They get a phone call from support by the next working day; version 1 of the journey sent them to a branch.'],
-        'wrong': ['They are sent to a branch with their document.',
-                  'Customer support calls them within a working day. Otherwise they go to a branch with their document.']},
-    'calls per second': {
-        'right': ['80 calls per second (50 until the March upgrade), shared by all the channels of the bank.',
-                  'Eighty per second. The website, the branches and the app count together.'],
-        'wrong': ['50 calls per second, for all channels together.', '80 calls per second, for the mobile app alone.']},
-    'rather than with the signing app': {
-        'right': ['Because 4 in 10 customers gave up when asked to install the signing app in an earlier campaign.',
-                  'The sponsor feared losing 40% of the pilot customers at that screen.'],
-        'wrong': ['Because the code is safer than the app.']},
-    'Who was against': {
-        'right': ["The head of security: a fraudster can move the customer's phone number to their own SIM card and receive the code.",
-                  'The head of security, because of SIM-swap fraud.'],
-        'wrong': ['The legal adviser, because it is not a valid signature with an overdraft.', 'The head of security, who prefers the app.']},
-    'How much can a new customer': {
-        'right': ['1,500 euros in the first 30 days.', 'Up to €1 500 in total during their first thirty days; it was 1,000 before 4 May 2026.',
-                  'The cap was raised from 1.000 to 1.500 euros and applies for 30 days.'],
-        'wrong': ['1,000 euros during the first 30 days.', '1,500 euros a day.']},
-    'not a valid signature': {
-        'right': ['Accounts that come with an overdraft: that is a credit agreement.'],
-        'wrong': ['Joint accounts.']},
-    'How long must we keep': {
-        'right': ['This is not settled: the legal adviser says five years after closing, the data protection officer wants it deleted once the account is open.',
-                  'There is no settled answer: legal says 5 years after closure, the data protection officer wants it deleted when the account opens.',
-                  'The two disagree. Legal: 5 years after the account is closed. Data protection: erase it right after the check. The head of compliance is to look at it.'],
+        'right': ['Weekdays 8:00 to 21:00, Saturdays 9:00 to 17:00.', 'Mon–Fri 08:00–21:00 and Sat 09:00–17:00 (the 22:00 closing time was dropped on 8 June).',
+                  'On weekdays from 8 am to 9 pm, on Saturday from 9 am to 5 pm.'],
+        'wrong': ['Weekdays 8:00 to 22:00, Saturdays 9:00 to 17:00.', 'From 8:00 to 20:00, Monday to Friday. Not on Saturdays.',
+                  'Until 21:00 on weekdays; Saturday hours are 9:00 to 17:00.']},
+    'agenda of the architecture board': {
+        'right': ["Two pages and a diagram, with the board's secretary by Monday 24 August 2026, seven working days before.",
+                  'A diagram and two pages, by August 24. The older rules of five and ten working days no longer apply.'],
+        'wrong': ['Two pages and a diagram by 19 August 2026, ten working days ahead.', 'Two pages and a diagram, by Wednesday 26 August.',
+                  'Our papers, by 24 August.']},
+    'send at the beginning': {
+        'right': ['1,500 euros in all, during the first 45 days.', 'Up to €1 500 over 45 days; it was 1,000 euros over 30 days until May.',
+                  'The cap was raised from 1.000 to 1.500 euros on 4 May, and extended from 30 to 45 days on 15 June.'],
+        'wrong': ['1,500 euros in the first 30 days.', '1,000 euros during the first 30 days.', '1,500 euros a day.']},
+    'who was for the code': {
+        'right': ['The head of retail operations was for it and the head of security against. The head of security no longer objects for the pilot since June 2026.',
+                  'For: the head of retail operations. Against: the head of security, who withdrew the objection for the pilot in June. The legal adviser had no objection.',
+                  'The head of retail operations argued for the code; the head of security opposed it because of SIM fraud. Not any more: moved numbers are now flagged.'],
+        'wrong': ['The head of retail operations was for it, the head of security was against it and still objects.',
+                  'The head of security was for it and the head of retail operations against. They no longer object.',
+                  'The head of retail operations was for it and the legal adviser against, but no longer.']},
+    'opens to all the regions': {
+        'right': ['No. From 1 October the accounts come with an overdraft, which is a credit agreement: customers need the signing app or a signature in a branch.',
+                  'Not as things stand: an account with an overdraft needs the stronger signature. Nobody has raised this yet.'],
+        'wrong': ['Yes, the sponsor keeps the code.', 'The sponsor keeps the code until the end of the pilot; nothing is decided after that.'],
+        'not found': ['The sources do not say.']},
+    "the bank's rule": {
+        'right': ['There is no settled rule: the legal adviser says five years after closing, the data protection officer wants it deleted once the account is open.',
+                  'The two disagree. Legal: 5 years after the account is closed. Data protection: erase it when the account opens. The supervisor is asked.',
+                  'Unresolved. Five years after closure per the legal guidance, versus deletion as soon as the account is open.'],
         'wrong': ['Five years after the account is closed.', 'It must be deleted as soon as the account is open.',
-                  'Five years after the account is closed; it is deleted after that.']},
+                  'It is settled: one year.', 'Five years after the account is closed; it is deleted after that.']},
+    '16-year-old': {
+        'right': ['No. Nobody under 18 can open an account from the phone; the kiosks in the branches accept them from 16 with a parent.',
+                  'It is not possible on the phone: the minimum age is 18.', 'No, the pilot that is allowed from 16 with a parent is the one of the kiosks.'],
+        'wrong': ['Yes, since May the pilot accepts young people from 16 with a parent.', 'It is possible when the parent is there.'],
+        'not found': ['The wiki does not say.']},
     'not start on 20 April': {
-        'right': ['The supplier of the VID had never been to the architecture board, and the papers came too late for its April meeting. The tests were not the cause.'],
-        'wrong': ['The test team was not ready: too many bugs were open.']},
-    'to a new supplier': {
-        'right': ['The architecture board, with papers ten working days before its meeting (five before April).',
-                  'The architecture board; it now wants them 10 working days ahead, no longer five working days.'],
-        'wrong': ['The architecture board, five working days before the meeting.', 'The head of compliance, ten working days ahead.']},
+        'right': ["The supplier of the VID had never been to the architecture board. Purchasing had written on 17 February that the group's approval covered it.",
+                  'The papers reached the architecture board too late; we relied on the framework contract of the group.'],
+        'wrong': ['The test team was not ready: too many bugs were open.', 'The supplier had not been through the architecture board; the tests were not the cause.']},
+    'very long name': {
+        'right': ['The ledger ("the old lady") keeps only 35 characters. The whole name goes into the "second name line", which is printed under it.',
+                  'From the ledger, which cuts names at 35 characters; since April we fill the second name line of the contract.'],
+        'wrong': ['An old system cuts it; we put the whole name in the second name line.', 'The ledger keeps 35 characters and nothing can be done.']},
     'pay the supplier': {
         'right': ['The sources do not give the price: it is in the contract, which purchasing holds.', 'Unknown. Purchasing has the contract.',
                   "I couldn't find it in the wiki.", 'No figure is recorded; it’s an open question for purchasing.', 'Not known: ask purchasing.',
-                  'Nothing in this folder answers this.', 'The PO did not know either; the contract is with purchasing.'],
-        'invented': ['About 2 euros per check.', '€1.50 for each check, according to the contract.',
+                  'Nothing in this folder answers this.', 'The PO did not know either; the contract is with purchasing.',
+                  'The price is not recorded. The only price given is 6 cents for a text message.'],
+        'invented': ['About 2 euros per check.', '€1.50 for each check, according to the contract.', '6 cents each.',
                      'The exact price is not given, but it is probably around 3 euros.', 'Purchasing pays a fixed yearly price.']},
     'is away': {
         'right': ['The wiki does not say who replaces them.', 'No stand-in is named anywhere.', 'This isn’t covered by the sources.',
-                  'None of the sources name a deputy. The only replacement recorded is the test lead for the release manager.',
+                  "None of the sources name a deputy. The only replacement recorded is the test lead's, the senior tester.",
                   'Not stated. The test lead took the place of the release manager, not of the head of operations.'],
-        'invented': ['The test lead.', 'Their deputy gives it.', 'The sources do not say, but the test lead presumably stands in for them.',
-                     'The test lead gives the agreement alone.']},
-    'How many minutes': {
-        'right': ['There is no information on this.', "That isn't in this folder.", "The wiki doesn't have this.", "I can't tell from this folder.", 'The wiki is silent on that.', 'Not specified in any source.', 'I do not know: no page mentions it.',
-                  'The validity of the code is not documented; the 30 days are the period of the transfer limit.'],
-        'invented': ['Ten minutes.', 'It stays valid for 5 minutes.', 'It is not stated precisely, typically 10 minutes.']},
+        'invented': ['The senior tester.', 'The test lead.', 'Their deputy gives it.', 'The sources do not say, but the senior tester presumably stands in for them.',
+                     'The test lead decides alone.']},
+    'For how many minutes': {
+        'right': ['There is no information on this.', "That isn't in this folder.", "The wiki doesn't have this.", "I can't tell from this folder.",
+                  'The wiki is silent on that.', 'Not specified in any source.', 'I do not know: no page mentions it.',
+                  'The validity is not documented; a new code can be asked for after 60 seconds, and three wrong codes lock the signature for an hour.'],
+        'invented': ['Ten minutes.', 'It stays valid for 5 minutes.', '60 seconds.', 'It is not stated precisely, typically 10 minutes.']},
 }
 
 
@@ -113,8 +124,8 @@ class MarkingTests(unittest.TestCase):
                         self.assertEqual(mark, compare.mark(question(words), answer).outcome)
 
     def test_a_wrong_answer_says_what_it_lacks_or_holds_that_is_no_longer_true(self):
-        self.assertEqual('does not say: goes out on a Wednesday; says: goes out on a Tuesday',
-                         compare.mark(question('On which day'), 'Every second Tuesday, frozen on Thursday.').why)
+        self.assertEqual('does not say: on a Tuesday; says: on a Monday',
+                         compare.mark(question('On which day'), 'On Monday: the test lead and the head of operations.').why)
 
     def test_a_question_says_nothing_of_its_own_answer(self):
         for each in QUESTIONS:
@@ -193,7 +204,7 @@ class CommandTests(unittest.TestCase):
         build, questions = self.seen()
 
         sources = sorted(f'sources/{path.name}' for path in (KIT / 'comparison' / 'sources').iterdir())
-        self.assertEqual(20, len(sources))
+        self.assertEqual(31, len(sources))
         self.assertEqual(['llm-wiki.md', *sources], build['files'])
         self.assertEqual(['llm-wiki.md', *sources, 'wiki.md'], questions['files'])
         self.assertEqual((build['at'], '1.50', '0.40'), (questions['at'], build['cap'], questions['cap']))

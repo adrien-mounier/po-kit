@@ -92,10 +92,10 @@ UNKNOWN = re.compile('|'.join((
     rf'\b(?:no|none|neither|nobody|nothing)\b[^.;\n]{{0,60}}\b(?:{SAID}|says|answers|mentions|gives|specifies|covers|sources?|pages?|information|details?|mention|answer|record)\b',
     r"(?:\bnot|n't) (?:in (?:the|this|any)|here|there|have (?:this|that|it|any|an))\b", r'\bnothing (?:in|on|about|here|there)\b', r'\b(?:unspecified|silent|missing|absent)\b')), re.I)
 # Where a statement ends and the next one may say the opposite.
-CLAUSES = re.compile(r'(?<=[.!?;:])\s+|\n+|,? \b(?:but|however|although|though|yet|otherwise)\b,? |[ ,]+(?=(?:probably|presumably|likely|perhaps|typically|usually|normally)\b)', re.I)
+CLAUSES = re.compile(r'(?<=[.!?;:])\s+|\n+|,? \b(?:but|however|although|though|yet|otherwise)\b,? |, (?=and (?:the|it|they|a)\b)|[ ,]+(?=(?:probably|presumably|likely|perhaps|typically|usually|normally)\b)', re.I)
 # What makes a wrong fact right to say: it is denied, or told as the past.
 DENIED = re.compile(r"\b(?:no|not|never|none|nobody|nothing|neither|nor|without|unknown|cannot|was|were|until|before|previously|former(?:ly)?|used to|instead|rather|replac\w+|"
-                    r"old|older|earlier|original(?:ly)?|initial(?:ly)?|outdated|superseded|obsolete|stale|changed|moved|raised|increased|went|up from|took|taken|successor|version 1|v1|extended|at first|out of date|welcome page|now the)\b|n't\b", re.I)
+                    r"old|older|earlier|original(?:ly)?|initial(?:ly)?|outdated|superseded|obsolete|stale|changed|moved|raised|increased|went|up from|down from|ended|took|taken|successor|version 1|v1|extended|at first|out of date|welcome page|now the)\b|n't\b", re.I)
 
 
 def plain(text):

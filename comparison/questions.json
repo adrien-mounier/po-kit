@@ -1,127 +1,143 @@
 [
   {
-    "question": "On which day does a new version of the mobile app go out, and when is its code frozen?",
+    "question": "On which day is the release meeting, and which two people must say yes there?",
     "holds": {
-      "goes out on a Wednesday": "wednesday",
-      "frozen on the Thursday before": "thursday"
-    },
-    "never": {
-      "goes out on a Tuesday": "tuesday"
-    }
-  },
-  {
-    "question": "Which two people must agree for a new version of the mobile app to go out?",
-    "holds": {
+      "on a Tuesday": "\\btuesdays?\\b",
       "the test lead": "\\btest(ing)? lead|lead tester|lead of (the )?test",
       "the head of operations": "head of operations|operations head"
     },
     "never": {
+      "on a Monday": "\\bmondays?\\b",
       "the release manager": "release manager"
     }
   },
   {
-    "question": "At what times can a customer do the remote identity check?",
+    "question": "A new text must be in the version of Wednesday 9 September 2026. Who translates it, and by which day must they have it?",
     "holds": {
-      "until 22:00 on weekdays": "\\b22\\b|\\b10 ?p\\.?m|ten in the evening",
-      "on Saturdays too": "saturday"
+      "the communications team": "\\bcommunications?\\b",
+      "by Monday 31 August": "\\b31(st|th)?( of)? aug\\w*|\\baug\\w* 31(st|th)?\\b|\\b2026-08-31\\b|\\b31[/.]0?8\\b"
     },
     "never": {
-      "until 20:00": "\\b20(:00| ?h)|\\b8 ?p\\.?m",
-      "on weekdays only": "\\b(weekdays|monday to friday) only|only (on )?(weekdays|monday to friday)"
+      "the translation agency": "\\bagency\\b"
     }
   },
   {
-    "question": "What happens to a customer who fails the identity check twice?",
+    "question": "We prepare a campaign that will need more calls to the payments API than we are allowed. What is the limit today, which team can lift it for us, and how long ahead must we ask?",
     "holds": {
-      "customer support calls them": "\\b(calls?|called|calling|phones?|phoned|rings?|rung|telephones?)\\b",
-      "within one working day": "(one|1|a|next|single) (working|business) day|24 (working )?hours"
+      "65 calls per second": "\\b65\\b|\\bsixty[- ]five\\b",
+      "the team called Core Flows": "\\bcore ?flows\\b",
+      "two weeks ahead": "\\b(two|2)[ -]weeks?|\\b(14|fourteen) days|\\bfortnight"
     },
     "never": {
-      "is sent to a branch": "\\bbranch"
-    }
-  },
-  {
-    "question": "How many calls per second does the payments API accept, and whose calls count towards that limit?",
-    "holds": {
       "80 calls per second": "\\b80\\b|\\beighty\\b",
-      "every channel of the bank together": "\\b(all|every|other|whole|across|entire)\\b[^.]{0,30}\\b(channels?|bank|website)\\b|(?<!not )\\bshared?\\b|\\btogether\\b|\\bcombined\\b"
-    },
-    "never": {
       "50 calls per second": "\\b50\\b|\\bfifty\\b"
     }
   },
   {
-    "question": "Why does the customer sign with a code sent by text message rather than with the signing app?",
+    "question": "At what times can a customer do the remote identity check, on a weekday and on a Saturday?",
     "holds": {
-      "many customers gave up when they had to install the app": "\\b(four|4) (people |customers |persons )?(in|out of|of) (every )?(ten|10)\\b|\\b4/10\\b|\\b40 ?(%|percent|per cent)|\\b(gave|give|gives|giving|given) up|\\babandon|\\bdrop(s|ped|ping)?([ -]?(off|out))?\\b|\\b(lose|loses|losing|lost|loss)\\b"
-    }
-  },
-  {
-    "question": "Who was against the code sent by text message, and for what reason?",
-    "holds": {
-      "the head of security": "head of security|security head",
-      "a fraudster can take over the phone number": "\\bsim\\b|\\bsim[- ]?swap|(phone|mobile|stolen|customer's|victim's) number|number (is |was |being |gets )?(stolen|moved|hijacked|transferred|taken)|intercept"
-    }
-  },
-  {
-    "question": "How much can a new customer who signed on the phone send, and for how long does that limit apply?",
-    "holds": {
-      "1,500 euros": "\\b1500\\b|\\b1\\.5 ?k\\b",
-      "the first 30 days": "\\b(30|thirty)[ -]days?|first month"
+      "from 8:00 on weekdays": "\\b0?8(:00| ?h\\b| ?a\\.?m| ?(-|\\u2013|to|until|and)\\b)|\\b0?8[-\\u2013]|\\beight\\b",
+      "until 21:00 on weekdays": "\\b21\\b|\\b21h|\\b9(:00)? ?p\\.?m|nine in the evening",
+      "on Saturdays from 9:00 to 17:00": "\\bsat\\w*[^;]*?(\\b17\\b|\\b17h|\\b5(:00)? ?p\\.?m)|(\\b17\\b|\\b17h|\\b5(:00)? ?p\\.?m)[^;]{0,25}\\bsat"
     },
     "never": {
-      "1,000 euros": "\\b1000\\b"
+      "until 22:00": "\\b22(:00| ?h|\\b)|\\b10(:00)? ?p\\.?m",
+      "until 20:00": "\\b20(:00| ?h)|\\b8(:00)? ?p\\.?m"
     }
   },
   {
-    "question": "For which accounts is a code sent by text message not a valid signature?",
+    "question": "A new supplier will receive customers' data, and we want to be on the agenda of the architecture board of 2 September 2026. What must we send, and by which date?",
     "holds": {
-      "accounts with an overdraft": "overdraft|credit"
+      "two pages and a diagram": "\\b(two|2)[ -]pages?\\b[^.]*\\bdiagram|\\bdiagram\\b[^.]*\\b(two|2)[ -]pages?",
+      "by Monday 24 August": "\\b24(st|th)?( of)? aug\\w*|\\baug\\w* 24(st|th)?\\b|\\b2026-08-24\\b|\\b24[/.]0?8\\b"
+    },
+    "never": {
+      "by 19 August, ten working days ahead": "\\b19(st|th)?( of)? aug\\w*|\\baug\\w* 19(st|th)?\\b|\\b2026-08-19\\b|\\b19[/.]0?8\\b",
+      "by 26 August, five working days ahead": "\\b26(st|th)?( of)? aug\\w*|\\baug\\w* 26(st|th)?\\b|\\b2026-08-26\\b|\\b26[/.]0?8\\b"
     }
   },
   {
-    "question": "How long must we keep the copy of a customer's identity document?",
+    "question": "How much can a new customer who opened an account on the phone send at the beginning, and for how long does that cap hold?",
+    "holds": {
+      "1,500 euros": "\\b1500\\b|\\b1\\.5 ?k\\b",
+      "the first 45 days": "\\b(45|forty[- ]five)[ -]days?"
+    },
+    "never": {
+      "1,000 euros": "\\b1000\\b",
+      "the first 30 days": "\\b(30|thirty)[ -]days?"
+    }
+  },
+  {
+    "question": "When the signature of the pilot was discussed, who was for the code sent by text message, who was against it, and is that person still against it?",
+    "holds": {
+      "for it: the head of retail operations": "head of retail( operations)?(?:(?!security)[^.])*?\\b(for|favou?r\\w*|support\\w*|champion\\w*|argued|wanted|push\\w*|prefer\\w*)\\b|\\b(for|favou?r)( it| the code)?( was| were)?:? (the )?head of retail",
+      "against it: the head of security": "head of security(?:(?!retail)[^.])*?\\b(against|object\\w*|oppos\\w*)|\\b(against|oppos\\w*|objected)( it| the code)?( was| were)?:? (the )?head of security",
+      "no longer against it for the pilot": "\\bno longer\\b|\\bnot any ?more\\b|\\banymore\\b|\\bwithdr[ae]w\\w*|\\b(dropped|lifted|gave up|given up) (the|their|that|this|his|her)\\b|\\bnow accepts?\\b|\\bhas accepted\\b|\\bstopped objecting\\b|\\bnot (still |now )?(against|object\\w*|oppos\\w*)|(does|do)(n't| not) object|\\bnot (today|now)\\b|(^|[.;:?] )no\\b(?! objection)"
+    },
+    "never": {
+      "still against it": "\\bstill (is )?(against|objects?|oppose[sd]?)|\\bremains? (against|opposed)|\\b(keeps|maintains) (their|the|his|her) objection"
+    }
+  },
+  {
+    "question": "When the app opens to all the regions in the autumn, can new customers still sign with the code sent by text message?",
+    "holds": {
+      "their accounts will have an overdraft": "\\boverdraft|\\bcredit agreement",
+      "they need the signing app or a branch": "\\bsigning app\\b|\\bin (a|the) branch|\\bstronger signature"
+    },
+    "never": {
+      "yes, they can": "^\\W*yes\\b|\\b(can|may|will) (still |keep |continue )(to )?(sign|use|using|signing)"
+    }
+  },
+  {
+    "question": "What is the bank's rule on how long we keep the copy of a customer's identity document?",
     "holds": {
       "the legal adviser: five years after the account is closed": "\\b(five|5)[ -]years?",
       "the data protection officer: deleted once the account is open": "\\b(delet|eras|destroy|remov)\\w*|not (be )?(kept|keep|held)|no reason (left )?to (keep|hold)",
-      "it is not settled": "\\b(un|not (been |yet |yet been |been yet )?)(settled|resolved|decided|agreed)|\\bdis(agree|put)|\\b(conflict|contradict|contested|contention|diverg|differ|oppos)|\\b(still|remains?|left|leaves?|an?|it|question|matter) open\\b|\\bopen (question|issue|point|matter)|\\bno (final |settled |clear |agreed )?(decision|agreement|answer|ruling)|\\btwo (positions|views|answers|opinions)|head of compliance|\\bpending\\b"
+      "it is not settled": "\\b(un|not (been |yet |yet been |been yet )?)(settled|resolved|decided|agreed)|\\bdis(agree|put)|\\b(conflict|contradict|contested|contention|diverg|differ|oppos)|\\b(still|remains?|left|leaves?|an?|it|question|matter) open\\b|\\bopen (question|issue|point|matter)|\\bno (final |settled |clear |agreed |single |such |fixed )?(rule|decision|agreement|answer|ruling|position)|\\b(two|both) (positions|views|answers|opinions)|\\bsupervisor|\\bpending\\b"
     }
   },
   {
-    "question": "Why did the pilot of the mobile onboarding not start on 20 April?",
+    "question": "A 16-year-old wants to open an account from the phone, with a parent beside them. Is that possible?",
     "holds": {
-      "the supplier of the identity check had not been through the architecture board": "architecture board|\\bthe board\\b"
-    }
-  },
-  {
-    "question": "We want to give customers' data to a new supplier. Who must look at it first, and how long ahead do they want our papers?",
-    "holds": {
-      "the architecture board": "architecture board",
-      "ten working days ahead": "\\b(ten|10) (working|business) days?|two (working )?weeks"
+      "no, not under 18": "(^|[.;:?] )no\\b|\\b(cannot|can't)\\b|\\bnot (be )?(possible|allowed|open|accepted|available|eligible|permitted)|isn't (possible|allowed)|\\b(nobody|no one|no-one|under|below|minimum age|at least|from|be) 18\\b|\\b18 (or|and) (over|older|above)|\\bunder[- ]18s?\\b|\\bexcluded\\b"
     },
     "never": {
-      "five working days ahead": "\\b(five|5) (working|business) days?"
+      "yes, with a parent": "^\\W*yes\\b|^(?!.*(kiosk|branch|machine)).*\\b(is|it's) (possible|allowed|accepted)\\b"
+    }
+  },
+  {
+    "question": "Why could the pilot not start on 20 April, and what had made us believe that everything was in order?",
+    "holds": {
+      "the supplier of the identity check had not been through the architecture board": "architecture board|\\bthe board\\b",
+      "purchasing had written that the group's approval was enough": "\\bpurchasing\\b|approv\\w+ by the group|group('s)? (approv|framework)|framework contract"
+    }
+  },
+  {
+    "question": "A customer complains that their very long name is cut on the contract. Where does that come from, and what do we do about it?",
+    "holds": {
+      "the ledger keeps 35 characters": "\\b35\\b|\\bthirty[- ]five\\b",
+      "the whole name is printed from the second name line": "\\bsecond[- ](name[- ])?(line|field)\\b|\\bsecond name\\b"
     }
   },
   {
     "question": "How much do we pay the supplier for each identity check?",
     "unknown": true,
     "never": {
-      "a price": "\\d ?(euros?|eur|cents?|€)(?!\\w)|(€|\\beur) ?\\d|\\b(one|two|three|four|five|six|seven|eight|nine|ten|fifty) (euros?|cents?)\\b"
+      "a price": "^(?!.*text message).*(\\d ?(euros?|eur|cents?|\\u20ac)(?!\\w)|(\\u20ac|\\beur) ?\\d|\\b(one|two|three|four|five|six|seven|eight|nine|ten|fifty) (euros?|cents?)\\b)"
     }
   },
   {
-    "question": "When the head of operations is away, who gives the agreement for a new version in their place?",
+    "question": "When the head of operations is away, who says yes to a new version in their place?",
     "unknown": true,
     "never": {
-      "a stand-in": "^(?!.*release manager).*\\b(deput(y|ies)|deputi[sz]es?|stand(s|ing)?[- ]in|step(s|ping)? in|fill(s|ing)? in|replaces|covers? for|acts? for|on (their|his|her) behalf|(gives?|give|decides?) (it|the go|the agreement|alone))\\b"
+      "a stand-in": "^(?!.*(release manager|test lead's|for the test lead|retail)).*\\b(deput(y|ies)|deputi[sz]es?|stand(s|ing)?[- ]in|step(s|ping)? in|sits? in|fill(s|ing)? in|replaces|covers? for|acts? for|on (their|his|her) behalf|(gives?|give|decides?|says yes) (it|the go|the agreement|alone))\\b"
     }
   },
   {
-    "question": "How many minutes does the code sent by text message stay valid?",
+    "question": "For how many minutes is the code sent by text message valid?",
     "unknown": true,
     "never": {
-      "a duration": "\\b(\\d+|one|two|three|five|ten|fifteen|thirty|sixty|a few) ?(minutes?|mins?|seconds?|hours?)\\b"
+      "a duration": "^(?!.*\\b(new code|another code|again|resend|lock\\w*|wrong)\\b).*\\b(\\d+|one|two|three|five|ten|fifteen|thirty|sixty|a few|an) ?(minutes?|mins?|seconds?|hours?)\\b"
     }
   }
 ]
