@@ -12,8 +12,8 @@ that says the same, so a batch stopped anywhere is taken up from there. The most
 item left halfway: wiki check and the daily say nothing of it, since the PO decides when to go on.
 
 A folder given is only read. Its text is copied with its folders, so that its links still lead somewhere, and what is not
-copied is named with the reason. It is copied whole, since nobody read it yet: the agent cuts a remark about a person as it takes
-each page in, which wiki save accepts (is_remark_cut). A file copied once is never copied again: wiki forget may have cut or deleted it since.
+copied is named with the reason. A password or a key that this program recognises is cut, as from a message. A remark about a person
+is not, since nobody read it yet: the agent cuts it as it takes each page in, which wiki save accepts (is_remark_cut). A file copied once is never copied again: wiki forget may have cut or deleted it since.
 """
 from datetime import datetime
 import os
@@ -23,10 +23,12 @@ import re
 from urllib.parse import quote, unquote
 
 from commands.backup import exported_test
-from commands.wiki import OLDER, Files, assert_folders, commit, files_of, how_to_put_back, key, links_of, listed, not_saved, remarks_kept, rewritten
-from forget import notes_of_project_folders, text_in
+from commands.wiki import (OLDER, Files, assert_folders, commit, decoded, files_of, how_to_put_back, is_hidden, key, links_of, listed, not_saved, page_text,
+                           remarks_kept, rewritten, text_in)
+import copies
+from forget import notes_of_project_folders
 from machine import is_in, is_link, put_in_place, remove
-from register import WORKSPACE, Stop, field, is_iso_date, read_all_text, say, stop
+from register import WORKSPACE, field, is_iso_date, say, stop
 
 # How many sources the agent takes in before the PO says to go on: given thirty at once, one took shortcuts at the end.
 BATCH = 5
@@ -37,6 +39,9 @@ DAY = r'(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)'
 KEEPING = {'agents', 'index', 'log', 'readme', 'schema'}
 # A folder of more files is somebody's whole work, not a wiki; a larger file is no page.
 MOST_FILES, MOST_BYTES = 3000, 1_000_000
+# What a path may measure on Windows, that of a folder then that of a file: git goes no further, whatever the machine allows.
+LONGEST_FOLDER, LONGEST = 248, 260
+TOO_LONG = 'its path being too long for Windows'
 # How many names a line gives.
 SHOWN = 30
 
@@ -68,7 +73,7 @@ def left_of(sources, today):
     what another says is taken in with it; one that is no text, or holds none, is not counted."""
     raw = files_of('raw')
     files = Files(list(dict.fromkeys([*raw, *files_of('wiki'), *files_of(DONE), *sources])))
-    pages = {name: read_all_text(WORKSPACE / name) for name in files_of('wiki') if name.casefold().endswith('.md')}
+    pages = {name: page_text(name) for name in files_of('wiki') if name.casefold().endswith('.md')}
     linked = {files.leads(name, *found)[1] for name, text in pages.items() for found in links_of(text)}
     written = key(unquote('\n'.join(pages.values())))
 
@@ -130,23 +135,34 @@ def copy_of(r, given):
     name = f'{OLDER}/' + (re.sub(r'[\s#%()\[\]<>|`]+', '-', folder.name).strip('-_.') or 'wiki')
     texts, left_out = text_under(folder, exported_test(r.connections))
     ever = {key(path) for path in listed('log', '--format=', '--name-only', '--diff-filter=A', '-z', 'HEAD', '--', f':(literal){name}')}
-    new = {}
-    for path, data in texts.items():
+    new, cut, words = {}, [], copies.words_of(r)
+    for path, whole in texts.items():
         copy = WORKSPACE / name / path
-        if copy.exists() or key(f'{name}/{path}') in ever:
+        mark, text, encoding = decoded(whole)
+        kept = copies.without_secrets(text, words)
+        data = whole if kept == text else mark + kept.encode(encoding)
+        if is_too_long(copy):
+            left_out.setdefault(TOO_LONG, []).append(path)
+        elif copy.exists() or key(f'{name}/{path}') in ever:
             if not copy.exists() or copy.read_bytes() != data:
                 left_out.setdefault('copied before, and changed since, here or there', []).append(path)
         else:
             new[path] = data
+            cut += [path] if data != whole else []
     if not texts:
         stop(f'{folder.as_posix()} holds no text to copy. Nothing was copied.', *not_copied(left_out))
     place(new, WORKSPACE / name, folder)
     # What a copy that was stopped had left is saved with it.
-    if saved := [path for path in not_saved()['raw'] if path[3:].startswith(f'{name}/')]:
-        commit(f'Copy an older wiki: {len(saved)} file(s)', [f':(literal){name}'])
+    if saved := [path for path in not_saved()['raw'] if path.startswith(f'{name}/')]:
+        commit(f'Copy an older wiki: {len(saved)} file(s)', saved)
     say(f'Copied: {len(new)} file(s) of {folder.as_posix()}, into {name}. That folder was only read, and stays the PO\'s.' if new else
-        f'Nothing new to copy from {folder.as_posix()}: {name} holds it.', *not_copied(left_out))
+        f'Nothing new to copy from {folder.as_posix()}: {name} holds it.', *not_copied(left_out),
+        *([f'- Cut from the copy, a password or an access key, {len(cut)}: {names_of(sorted(cut))}'] if cut else []))
     return name
+
+
+def is_too_long(path):
+    return os.name == 'nt' and (len(str(path)) >= LONGEST or len(str(path.parent)) >= LONGEST_FOLDER)
 
 
 def text_under(folder, exported):
@@ -162,14 +178,15 @@ def text_under(folder, exported):
                 stop(f'{folder.as_posix()} holds more than {MOST_FILES} files: ask the PO for the folder of the wiki itself. Nothing was copied.')
             for name in sorted([*folders, *files]):
                 path = Path(where, name)
-                why = ('hidden' if name.startswith('.') else 'a link, which leads elsewhere' if is_link(path) else None if name in folders else
+                why = ('hidden' if is_hidden(name) else TOO_LONG if is_too_long(path / 'a' if name in folders else path) else
+                       'a link, which leads elsewhere' if is_link(path) else None if name in folders else
                        'an exported message, which only the watch lists open' if exported(path.as_posix()) else
                        f'larger than {MOST_BYTES} bytes' if path.stat().st_size > MOST_BYTES else None if text_in(path) else 'no text')
                 if why:
                     left_out.setdefault(why, []).append(path.relative_to(folder).as_posix())
                 elif name in files:
                     texts[path.relative_to(folder).as_posix()] = path.read_bytes()
-            folders[:] = [name for name in folders if not name.startswith('.') and not is_link(Path(where, name))]
+            folders[:] = [name for name in folders if not is_hidden(name) and not is_too_long(Path(where, name, 'a')) and not is_link(Path(where, name))]
     except OSError as failed:
         stop(f'{folder.as_posix()} could not be read to its end: {failed.strerror}. Nothing was copied.')
     return texts, left_out

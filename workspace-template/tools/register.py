@@ -792,9 +792,9 @@ def needs_quotes(text):
 
 # --- Git ------------------------------------------------------------------------------------------
 
-def git(*args):
-    """Runs git in the workspace and gives back the lines it prints; stops the run when git fails."""
-    done = subprocess.run(['git', '-C', str(WORKSPACE), *args], stdout=subprocess.PIPE, encoding='utf-8', errors='replace')
+def git(*args, given=None):
+    """Runs git in the workspace and gives back the lines it prints; stops the run when git fails. given is what it reads."""
+    done = subprocess.run(['git', '-C', str(WORKSPACE), *args], stdout=subprocess.PIPE, encoding='utf-8', errors='replace', input=given)
     if done.returncode:
         stop(f'git {args[0]} failed. The last commit of the workspace is the recovery point.')
     return done.stdout.splitlines()

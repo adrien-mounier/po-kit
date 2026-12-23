@@ -27,17 +27,22 @@ remark about a person that its mark replaces in a file of raw/older/, which was 
 The two folders are the kit's by the mark each holds, .po-kit, which goes with them in the history and the
 backups. One of the same name without it is the PO's: nothing is written there, and the wiki waits until it is
 renamed. wiki save then makes the kit's own, as the installer does in a workspace that lacks them.
+
+Every file is found by look_in, and saved by commit, which takes files by their names alone: a hidden one, or one behind a
+link, is neither read, nor saved, nor deleted.
 """
+import bisect
 from datetime import date, timedelta
 import os
 from pathlib import Path
 import posixpath
 import re
 import subprocess
+from types import SimpleNamespace
 import unicodedata
 from urllib.parse import unquote
 
-from machine import git as git_in, put_in_place, remove
+from machine import git as git_in, is_link, put_in_place, remove
 from register import WORKSPACE, Stop, field, git, is_iso_date, read_all_text, say, stop, text_of, trim, write_text
 
 MARK = '.po-kit'
@@ -62,15 +67,20 @@ LEFT_OUT = re.compile(r'\[(?:cut: a remark about a person|coupé : une remarque 
 REMARK = re.compile(f'{PRIVATE.pattern}|{LEFT_OUT.pattern}', re.I)
 # The PO's own rules, which the kit does not write.
 RULES = 'workspace-context.md'
-# A hidden file is no raw source and no page: the mark, a Mac's .DS_Store, the settings of Obsidian.
-NOT_HIDDEN = (':(exclude,glob)**/.*', ':(exclude,glob)**/.*/**')
+# How a text is told from another file, and read: by its byte order mark, or as UTF-8, or in the encoding of Windows.
+ENCODINGS = ((b'\xef\xbb\xbf', 'utf-8'), (b'\xff\xfe', 'utf-16-le'), (b'\xfe\xff', 'utf-16-be'), (b'', 'utf-8'), (b'', 'cp1252'))
 
 
 # --- The two folders ------------------------------------------------------------------------------
 
-def is_kits(workspace, folder):
+def has_mark(workspace, folder):
     """Whether the kit made this folder: it holds the mark, or did when it was last saved."""
     return (workspace / folder / MARK).exists() or bool(git_in(workspace, 'ls-files', '--', f'{folder}/{MARK}'))
+
+
+def is_kits(workspace, folder):
+    """Whether this folder is the kit's to write in: one that it made, and no link to a folder elsewhere."""
+    return not is_link(workspace / folder) and has_mark(workspace, folder)
 
 
 def lacking_and_taken(workspace):
@@ -79,20 +89,31 @@ def lacking_and_taken(workspace):
     return lacking, sorted(entry.name for entry in os.scandir(workspace) if entry.name.casefold() in lacking)
 
 
+def starting_files(folders):
+    return [f'{folder}/{name}' for folder in folders for name in (MARK, *FOLDERS[folder])]
+
+
 def give_folders(workspace):
     """Makes the folders the workspace lacks, each whole or not at all, and none while something of the PO's has the
-    name of one. Gives those it made, then the names taken."""
+    name of one. Gives those to save, by their starting_files, made now or by a run that was stopped, then the names taken."""
+    for name in [entry.name for entry in os.scandir(workspace) if entry.name.casefold() in FOLDERS and entry.name not in FOLDERS]:
+        if (workspace / name / MARK).exists() and not is_link(workspace / name):
+            put_in_place(workspace / name, workspace / name.casefold())  # Its case alone was changed.
     lacking, taken = lacking_and_taken(workspace)
     if taken:
         return [], taken
     for folder in lacking:
+        # The PO renamed one of theirs that the history holds: git would file the pages under its name, in its case.
+        theirs = f':(icase){folder}'
+        if git_in(workspace, 'ls-files', '--', theirs):
+            git_in(workspace, 'commit', '-q', '--only', '-m', f'The PO renamed their folder {folder}', '--', theirs)
         aside = workspace / '.git' / 'po-kit-wiki'
         remove(aside)
         aside.mkdir()
         for name, text in {MARK: MARKED, **FOLDERS[folder]}.items():
             write_text(aside / name, text)
         put_in_place(aside, workspace / folder)
-    return lacking, []
+    return [folder for folder in FOLDERS if not git_in(workspace, 'ls-files', '--', f'{folder}/{MARK}')], []
 
 
 def waiting(taken):
@@ -126,10 +147,94 @@ def holds_remark(value):
 def remarks_added(names):
     """The pages among these files that hold marked remarks, when they hold more of them than at the last save."""
     names = [name for name in names if name.casefold().endswith('.md')]
-    now = {name: len(PRIVATE.findall(read_all_text(WORKSPACE / name))) for name in names if (WORKSPACE / name).is_file()}
+    now = {name: len(PRIVATE.findall(page_text(name))) for name in names if (WORKSPACE / name).is_file()}
     if sum(now.values()) <= sum(len(PRIVATE.findall(text_before(name, 'HEAD'))) for name in names):
         return []
     return [name for name, held in now.items() if held]
+
+
+# --- What the folders hold ------------------------------------------------------------------------
+
+def is_hidden(name):
+    """Whether a path is no raw source and no page: the mark, a Mac's .DS_Store, the settings of Obsidian, the file that Word
+    keeps beside one it has open."""
+    return any(part.startswith(('.', '~$')) for part in name.split('/'))
+
+
+def look_in(folder):
+    """The files of a folder of the workspace, by their path in it, then what is not read there: the hidden files and folders,
+    but the mark and the empty ones, the links, and the git repositories, which git would not save."""
+    found = SimpleNamespace(files=[], hidden=[], links=[], repositories=[])
+    if folder.partition('/')[0] in FOLDERS and any(is_link(WORKSPACE / part) for part in (folder, *map(str, Path(folder).parents[:-1]))):
+        return found
+
+    def unreadable(failed):
+        if not isinstance(failed, FileNotFoundError):
+            stop(f'{Path(failed.filename).relative_to(WORKSPACE).as_posix()} cannot be read: {failed.strerror}. Correct the cause, then run the same command again.')
+
+    for where, folders, files in os.walk(WORKSPACE / folder, onerror=unreadable):
+        here = Path(where).relative_to(WORKSPACE).as_posix()
+        if '.git' in (*folders, *files):
+            found.repositories.append(here)
+        for name in sorted([*folders, *files]):
+            path = f'{here}/{name}'
+            if is_link(WORKSPACE / path):
+                found.links.append(path)
+            elif is_hidden(name):
+                if name != MARK and (any(os.scandir(WORKSPACE / path)) if name in folders else os.path.getsize(WORKSPACE / path)):
+                    found.hidden.append(path + '/' * (name in folders))
+            elif name in files:
+                found.files.append(path)
+        folders[:] = [name for name in folders if not is_hidden(name) and f'{here}/{name}' not in found.links]
+    found.files.sort()
+    return found
+
+
+def files_of(folder):
+    """The files of a folder that are neither hidden nor behind a link, by their path in the workspace."""
+    return look_in(folder).files
+
+
+def key(text):
+    """A path or a text, to be compared whatever its case, its slashes and the way its accents are stored."""
+    return unicodedata.normalize('NFC', text).replace('\\', '/').casefold()
+
+
+def is_copied_message(name):
+    """Whether a path of the workspace is a mail, a chat message or a ticket copied among the raw sources."""
+    return key(name).startswith(f'{MESSAGES}/')
+
+
+def data_of(name):
+    """The bytes of a file, by its path in the workspace or its full path."""
+    try:
+        return (WORKSPACE / name).read_bytes()
+    except OSError as failed:
+        cause = 'another program holds it. Close it there' if isinstance(failed, PermissionError) else f'{failed.strerror}. Correct the cause'
+        stop(f'{name} cannot be read: {cause}, then run the same command again.')
+
+
+def decoded(data):
+    """The byte order mark, the text and the encoding of what a file holds, which give its very bytes back, or None when it is no text."""
+    for mark, encoding in ENCODINGS:
+        if data.startswith(mark) and not data.startswith(b'%PDF'):
+            try:
+                text = data[len(mark):].decode(encoding)
+            except UnicodeDecodeError:
+                continue
+            if '\0' not in text:
+                return mark, text, encoding
+    return None
+
+
+def text_in(name):
+    return decoded(data_of(name))
+
+
+def page_text(name):
+    """The text of a page, or of another file that the agent writes, whatever its encoding."""
+    held = text_in(name)
+    return held[1] if held else read_all_text(WORKSPACE / name)
 
 
 # --- The save -------------------------------------------------------------------------------------
@@ -139,16 +244,28 @@ def listed(*args):
     return [name for name in ''.join(git(*args)).split('\0') if name]
 
 
-def commit(message, folders, *but):
-    """Commits these folders and nothing else: what is staged elsewhere stays so."""
+def on_these(names, *args):
+    """Runs git on these files and no other, each by its exact name: as many as there are, where Windows bounds the length of a command."""
+    return git(*args, '--pathspec-from-file=-', '--pathspec-file-nul', given='\0'.join(f':(literal){name}' for name in names))
+
+
+def commit(message, names):
+    """Commits these files, there or deleted, and nothing else: what is staged elsewhere stays so. Never a hidden one, whoever asks."""
+    names = [name for name in names if not is_hidden(name) or posixpath.basename(name) == MARK]
+    there = [name for name in names if (WORKSPACE / name).exists()]
+    for name in there:
+        try:
+            open(WORKSPACE / name, 'rb').close()
+        except OSError:
+            data_of(name)  # Says why, before git does in its own words.
     try:
-        # -f: a file that git is told to ignore is a raw source like any other.
-        git('add', '-A', '-f', '--', *folders, *but)
-        if not listed('diff', '--cached', '--name-only', '-z', 'HEAD', '--', *folders, *but):
+        if there:
+            on_these(there, 'add', '-f')  # -f: a file that git is told to ignore is a raw source like any other.
+        if len(there) == len(names) and not {*names} & {*listed('diff', '--cached', '--name-only', '--no-renames', '-z', 'HEAD')}:
             return  # A folder that was gone is made again as the history has it: git refuses an empty commit.
-        git('commit', '--only', '-q', '-m', message, '--', *folders, *but)
+        on_these(names, 'commit', '--only', '-q', '-m', message)
     except Stop as failed:
-        git('reset', '-q', '--', *folders)
+        on_these(names, 'reset', '-q')
         stop(*failed.lines, 'Nothing was saved in the history. What was written is still in raw/ and wiki/: correct the cause, then run wiki save again.')
 
 
@@ -159,8 +276,10 @@ def save():
     if taken:
         stop('Nothing was saved.', waiting(taken))
     if made:
-        commit('Make the folders of the wiki', made)
+        commit('Make the folders of the wiki', starting_files(made))
         say(f'Made: {" and ".join(made)}.')
+    if repositories := [name for folder in FOLDERS for name in look_in(folder).repositories]:
+        stop('Nothing was saved.', *(f'{name} {A_REPOSITORY}' for name in repositories), 'Then run wiki save again.')
     refused = rewritten()
     if refused:
         stop('Nothing was saved.', *(f'- {line}' for line in refused), *how_to_put_back(), 'Then run wiki save again.')
@@ -168,42 +287,62 @@ def save():
     if not any(changed.values()):
         say('Nothing new to save.')
         return since
-    marked = [] if remarks_kept() else remarks_added([name[3:] for name in changed['wiki']])
+    marked = [] if remarks_kept() else remarks_added(changed['wiki'])
     if marked:
         stop(f"Nothing was saved. The PO's rules do not keep remarks about a person's performance or career, and there is a new one in {', '.join(marked)}. "
              'Take it out of the page and, when its raw source is not saved yet, put there in its place the mark that rule 4 of AGENTS.md gives, then run wiki save again.')
-    cut = [name[3:] for name in changed['raw'] if 'M' in name[:2]]  # rewritten lets no other change pass.
+    cut = [name for name, happened in changed['raw'].items() if happened == 'M']  # rewritten lets no other change pass.
     sources, pages = map(len, changed.values())
-    commit(f'Save the wiki: {sources} raw source(s), {pages} file(s) of the wiki', [folder for folder, names in changed.items() if names], *NOT_HIDDEN)
+    commit(f'Save the wiki: {sources} raw source(s), {pages} file(s) of the wiki', [name for names in changed.values() for name in names])
+    if left := [name for names in not_saved().values() for name in names]:
+        on_these(left, 'reset', '-q')
+        stop('The save failed: git left files out of it.', *(f'- {name} is not in the history as it is here.' for name in left),
+             'Nothing of them is lost. Look for what leaves them out, as a hook of git or a name that another file has, then run wiki save again.')
     say(f'Saved: {sources} raw source(s) and {pages} file(s) of the wiki.',
         *(f'Cut from {name}: a remark about a person. Tell the PO that one was left out, never what it said; the history still holds it.' for name in cut))
     return since
 
 
 def not_saved():
-    """What changed in each of the two folders since they were saved."""
-    # Beside a path left out, git lists the folders it ignores too, as state/daily-review elsewhere, and a hidden one.
-    return {folder: [name for name in listed('status', '--porcelain', '--untracked-files=all', '--ignored=matching', '--no-renames', '-z', '--', folder, *NOT_HIDDEN)
-                     if name[3:].startswith(f'{folder}/') and '/.' not in name[3:]] for folder in FOLDERS}
+    """What changed in each of the two folders since they were saved: each file, with A for one that is new, M for one that was
+    rewritten and D for one that was deleted. It is told from what is on the disk, whatever git is told to ignore."""
+    changed = {}
+    for folder in FOLDERS:
+        there = {*files_of(folder)}
+        saved = [name for name in listed('ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', f'{folder}/') if not is_hidden(name)]
+        differs = {*listed('diff', '--name-only', '--no-renames', '-z', 'HEAD', '--', f'{folder}/')}
+        # One whose name changed by its case alone, or by the way its accents are stored, is the same file.
+        by_key = {key(name): name for name in sorted(there - {*saved})}
+        gone = {name for name in saved if name not in there and not by_key.pop(key(name), None)}
+        changed[folder] = {**{name: 'A' for name in by_key.values()}, **{name: 'D' if name in gone else 'M' for name in saved if name in gone or name in differs}}
+    return changed
 
 
 def rewritten():
     """The raw sources changed or deleted since they were saved, one line each, but for the remarks cut from an older wiki."""
-    found = listed('diff', '--name-status', '--no-renames', '-z', 'HEAD', '--', 'raw', *NOT_HIDDEN)
-    return [f'{name} was {"deleted" if happened == "D" else "changed"} since it was saved.'
-            for happened, name in zip(found[::2], found[1::2]) if happened != 'A' and not (happened == 'M' and is_remark_cut(name))]
+    return [f'{name} was {"deleted" if happened == "D" else "changed"} since it was saved.' for name, happened in not_saved()['raw'].items()
+            if happened == 'D' or happened == 'M' and not is_remark_cut(name)]
+
+
+def data_before(name, since='HEAD'):
+    """What a commit holds of a file of the workspace; None when it holds none."""
+    done = subprocess.run(['git', '-C', str(WORKSPACE), 'show', f'{since}:{name}'], capture_output=True)
+    return None if done.returncode else done.stdout
 
 
 def is_remark_cut(name):
     """Whether all that changed in a file of an older wiki is that the mark of a remark left out took the place of some words."""
     def plain(data):
-        """Whatever its line ends and its last one, which an editor may write its own way; every other byte counts."""
-        return data.removeprefix(b'\xef\xbb\xbf').replace(b'\r\n', b'\n').rstrip(b'\n').decode('utf-8', 'surrogateescape')
+        """Whatever its encoding, its line ends and its last one, which an editor may write its own way; every other sign counts."""
+        held = decoded(data)
+        return (held[1] if held else data.decode('utf-8', 'surrogateescape')).replace('\r\n', '\n').rstrip('\n')
 
-    if not name.startswith(f'{OLDER}/'):
-        return False
-    whole = plain(subprocess.run(['git', '-C', str(WORKSPACE), 'show', f'HEAD:{name}'], stdout=subprocess.PIPE, check=True).stdout)
-    first, *rest = LEFT_OUT.split(plain((WORKSPACE / name).read_bytes()))
+    return name.startswith(f'{OLDER}/') and is_cut_from(plain(data_before(name)), plain(data_of(name)), LEFT_OUT)
+
+
+def is_cut_from(whole, cut, mark):
+    """Whether a text is the whole one, but that a mark took the place of some words, once at least."""
+    first, *rest = mark.split(cut)
     if not rest or not whole.startswith(first):
         return False
     # Step by step, and by no pattern: one with many marks in a list would take for ever to refuse.
@@ -224,23 +363,8 @@ def how_to_put_back():
 
 # --- What does not hold together ------------------------------------------------------------------
 
-def files_of(folder):
-    """The files of a folder that are not hidden, by their path in the workspace."""
-    found = []
-    for where, folders, files in os.walk(WORKSPACE / folder):
-        folders[:] = [name for name in folders if not name.startswith('.')]
-        found += [Path(where, name).relative_to(WORKSPACE).as_posix() for name in files if not name.startswith('.')]
-    return sorted(found)
-
-
-def key(text):
-    """A path or a text, to be compared whatever its case, its slashes and the way its accents are stored."""
-    return unicodedata.normalize('NFC', text).replace('\\', '/').casefold()
-
-
-def is_copied_message(name):
-    """Whether a path of the workspace is a mail, a chat message or a ticket copied among the raw sources."""
-    return key(name).startswith(f'{MESSAGES}/')
+A_REPOSITORY = ('is a git repository of its own, whose files the history would not hold: ask the PO to move it out of this workspace. '
+                'Its text can then be taken in as an older wiki is, by the routine wiki.')
 
 
 def links_of(text):
@@ -273,6 +397,8 @@ class Files:
     def leads(self, page, target, bracketed):
         """Whether a link of a page leads somewhere, then the file of the two folders it means, or None."""
         named = [name.replace('\\', '/') for name in (target, unquote(target))]
+        if any(re.match(r'//|[A-Za-z][\w+.-]*:', name) for name in named):
+            return True, None  # A server or an address: asking whether it is there would open it.
         if bracketed:
             # By its name alone, wherever it is; a record of the register may be cited so too.
             meant = next((found[0] for name in named for end in ('', '.md') if (found := self.by_last.get(key(posixpath.basename(name) + end)))), None)
@@ -296,9 +422,10 @@ class Files:
 def survey(since='HEAD'):
     """How many pages and raw sources there are, what does not hold together, one line each, then the raw sources left halfway.
     What the pages lost is counted from the commit given."""
-    sources, wiki = files_of('raw'), files_of('wiki')
+    looks = look_in('raw'), look_in('wiki')
+    sources, wiki = (look.files for look in looks)
     files = Files(sources + wiki)
-    texts = {name: read_all_text(WORKSPACE / name) for name in wiki if name.casefold().endswith('.md')}
+    texts = {name: page_text(name) for name in wiki if name.casefold().endswith('.md')}
     pages = [name for name in texts if name not in (LIST, LOG)]
     keys = {name: key(unquote(text)) for name, text in texts.items()}
     lost, meant = {}, {}
@@ -309,8 +436,11 @@ def survey(since='HEAD'):
     def names(one, other):
         return other in meant[one] or files.written_in(other, keys[one])
 
+    faults = [f'{name} is a link, which leads elsewhere: nothing behind it is read nor saved.' for look in looks for name in look.links]
+    faults += [f'{name} {A_REPOSITORY}' for look in looks for name in look.repositories]
+    faults += [f'{name} is not in UTF-8: write it again, whole and in UTF-8, with the same words.' for name in texts if (held := text_in(name)) and held[2] != 'utf-8']
     # The log tells what was, and is only added to: a page it links to may have been renamed since.
-    faults = [f'{name} links to {target}, which is not there.' for name in texts if name != LOG for target in lost[name]]
+    faults += [f'{name} links to {target}, which is not there.' for name in texts if name != LOG for target in lost[name]]
     if pages and LIST not in texts:
         faults.append(f'{LIST}, the list of the pages, is not there.')
     elif pages:
@@ -329,7 +459,7 @@ def survey(since='HEAD'):
 
     # A record that names one says only that what moves in it is saved. An attachment is named by the message it came with.
     named_by = list(keys.values())
-    messages = [key(read_all_text(WORKSPACE / name)) for name in sources if name.casefold().endswith('.md')]
+    messages = [key(page_text(name)) for name in sources if name.casefold().endswith('.md')]
     halfway = [name for name in sources if not name.startswith(f'{OLDER}/') and not any(name in found for found in meant.values())
                and not any(files.written_in(name, text) for text in (named_by if name.casefold().endswith('.md') else named_by + messages))]
     faults += [f'{name} is named neither by a page nor by the log: an item left halfway. Finish it, or say in {LOG}, by its name, that nothing in it lasts.' for name in halfway]
@@ -349,7 +479,7 @@ def survey(since='HEAD'):
 
 DAY = r'\d{4}-\d{2}-\d{2}'
 # A link to a raw source, or its bare path: the date in it is the source's.
-OF_A_SOURCE = re.compile(r'\[[^\[\]\n]*\]\([^()\n]*\b(?:raw|inbox|documentation)/(?:[^()\n]|\([^()\n]*\))*\)|\S*\braw/\S*')
+OF_A_SOURCE = re.compile(r'\[[^\[\]\n]*\]\([^()\n]*\b(?:raw|inbox|documentation)/(?:[^()\n]|\([^()\n]*\))*\)|(?:(?<!\S)|(?<=\)))\S*\braw/\S*')
 DECIDED = re.compile(r'\b(decided|agreed|approved|décidée?s?|convenue?s?|approuvée?s?|validée?s?)\b', re.I)
 DAY_OF_IT = re.compile(r'\bdate (of|de) (the |la )?d[ée]cision\b|\bdecision date\b|\bd[ée]cision (of|on|from|du)( the)?\s*$', re.I)
 LIMIT = re.compile(r"\b(by|before|until|due|avant|pour|d['’]ici|au plus tard)( (on|the|le|au))?\s*$", re.I)
@@ -477,8 +607,9 @@ def faults_of_decisions(texts, files, names):
 
 
 def text_before(name, since):
-    """A file of the workspace as a commit holds it; nothing when it holds none."""
-    return '\n'.join(git('show', f'{since}:{name}')) if git('ls-tree', '--name-only', since, '--', name) else ''
+    """The text of a file of the workspace as a commit holds it; nothing when it holds none."""
+    held = decoded(data_before(name, since) or b'')
+    return held[1].replace('\r\n', '\n') if held else ''
 
 
 def pages_before(since):
@@ -486,9 +617,9 @@ def pages_before(since):
     then must neither be asked back nor quoted."""
     if (WORKSPACE / REQUEST).exists():
         return {}
-    found = listed('diff', '--name-status', '--no-renames', '-z', since, '--', 'wiki', *NOT_HIDDEN)
+    found = listed('diff', '--name-status', '--no-renames', '-z', since, '--', 'wiki')
     return {name: text_before(name, since) for happened, name in zip(found[::2], found[1::2])
-            if happened != 'A' and name.casefold().endswith('.md') and name not in (LIST, LOG)}
+            if happened != 'A' and not is_hidden(name) and name.casefold().endswith('.md') and name not in (LIST, LOG)}
 
 
 def statements_gone(since):
@@ -505,10 +636,10 @@ def statements_gone(since):
         return re.sub(r'\s*\([\s,;]*\)', '', re.sub(r'\[([^\[\]\n]*)\]\([^()\n]*\)', r'\1', OF_A_SOURCE.sub('', text)))
 
     before = pages_before(since)
-    log = read_all_text(WORKSPACE / LOG) if (WORKSPACE / LOG).exists() else ''
+    log = page_text(LOG) if (WORKSPACE / LOG).exists() else ''
     if all((WORKSPACE / name).exists() for name in before) and checks(log) <= checks(text_before(LOG, since)):
         return []
-    now = [f' {words(plain(read_all_text(WORKSPACE / name)))} ' for name in pages_there()]
+    now = [f' {words(plain(page_text(name)))} ' for name in pages_there()]
     gone = []
     for text in before.values():
         for block in re.split(r'\n\s*\n|\n(?=\s*(?:[-*+|]|#+|\d+[.)])\s)', plain(text)):
@@ -541,7 +672,7 @@ def weekly_check(today):
     A date still to come, or that is none, is a slip of the log, which must not put the check off."""
     if lacking_and_taken(WORKSPACE)[0] or len(pages_there()) < 3:
         return None
-    log = read_all_text(WORKSPACE / LOG) if (WORKSPACE / LOG).exists() else ''
+    log = page_text(LOG) if (WORKSPACE / LOG).exists() else ''
     entries = [(day, kind.casefold()) for day, kind in re.findall(rf'(?m)^## \[({DAY})\] *(\w*)', log) if is_iso_date(day) and day <= today]
     last = max((day for day, kind in entries if kind == 'check'), default=None) or min(entries, default=[None])[0]
     return (date.fromisoformat(last) + timedelta(days=7)).isoformat() if last else today

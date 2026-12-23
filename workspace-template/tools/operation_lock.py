@@ -12,7 +12,8 @@ its lock. env is the environment to give the commands the operation starts itsel
 token, PO_KIT_LOCK_TOKEN.
 
 A restore that was killed while it replaced the workspace leaves its journal: every operation is then
-refused the same way, but the restore, restoring=True, which puts the workspace back.
+refused the same way, but the restore, restoring=True, which puts the workspace back. An apply that was
+killed is undone by the next operation, whichever it is, which says so and goes on (apply_journal.py).
 
 Each holder calls follow_parent() first: it ends when the program that started it ends.
 """
@@ -29,6 +30,8 @@ RUNNING = ('A PO Kit operation is running on this workspace. Nothing was done. '
            'Run the command again once it has ended.')
 # What a restore writes before it replaces the first file, and deletes once the last is in place.
 JOURNAL = '.git/po-kit-restore/journal.json'
+# What an apply keeps while it runs, and deletes at its end.
+APPLYING = '.git/po-kit-apply'
 HALFWAY = ('A restore of this workspace stopped halfway, as when the computer goes off. Nothing was done. '
            'Run restore: it puts the workspace back as it was before that restore.')
 
@@ -47,11 +50,26 @@ def operation_lock(workspace, let_through=None, restoring=False):
     try:
         if not restoring and (Path(workspace) / JOURNAL).exists():
             raise FileExistsError(HALFWAY)
+        if (Path(workspace) / APPLYING).exists():
+            undo_apply(workspace)
         write(held, json.dumps({'token': token, 'pid': os.getpid()}, separators=(',', ':')).encode('ascii'))
         yield dict(os.environ, PO_KIT_LOCK_TOKEN=token)
     finally:
         release(held)
         # The file stays: deleting it once the lock is released would race with the next operation.
+
+
+def undo_apply(workspace):
+    import apply_journal
+    try:
+        committed = apply_journal.undo(workspace)
+    except (OSError, ValueError) as failed:
+        raise FileExistsError(f'The last apply was stopped before its end, and could not be undone: {failed}. Nothing was done. Correct the cause, '
+                              'as a file open in another program, then run the same command again.') from failed
+    # To the error output: what the daily's helper prints is JSON.
+    print('The last apply was stopped before its end, as when the computer goes off. ' +
+          ('It had recorded its lines all the same: the last commit names them. When a proposal is still pending, take these lines out of it before you apply it.'
+           if committed else 'Everything is put back as it was: nothing of it was applied, and the proposal is still pending.'), file=sys.stderr, flush=True)
 
 
 def holder_token(path):

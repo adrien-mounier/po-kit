@@ -58,7 +58,7 @@ import zlib
 
 import backup_names
 from commands.installquestions import told_of_the_copies
-from commands.wiki import FOLDERS, MESSAGES, is_copied_message, is_kits
+from commands.wiki import FOLDERS, MESSAGES, has_mark, is_copied_message, is_kits
 from machine import RECORD, is_in, put_in_place, read_record, skills_folder
 from register import (MESSAGE_FOLDERS, WORKSPACE, Stop, field, folders_remembered, git, is_iso_date, is_practice, keep_folders, message_folders, parse_day, read_json,
                       record_backup, say, stop, text_of, write_json)
@@ -305,9 +305,9 @@ def under(folders, others=()):
 
 def untold_test(today):
     """The test that says whether a path of the workspace is a copied message that no backup may hold yet: the PO has
-    not been told that backups hold them, or only today."""
+    not been told that backups hold them, or only today. A raw that the kit did not make holds none."""
     told = told_of_the_copies(WORKSPACE)
-    return (lambda name: False) if told and told < today else is_copied_message
+    return (lambda name: False) if told and told < today or not has_mark(WORKSPACE, 'raw') else is_copied_message
 
 
 def installation_record():

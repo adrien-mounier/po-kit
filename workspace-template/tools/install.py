@@ -66,7 +66,7 @@ from types import SimpleNamespace
 
 sys.dont_write_bytecode = True
 from cloud_folders import synced_by
-from commands.wiki import give_folders, waiting
+from commands.wiki import give_folders, starting_files, waiting
 from machine import ASIDE, RECORD, is_in, is_link, put_in_place, read_record, remove, write_record
 import migration
 from operation_lock import HALFWAY, JOURNAL, follow_parent
@@ -352,8 +352,11 @@ def install():
     # that, so the history shows which version of the register tool wrote which records.
     head = subprocess.run(['git', '-C', WORKSPACE, 'rev-parse', '-q', '--verify', 'HEAD'], stdout=subprocess.PIPE)
     first = not head.stdout.strip()
-    paths = ['.'] if first else KIT_OWNED + ['.gitattributes'] + made
-    git('add', '-A', '--', *paths)
+    folders = starting_files(made)
+    paths = ['.'] if first else KIT_OWNED + ['.gitattributes'] + folders
+    git('add', '-A', '--', *(path for path in paths if path not in folders))
+    if folders:
+        git('add', '-f', '--', *folders)  # -f: a git told to ignore a folder raw would stop the update.
     if subprocess.run(['git', '-C', WORKSPACE, 'diff', '--cached', '--quiet', '--', *paths]).returncode:
         git('commit', '-q', '-m', f'Install PO Kit {version}' if first else f'Update PO Kit to {version}', '--', *paths)
     # The migration is a commit of its own, after the update's. When it fails, the update is undone

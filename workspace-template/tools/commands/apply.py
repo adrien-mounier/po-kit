@@ -15,7 +15,6 @@ syntheses stored since the last apply, and the messages the proposal asks to kee
                    processed and the PO authorised it
 """
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
@@ -23,9 +22,12 @@ import unicodedata
 
 from register import (SPACE, WORKSPACE, Stop, assert_register_committed, assign, committer_known, field, git, holds, matches, piped, ps_number,
                       read_json, stop, text_lines, text_of, through_windows_powershell, truthy, write_host, write_json)
+import apply_journal
 import collect
 from commands import wiki
 import copies
+from machine import insisting, remove
+from operation_lock import follow_parent
 import proposal
 import records
 import views
@@ -132,25 +134,9 @@ REWRITTEN = ('state/last-collect.json', 'state/source-readiness.json', 'state/qu
              'views/check-report.md')
 
 
-def roll_back(r, rewritten):
-    """Undoes a run that failed once it had started to write: the notes back in the inbox, the messages
-    copied gone, the files as they were, nothing staged, and the register as its last commit."""
-    for copy in r.copied:
-        (WORKSPACE / copy).unlink(missing_ok=True)
-    for original, archived in r.filed_notes.values():
-        os.rename(archived, original)
-    for path, data in rewritten.items():
-        if data is not None:
-            Path(path).write_bytes(data)
-        elif os.path.exists(path):
-            os.remove(path)
-    sys.stdout.flush()
-    for args in (('reset', '-q', '--', 'register', 'inbox', 'raw', 'state', 'settings.json', 'connections.json', 'views'),
-                 ('checkout', '-q', '--', 'register'), ('clean', '-fdq', '--', 'register')):
-        subprocess.run(['git', '-C', str(WORKSPACE), *args])
-
-
 def run(r):
+    # It ends with the launcher, and never writes on beside the operation that undoes it.
+    follow_parent()
     assert_register_committed()
     assert_committer_known()
     staged = git('diff', '--cached', '--name-only')
@@ -243,23 +229,21 @@ def run(r):
     # A run that fails once it has started to write is undone, so that apply can simply be run again:
     # no note is lost, and the last commit is the recovery point. The register is as its last commit
     # when the run starts (assert_register_committed). What the run rewrites outside the register is
-    # kept here as it is before the first write, a file that is absent as nothing.
-    rewritten = {}
-    for name in REWRITTEN:
-        path = os.path.join(WORKSPACE, *name.split('/'))
-        rewritten[path] = Path(path).read_bytes() if os.path.exists(path) else None
+    # kept aside as it is before the first write (apply_journal.py), from where a run that is killed is undone too.
     # The notes are filed first, all or none, so that a note that cannot be moved stops the run before
     # anything else is written. A preserve that settles nothing files no note.
     r.filed_notes = {}
     r.copied = []
     identifiers = {}
+    settling = not preserve or settle
     try:
-        settled = collect.save_collect(r) if not preserve or settle else []
+        if copying or settling and field(collect.pending_collect(), 'notes_processed'):
+            collect.place_of_notes(r)  # The folders it makes are a commit of their own, before this run writes anything.
+        apply_journal.begin(WORKSPACE, REWRITTEN)
+        settled = collect.save_collect(r) if settling else []
         # The same evidence now lives at its actual archived path, including pending lines.
         collect.set_archived_source_paths(r, operations)
         collect.set_archived_suggestion_paths(r)
-        if copying:
-            collect.place_of_notes(r)
         planned = copies.plan(r, copying)
         for operation in operations:
             for message, path, _ in planned:
@@ -314,6 +298,7 @@ def run(r):
         for message, path, text in planned:
             if text is not None:
                 r.copied.append(path)
+                collect.say_what_is_placed(r)
                 copies.write(r, message, path, text, [recorded[line] for line in recorded if copies.led_to(message, operations[line - 1])])
                 settled.append(f"copy {text_of(field(message, 'where'))} as {path}")
         applied += settled
@@ -345,12 +330,12 @@ def run(r):
         # ponytail: the message is the one git before 2.56 read from the old tool's command line, on every
         # machine; git 2.56 and later read two quotes inside quotes as Python does. Only a name that holds
         # two quotes side by side differs, an old fault that #92 corrects.
-        git('commit', *through_windows_powershell(['-q', '-m', f'Apply proposal: {len(operations) - len(left)} operation(s)', '-m', '\n'.join(applied)], 'git'))
+        git('commit', *through_windows_powershell(['-q', '-m', f'{apply_journal.APPLIED}{len(operations) - len(left)} operation(s)', '-m', '\n'.join(applied)], 'git'))
     except BaseException as failed:
         # A refusal says why first; then the run is undone and says so.
         if isinstance(failed, Stop):
             write_host(*failed.lines)
-        roll_back(r, rewritten)
+        apply_journal.undo(WORKSPACE)
         write_host('Nothing was applied: the register, the notes, the collect state and the views are as they were before this run, '
                    'and the proposal is still pending. Apply again once the cause is settled.')
         if isinstance(failed, Stop):
@@ -385,6 +370,7 @@ def run(r):
     else:
         os.remove(collect.PROPOSAL)
     copies.forget_texts([message for message in messages if message not in later])
+    insisting(lambda: remove(WORKSPACE / apply_journal.FOLDER))
 
     print('Applied and committed:')
     for said in applied:

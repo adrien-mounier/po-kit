@@ -38,6 +38,7 @@ A command imports it after register: import collect. Standard library only.
 import os
 import re
 
+import apply_journal
 from commands import wiki
 from register import (NEWLINE, SPACE, WORKSPACE, assign, compare, differs, each, field, group_object, holds, is_iso_date, matches, piped, ps_json,
                       read_all_text, read_json, sort_object, stop, text_of, trim, truthy, unique, write_json)
@@ -189,7 +190,7 @@ def place_of_notes(r):
     if not wiki.is_kits(WORKSPACE, 'raw'):
         made, _ = wiki.give_folders(WORKSPACE)
         if made:
-            wiki.commit('Make the folders of the wiki', made)
+            wiki.commit('Make the folders of the wiki', wiki.starting_files(made))
     return 'raw' if wiki.is_kits(WORKSPACE, 'raw') else f'inbox/done/{r.today[:7]}'
 
 
@@ -236,13 +237,14 @@ def save_collect(r):
             # Never over a note already there, as File.Move.
             if os.path.exists(archived):
                 raise FileExistsError(183, 'Cannot create a file when that file already exists.')
+            r.filed_notes[original.casefold()] = (original, archived)
+            say_what_is_placed(r)
             os.rename(original, archived)
         except OSError as failed:
             # All the notes or none: the notes are filed before anything else is written, and apply
             # puts those already filed back in the inbox, so that it can simply be run again.
             stop(f"The note '{note}' could not be filed, so nothing was written: {move_failure(failed, original)} "
                  'Close it if it is open in another program, then apply again.')
-        r.filed_notes[original.casefold()] = (original, archived)
         said.append(f'file note {note} as {place}/{name}' + ('' if place == 'raw' else ', as the wiki waits: wiki check says why'))
 
     for read in collect['sources_read']:
@@ -273,6 +275,11 @@ def save_collect(r):
             appended.write(text.encode('utf-8'))
         said.append(f'add {len(items)} unclassified item(s)')
     return said
+
+
+def say_what_is_placed(r):
+    """Writes down which notes and copies this run puts in place, before it does: a run that is killed is undone from there."""
+    apply_journal.will_place(WORKSPACE, list(r.filed_notes.values()), r.copied)
 
 
 def put(group, name, value):

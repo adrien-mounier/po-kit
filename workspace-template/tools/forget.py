@@ -16,7 +16,8 @@ The words are then looked for in the wiki and its sources, the inbox, the state,
 fingerprint is given while a raw source or a note says it and is not in the request. Nothing is removed while a page,
 the list, the log or a file of the agent's own still says it: the agent corrects these by hand after the PO's yes, so
 that one commit takes both. The records are named, never touched, and so are the old notes in the documentation/ of the
-PO's project folders, which are the PO's to change. A failure puts every file back.
+PO's project folders, which are the PO's to change. A hidden file, or one behind a link, is named as not searched, and stays.
+A failure puts every file back.
 
 What was removed is quoted by the first form only: no refusal, no commit, not the log, nor what the second form
 prints, repeats it.
@@ -32,12 +33,12 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from commands.backup import exported_test
-from commands.wiki import (FORGET, LOG, REQUEST, Files, assert_folders, commit, files_of, how_to_put_back, is_copied_message, key, listed, not_saved, report,
-                           rewritten)
+from commands.wiki import (FORGET, LOG, REQUEST, Files, assert_folders, commit, files_of, how_to_put_back, is_copied_message, key, listed, look_in, not_saved,
+                           page_text, report, rewritten, text_in)
 from machine import is_link, put_in_place, remove
 from notes import texts
 from records import every_record
-from register import WORKSPACE, Stop, field, read_all_text, read_json, say, stop, text_of
+from register import WORKSPACE, Stop, field, read_json, say, stop, text_of
 from views import get_labels
 
 # The files of the state that the agent writes itself: it corrects them by hand, as it does the pages.
@@ -45,7 +46,6 @@ OWN = {f'state/{name}' for name in ('proposal.json', 'capture-draft.json', 'ques
                                     'backlog-alerts.json', 'backlog-order.json', 'problem-error.txt', 'problem-report.md')}
 # The working files of a daily, told as one, and the lock this run holds, which Windows lets nobody read.
 WORKING, LOCK = 'state/daily-review/', 'state/operation.lock'
-MARKS = ((b'\xef\xbb\xbf', 'utf-8'), (b'\xff\xfe', 'utf-16-le'), (b'\xfe\xff', 'utf-16-be'), (b'', 'utf-8'), (b'', 'cp1252'))
 # A file that goes whole is shown up to this many lines.
 SHOWN = 40
 # How long the project folders are waited for, all together, in seconds: one may be on a share that no longer answers.
@@ -68,20 +68,6 @@ def request():
     if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
         stop(f'"remove" of {REQUEST} must be a list, empty when no raw source says it. Nothing was removed.')
     return words, entries
-
-
-def text_in(name):
-    """A file as its byte order mark, its text and its encoding, which give its very bytes back, or None when it is no text."""
-    data = (WORKSPACE / name).read_bytes()
-    for mark, encoding in MARKS:
-        if data.startswith(mark) and not data.startswith(b'%PDF'):
-            try:
-                text = data[len(mark):].decode(encoding)
-            except UnicodeDecodeError:
-                continue
-            if '\0' not in text:
-                return mark, text, encoding
-    return None
 
 
 def spans_of(text, passage):
@@ -153,7 +139,7 @@ def pattern_of(phrase):
 
 def written(name):
     """The text of a file of the state or of a view; of a JSON file, the texts it holds, their accents and line breaks written plainly."""
-    text = read_all_text(WORKSPACE / name)
+    text = page_text(name)
     if not name.endswith(('.json', '.jsonl')):
         return text
     try:
@@ -168,6 +154,8 @@ class Search:
         self.goes, self.files = goes, Files([*sources, *files_of('wiki')])
         self.words, self.known = [pattern_of(word) for word in words], [False] * len(words)
         self.sources, self.not_read = [], []
+        looks = [look_in(folder) for folder in ('raw', 'wiki', 'inbox')]
+        self.hidden, self.links = [name for look in looks for name in look.hidden], [name for look in looks for name in look.links]
         for name in sources:
             held = text_in(name)
             text, spans = held[1] if held else '', goes.get(name, ())
@@ -179,7 +167,7 @@ class Search:
             self.sources += self.lines(name, text)
             if not held:
                 self.not_read.append(name)
-        self.by_hand = [place for name in files_of('wiki') for place in self.lines(name, read_all_text(WORKSPACE / name), linked=True)]
+        self.by_hand = [place for name in files_of('wiki') for place in self.lines(name, page_text(name), linked=True)]
         self.others = []
         for name in [name for folder in ('state', 'views', 'outbox') for name in files_of(folder)] + ['workspace-context.md']:
             if name in (REQUEST, LOCK) or exported(name) or not (WORKSPACE / name).exists() or not self.tells(written(name)):
@@ -324,7 +312,9 @@ def what_stays(found):
         (found.records, 'Records of the register that still say it: {}. Nothing is deleted there: tell the PO which, and offer to correct them.'),
         (found.histories, 'Corrected already, but the history these records keep still says it: {}.'),
         (found.others, 'Also still said in: {}. A view is written again once its records are corrected; tell the PO of any other.'),
-        (found.not_read, 'Not searched, being no text: {}. Open those that may say it.')) if names for line in [line.format(', '.join(names))]]
+        (found.not_read, 'Not searched, being no text: {}. Open those that may say it.'),
+        (found.hidden, 'Not searched, being hidden: {}. No wiki save keeps them; tell the PO of one that may say it.'),
+        (found.links, 'Not searched, being links that lead elsewhere: {}. Tell the PO.')) if names for line in [line.format(', '.join(names))]]
 
 
 def take_out(r, goes):
@@ -347,7 +337,7 @@ def take_out(r, goes):
         entry = f'## [{r.today}] forget | {text_of(field(field(labels, "wiki"), "forgotten"))}'
         put(LOG, (before[LOG] or b'').rstrip() + f'\n\n{entry}\n'.encode('utf-8'))
         notes = [name for name in goes if name.startswith('inbox/') and listed('ls-files', '-z', '--', f':(literal){name}')]
-        commit(FORGET, [folder for folder, names in not_saved().items() if names] + [f':(literal){name}' for name in notes])
+        commit(FORGET, [*(name for names in not_saved().values() for name in names), *notes])
     except BaseException as failed:
         for name, data in before.items():
             if data is None:

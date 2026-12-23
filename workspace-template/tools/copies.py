@@ -50,13 +50,22 @@ DEFINITION = {'type': 'object', 'fields': {
 RULE = '\n---\n\n'
 # A gap, as the labels of each language write it.
 GAP = re.compile(r'\[(?:cut:|coupé :) [^\[\]\n]+\]')
-# A password, a code or a key after the words that announce it, when it holds a digit or a sign and is no ticket's key, date nor
-# address; then the forms of known keys.
+# The words that announce a password, a code or a key, and what may stand between one and its value: the bold or the tags that end there.
+A_CODE = r'''\b(?:pass[ -]?(?:word|code|phrase)s?|passwd|pwd|pins?|access codes?|mots? de passe|mdp|codes? d['’]acc[èe]s)\b'''
+A_KEY = (r'''\b(?:(?:api|access|secret|private)[ _-]?keys?|(?:access|api|bearer)[ _-]tokens?|cl[ée]s? (?:d['’]acc[èe]s|api|secr[èe]tes?)|'''
+         r'''jetons? d['’]acc[èe]s)\b''')
+MARKUP = r'(?:\*\*|__|[*_]+(?=\s)|</?[a-z][^<>\n]*>)'
+OPENING = r'''["'“«`]?\s?'''
+# The value: it holds a digit or a sign, and is no ticket's key, date nor address. In a table, it ends with its cell.
+VALUE, CELL = (rf'''((?!(?-i:[A-Z]{{2,5}}-\d+\b)|\d{{4}}-\d\d-\d\d|https?:)(?=[^\s{end}]*(?:\d|[!@#$%^&*+=~_]\w))[^\s{end}]{{3,}}[^\s{end}.,;:)"'”»`])'''
+               for end in ('', '|'))
 SECRETS = [re.compile(pattern, re.I | re.S) for pattern in (
-    r'''\b(?:(?:pass[ -]?(?:word|code|phrase)|passwd|pwd|pin|access code|mot de passe|mdp|code d['’]acc[èe]s)\b[^\n:=]{0,50}?|'''
-    r'''(?:(?:api|access|secret|private)[ _-]?key|(?:access|api|bearer)[ _-]token|cl[ée] (?:d['’]acc[èe]s|api|secr[èe]te)|jeton d['’]acc[èe]s)\b)'''
-    r'''(?:\s*[:=]\s*|\s+(?:is|est)\s+)["'“«`]?\s?'''
-    r'''((?!(?-i:[A-Z]{2,5}-\d+\b)|\d{4}-\d\d-\d\d|https?:)(?=\S*(?:\d|[!@#$%^&*+=~_]\w))\S{3,}[^\s.,;:)"'”»`])''',
+    # "Password: x", "**Password:** x", "The password for the test is x", "will be x".
+    rf'(?:{A_CODE}[^\n:=]{{0,50}}?|{A_KEY}{MARKUP}*)(?:\s*[:=](?:\s|{MARKUP})*+|\s+(?:is|are|will be|est|sont|sera|seront)\s+(?:{MARKUP})*+){OPENING}{VALUE}',
+    # "Password - x", and "Password for the test - x", but not "The policy on passwords changes - 2026".
+    rf'(?:{A_CODE}|{A_KEY}){MARKUP}*(?:[ \t]+(?:for|of|to|de|du|des|pour)\b[^\n:=|–—-]{{0,40}}?)?[ \t]+[-–—][ \t]+{MARKUP}*+{OPENING}{VALUE}',
+    # The next cell of a table.
+    rf'(?:{A_CODE}|{A_KEY})[^\n:=|\]]{{0,50}}\|[ \t]*{MARKUP}*+{OPENING}{CELL}',
     r'(-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z))',
     r'\b((?:AKIA|ASIA)[0-9A-Z]{16}|gh[pousr]_\w{20,}|github_pat_\w{20,}|glpat-[\w-]{20,}|sk-[\w-]{20,}|xox[abeprs]-[\w-]{10,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]+)',
     r'://([^\s/:@]+:[^\s/@]+)@')]
@@ -187,9 +196,7 @@ def holds_secret(value):
 
 def same_message(one, other):
     """Whether two texts are one message, but for what was cut from either."""
-    if one == other:
-        return True
-    return any(GAP.search(cut) and re.fullmatch('.+?'.join(map(re.escape, GAP.split(cut))), whole, re.S) for cut, whole in ((one, other), (other, one)))
+    return one == other or wiki.is_cut_from(one, other, GAP) or wiki.is_cut_from(other, one, GAP)
 
 
 # --- What the agent asks --------------------------------------------------------------------------
