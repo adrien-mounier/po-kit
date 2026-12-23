@@ -82,7 +82,11 @@ def make(folder, repository, missing):
         program(programs, 'python3.12', f'exec "{sys.executable}" "$@"\n')
     write(home / '.gitconfig', f'[url "{Path(repository).resolve().as_posix()}"]\n\tinsteadOf = {ADDRESS}\n')
     pythons = subprocess.run([uv, 'python', 'dir'], stdout=subprocess.PIPE, check=True).stdout.decode('utf-8').strip()
-    folders = [in_bash(programs), *(['/mingw64/bin'] if WINDOWS else []), '/usr/bin', '/bin']
+    folders = [in_bash(programs), '/usr/bin', '/bin']
+    if WINDOWS:
+        # Git for Windows holds its programs in a folder whose name is not the same on every machine.
+        held = subprocess.run(['git', '--exec-path'], stdout=subprocess.PIPE, check=True).stdout.decode('utf-8').strip()
+        folders.insert(1, in_bash(Path(held).parents[1] / 'bin'))
     environment = {'HOME': in_bash(home), 'USERPROFILE': home.as_posix(), 'APPDATA': (home / 'AppData' / 'Roaming').as_posix(),
                    'LOCALAPPDATA': (home / 'AppData' / 'Local').as_posix(), 'USERNAME': 'po', 'USER': 'po',
                    # Claude Code asks its user before it writes in a folder named .claude, and nobody is there to answer.

@@ -1,6 +1,7 @@
 """What the kit ships: the empty workspace template and its defaults, the routines, and the names no
 file of the kit may hold. A pattern starts with (?i) where PowerShell's
 -match, which ignores case, found it."""
+import fnmatch
 import os
 import re
 import subprocess
@@ -263,6 +264,12 @@ Look after the kit     "update" · "backup" · "restore" · "report a problem"
                                       '# Blockers and decisions expected from the sponsor', '# Team capacity', '# Not covered this week'], blocks)
                 if language.stem == 'fr':
                     self.assertEqual(['# Avancement et engagements', '# Valeur apportée'], blocks[1:3])
+
+    def test_the_cloud_runs_every_test_file_on_windows_once_whichever_its_part(self):
+        parts = re.findall("'([^']+)'", re.search(r'part: \[(.+)\]', text_of(KIT / '.github' / 'workflows' / 'tests.yml'))[1])
+        files = [path.name for path in (KIT / 'tests').glob('test*.py')]
+        self.assertEqual({}, {name: held for name in files if len(held := [part for part in parts if fnmatch.fnmatchcase(name, part)]) != 1})
+        self.assertEqual([], [part for part in parts if not fnmatch.filter(files, part)])
 
 
 if __name__ == '__main__':
