@@ -129,6 +129,29 @@ class BackupTests(unittest.TestCase):
                 self.assertTrue(listed['history'])
                 self.assertIn('Left out: 3 file(s) of the exported mail, chat messages and tickets', said)
 
+    def test_exported_mail_is_never_kept_in_silence_once_the_workspace_has_come_from_a_windows_machine_to_a_mac(self):
+        there = 'C:\\Users\\po\\PO workspace'
+        for how, places in (('the old place known', [there]), ('the old place unknown', [])):
+            with self.subTest(how):
+                workspace = new_workspace(self)
+                write_file(workspace / 'exports' / 'mail' / '1.md', MESSAGE)
+                # What the kit on Windows remembered, and what the connections still say.
+                write_file(workspace / '.git' / 'po-kit-message-folders.json',
+                           json.dumps({'folders': [f'{there}\\exports\\mail'], 'places': places, 'own': []}))
+                exports(workspace, mail='C:/Users/po/PO workspace/exports/mail')
+                place = with_place(self, workspace)
+
+                run = po(workspace, 'backup')
+                if places:
+                    self.assertEqual(0, run.returncode, run.stdout)
+                else:
+                    self.assertEqual(1, run.returncode, run.stdout)
+                    self.assertIn('backup own "exports/mail"', run.stdout)
+                    succeeded(self, workspace, 'backup', 'exported', 'exports/mail')
+
+                with zipfile.ZipFile(next(place.iterdir())) as archive:
+                    self.assertNotIn('files/exports/mail/1.md', archive.namelist())
+
     def test_exported_mail_is_left_out_once_the_workspace_has_moved_however_its_folder_was_named_and_whatever_became_of_the_old_place(self):
         for how, named, by_a_command, copied, saved in (
                 ('moved, a command having run before', '{}/exports/mail', True, False, False),

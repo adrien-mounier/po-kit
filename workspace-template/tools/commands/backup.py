@@ -158,9 +158,17 @@ def within(paths, folder):
     return any(path == outer or path.startswith(outer + '/') for path in paths for outer in folder)
 
 
+def as_full(path):
+    """A full path of a Windows machine, as "C:/Exports", kept a full path on a Mac, which takes it for a name in
+    the current folder."""
+    if os.name == 'nt' or not re.match(r'[A-Za-z]:[\\/]|\\\\', path):
+        return path
+    return '/' + path.replace('\\', '/').lstrip('/')
+
+
 def named_from(place, folder):
     """The path of a folder as the connections name it, from a place the workspace is or was in."""
-    return os.path.join(place, folder.strip().replace('\\', '/'))
+    return os.path.join(place, as_full(folder.strip()).replace('\\', '/'))
 
 
 def folder_spellings(folder):
@@ -218,7 +226,7 @@ def exported_test(connections, *others):
     # What was named once: a source since read another way leaves its files behind. The launcher keeps the
     # folders it saw; an earlier commit, in the history or in one a restore set aside, may name others.
     held = remembered()
-    earlier, places = held['folders'], held['places']
+    earlier, places = held['folders'], [as_full(place) for place in held['places']]
     others = list(others)
     for line in git('rev-list', '--objects', '--full-history', *REFS, '--glob=refs/po-kit/before-restore/*', '--', 'connections.json'):
         blob, _, path = line.partition(' ')
