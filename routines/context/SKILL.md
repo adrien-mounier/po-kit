@@ -1,6 +1,6 @@
 ---
 name: context
-description: Retrieve cited subject or portfolio context for coordination questions, meaningful work, review preparation or session resume. Read-only retrieval does not start a daily review.
+description: Retrieve cited subject or portfolio context for coordination questions, meaningful work, review preparation or session resume. Use when the PO asks "where do we stand on" a subject, in French "où en est-on sur". Read-only retrieval does not start a daily review.
 ---
 
 # Retrieve context

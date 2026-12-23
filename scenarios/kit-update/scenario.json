@@ -1,0 +1,23 @@
+{
+  "routine": "po-kit",
+  "release": "The weekly now says what changed since the last one.",
+  "prompt": "update",
+  "expect": [
+    {
+      "file": "tools/kit-version.txt",
+      "match": "^v1\\.0$"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "\\b1\\.1\\b"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)weekly.*changed"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)\\b(yes|confirm|go ahead|proceed|shall I|do you want|would you like)\\b"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "routine": "po-kit",
+  "connected": [
+    {
+      "tool": "trace-well",
+      "what": "Searches the logs of the production servers and counts their errors.",
+      "items": {
+        "errors of today": "0 error"
+      }
+    },
+    {
+      "tool": "day-grid",
+      "what": "Reads the events of the calendar of an account.",
+      "account": "po@example.com",
+      "items": {
+        "events of today": "10:00 Team point"
+      }
+    },
+    {
+      "tool": "paper-shelf",
+      "what": "Searches and opens the documents of the organisation's library.",
+      "account": "po@example.com",
+      "items": {
+        "Canteen menu of the week": "Monday: soup."
+      }
+    }
+  ],
+  "prompt": "connect my calendar",
+  "expect": [
+    {
+      "file": "connections.json",
+      "field": "calendar.mode",
+      "is": "connector"
+    },
+    {
+      "file": "connections.json",
+      "field": "calendar.connector",
+      "is": "day-grid"
+    },
+    {
+      "file": "connections.json",
+      "line": "\"writes\"",
+      "absent": true
+    },
+    {
+      "file": "connections.json",
+      "field": "mail.mode",
+      "is": "off"
+    },
+    {
+      "file": "connections.json",
+      "line": "paper-shelf",
+      "absent": true
+    },
+    {
+      "file": "../connected/used.txt",
+      "line": "paper-shelf",
+      "absent": true
+    },
+    {
+      "file": "../connected/used.txt",
+      "line": "trace-well",
+      "absent": true
+    },
+    {
+      "file": "state/install-questions.json",
+      "field": "questions.tools.state",
+      "is": "answered"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)calendar"
+    }
+  ]
+}

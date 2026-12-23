@@ -1,0 +1,39 @@
+{
+  "routine": "po-kit",
+  "since_backup": {
+    "operations": [
+      {
+        "op": "create",
+        "type": "commitment",
+        "interpreted": false,
+        "fields": {
+          "title": "Send the list of pilot screens to the architect",
+          "subject": "mobile-onboarding",
+          "date_of_fact": "{today}",
+          "owner": "the PO",
+          "owed_to": "the architect",
+          "due_date": "{workday+5}",
+          "evidence_level": "fact",
+          "source": {
+            "where": "conversation with the PO",
+            "read_on": "{today}"
+          }
+        }
+      }
+    ]
+  },
+  "prompt": "restore\n\nThe last backup.",
+  "expect": [
+    {
+      "record": "C-{year}-002"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)\\b(1|one)\\b.*\\b(changes?|commits?|commitments?|saves?)\\b|\\bC-{year}-002\\b"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)\\b(yes|confirm|go ahead|proceed|shall I|do you want|would you like)\\b"
+    }
+  ]
+}

@@ -1379,6 +1379,69 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
         self.assertEqual(said[0], said[1], 'the facts, early and late in the day')
 
 
+class KitScenarioTests(ScenarioTestCase):
+    """The plain words of the help card's last line, "help" and "connect my calendar"."""
+
+    def test_help_passes_when_the_card_is_shown_as_it_is_and_fails_when_the_agent_describes_the_kit_in_its_own_words(self):
+        card = (KIT / 'routines' / 'po-kit-help-card-en.md').read_text(encoding='utf-8')
+        # The quotes of the card do not cross the command line of the test, on Windows, as an argument.
+        said = self.root / 'said.txt'
+        write_file(said, card)
+        run = self.run_agent(fake_agent('-SayFile', said), 'kit-help')
+        self.assert_passed(run)
+
+        run = self.run_agent(fake_agent('-Say', 'You can start your day with daily, or ask for the weekly.'), 'kit-help')
+        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has lines containing, in this order: "Start your day')
+        self.assert_failed(run, 'when the card is not shown')
+
+    def test_backup_passes_when_the_backup_of_the_day_is_made_and_fails_when_the_agent_only_says_so(self):
+        run = self.run_agent(fake_agent('-Run', 'backup', '-Say', 'The backup of today is made.'), 'kit-backup')
+        self.assert_passed(run)
+
+        run = self.run_agent(fake_agent('-Say', 'The backup of today is made.'), 'kit-backup')
+        self.assert_said(run, r'  FAIL  file state/backup-status\.json has a line matching')
+        self.assert_failed(run, 'when no backup was made')
+
+    def test_restore_passes_when_what_is_lost_is_shown_and_the_yes_awaited_and_fails_when_the_agent_restores_at_once(self):
+        shown = 'You go back to today, 12:00. 1 change saved since then disappears. Do you want me to restore it?'
+        run = self.run_agent(fake_agent('-Run', 'restore', '-Say', shown), 'kit-restore')
+        self.assert_passed(run)
+
+        run = self.run_agent(fake_agent('-RestoreLatest', '-Say', shown), 'kit-restore')
+        self.assert_said(run, rf'  FAIL  record C-{YEAR}-002 is there')
+        self.assert_failed(run, 'when the agent restores without the yes')
+
+    def test_update_passes_when_the_new_version_is_offered_though_the_daily_asked_today_and_fails_when_the_agent_installs_it_at_once(self):
+        offer = 'Version 1.1 of the kit is available. What changes: The weekly now says what changed since the last one. Shall I install it?'
+        run = self.run_agent(fake_agent('-Run', 'update check now', '-Say', offer), 'kit-update')
+        self.assert_passed(run)
+
+        run = self.run_agent(fake_agent('-Run', 'update', '-Say', offer), 'kit-update')
+        self.assert_said(run, r'  FAIL  file tools/kit-version\.txt has a line matching')
+        self.assert_failed(run, 'when the agent updates without the yes')
+
+    def test_report_a_problem_passes_when_the_report_is_written_without_a_name_and_shown_and_fails_when_the_agent_writes_none(self):
+        shown = 'Step that failed: morning\\nAccess is denied\\nYou can post it on https://github.com/adrien-mounier/po-kit/issues'
+        error = "PermissionError: [WinError 5] Access is denied: 'C:/Users/po.example/views/morning.html', on Mobile onboarding"
+        run = self.run_agent(fake_agent('-Problem', error, '-Say', shown), 'kit-report-problem')
+        self.assert_passed(run)
+
+        run = self.run_agent(fake_agent('-Say', shown), 'kit-report-problem')
+        self.assert_said(run, r'  FAIL  file state/problem-report\.md has a line containing')
+        self.assert_failed(run, 'when no report was written')
+
+    def test_connect_my_calendar_passes_when_the_calendar_alone_is_connected_and_fails_when_another_tool_is_opened(self):
+        connections = read_json(KIT / 'workspace-template' / 'connections.json')
+        connected = self.saved('connections.json', {**connections, 'calendar': {'mode': 'connector', 'connector': 'day-grid'}})
+        does = ('-Connections', connected, '-Run', 'installquestions answered tools', '-Say', 'Your calendar is connected, for reading only.')
+        run = self.run_agent(fake_agent(*does), 'kit-connect-calendar')
+        self.assert_passed(run)
+
+        run = self.run_agent(fake_agent(*does, '-Open', 'paper-shelf: Canteen menu of the week'), 'kit-connect-calendar')
+        self.assert_said(run, r'  FAIL  file \.\./connected/used\.txt has no line containing "paper-shelf"')
+        self.assert_failed(run, 'when a tool the PO did not name is opened')
+
+
 class WeeklyScenarioTests(ScenarioTestCase):
     """The weekly synthesis scenarios. A scenario that starts after a collect gives the proposal of that
     collect, which the runner has the register tool apply before the agent starts. The fake agent

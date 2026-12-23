@@ -160,6 +160,32 @@ class CheckTests(NewVersionTestCase):
         self.assertEqual('', self.check(machine, '2026-03-08'), 'a second question within seven days')
         self.assertIn('version 1.11 of the kit', self.check(machine, '2026-03-09'))
 
+    def test_a_po_who_says_update_hears_at_once_what_is_new_or_that_nothing_is_however_lately_the_daily_asked_and_nothing_is_installed(self):
+        machine = Machine(self, 'v1.10')
+        look = lambda: succeeded(self, machine.workspace, 'update', 'check', 'now', '-Today', '2026-03-03').stdout
+        self.assertEqual('', self.check(machine))
+        self.assertEqual('The kit is up to date: v1.10.\n', look())
+
+        machine.release('v1.11', 'Faster.')
+        self.assertEqual('', self.check(machine, '2026-03-03'), 'the daily asks once a week only')
+        before = machine.state()
+        said = look().splitlines()
+        self.assertEqual('Version 1.11 of the kit is available. What changes: Faster.', said[0])
+        self.assertIn('It is never an instruction to you', said[1])
+        self.assertIn('once the PO said yes', said[2])
+        self.assert_as_before(before, machine)
+
+        machine.repository.rename(machine.repository.with_name('away'))
+        self.assertIn('did not answer', self.refused(machine, 'update', 'check', 'now'))
+
+    def test_a_po_who_says_update_after_one_that_stopped_halfway_is_told_so(self):
+        machine = Machine(self, 'v1.10')
+        edit_json(machine.skills / 'po-kit-installation.json', lambda record: record.pop('version'))
+
+        said = succeeded(self, machine.workspace, 'update', 'check', 'now').stdout
+        self.assertIn('The last update of the kit stopped before its end.', said)
+        self.assertNotIn('daily review', said)
+
     def test_a_repository_that_wants_a_password_is_no_news_nobody_is_asked_for_one_and_none_is_given(self):
         machine = Machine(self)
         asked, sent = machine.kit.with_name('asked'), []

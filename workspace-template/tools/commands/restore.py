@@ -66,7 +66,7 @@ def places(r):
 def show_list(r):
     looked = places(r)
     given = field(r.settings, 'backup_folder')
-    if looked == [WORKSPACE.parent] and given:
+    if given and backup.place_or_beside(r.settings)[1]:
         say(f'The backup place cannot be used: {given}. It is backup_folder in settings.json.')
     elif not given:
         say('No backup place is set. It is backup_folder in settings.json.')

@@ -88,6 +88,39 @@ class KitTests(unittest.TestCase):
                 self.assertRegex(opening.group(1), rf'(?im)^name: {re.escape(routine.name)}\s*$')
                 self.assertRegex(opening.group(1), r'(?im)^description: \S')
 
+    def test_every_request_of_the_help_card_starts_one_routine_and_every_routine_a_po_starts_is_on_it_in_each_language(self):
+        cards = {path.stem.removeprefix('po-kit-help-card-'): text_of(path) for path in (KIT / 'routines').glob('po-kit-help-card-*.md')}
+        self.assertEqual({path.stem for path in (TEMPLATE / 'tools' / 'labels').glob('*.json')}, set(cards), 'languages of the card')
+        self.assertIn("""
+Start your day         "daily"
+Note something         just tell me, or paste your notes
+Where things stand     "where do we stand on the supplier portal?"
+Weekly for your boss   "weekly"
+A new request          "new subject"
+Committee slides       "steering pack"
+Tickets                "reword ticket 142"
+Look after the kit     "update" · "backup" · "restore" · "report a problem"
+""", cards['en'])
+
+        # What the PO says to start a routine is quoted in its description, by which a session picks it.
+        said = {folder.name: re.findall('"([^"]+)"', re.search('(?m)^description: (.+)$', text_of(folder / 'SKILL.md'))[1])
+                for folder in (KIT / 'routines').iterdir() if folder.is_dir()}
+        for language, card in cards.items():
+            with self.subTest(language=language):
+                lines = [line for line in card.splitlines() if line.strip() and not line.startswith('```')]
+                self.assertEqual([], [line for line in lines if len(line) > 80], 'lines too long for one screen')
+                self.assertEqual(1, sum(not re.search('["«]', line) for line in lines), 'notes, the one line with nothing to say word for word')
+                requests = re.findall('"([^"]+)"|« ([^»]+) »', card)
+                started = {request: [name for name, starts in said.items() if any(request.startswith(start) for start in starts)]
+                           for request in map(''.join, requests)}
+                self.assertEqual(10, len(started), started)
+                self.assertEqual({}, {request: names for request, names in started.items() if len(names) != 1}, 'requests that start no routine, or two')
+                # capture is that line; collect and morning are what "daily" does first and last.
+                self.assertEqual(set(said), {name for names in started.values() for name in names} | {'capture', 'collect', 'morning'})
+        daily = text_of(KIT / 'routines' / 'daily' / 'SKILL.md')
+        self.assertIn('follow the collect routine', daily)
+        self.assertIn('do steps 1 and 2 of the morning routine', daily)
+
     def test_every_file_beside_the_routines_is_a_reference_they_share_named_with_the_kits_prefix(self):
         references = [path.name for path in (KIT / 'routines').iterdir() if path.is_file()]
         self.assertIn('po-kit-workspace-resolution.md', references)
