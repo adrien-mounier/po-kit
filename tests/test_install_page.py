@@ -2,11 +2,12 @@
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 import unittest
 
-from helpers import IDENTITY, KIT, git, read_json, temporary_folder
+from helpers import IDENTITY, KIT, edit_json, git, new_workspace, read_json, temporary_folder, write_file
 
 sys.dont_write_bytecode = True
 import install_page  # noqa: E402  the program the cloud runs on a machine without uv
@@ -74,6 +75,59 @@ class PageTests(unittest.TestCase):
                               ('## "show me on an example"', 'routines/po-kit/SKILL.md')):
             self.assertIn(heading, text_of(file))
 
+    def run_line(self, line, places):
+        for name, place in places.items():
+            line = line.replace(f'<{name}>', Path(place).as_posix() if isinstance(place, Path) else place)
+        self.assertNotRegex(line, '<[a-z]', 'a place that the test does not know')
+        words = shlex.split(line)
+        # The Python of the test, since uv would look for its own in the home folder that stands for the PO's.
+        words = [sys.executable, '-B', *words[words.index('python') + 1:]] if words[0] == 'uv' else words
+        home = str(places.get('home', ''))
+        return subprocess.run(words, cwd=temporary_folder(self), capture_output=True, encoding='utf-8',
+                              env={**os.environ, **({'HOME': home, 'USERPROFILE': home} if home else {})})
+
+    def test_the_problem_report_of_an_install_holds_no_name_of_the_pos_work_whether_their_workspace_is_there_yet_or_not(self):
+        workspace, home = new_workspace(self), temporary_folder(self)
+        edit_json(workspace / 'settings.json', lambda settings: settings.update(clients=['harbour lagoon']))
+        for place, marked in ((workspace, 'The restore failed for [name]'), (home / 'PO workspace', 'The restore failed for ')):
+            with self.subTest(place=place.name):
+                write_file(home / 'po-kit-error.txt', 'The restore failed for Harbour Lagoon\n')
+                run = self.run_line(install_page.command('problem_report.py'), {
+                    'kit': KIT, 'home': home, 'workspace': place, 'the step that failed': 'step 7', 'your name and version': 'the fake agent'})
+                self.assertEqual(0, run.returncode, run.stderr)
+                written = Path(run.stdout.splitlines()[0].partition(': ')[2])
+                text = written.read_text(encoding='utf-8')
+                self.assertIn(marked, text)
+                self.assertNotRegex(text, '(?i)harbour|lagoon')
+                self.assertTrue(written.is_relative_to(workspace if place == workspace else home), written)
+
+    def test_before_the_kit_is_deleted_the_page_has_the_agent_look_for_anything_in_its_folder_that_is_not_the_kits(self):
+        kit = temporary_folder(self) / 'PO Kit'
+        git(kit.parent, 'clone', '-q', KIT, kit)
+        # A PO's own setting must not hide what is there.
+        git(kit, 'config', 'status.showUntrackedFiles', 'no')
+        removal = text_of('INSTALL.md').split('## Remove the kit')[1]
+        look = install_page.command('git -C "<kit>" status')
+        self.assertIn(look, removal)
+        self.assertLess(removal.index(look), removal.index('delete the folder'), 'looked at after it is deleted')
+        self.assertEqual('', self.run_line(look, {'kit': kit}).stdout, 'the kit alone')
+
+        own = {'PO workspace': kit / 'PO workspace' / 'settings.json', 'scratch': kit / '.scratch' / 'plan.md', 'Backups': kit / 'docs' / 'Backups' / 'copy.zip'}
+        for path in own.values():
+            write_file(path, 'Mine.')
+        git(kit / 'PO workspace', 'init', '-q')
+        said = self.run_line(look, {'kit': kit}).stdout
+        for name in own:
+            self.assertIn(name, said)
+
+    def test_the_optional_answers_given_with_a_backup_to_bring_back_are_put_in_place_too(self):
+        page = text_of('INSTALL.md')
+        seventh, eighth = page.split('## 7. ')[1].split('\n## 8. ')
+        self.assertNotIn('nor for a backup', seventh)
+        self.assertIn('they are newer than the backup', seventh)
+        self.assertIn('one they skipped changes nothing', seventh)
+        self.assertRegex(eighth.split('\n## ')[0], r'\*\*a backup\*\*: .*which of their answers')
+
     def test_the_readme_gives_the_sentence_and_no_document_has_the_po_type_an_install_command(self):
         readme = ' '.join(text_of('README.md').replace('\n>', ' ').split())
         self.assertTrue(SENTENCE in readme, 'the README does not give the sentence')
@@ -83,9 +137,13 @@ class PageTests(unittest.TestCase):
             for typed in ('install.py -Workspace', 'install.py" -Workspace', 'astral.sh/uv/install', 'winget install', 'xcode-select --install', 'git clone'):
                 self.assertNotIn(typed, text_of(name), name)
 
-    def test_a_po_who_only_took_the_example_is_led_from_the_words_they_are_given_to_the_questions_of_the_page(self):
+    def test_a_po_who_only_took_the_example_is_led_by_daily_alone_to_the_questions_of_the_page_with_nothing_more_to_say(self):
         said = 'Set up my own PO workspace'
-        self.assertIn(f'`{said}`', text_of('routines/po-kit-workspace-resolution.md'))
+        self.assertIn('(../po-kit-workspace-resolution.md)', text_of('routines/daily/SKILL.md'))
+        self.assertIn(f'On "daily", do not stop: go straight on to "{said}" in [the routine that looks after the kit](po-kit/SKILL.md)',
+                      text_of('routines/po-kit-workspace-resolution.md'))
+        for name in ('routines/po-kit-tour.md', 'routines/po-kit/SKILL.md'):
+            self.assertNotIn('has you say to a PO who has none', text_of(name), 'another sentence for the PO to say')
         routine = text_of('routines/po-kit/SKILL.md')
         self.assertIn(f'"{said}"', routine.split('---')[1], 'a session that hears it does not pick the routine')
         self.assertIn(f'## "{said}"', routine)

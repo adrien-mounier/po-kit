@@ -165,7 +165,9 @@ Done when the command says that the kit is installed, or the workspace is back.
 
 ## 7. Put the optional answers in place
 
-Not for the example nor for a backup. Read "The questions of the installation" and "The settings" in `<workspace>/AGENTS.md`, and do what they say for each of questions 5 to 7 that the PO answered. A skipped one needs nothing: the kit asks it once more, another day. The time zone is the computer's: do not ask the PO about it.
+Not for the example. Read "The questions of the installation" and "The settings" in `<workspace>/AGENTS.md`, and do what they say for each of questions 5 to 7 that the PO answered. A skipped one needs nothing: the kit asks it once more, another day. The time zone is the computer's: do not ask the PO about it.
+
+**With a backup brought back**, their answers take the place of what it holds: they are newer than the backup. There, one they skipped changes nothing.
 
 ## 8. Start
 
@@ -174,7 +176,7 @@ Not for the example nor for a backup. Read "The questions of the installation" a
 3. Go on at once, in this same turn, reading the file by its path. The install ends with the first question of what follows, not with a report:
    - **notes, or none**: asking for the install was asking for the first daily, so start it without waiting for the word. Hold it as `<skills>/daily/SKILL.md` says, for about 15 minutes; the notes they gave are its notes;
    - **the example**: do step 2 of "show me on an example" in `<skills>/po-kit/SKILL.md`;
-   - **a backup**: give them what the restore printed, and offer a "daily".
+   - **a backup**: give them what the restore printed, say in a line which of their answers now stand in place of the backup's, and offer a "daily".
 
 ## When a program cannot be installed
 
@@ -197,8 +199,10 @@ Then tell them that nothing of the kit was installed, that you kept their answer
 Correct the cause and run the step again. When you cannot, write the error as it was printed in `<home>/po-kit-error.txt`, then have the kit write a problem report:
 
 ```shell
-uv run --no-project --python 3.12 python "<kit>/workspace-template/tools/problem_report.py" --step "<the step that failed>" --agent "<your name and version>" --error-file "<home>/po-kit-error.txt"
+uv run --no-project --python 3.12 python "<kit>/workspace-template/tools/problem_report.py" --step "<the step that failed>" --agent "<your name and version>" --error-file "<home>/po-kit-error.txt" --workspace "<workspace>"
 ```
+
+Give `<workspace>` whether it is made yet or not: once it is there, the report knows by it the names of the PO's work, and takes them out.
 
 When Python does not run, write the report yourself, in `<home>/po-kit-problem-report.md`, with `[name]`, `[folder]` or `[address]` in place of every name, folder, address and password:
 
@@ -218,7 +222,7 @@ When Python does not run, write the report yourself, in `<home>/po-kit-problem-r
 <the error as it was printed>
 ```
 
-Delete `po-kit-error.txt`, show the PO the whole report, and give them the address where they can post it: https://github.com/adrien-mounier/po-kit/issues. Only they post it, or pass it on.
+Delete `po-kit-error.txt`, then read the report: where the name of a person, a client, an organisation or a subject is left, put `[name]` in its place. Then show the PO the whole of it, correct what they still find in it, and give them the address where they can post it: https://github.com/adrien-mounier/po-kit/issues. Only they post it, or pass it on.
 
 ## Remove the kit
 
@@ -231,6 +235,12 @@ Say what goes and what stays, and wait for the PO's yes. `<skills>/po-kit-instal
    ```
 
 2. In `<skills>`, delete what `installed` lists, and nothing else: a file, or a folder that holds `installed-by-po-kit.txt`. Then delete `po-kit-installation.json`, and `po-kit-install` when it is there.
-3. Delete the folder `kit` names.
+3. Look at what the folder `kit` names holds besides the kit:
+
+   ```shell
+   git -C "<kit>" status --short --ignored --untracked-files=normal
+   ```
+
+   When it prints nothing, delete the folder. When it prints a line or fails, the folder may hold the PO's own, as a workspace, an example, a backup or a file: delete nothing in it, and tell the PO where it is and what it holds.
 
 **The workspace stays where it is**, with all of the PO's work: tell them where. uv and Git stay too, since other programs may use them.
