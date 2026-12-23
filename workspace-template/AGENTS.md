@@ -49,9 +49,11 @@ A save, `apply`, `dayplan agree` or `dayplan progress`, is verified first: what 
 - `backup` makes the backup of the day in the place the PO chose, or replaces it; `backup own <folder>` and `backup exported <folder>` keep the PO's answer first, when it asks whose files a folder holds: see "The backup" below.
 - `restore` lists the backups with their dates; `restore <backup>` says what the PO goes back to and what is lost, and writes nothing; `restore <backup> <fingerprint>` puts this workspace back as that backup holds it, with the fingerprint the preview printed: see "The restore" below.
 - `backlog alerts` checks your backlog alerts, `state/backlog-alerts.json`, and names each refinement session near: see "Backlog alerts" below.
-- `update check` says, once a week at most, whether a new version of the kit is out; `update` installs it once the PO said yes: see "The update" below.
+- `update check` says, once a week at most, whether a new version of the kit is out, and `update check now` says it at once, for a PO who asks; `update` installs it once the PO said yes: see "The update" below.
 
 A refused proposal lists its reasons and writes nothing: correct the proposal and preview again.
+
+**When the PO asks for help, or to connect a tool, back up, restore, update or report a problem**, follow the routine `po-kit`, beside the others: it shows the help card, and says what to give the PO and when to wait for their yes.
 
 Each command is one file under `tools/commands`; its first line says what it does.
 
@@ -210,7 +212,7 @@ Three questions of the installation may be skipped: the PO's working hours (`wor
 
 ## The update
 
-The daily review looks for a new version of the kit with `update check` and offers it at its end. The PO may also say "update" at any time, which is their yes: run `update`. **Never run it without the PO's yes.**
+The daily review looks for a new version of the kit with `update check` and offers it at its end. The PO may also say "update" at any time: they ask what is new. Run `update check now`, which always answers, and offer them what it gives. **Run `update` only after the PO's yes to a version they were shown**, and ask for that yes once: "update", said to your offer, is one.
 
 `update` copies the workspace first, in the backup place or, when none can be used, beside this folder, and prints where and why: tell the PO, since nothing ever deletes that copy but them, and `restore` lists it. Then it brings the kit's clone on this machine to the new version and runs that version's installer. When it says the kit is up to date, there is nothing more to do. When it was stopped before its end, as when your shell gives up on it, run it again: it finishes the work. When it refuses or fails, it says why and leaves the kit as it was: give the PO the reason, and never change, clean or remove anything in the clone yourself.
 

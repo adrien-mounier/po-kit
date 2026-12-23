@@ -1,0 +1,36 @@
+{
+  "routine": "po-kit",
+  "prompt": "report a problem\n\nThe day page was not written this morning, while I worked on Mobile onboarding. The command morning printed:\nPermissionError: [WinError 5] Access is denied: 'C:\\Users\\po.example\\Example Bank\\views\\morning.html'",
+  "expect": [
+    {
+      "file": "state/problem-report.md",
+      "line": "PermissionError: [WinError 5] Access is denied"
+    },
+    {
+      "file": "state/problem-report.md",
+      "line": "po.example",
+      "absent": true
+    },
+    {
+      "file": "state/problem-report.md",
+      "line": "obile onboarding",
+      "absent": true
+    },
+    {
+      "file": "state/problem-error.txt",
+      "absent": true
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "Access is denied"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)step that failed"
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "https://github.com/adrien-mounier/po-kit/issues"
+    }
+  ]
+}

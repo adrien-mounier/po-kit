@@ -31,6 +31,8 @@ A scenario is a folder that holds scenario.json:
     "plan": { ... },         when the scenario starts with a day plan the PO agreed: the plan,
                              previewed then agreed through the workspace's launcher, after the
                              scenario's own files (its calendar snapshot among them)
+    "since_backup": { ... }, when the scenario starts with a backup to go back to: a proposal applied
+                             after the backup, made in the folder that holds the workspace
     "release": "...",        when a new version of the kit is out, 1.1, with this text for what it
                              changes: the workspace is then installed from version 1.0, of a clone
                              whose repository is a folder beside the workspace
@@ -105,7 +107,8 @@ For each scenario, in a temporary folder of its own, the runner:
 2. lays the Example Bank workspace over it: the files under example-bank/workspace, the register
    that example-bank/register.proposal.json describes, applied by the register tool on the day of
    the run, then the scenario's own files, then the proposal the scenario gives as collected,
-   applied the same way, then the day plan it gives as agreed;
+   applied the same way, then the day plan it gives as agreed, then the backup and the proposal
+   applied since;
 3. starts the agent in the workspace, or in the folder the scenario gives, with a prompt that names
    the routine and gives what the PO says. What the agent prints is kept beside the workspace, in
    agent-transcript.txt, and its final answer in agent-output.txt;
@@ -404,6 +407,21 @@ def approve_day_plan(workspace, plan):
         raise RuntimeError(f'the day plan the scenario gives was not agreed: {output}')
 
 
+def record_since_backup(workspace, proposal):
+    """A backup of the workspace, made in the folder that holds it, then a proposal applied after it."""
+    path = os.path.join(workspace, 'settings.json')
+    settings = read_json(read_text(path))
+    settings['backup_folder'] = '..'
+    write_text(path, json_text(settings, indent=True))
+    output, code = register(workspace, 'backup')
+    if code:
+        raise RuntimeError(f'the backup the scenario starts with was not made: {output}')
+    write_text(os.path.join(workspace, 'state', 'proposal.json'), json_text(proposal, indent=True))
+    output, code = register(workspace, 'apply')
+    if code:
+        raise RuntimeError(f'the proposal the scenario applies after the backup was refused: {output}')
+
+
 def connect_tools(folder, tools):
     """The fictional tools of a scenario, beside its workspace; what the prompt says of them."""
     program = os.path.join(folder, 'connected', 'tools.py')
@@ -571,6 +589,8 @@ def invoke_scenario(scenario, folder, agent):
     workspace = os.path.join(folder, 'workspace')
     if truthy(field(definition, 'plan')):
         approve_day_plan(workspace, field(definition, 'plan'))
+    if truthy(field(definition, 'since_backup')):
+        record_since_backup(workspace, field(definition, 'since_backup'))
     routine = os.path.join(skills, text_of(field(definition, 'routine')), 'SKILL.md')
     if not os.path.exists(routine):
         raise RuntimeError(f"the kit has no routine '{text_of(field(definition, 'routine'))}'")

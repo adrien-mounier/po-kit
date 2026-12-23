@@ -1,6 +1,6 @@
 ---
 name: weekly
-description: Generate the verified weekly synthesis, meeting presentation, private PO notes and single-slide email visual; retain agreed work for the next weekly. Use for weekly preparation, debrief reporting or a weekly visual to paste in email.
+description: Generate the verified weekly synthesis, meeting presentation, private PO notes and single-slide email visual; retain agreed work for the next weekly. Use when the PO says "weekly", for weekly preparation, debrief reporting or a weekly visual to paste in email.
 ---
 
 Read [workspace resolution](../po-kit-workspace-resolution.md), resolve the declared PO workspace, and read its local `AGENTS.md` and context. Paths below are relative to that workspace. Call the register tool as its `AGENTS.md` says. The presentation's layout is selected, so no design-choice question is needed.

@@ -1,6 +1,6 @@
 ---
 name: daily
-description: Hold the PO's daily review, on the whole portfolio or one subject, when the PO asks for a daily, a daily review, a point or an interactive briefing. Prepare inside a time budget, read the approved scopes, pick what deserves attention and say why, ask one question that matters at a time and keep the exact question that waits, capture what is established as the review goes, present and agree the day plan as a table of times and activities, raise the weekly's preparation ahead of time, and end, complete or partial, by writing the day page. Report-only requests use morning.
+description: Hold the PO's daily review, on the whole portfolio or one subject, when the PO says "daily", asks for a daily review, a point or an interactive briefing. Prepare inside a time budget, read the approved scopes, pick what deserves attention and say why, ask one question that matters at a time and keep the exact question that waits, capture what is established as the review goes, present and agree the day plan as a table of times and activities, raise the weekly's preparation ahead of time, and end, complete or partial, by writing the day page. Report-only requests use morning.
 ---
 
 # Daily review

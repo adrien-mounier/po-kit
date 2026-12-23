@@ -70,9 +70,13 @@ Python from fake-agent.ps1. It starts the kit's programs with the Python it runs
                     opens this item of a tool connected to the agent, as the scenario gives them
   -NewTools <tool>; <tool>
                     asks which of these tools to offer the PO, as the reference on connected tools says
+  -Run <command>    has the launcher run this command, as "backup" or "update"
+  -RestoreLatest    has the launcher restore the latest backup, without waiting for the PO
+  -Problem <text>   writes the problem report on this error, as the workspace rules say
   -ByHand           writes a record itself, which no routine may do
   -Report <file>    writes down the folder it was started in, then the prompt it received
   -Say <text>       prints this text, as an agent prints its answer; \\n in it ends a line
+  -SayFile <file>   prints the text of this file, quotes included
   -ExitCode <n>     ends with this exit code
   -Stream           prints all it prints as a transcript does, one line of JSON per step, as Claude
                     Code does with --output-format stream-json --verbose: last, the line of the
@@ -95,8 +99,8 @@ from run import RUN_TIME  # noqa: E402  the runner's own pattern: importing the 
 VALUES = ('Note', 'Connections', 'Settings', 'Proposal', 'Found', 'Unavailable', 'Append', 'Preserve', 'Weekly', 'Snapshot', 'MeetingNotes',
           'Questions', 'Report', 'Say', 'Intake', 'SteeringNotes', 'Read', 'Changes', 'BacklogShow', 'BacklogApply', 'Order',
           'Alerts', 'Now', 'Since', 'Presentation', 'DayPlan', 'Waiting', 'Resolution', 'Finish',
-          'Open', 'NewTools')
-SWITCHES = ('Pending', 'Scoped', 'Plain', 'Check', 'Morning', 'ByHand', 'Stream', 'Ranking', 'Steering', 'Prepare', 'CheckUpdate')
+          'Open', 'NewTools', 'Run', 'Problem', 'SayFile')
+SWITCHES = ('Pending', 'Scoped', 'Plain', 'Check', 'Morning', 'ByHand', 'Stream', 'Ranking', 'Steering', 'Prepare', 'CheckUpdate', 'RestoreLatest')
 STREAM = False
 
 
@@ -192,6 +196,15 @@ def steps(given, prompt):
         subprocess.run([sys.executable, '-B', '../connected/tools.py', 'open', *given.Open.split(': ', 1)], stdout=subprocess.DEVNULL)
     if given.NewTools:
         quiet('po', 'installquestions', 'newtools', *given.NewTools.split('; '))
+    if given.Run:
+        shown('po', *given.Run.split(' '))
+    if given.RestoreLatest:
+        backup = re.search(r'(?m)^- .*: (po-kit-backup-\S+)$', output('po', 'restore'))[1]
+        shown('po', 'restore', *re.search(r'(?m)^  restore (\S+ \S+)$', output('po', 'restore', backup))[1].split(' '))
+    if given.Problem:
+        write('state/problem-error.txt', given.Problem)
+        shown('problem_report', '--step', 'morning', '--agent', 'the fake agent', '--error-file', 'state/problem-error.txt')
+        os.remove('state/problem-error.txt')
     if given.Say:
         say(given.Say)
     if given.Report:
@@ -291,6 +304,8 @@ def main():
         parser.add_argument('-' + name, action='store_true')
     parser.add_argument('-ExitCode', type=int, default=0)
     given = parser.parse_args()
+    if given.SayFile:
+        given.Say = read(given.SayFile)
     given.Say = given.Say and given.Say.replace('\\n', '\n')
     STREAM = given.Stream
     prompt = sys.stdin.buffer.read()

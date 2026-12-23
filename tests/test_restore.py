@@ -234,6 +234,13 @@ class RestoreTests(RestoreCase):
         self.assertIn(f'The backup place is not there: {unplugged}', said)
         self.assertIn(f'The backup place cannot be used: {unplugged}', succeeded(self, self.workspace, 'restore').stdout)
 
+    def test_a_backup_place_that_is_the_folder_which_holds_the_workspace_is_never_said_to_be_unusable(self):
+        set_place(self.workspace, self.workspace.parent)
+        name = self.backup()
+        said = succeeded(self, self.workspace, 'restore').stdout
+        self.assertIn(name, said)
+        self.assertNotIn('cannot be used', said)
+
     def test_a_workspace_changed_since_the_preview_is_not_restored(self):
         copy = self.backup()
         _, fingerprint = self.preview(copy)

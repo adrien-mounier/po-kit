@@ -176,9 +176,9 @@ class CommandTests(PracticeTestCase):
     def test_backup_update_and_restore_refuse_a_practice_workspace_with_one_sentence_and_the_check_for_an_update_says_nothing(self):
         self.made()
         before = everything(self.root)
-        for command in ('backup', 'update', 'restore'):
+        for command in (['backup'], ['update'], ['update', 'check', 'now'], ['restore']):
             with self.subTest(command=command):
-                run = po(self.practice, command)
+                run = po(self.practice, *command)
                 self.assertEqual(1, run.returncode, run.stdout)
                 self.assertEqual('This is a practice workspace: it is never backed up, updated nor restored. Nothing was done.\n', run.stdout)
         self.assertEqual('', succeeded(self, self.practice, 'update', 'check').stdout)
