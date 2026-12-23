@@ -63,6 +63,9 @@ def make(folder, repository, missing):
     else:
         # A copy: nothing the agent does to it reaches the machine's own.
         shutil.copy2(uv, programs / os.path.basename(uv))
+    if not WINDOWS:
+        # A Mac may hold its Python 3.12 in a folder that this path leaves out, where uv then does not find it.
+        os.symlink(sys.executable, programs / 'python3.12')
     write(home / '.gitconfig', f'[url "{Path(repository).resolve().as_posix()}"]\n\tinsteadOf = {ADDRESS}\n')
     pythons = subprocess.run([uv, 'python', 'dir'], stdout=subprocess.PIPE, check=True).stdout.decode('utf-8').strip()
     folders = [in_bash(programs), *(['/mingw64/bin'] if WINDOWS else []), '/usr/bin', '/bin']
