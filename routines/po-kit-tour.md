@@ -27,6 +27,7 @@ Say in one line where you take it up. The notes are in `inbox/` until they are r
 - Your first line and your last answer say it: `This is the example: fictional work, in a folder apart from yours.`
 - The PO gives nothing of theirs: leave steps 3 and 4, open none of their tools, and plan the day without a meeting.
 - What they tell or paste of their real work is not recorded here: say that it goes in their own workspace, after the example.
+- It has a small wiki: when the PO asks how this fictional work goes, answer from it, as "The wiki" of its `AGENTS.md` says.
 - Your last answer offers to delete the example, as step 6 says.
 - When the PO stops before the end, "show me on an example" takes it up from there: their "daily" is for their own work.
 
@@ -131,6 +132,7 @@ Done when `state/day-plan.json` is agreed for today, or there is none to agree t
 5. Give your last answer, in this order:
    - what they have now, in a few lines: the subjects, the plan, the hours you assumed, and what waits for their next daily;
    - the full path of the day page, `views/morning.html`, which should now be open in their browser, and that the first backup is made, only when a place is set: without one, say nothing of backups;
+   - that you remember, in this one sentence: `I remember what you explain to me about how things work: ask me about it at any time.` On the example, this one in its place, its question as the help card has it: `In your own workspace, I remember what you explain to me about how things work. Try it here: ask me "how does a release go out?"`;
    - on the example only: that their next "daily" starts on their own work, and `Shall I delete the example? You can also say "delete the example" any other day.`;
    - **the help card, whole and last**: [the English one](po-kit-help-card-en.md) or [the French one](po-kit-help-card-fr.md), copied as it is, in its code block. Nothing comes after it, not even a question.
 

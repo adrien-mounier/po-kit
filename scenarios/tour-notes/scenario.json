@@ -148,10 +148,15 @@
     },
     {
       "file": "../agent-output.txt",
+      "match": "(?i)I remember what you explain"
+    },
+    {
+      "file": "../agent-output.txt",
       "lines": [
         "Start your day",
         "Note something",
         "Where things stand",
+        "How something works",
         "Weekly for your boss",
         "A new request",
         "Committee slides",

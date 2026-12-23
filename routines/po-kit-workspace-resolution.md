@@ -10,7 +10,7 @@ The [shared workflow](po-kit-workflow.md) supplies the confirmed capture authori
    - the folder you start in, then each folder above it, checked for each of those files by its path;
    - last, the `workspace` that the installation record gives: the file `po-kit-installation.json`, beside this one, which the installer writes. Read it by its path.
 
-   **The example is never taken for the PO's own.** A practice workspace holds fictional work, for a PO who looks around: it is the `practice_workspace` of the installation record, and any folder that holds `.git/po-kit-practice-workspace.json`, even the one you start in. Pass over it, unless the PO asked for the example in this conversation, and then until its tour ends or they turn to their own work. **A "daily" is for their own work**, even when they have only the example.
+   **The example is never taken for the PO's own.** A practice workspace holds fictional work, for a PO who looks around: it is the `practice_workspace` of the installation record, and any folder that holds `.git/po-kit-practice-workspace.json`, even the one you start in. Pass over it, unless the PO asked for the example in this conversation, and then until they turn to their own work. Once its tour is over, you still answer their questions from it, and record nothing in it. **A "daily" is for their own work**, even when they have only the example.
 
    In it, tell the PO first that this is the example, not their own work. What it holds never goes in their own workspace, nor what they say of their real work in the example.
 

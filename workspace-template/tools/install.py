@@ -15,8 +15,8 @@ For a new PO who only looks around, it makes a practice workspace, and removes i
     ... install.py -Practice <folder> -SkillsFolder <folder> [-Language en|fr]
     ... install.py -RemovePractice <folder>
 
-A practice workspace holds one fictional note, dated from today, and a mark in its .git. There is one at
-a time, in a new or empty folder apart from the PO's own workspace, with the routines beside it. It is
+A practice workspace holds one fictional note and a small wiki, dated from today, and a mark in its .git.
+There is one at a time, in a new or empty folder apart from the PO's own workspace, with the routines beside it. It is
 never updated. -RemovePractice deletes that folder whole, and refuses any other: one without the mark, a
 link to one, the PO's own workspace, one that holds something of theirs (practice.py).
 
@@ -312,6 +312,7 @@ def install():
         write_text(settings, text)
         if to_practise:
             practice.add_note(WORKSPACE, language, date.today())
+            practice.add_wiki(WORKSPACE, language, date.today())
         held = f'  Language:  {language}, and ' + (f'the time zone {zone}' if zone else "the time zone of the computer's clock")
         git('init', '-q')
         # The history keeps every file exactly as it was written.

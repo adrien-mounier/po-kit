@@ -12,7 +12,7 @@ A Product Owner or a Product Manager in any organisation, who follows a dozen su
 
 ## Product Purpose
 
-PO Kit turns a coding agent into the PO's assistant. The agent reads mail, calendar, tracker and chat, keeps a register of commitments, decisions, risks and subjects, and writes pages the PO reads: the morning page, the weekly presentation, the steering pack. Success is a PO who knows each morning what to do, hour by hour, and misses nothing that is late or waiting.
+PO Kit turns a coding agent into the PO's assistant. The agent reads mail, calendar, tracker and chat, keeps a register of commitments, decisions, risks and subjects, and writes pages the PO reads: the morning page, the weekly presentation, the steering pack. It also remembers what the PO explains about how things work, in a wiki they can question at any time. Success is a PO who knows each morning what to do, hour by hour, and misses nothing that is late or waiting.
 
 ## Positioning
 
@@ -28,6 +28,9 @@ Nothing reaches the register without the PO's yes, and no page changes anything:
 ## Capabilities and Constraints
 
 - The calendar is read-only: the agent never creates or moves an event.
+- The wiki holds what lasts: how things work, who decides what, what a term means, why something was decided. The agent writes it alone, and no page of it is offered for approval: the PO reads one line on what was added, and can correct it.
+- What the wiki was built from is kept whole: the PO's notes and words, and a copy of each mail, chat message or ticket that led to something, colleagues' included. The backups hold these copies too.
+- The PO can take something back: "do not save" when they say it, "forget that" later. The workspace's history and the earlier backups still hold what was forgotten.
 - A page cannot save anything. A tick made on a page would not reach the register, so the page offers "tell the agent" buttons instead of ticks.
 - A source that could not be read is said on the page, as a warning, never hidden.
 - Every example is fictional, with generic roles.

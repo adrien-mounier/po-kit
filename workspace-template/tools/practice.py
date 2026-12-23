@@ -1,5 +1,5 @@
 """The practice workspace, for a new PO who only looks around: the installer (install.py) makes one, which
-holds a fictional note, and removes it. Its mark is a file of its .git (register.PRACTICE), in no history and
+holds a fictional note and a small wiki, and removes it. Its mark is a file of its .git (register.PRACTICE), in no history and
 in no backup, so that no restore and no copied file ever marks the PO's own. Standard library only.
 """
 from datetime import date
@@ -19,6 +19,8 @@ from views import format_date
 TOOLS = Path(os.path.abspath(__file__)).parent
 # The dates of the note, in working days from today: the meeting was held on the last one before today.
 DATES = {'met': -1, 'list_due': 2, 'screen_due': 5, 'answer_due': 7}
+# Those of the wiki: its three sources, then its last check, so that the next one is not due yet.
+WIKI_DATES = {'explained': -6, 'told': -4, 'mailed': -3, 'checked': -1}
 
 
 def mark(folder, skills):
@@ -27,6 +29,16 @@ def mark(folder, skills):
     path = Path(folder, PRACTICE)
     path.parent.mkdir(parents=True)
     write_text(path, json.dumps({'skills_folder': Path(skills).as_posix()}, ensure_ascii=False) + '\n')
+
+
+def add_wiki(folder, language, today):
+    """Puts the fictional wiki and its raw sources in their folders, the dates of their names and texts set from today."""
+    days = {name: add_working_days(today.isoformat(), away) for name, away in WIKI_DATES.items()}
+    template = TOOLS / 'templates' / f'practice-wiki-{language}'
+    for path in template.rglob('*.md'):
+        copy = Path(folder, path.relative_to(template).as_posix().format(**days))
+        copy.parent.mkdir(exist_ok=True)
+        write_text(copy, path.read_text(encoding='utf-8').format(**days))
 
 
 def add_note(folder, language, today):
