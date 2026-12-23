@@ -134,6 +134,8 @@ def refused(tool, given, root):
 
 def guard():
     root = Path(os.path.abspath(__file__)).parents[1]
+    sys.stdin.reconfigure(encoding='utf-8')
+    sys.stderr.reconfigure(encoding='utf-8')
     asked = json.load(sys.stdin)
     tool, given = asked.get('tool_name', ''), asked.get('tool_input') or {}
     why = refused(tool, given, root)

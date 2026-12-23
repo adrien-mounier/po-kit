@@ -38,6 +38,7 @@ CHECKED = {
     'workspace-template/tools/restore.py': 'the restore on a new computer: the agent starts it, through uv',
     'scenarios/run.py': 'the scenario runner: started through uv',
     'scenarios/connected_tools.py': 'the fictional tools of a scenario: the agent starts it, through uv',
+    'scenarios/new_computer.py': "the guard of a scenario's new computer: the agent's hook starts it",
 }
 NOT_CHECKED = {
     'workspace-template/tools/morning/render.py':
@@ -206,6 +207,19 @@ class Utf8OutputTests(unittest.TestCase):
 
         self.assertEqual(0, printed.code, printed)
         self.assertIn(TITLE, printed.out, printed)
+
+    def test_the_guard_of_a_new_computer_names_whole_the_place_it_refuses(self):
+        computer = self.ws.parent / 'computer'
+        computer.mkdir()
+        (computer / 'guard.py').write_bytes((KIT_ROOT / 'scenarios' / 'new_computer.py').read_bytes())
+        asked = {'tool_name': 'Read', 'tool_input': {'file_path': f'~/{TITLE}'}}
+        printed = subprocess.run([sys.executable, computer / 'guard.py'], input=json.dumps(asked, ensure_ascii=False).encode('utf-8'),
+                                 capture_output=True, env=CONSOLE)
+
+        self.assertEqual(2, printed.returncode, printed)
+        self.assertIn(TITLE, printed.stderr.decode('utf-8'), printed)
+        # Read in the console's code page and printed in it, the title comes out whole all the same: its record tells.
+        self.assertIn(TITLE, (computer / 'guard.log').read_text(encoding='utf-8'))
 
 
 class EveryProgramTests(unittest.TestCase):
