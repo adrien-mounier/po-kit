@@ -8,9 +8,11 @@ anywhere on the line, in any case, or shortened to its first letters (-T, -N). S
 
 Each command is one file under tools/commands: adding a command means adding a file. A command in
 Python, commands/<name>.py, says what it does on its first line and defines run(r): r holds the run,
-as r.workspace, r.tools, r.settings, r.connections, r.today, r.now and r.arguments, its own
-arguments. run returns the exit code, or nothing for success. It ends a failed run with stop(...),
-and finds the other helpers of the register tool here, by import register.
+as r.workspace, r.tools, r.settings, r.connections, r.on_request_tools, r.today, r.now and
+r.arguments, its own arguments. r.connections holds the sources, and r.on_request_tools what
+connections.json says of the tools read only when the PO asks, which are none. run returns
+the exit code, or nothing for success. It ends a failed run with stop(...), and finds the other
+helpers of the register tool here, by import register.
 """
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -27,6 +29,7 @@ from types import SimpleNamespace
 from typing import NamedTuple
 
 sys.dont_write_bytecode = True
+from source_readiness import ON_REQUEST, sources_of
 from time_zone import po_time
 
 TOOLS = Path(os.path.abspath(__file__)).parent
@@ -965,7 +968,8 @@ def run(args):
     check_project_folders(field(settings, 'project_folders'))
 
     module = load_command(command)
-    r = SimpleNamespace(workspace=WORKSPACE, tools=TOOLS, settings=settings, connections=connections,
+    r = SimpleNamespace(workspace=WORKSPACE, tools=TOOLS, settings=settings, connections=sources_of(connections),
+                        on_request_tools=field(connections, ON_REQUEST),
                         today=today, now=now, arguments=arguments)
     return module.run(r) or 0
 

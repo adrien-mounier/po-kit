@@ -84,10 +84,11 @@ def new_workspace(test):
 
 
 def made_workspace(workspace):
-    """The template of the kit under test made a workspace at a new path."""
+    """The template of the kit under test made a workspace at a new path. Git packs nothing by itself there: it does when
+    the names of a few objects fall right, so with any change to a file of the kit, and a test may look for one unpacked."""
     shutil.copytree(KIT / 'workspace-template', workspace)
     for args in (['init', '-q', '-b', 'main'], ['config', 'user.name', 'PO Kit tests'],
-                 ['config', 'user.email', 'tests@example.com'], ['config', 'core.autocrlf', 'false'],
+                 ['config', 'user.email', 'tests@example.com'], ['config', 'core.autocrlf', 'false'], ['config', 'maintenance.auto', 'false'],
                  ['add', '-A'], ['commit', '-q', '-m', 'Empty workspace']):
         git(workspace, *args)
     return workspace

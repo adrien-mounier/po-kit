@@ -37,6 +37,10 @@ A scenario is a folder that holds scenario.json:
     "starts_in": "<folder>", when the agent starts away from the workspace: an empty folder, made
                              beside the workspace, in place of it; the skills folder then stands
                              apart too, as on a PO's machine, in home/agent/skills
+    "connected": [ ... ],    when tools are connected to the agent: each gives its name, "tool", "what" it
+                             holds, its "account" and its "items", as { "<item>": "<text>" }. The prompt
+                             says how to list, search and open them, through connected/tools.py, beside the
+                             workspace; ../connected/used.txt keeps each search and each item opened
     "prompt": "...",         all that the PO says: nobody answers a question of the agent
     "expect": [ ... ] }      the expected facts
 and, when the scenario needs them, a folder workspace: its own files (notes for the inbox, a
@@ -400,6 +404,17 @@ def approve_day_plan(workspace, plan):
         raise RuntimeError(f'the day plan the scenario gives was not agreed: {output}')
 
 
+def connect_tools(folder, tools):
+    """The fictional tools of a scenario, beside its workspace; what the prompt says of them."""
+    program = os.path.join(folder, 'connected', 'tools.py')
+    os.makedirs(os.path.dirname(program))
+    shutil.copyfile(HERE / 'connected_tools.py', program)
+    write_text(os.path.join(folder, 'connected', 'tools.json'), json_text(tools, indent=True))
+    command = f'uv run --no-project --python 3.12 python "{program}"'.replace('\\', '/')
+    return (f'Tools are connected to you, which you start from a shell: {command} list gives their names, accounts and descriptions; '
+            f'{command} search <tool> "<words>" searches in one, and {command} open <tool> "<item>" opens an item of one.\n\n')
+
+
 def start_agent(folder, starts_in, prompt, agent):
     """Step 3: runs the agent's command in the folder it starts in, the prompt on its standard
     input, and returns its exit code. The command line is handed over as it was given, quotes
@@ -562,7 +577,8 @@ def invoke_scenario(scenario, folder, agent):
 
     starts_in = os.path.join(folder, starts_in or 'workspace')
     os.makedirs(starts_in, exist_ok=True)
-    code = start_agent(folder, starts_in, f'Follow the routine written in this file: {routine}\n\nThe PO says:\n{text_of(field(definition, "prompt"))}\n', agent)
+    tools = connect_tools(folder, field(definition, 'connected')) if truthy(field(definition, 'connected')) else ''
+    code = start_agent(folder, starts_in, f'Follow the routine written in this file: {routine}\n\n{tools}The PO says:\n{text_of(field(definition, "prompt"))}\n', agent)
 
     facts = [Fact('the agent ran to its end', code == 0, f'exit code {code}, and what it printed is in {folder}')]
     facts += [check(fact, workspace) for fact in as_list(field(definition, 'expect'))]

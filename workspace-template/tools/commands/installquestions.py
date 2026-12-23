@@ -5,6 +5,8 @@
     installquestions declined <question>   the PO wants none: never asked again
     installquestions skipped <question>    the PO left it: asked once more, at the first daily review
                                            after the tour, then never again
+    installquestions newtools <tool> ...   of these tools connected to the agent, by name, which ones to
+                                           offer the PO: each is offered once
 
 The questions are working_hours, backup and tools. state/install-questions.json, which only this command
 writes, holds for each its state, answered, declined or skipped, the day it was recorded, "on", and for a
@@ -13,6 +15,10 @@ asked in this workspace. "tour" says whether the first daily review of the works
 during which nothing is due. A question the settings answer, by a backup place or by working hours other
 than the template's, is not asked. A workspace made before the kit asked these questions has no such file: only
 the backup is due there, once, from its first daily review after the update. None is due in a practice workspace.
+
+"tools_known" lists the names newtools was ever given: a tool in it, or in connections.json, is new no more.
+A tool that appears after the PO answered or skipped the question on the tools is offered once; none is to a
+PO who wants none. A workspace that never asked that question has its first look kept as known, not offered.
 """
 import json
 
@@ -27,7 +33,9 @@ QUESTIONS = {
                'whoever can open that folder can read it. It holds no mail, chat message or ticket exported to the workspace.',
                'write the full path of the folder first as backup_folder in settings.json, one that is already there and outside the workspace, '
                'then run backup'),
-    'tools': ('the tools to connect', 'Which of the tools connected to me may I read?', 'declare each one first in connections.json'),
+    'tools': ('the tools to connect', 'Which of the tools connected to me may I read? First read the reference '
+              'po-kit-connected-tools.md, beside the routines, and ask with the list it has you make: your tools sorted into Recommended, Useful when you ask '
+              'and Not recommended, none of them opened.', 'record each first as that reference says'),
 }
 # The working hours of the template, in every new workspace: nobody's answer.
 TEMPLATE_HOURS = [{'from': '09:00', 'to': '18:00'}]
@@ -49,6 +57,28 @@ def filled(settings):
                                       ('backup', text_of(field(settings, 'backup_folder')).strip())) if answer}
 
 
+def open_question(questions):
+    """Whether the question on the tools has still to be asked: until then its own list tells the PO of them."""
+    tools = questions.get('tools', {})
+    return tools.get('state') == 'skipped' and tools['times'] < 2
+
+
+def new_tools(r, kept, names):
+    """The tools of these names to offer the PO, in the order given; all of them are known from now on."""
+    known = kept.get('tools_known', [])
+    connected = [field(connection, 'connector') for connection in (r.connections.values() if isinstance(r.connections, dict) else ())]
+    connected += [field(tool, 'tool') for tool in (r.on_request_tools if isinstance(r.on_request_tools, list) else ())]
+    seen = {text_of(name).strip().casefold() for name in (*known, *connected)}
+    found = []
+    for name in names:
+        if name.casefold() not in seen:
+            seen.add(name.casefold())
+            found.append(name)
+    first_look = 'tools_known' not in kept and 'tools' not in kept['questions']
+    kept['tools_known'] = [*known, *found]
+    return [] if first_look or kept['questions'].get('tools', {}).get('state') == 'declined' else found
+
+
 def run(r):
     path = r.workspace / 'state' / 'install-questions.json'
     kept = read_json(path) if path.exists() else MADE_BEFORE
@@ -59,7 +89,8 @@ def run(r):
         for name in due:
             _, question, first = QUESTIONS[name]
             say(f'Ask the PO, {name}: {question}' + f' On an answer, {first}.')
-        say('One at a time, each recorded at once: installquestions answered, declined or skipped, then its name.' if due
+        say('One at a time, each recorded once the PO has replied: installquestions answered, declined or skipped, then its name. '
+            'skipped is the PO\'s word, never yours: while they have not replied, record nothing and let the question wait.' if due
             else 'No question of the installation is due now.')
         if len(due) < len(QUESTIONS):
             say(f'Do not ask the PO about {", ".join(about for name, (about, *_) in QUESTIONS.items() if name not in due)}.')
@@ -68,9 +99,19 @@ def run(r):
             assumed = ' and '.join(f"{period['from']} to {period['to']}" for period in hours)
             say(f'The PO has not given their working hours: when you propose the day, say that you assume the working hours {assumed}, '
                 'so that they can correct it in a word.')
+        if not is_practice() and not open_question(questions) and questions.get('tools', {}).get('state') != 'declined':
+            say('A tool connected to you since is another matter: look at the names of your tools as the reference po-kit-connected-tools.md, beside the '
+                'routines, says, then run installquestions newtools with the name of each useful one: it says which to offer the PO.')
+        return
+    names = [name.strip() for name in r.arguments[1:] if name.strip()]
+    if r.arguments[0] == 'newtools' and names:
+        found = new_tools(r, kept, names)
+        write_json(path, kept)
+        say(f'Offer the PO, once: {"; ".join(found)}.' if found else 'No new tool: say nothing of them to the PO.')
         return
     if len(r.arguments) != 2 or r.arguments[0] not in ('answered', 'declined', 'skipped') or r.arguments[1] not in QUESTIONS:
-        stop(f'installquestions takes answered, declined or skipped, then one of {", ".join(QUESTIONS)}. Nothing was recorded.')
+        stop(f'installquestions takes answered, declined or skipped, then one of {", ".join(QUESTIONS)}; '
+             'or newtools, then the name of each tool. Nothing was recorded.')
     state, name = r.arguments
     if state != 'skipped':
         questions[name] = {'state': state, 'on': r.today}

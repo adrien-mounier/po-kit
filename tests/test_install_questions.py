@@ -51,6 +51,8 @@ class InstallQuestionTests(unittest.TestCase):
 
         self.begin_daily(SECOND)
         self.assertEqual(EVERY, self.due(SECOND), 'at the second daily')
+        self.assertRegex(self.questions(day=SECOND), r'Ask the PO, tools: .*First read the reference po-kit-connected-tools\.md, .* sorted')
+        self.assertIn('while they have not replied, record nothing', self.questions(day=SECOND))
         self.questions('skipped', 'working_hours', day=SECOND)
         self.assertEqual(['backup', 'tools'], self.due(SECOND), 'after a second skip')
         self.questions('declined', 'backup', day=SECOND)
@@ -131,13 +133,57 @@ class InstallQuestionTests(unittest.TestCase):
         self.questions('answered', 'working_hours')
         self.assertNotIn('assume', self.questions(), 'after an answer')
 
+    def new_tools(self, *names, day=SECOND):
+        """The tools the command says to offer the PO, of those the agent found."""
+        offer = re.search(r'(?m)^Offer the PO, once: (.+)\.$', self.questions('newtools', *names, day=day))
+        return offer[1].split('; ') if offer else []
+
+    def looks_for_new_tools(self, day=SECOND):
+        return 'installquestions newtools' in self.questions(day=day)
+
+    def test_a_tool_offered_once_is_not_offered_again_and_one_that_appears_later_is_once(self):
+        self.assertEqual(['document library', 'mail connector'], self.new_tools('document library', 'mail connector', day=TOUR), 'the list at the installation')
+        self.questions('answered', 'tools')
+        self.hold_the_tour()
+        self.assertTrue(self.looks_for_new_tools())
+        self.assertEqual([], self.new_tools('Mail Connector', 'document library'))
+        self.assertEqual(['design boards'], self.new_tools('mail connector', 'document library', 'design boards', 'Design boards'))
+        self.assertEqual([], self.new_tools('mail connector', 'design boards', day=THIRD))
+        self.assertEqual([], self.new_tools('document library', day=THIRD), 'one that was gone and is back')
+
+    def test_a_tool_already_in_the_connections_is_not_offered(self):
+        edit_json(self.workspace / 'connections.json', lambda connections: connections.update(
+            mail={'mode': 'connector', 'connector': 'mail connector'}, on_request_tools=[{'tool': 'document library', 'what': 'documents'}]))
+        self.questions('answered', 'tools')
+        self.assertEqual(['design boards'], self.new_tools('mail connector', 'document library', 'design boards'))
+
+    def test_no_tool_is_looked_for_while_the_question_on_the_tools_is_open_nor_once_the_po_wants_none(self):
+        self.assertFalse(self.looks_for_new_tools(TOUR), 'in the tour')
+        self.hold_the_tour()
+        self.begin_daily(SECOND)
+        self.assertEqual(EVERY, self.due(SECOND))
+        self.assertFalse(self.looks_for_new_tools(), 'while it is due')
+        self.questions('skipped', 'tools', day=SECOND)
+        self.assertTrue(self.looks_for_new_tools(), 'after a second skip')
+        self.questions('declined', 'tools', day=SECOND)
+        self.assertFalse(self.looks_for_new_tools(), 'after a no')
+        self.assertEqual([], self.new_tools('design boards'))
+
+    def test_a_workspace_made_before_this_version_is_offered_only_the_tools_that_appear_after_the_first_look(self):
+        (self.workspace / 'state' / 'install-questions.json').unlink()
+        self.assertTrue(self.looks_for_new_tools())
+        self.assertEqual([], self.new_tools('mail connector'))
+        self.assertEqual(['backup'], self.due(SECOND), 'the backup is still due')
+        self.assertEqual(['design boards'], self.new_tools('mail connector', 'design boards', day=THIRD))
+
     def test_what_is_no_question_or_no_answer_is_refused_and_nothing_is_recorded(self):
         path = self.workspace / 'state' / 'install-questions.json'
         before = path.read_bytes()
-        for args in (['answered', 'language'], ['later', 'backup'], ['answered']):
+        for args in (['answered', 'language'], ['later', 'backup'], ['answered'], ['newtools'], ['newtools', ' ']):
             run = po(self.workspace, 'installquestions', *args)
             self.assertEqual(1, run.returncode, run.stdout)
             self.assertIn('answered, declined or skipped, then one of working_hours, backup, tools', run.stdout)
+            self.assertIn('or newtools, then the name of each tool', run.stdout)
         self.assertEqual(before, path.read_bytes())
 
 

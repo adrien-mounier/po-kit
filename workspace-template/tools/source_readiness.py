@@ -44,6 +44,16 @@ def moment(value):
     return parsed
 
 
+# The on-request tools lie in the connections apart from the sources, as [{"tool": ..., "what": ...}] under this
+# name: read only when the PO asks, so no program takes them for a source.
+ON_REQUEST = "on_request_tools"
+
+
+def sources_of(connections):
+    """The connections without the on-request tools: every program that goes through the sources takes them here."""
+    return {name: c for name, c in connections.items() if name.casefold() != ON_REQUEST} if isinstance(connections, dict) else connections
+
+
 def key(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()[:24]
 
@@ -62,7 +72,7 @@ class Readiness:
         self.path = self.workspace / "state/source-readiness.json"
         self.questions_path = self.workspace / "state/questions.json"
         self.state = read(self.path, {"format_version": 1, "connections": {}, "scopes": {}, "gaps": {}, "suggestions": {}})
-        self.connections = read(self.workspace / "connections.json", {})
+        self.connections = sources_of(read(self.workspace / "connections.json", {}))
         self.subjects = {s["id"]: s for s in (read(p) for p in sorted((self.workspace / "register/subjects").glob("*.json")))
                          if s.get("status") == "active"}
 

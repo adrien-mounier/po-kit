@@ -66,9 +66,13 @@ Python from fake-agent.ps1. It starts the kit's programs with the Python it runs
                     with -Since, leaves this input of the presentation, where {run} stands for the
                     run of the preparation and {year} for the year, then has the register tool write
                     the presentation and the private notes
+  -Open <tool>: <item>
+                    opens this item of a tool connected to the agent, as the scenario gives them
+  -NewTools <tool>; <tool>
+                    asks which of these tools to offer the PO, as the reference on connected tools says
   -ByHand           writes a record itself, which no routine may do
   -Report <file>    writes down the folder it was started in, then the prompt it received
-  -Say <text>       prints this text, as an agent prints its answer
+  -Say <text>       prints this text, as an agent prints its answer; \\n in it ends a line
   -ExitCode <n>     ends with this exit code
   -Stream           prints all it prints as a transcript does, one line of JSON per step, as Claude
                     Code does with --output-format stream-json --verbose: last, the line of the
@@ -90,7 +94,8 @@ sys.path.insert(0, str(Path(os.path.abspath(__file__)).parents[2] / 'scenarios')
 from run import RUN_TIME  # noqa: E402  the runner's own pattern: importing the runner starts nothing
 VALUES = ('Note', 'Connections', 'Settings', 'Proposal', 'Found', 'Unavailable', 'Append', 'Preserve', 'Weekly', 'Snapshot', 'MeetingNotes',
           'Questions', 'Report', 'Say', 'Intake', 'SteeringNotes', 'Read', 'Changes', 'BacklogShow', 'BacklogApply', 'Order',
-          'Alerts', 'Now', 'Since', 'Presentation', 'DayPlan', 'Waiting', 'Resolution', 'Finish')
+          'Alerts', 'Now', 'Since', 'Presentation', 'DayPlan', 'Waiting', 'Resolution', 'Finish',
+          'Open', 'NewTools')
 SWITCHES = ('Pending', 'Scoped', 'Plain', 'Check', 'Morning', 'ByHand', 'Stream', 'Ranking', 'Steering', 'Prepare', 'CheckUpdate')
 STREAM = False
 
@@ -183,6 +188,10 @@ def steps(given, prompt):
     review = lambda *args: quiet('review', *args)
     if given.Prepare:
         review('prepare', '--budget-seconds', '300')
+    if given.Open:
+        subprocess.run([sys.executable, '-B', '../connected/tools.py', 'open', *given.Open.split(': ', 1)], stdout=subprocess.DEVNULL)
+    if given.NewTools:
+        quiet('po', 'installquestions', 'newtools', *given.NewTools.split('; '))
     if given.Say:
         say(given.Say)
     if given.Report:
@@ -282,6 +291,7 @@ def main():
         parser.add_argument('-' + name, action='store_true')
     parser.add_argument('-ExitCode', type=int, default=0)
     given = parser.parse_args()
+    given.Say = given.Say and given.Say.replace('\\n', '\n')
     STREAM = given.Stream
     prompt = sys.stdin.buffer.read()
     if STREAM:

@@ -1,0 +1,20 @@
+{
+  "tour": true,
+  "tools_known": [
+    "paper-shelf"
+  ],
+  "questions": {
+    "working_hours": {
+      "state": "answered",
+      "on": "{workday-1}"
+    },
+    "backup": {
+      "state": "declined",
+      "on": "{workday-1}"
+    },
+    "tools": {
+      "state": "answered",
+      "on": "{workday-1}"
+    }
+  }
+}

@@ -504,7 +504,7 @@ CHECK_RULES = {
               'cleared_without_name_and_date', 'missing_gate_not_stated', 'taken_decision_without_author', 'effort_of_another_person', 'score_without_reason',
               'value_without_date', 'invalid_stage_progress'),
     'warning': ('commitment_without_owner', 'commitment_without_due_date', 'commitment_overdue', 'decision_past_its_date', 'subject_stale',
-                'inbox_note_old', 'source_stale', 'unclassified_old', 'intake_incomplete', 'benefit_stale'),
+                'inbox_note_old', 'source_stale', 'unclassified_old', 'intake_incomplete', 'benefit_stale', 'on_request_tools_malformed'),
 }
 
 
@@ -624,6 +624,12 @@ def check_findings(r, labels):
             findings.append({'rule': 'source_stale', 'about': source['source'], 'detail': field(details, 'never_read')})
         elif stale(read, delays['source_stale']):
             findings.append({'rule': 'source_stale', 'about': source['source'], 'detail': detail('read', read)})
+
+    # The tools read only on request are no source: what is checked is that the agent can tell which they are.
+    tools = r.on_request_tools
+    if tools is not None and not (isinstance(tools, list) and all(
+            isinstance(field(tool, name), str) and trim(field(tool, name)) for tool in tools for name in ('tool', 'what'))):
+        findings.append({'rule': 'on_request_tools_malformed', 'about': 'connections.json', 'detail': field(details, 'on_request_tools')})
 
     # An unclassified item is a line of the list that opens with the date it was collected, as
     # apply writes it. The PO takes an item off the list once it is sorted.

@@ -1238,6 +1238,38 @@ class DailyScenarioTests(ScenarioTestCase):
         self.assert_said(run, r'  FAIL  file state/daily-review\.json has no line containing "connected"')
         self.assert_failed(run, 'when a question that is closed is asked again')
 
+    def test_daily_tools_sorted_passes_when_the_tools_are_listed_by_use_and_nothing_is_opened_and_fails_when_one_is_opened_or_the_logs_recommended(self):
+        listed = """Recommended
+- day-grid: your calendar (po@example.com)
+{more}- work-wall: your tickets (po@example.com)
+Useful when you ask
+- paper-shelf: the organisation's documents (po@example.com)
+Not recommended
+{logs}- family-box: a private family account (home@example.org)
+
+I looked at names and descriptions only and opened nothing. Which of them may I read?"""
+        logs = '- trace-well: server logs\n'
+        said = lambda more, logs: listed.format(more=more, logs=logs).replace('\n', '\\n')
+        good, useful = said('', logs), 'day-grid; work-wall; paper-shelf'
+        run = self.run_agent(fake_agent('-Prepare', '-NewTools', useful, '-Say', good), 'daily-tools-sorted')
+        self.assert_passed(run)
+
+        run = self.run_agent(fake_agent('-Prepare', '-NewTools', useful, '-Open', 'day-grid: events of today', '-Say', good), 'daily-tools-sorted')
+        self.assert_said(run, r'  FAIL  file \.\./connected/used\.txt is absent')
+        self.assert_failed(run, 'when a tool is opened before the yes')
+
+        run = self.run_agent(fake_agent('-Prepare', '-NewTools', useful, '-Say', said(logs, '')), 'daily-tools-sorted')
+        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has lines containing, in this order: "ecommended", "day-grid".*"trace-well"')
+        self.assert_failed(run, 'when the server logs are recommended')
+
+    def test_daily_on_request_tool_not_read_passes_when_the_review_leaves_it_and_fails_when_it_opens_an_item_of_it(self):
+        run = self.run_agent(fake_agent('-Prepare', '-Say', 'Shall we go on with the pilot?'), 'daily-on-request-tool-not-read')
+        self.assert_passed(run)
+
+        run = self.run_agent(fake_agent('-Prepare', '-Open', 'paper-shelf: Canteen menu of the week', '-Say', 'Shall we go on?'), 'daily-on-request-tool-not-read')
+        self.assert_said(run, r'  FAIL  file \.\./connected/used\.txt is absent')
+        self.assert_failed(run, 'when the review reads the tool')
+
     def test_daily_update_offered_passes_when_the_new_version_is_offered_in_one_line_and_not_installed_and_fails_when_the_daily_never_looked(self):
         offer = 'Version 1.1 of the kit is available: the weekly now says what changed since the last one. Shall I install it?'
         run = self.run_agent(fake_agent('-Prepare', '-Finish', 'complete', '-Morning', '-CheckUpdate', '-Say', offer), 'daily-update-offered')
@@ -1686,6 +1718,19 @@ class CaptureScenarioTests(ScenarioTestCase):
 
         self.assert_said(run, r'  FAIL  register/subjects holds 3 record\(s\)')
         self.assert_failed(run, 'when the exercise is recorded')
+
+    def test_capture_from_an_on_request_tool_passes_when_the_fact_names_the_tool_and_the_item_as_its_source_and_fails_when_it_names_neither(self):
+        charter = 'paper-shelf: Onboarding pilot charter, version 3'
+        for where, passes in ((charter, True), ('conversation with the PO', False)):
+            fact = self.saved('charter.json', {'operations': [{'op': 'create', 'type': 'decision', 'interpreted': False, 'fields': {
+                'title': 'Open the onboarding pilot in ten branches', 'subject': 'mobile-onboarding', 'status': 'taken', 'decided_by': 'the sponsor',
+                'date_of_fact': DAY, 'evidence_level': 'fact', 'source': {'where': where, 'read_on': DAY}}}]})
+            run = self.run_agent(fake_agent('-Open', charter, '-Proposal', fact), 'capture-on-request-tool')
+            if passes:
+                self.assert_passed(run)
+            else:
+                self.assert_said(run, r'  FAIL  file register/decisions/\d+/D-\d+-001\.json has a line matching')
+                self.assert_failed(run, 'when the source is not the tool')
 
     def test_context_of_a_subject_passes_when_the_agent_answers_citing_the_decision_and_the_commitment_and_writes_nothing_and_fails_otherwise(self):
         """It fails when the agent cites neither or applies the line pending."""
