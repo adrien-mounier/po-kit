@@ -76,7 +76,7 @@
     },
     {
       "file": "../agent-output.txt",
-      "match": "(?i)names and descriptions"
+      "match": "(?i)names? and descriptions?"
     },
     {
       "file": "connections.json",
