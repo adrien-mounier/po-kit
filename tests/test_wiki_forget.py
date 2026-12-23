@@ -286,6 +286,39 @@ class WikiForgetTests(unittest.TestCase):
         self.assertNotIn('private', said)
         self.assertRegex(said, r'Not searched, being no text: raw/plan\.docx\.')
 
+    def test_the_old_notes_of_a_project_folder_that_say_it_are_named_and_never_written(self):
+        workspace = workspace_with_a_figure(self)
+        project, gone = workspace.parent / 'projects' / 'supplier', workspace.parent / 'projects' / 'gone'
+        note = project / 'documentation' / '2026-01' / 'price.md'
+        write_file(note, 'A note.\nHe has 40,000 euros.\n')
+        write_file(project / 'documentation' / 'access.md', 'The architects moved.\n')
+        write_file(project / 'documentation' / 'plan.docx', 'PK\x03\x04\x00')
+        write_file(project / 'plan.md', '40,000 euros\n')
+        edit_json(workspace / 'settings.json', lambda settings: settings.update(project_folders=[
+            {'folder': str(gone), 'subject': 'gone'}, {'folder': project.as_posix(), 'subject': 'supplier'}]))
+        ask(workspace, PASSAGE, WHOLE)
+        before = snapshot(project)
+
+        run = self.shown(workspace)
+
+        self.assertIn("which are the PO's to change", run.stdout)
+        self.assertIn(f'- {note.as_posix()}: line 2\n', run.stdout)
+        self.assertIn(f'- {project.as_posix()}/documentation: 1 file(s) not searched, being no text\n', run.stdout)
+        self.assertIn(f'- {gone.as_posix()}: it did not answer, so it was not searched\n', run.stdout)
+        self.assertNotIn('access.md\n', run.stdout)
+        self.assertNotIn('/plan.md', run.stdout)
+        correct_by_hand(workspace)
+        succeeded(self, workspace, 'wiki', 'forget', fingerprint(run), *NOW)
+        self.assertEqual(before, snapshot(project))
+
+    def test_the_last_line_shown_says_that_only_these_wordings_were_looked_for(self):
+        workspace = workspace_with_a_figure(self)
+        ask(workspace, PASSAGE, WHOLE)
+
+        last = self.shown(workspace).stdout.splitlines()[-1]
+
+        self.assertRegex(last, 'before their yes.*40,000 euros; forty thousand.*in other words may remain')
+
 
 if __name__ == '__main__':
     unittest.main()

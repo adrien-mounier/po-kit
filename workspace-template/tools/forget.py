@@ -15,15 +15,20 @@ filed before the wiki among them, are treated as raw sources.
 The words are then looked for in the wiki and its sources, the inbox, the state, the views and the register. No
 fingerprint is given while a raw source or a note says it and is not in the request. Nothing is removed while a page,
 the list, the log or a file of the agent's own still says it: the agent corrects these by hand after the PO's yes, so
-that one commit takes both. The records are named, never touched. A failure puts every file back.
+that one commit takes both. The records are named, never touched, and so are the old notes in the documentation/ of the
+PO's project folders, which are the PO's to change. A failure puts every file back.
 
 What was removed is quoted by the first form only: no refusal, no commit, not the log, nor what the second form
 prints, repeats it.
 """
 import hashlib
 import json
+import os
 import posixpath
 import re
+import threading
+import time
+from pathlib import Path
 from urllib.parse import unquote
 
 from commands.backup import exported_test
@@ -42,6 +47,8 @@ WORKING, LOCK = 'state/daily-review/', 'state/operation.lock'
 MARKS = ((b'\xef\xbb\xbf', 'utf-8'), (b'\xff\xfe', 'utf-16-le'), (b'\xfe\xff', 'utf-16-be'), (b'', 'utf-8'), (b'', 'cp1252'))
 # A file that goes whole is shown up to this many lines.
 SHOWN = 40
+# How long the project folders are waited for, all together, in seconds: one may be on a share that no longer answers.
+PATIENCE = 20
 
 
 # --- The request ----------------------------------------------------------------------------------
@@ -214,6 +221,40 @@ class Search:
         return [f'{name}: {", ".join(found)}'] if found else []
 
 
+def in_project_folders(listed, found, exported):
+    """Where the old notes of the PO's project folders say it, and what was not searched there, one line each. They are only read."""
+    def look(folder, notes, ended):
+        try:
+            os.listdir(folder)
+            for where, _, files in os.walk(folder / 'documentation', onerror=ended.append):
+                for path in (Path(where, name) for name in files):
+                    if path.is_file() and not is_link(path) and not exported(path.as_posix()):
+                        notes.append((path.as_posix(), text_in(path)))
+            if all(isinstance(lost, FileNotFoundError) for lost in ended):  # It has no documentation/.
+                ended[:] = [None]
+        except Exception as failed:
+            ended.append(failed)
+
+    entries = listed if isinstance(listed, list) else [listed]
+    looking = []
+    for folder in dict.fromkeys(Path(os.path.abspath(WORKSPACE / field(entry, 'folder'))) for entry in entries if entry):
+        notes, ended = [], []
+        # Left behind when the program ends.
+        thread = threading.Thread(target=look, args=(folder, notes, ended), daemon=True)
+        thread.start()
+        looking.append((folder, notes, ended, thread))
+    places, until = [], time.monotonic() + PATIENCE
+    for folder, notes, ended, thread in looking:
+        thread.join(max(0, until - time.monotonic()))
+        whole, read = not thread.is_alive() and ended == [None], sorted(notes, key=lambda note: note[0])
+        places += [place for name, held in read for place in found.lines(name, held[1] if held else '')]
+        if unread := sum(held is None for _, held in read):
+            places.append(f'{folder.as_posix()}/documentation: {unread} file(s) not searched, being no text')
+        if not whole:
+            places.append(f'{folder.as_posix()}: it did not answer, so it was not searched' + (' to its end' if read else ''))
+    return places
+
+
 # --- The command ----------------------------------------------------------------------------------
 
 def forget(r, given=None):
@@ -229,7 +270,7 @@ def forget(r, given=None):
         stop('Nothing was removed: a raw source or a note says it too. Add each to "remove", or give narrower "words" when it says something else there. '
              'One whose name says it can only go whole: save first, under another name, what the PO keeps of it.', *(f'- {place}' for place in found.sources))
     if given is None:
-        return show(words, goes, found, code)
+        return show(words, goes, found, code, in_project_folders(field(r.settings, 'project_folders'), found, exported))
     if given.casefold() != code:
         stop('Nothing was removed: what would go is not what that fingerprint stands for. Run wiki forget, show the PO what it gives, and wait for their yes.')
     if found.by_hand:
@@ -244,7 +285,7 @@ def forget(r, given=None):
     say(*what_stays(found))
 
 
-def show(words, goes, found, code):
+def show(words, goes, found, code, projects):
     if not any(found.known):
         stop(f'Nothing here says it as "words" of {REQUEST} writes it: look for how it is written, and correct them. Nothing was removed.')
     say('Nothing is removed yet. This goes for good:' if goes else 'Nothing is removed yet. No raw source and no note says it.')
@@ -258,9 +299,12 @@ def show(words, goes, found, code):
         say("To correct by hand after the PO's yes, and not before:", *(f'- {place}' for place in found.by_hand))
     if unknown := [word for word, known in zip(words, found.known) if not known]:
         say(f'Written so nowhere: {"; ".join(unknown)}')
+    if projects:
+        say("In the PO's project folders, which are the PO's to change: tell them, and write nothing there.", *(f'- {place}' for place in projects))
     say(*what_stays(found),
         'Show the PO what goes, and from where, and ask for their yes. End your turn there: what they said before they saw it is not that yes.',
-        'After their yes, correct by hand what is listed above, then run, through the launcher:', f'  wiki forget {code}', f'If they say no, delete {REQUEST}.')
+        'After their yes, correct by hand what is listed above, then run, through the launcher:', f'  wiki forget {code}', f'If they say no, delete {REQUEST}.',
+        f'Tell the PO too, before their yes: only these wordings were looked for, {"; ".join(words)}. The same thing told in other words may remain.')
 
 
 def what_stays(found):
