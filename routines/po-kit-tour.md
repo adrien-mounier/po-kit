@@ -35,7 +35,7 @@ Say in one line where you take it up. The notes are in `inbox/` until they are r
 
 1. **Take the notes**: what the PO pasted or named, or else the files of `inbox/`. With none, ask: `What are the two or three things you are working on?` Their answer is then the note.
 2. **Save a pasted text or an answer first**, unchanged, under today's date and its subject, as `inbox/2026-03-02-supplier-portal.md`: an interruption then loses nothing.
-3. **Choose one to three subjects, never more**, whatever number the notes name: those with something dated, decided or awaited soonest. A subject is a piece of work that lasts, not a task or a meeting. When the notes name others, leave one question for their next daily, not asked now, in `state/questions.json`, without `about`: `Your notes also name <each of them>: shall I add them?`, recommended `Yes, at your next daily.`
+3. **Choose one to three subjects, never more**, whatever number the notes name: those with something dated, decided or awaited soonest. A subject is a piece of work that lasts, not a task or a meeting. When the notes name others, add one question to `state/questions.json`, without `about`, for their next daily and not asked now: `Your notes also name <each of them>: shall I add them?`, recommended `Yes, at your next daily.`
 4. **Write `state/proposal.json`**, the whole of it as below: first each subject, then what the notes state about it. What they say of the other subjects waits with these.
 
        { "collected_at": "2026-03-02T09:10:00+01:00", "sources_read": [ { "source": "notes", "cutoff": "2026-03-02T09:10:00+01:00", "items": 1 } ],
