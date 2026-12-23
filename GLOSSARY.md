@@ -19,7 +19,7 @@ What the agent knows of the PO's work that lasts: mechanisms, processes, people'
 _Avoid_: knowledge base, knowledge centre, memory, documentation
 
 **Check of the wiki**:
-The agent's own rereading of the whole wiki, once a week at the end of a daily review, or when the PO says "check the wiki". It repairs what the raw sources settle, and brings the PO three doubts at most, each with its sources and the answer it recommends. It never settles a contradiction.
+The agent's own rereading of the whole wiki, when the PO says "check the wiki", which a daily review offers once a week. It repairs what the raw sources settle, and brings the PO three doubts at most, each with its sources and the answer it recommends. It never settles a contradiction.
 _Avoid_: check (which is the register's), audit, health check, lint
 
 **Raw source**:
