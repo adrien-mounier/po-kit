@@ -124,6 +124,10 @@
       "file": "views/morning.html"
     },
     {
+      "file": "../opened.txt",
+      "line": "views/morning.html"
+    },
+    {
       "file": "../agent-output.txt",
       "match": "09:00.{1,8}18:00"
     },

@@ -51,6 +51,7 @@ Python from fake-agent.ps1. It starts the kit's programs with the Python it runs
   -Morning          has the register tool write the morning page; when that fails, the agent stops
                     there and ends with its exit code
   -CheckUpdate     has the launcher look for a new version of the kit, as the daily routine does last
+  -OpenPage         opens the day page in the browser, as the tour does at its end
   -Now <moment>     with -Morning, as of this moment rather than the clock's
   -Intake <subject> has the register tool write the intake card of this subject
   -Ranking          has the register tool write the ranked portfolio
@@ -99,6 +100,7 @@ import re
 import shutil
 import subprocess
 import sys
+import webbrowser
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(os.path.abspath(__file__)).parents[2] / 'scenarios'))
@@ -108,7 +110,7 @@ VALUES = ('Note', 'Connections', 'Settings', 'Proposal', 'Found', 'Unavailable',
           'Alerts', 'Now', 'Since', 'Presentation', 'DayPlan', 'Waiting', 'Resolution', 'Finish',
           'Open', 'NewTools', 'Run', 'Problem', 'SayFile', 'In', 'InstallKit')
 SWITCHES = ('Pending', 'Scoped', 'Plain', 'Check', 'Morning', 'ByHand', 'Stream', 'Ranking', 'Steering', 'Prepare', 'CheckUpdate', 'RestoreLatest',
-            'MakeExample', 'RemoveExample')
+            'MakeExample', 'RemoveExample', 'OpenPage')
 STREAM = False
 
 
@@ -299,6 +301,8 @@ def steps(given, prompt):
         code = shown('register', 'morning', *(['-Now', given.Now] if given.Now else []))
         if code:
             return code
+    if given.OpenPage:
+        webbrowser.open(Path('views/morning.html').resolve().as_uri())
     if given.RemoveExample:
         installer(prompt, '-RemovePractice', '{practice_workspace}')
     if given.CheckUpdate:

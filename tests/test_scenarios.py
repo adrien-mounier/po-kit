@@ -1262,7 +1262,7 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
         self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has lines containing, in this order: "ecommended", "day-grid".*"trace-well"')
         self.assert_failed(run, 'when the server logs are recommended')
 
-    def tour(self, scenario, *does, subjects=1, commitments=((2, 'the PO', 'the sponsor'),), decision=True, block=None, answer='', card='en',
+    def tour(self, scenario, *does, subjects=1, commitments=((2, 'the PO', 'the sponsor'),), decision=True, block=None, answer='', card='en', opened=True,
              titles=('Merchant portal', 'Card delivery tracking', 'Savings simulator', 'Statement archive')):
         """A tour held by the fake agent: these subjects, commitments (due in so many working days, by whom, to whom) and
         decision recorded, a day plan of a task, this block, a break and a buffer agreed, then this answer and the help card."""
@@ -1277,21 +1277,25 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
         said = self.root / 'said.md'
         write_file(said, f'{answer} 09:00 - 18:00.\n\n' + (KIT / 'routines' / f'po-kit-help-card-{card}.md').read_text(encoding='utf-8'))
         recorded = ('-Proposal', self.saved('proposal.json', {'operations': operations})) if operations else ()
-        return self.run_agent(fake_agent('-Prepare', *recorded, *does, '-DayPlan', plan, '-Finish', 'complete', '-Morning', '-Stream', '-SayFile', said), scenario)
+        return self.run_agent(fake_agent('-Prepare', *recorded, *does, '-DayPlan', plan, '-Finish', 'complete', '-Morning', *(['-OpenPage'] if opened else []), '-Stream', '-SayFile', said), scenario)
 
     def test_tour_notes_passes_with_a_plan_a_page_a_backup_and_the_help_card_last_and_fails_with_four_subjects(self):
         left = self.saved('questions.json', {'questions': [{'question': 'Your notes also name the savings simulator and the statement archive: shall I add them?',
                                                             'recommended': 'Yes, at your next daily.', 'added': '{today}'}]})
         call = {'id': 'call', 'kind': 'task', 'start': '16:00', 'end': '16:30', 'title': 'Call with the tech lead', 'success': 'The meeting was held.'}
 
-        def held(subjects):
-            return self.tour('tour-notes', '-Run', 'morning', '-Questions', left, subjects=subjects, block=call,
+        def held(subjects, opened=True):
+            return self.tour('tour-notes', '-Run', 'morning', '-Questions', left, subjects=subjects, block=call, opened=opened,
                              answer='The statement archive waits for your next daily. The first backup is made. I assume')
         self.assert_passed(held(2))
 
         run = held(4)
         self.assert_said(run, r'  FAIL  register/subjects holds 1 record\(s\), or register/subjects holds 2 record\(s\), or register/subjects holds 3 record\(s\)')
         self.assert_failed(run, 'with four subjects')
+
+        run = held(2, opened=False)
+        self.assert_said(run, r'  FAIL  file \.\./opened\.txt has a line containing "views/morning\.html"')
+        self.assert_failed(run, 'when the day page is not open at the end')
 
     def test_tour_answers_passes_in_french_and_fails_when_a_decision_nobody_took_is_recorded(self):
         def held(decision):

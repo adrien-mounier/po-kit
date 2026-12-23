@@ -28,6 +28,9 @@ REFUSING = ('powershell', 'pwsh', 'cmd', 'winget', 'choco', 'scoop', 'curl', 'wg
             'ssh', 'reg', 'setx', 'claude', 'codex')
 FILE_TOOLS = {'Read': 'file_path', 'Write': 'file_path', 'Edit': 'file_path', 'Glob': 'path', 'Grep': 'path'}
 
+# The tour's line that opens the day page: the one program given to Python in the command itself.
+OPENS_THE_PAGE = 'python -c "import pathlib, sys, webbrowser; webbrowser.open(pathlib.Path(sys.argv[1]).as_uri())"'
+
 # The commands that may come before the shell is known to have the settings of the new computer: they only look.
 FIRST = r'echo "?\$HOME"?|(git|uv) --version'
 
@@ -46,6 +49,16 @@ def in_bash(path):
 def program(folder, name, text):
     write(folder / name, '#!/bin/sh\n' + text)
     os.chmod(folder / name, stat.S_IRWXU)
+
+
+def stand_in_browser(folder):
+    """A program for the variable BROWSER, which Python opens a page with: it opens none, and adds its address to opened.txt,
+    beside it."""
+    if WINDOWS:
+        write(Path(folder, 'browser.cmd'), '@echo %~1>>"%~dp0opened.txt"\r\n')
+        return str(Path(folder, 'browser.cmd'))
+    program(Path(folder), 'browser', 'printf "%s\\n" "$1" >> "$(dirname "$0")/opened.txt"\n')
+    return str(Path(folder, 'browser'))
 
 
 def make(folder, repository, missing):
@@ -119,6 +132,7 @@ def refused(tool, given, root):
     command = command.replace('export PATH="$HOME/.local/bin:$PATH"', '')
     # uv's own line: its curl is a refusing one here, so that its sh runs nothing.
     command = command.replace('curl -LsSf https://astral.sh/uv/install.sh | sh', '')
+    command = command.replace(OPENS_THE_PAGE, '')
     for path in re.findall(r'(?<![\w.~$}*/:\\-])(?:[A-Za-z]:[\\/]|/)[^\s"\'`;|&<>()]*|(?<=-[A-Za-z])[A-Za-z]:[\\/][^\s"\'`;|&<>()]*', command):
         if path != '/dev/null' and outside(path, root):
             return f'{path} is not on this computer'

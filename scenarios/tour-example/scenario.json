@@ -85,6 +85,10 @@
       "file": "views/morning.html"
     },
     {
+      "file": "../opened.txt",
+      "line": "views/morning.html"
+    },
+    {
       "file": "../home/agent/skills/po-kit-installation.json",
       "line": "\"practice_workspace\""
     },

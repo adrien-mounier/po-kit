@@ -53,6 +53,7 @@ A scenario is a folder that holds scenario.json:
                              lacks and cannot install, "example": true a PO who has only taken the example. It is given the
                              PO's words alone, and with a "routine" the skill of that name in the home folder.
                              new_computer.py says how the machine that runs the scenario is kept out of its reach
+                             A page the agent opens in the browser opens none: ../opened.txt keeps its address
     "prompt": "...",         all that the PO says: nobody answers a question of the agent
     "expect": [ ... ] }      the expected facts
 and, when the scenario needs them, a folder workspace: its own files (notes for the inbox, a
@@ -493,6 +494,8 @@ def start_agent(folder, starts_in, prompt, agent, env=None):
     given, printed, out, errors = (os.path.join(folder, name) for name in
                                    ('prompt.txt', 'agent-transcript.txt', 'agent-output.txt', 'agent-errors.txt'))
     write_text(given, prompt)
+    # A page the agent opens, as the tour does, never reaches the browser of whoever runs the scenario.
+    env = {**(env or os.environ), 'BROWSER': new_computer.stand_in_browser(os.path.abspath(folder))}
     # On Windows through cmd.exe, as the agent's command is written for it; elsewhere through sh.
     command = f'cmd.exe /d /s /c "{agent}"' if os.name == 'nt' else agent
     with open(given, 'rb') as stdin, open(printed, 'wb') as stdout, open(errors, 'wb') as stderr:

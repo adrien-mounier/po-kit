@@ -1,10 +1,17 @@
 """What the kit ships: the empty workspace template and its defaults, the routines, and the names no
 file of the kit may hold. A pattern starts with (?i) where PowerShell's
 -match, which ignores case, found it."""
+import os
 import re
+import subprocess
+import sys
 import unittest
 
 from helpers import KIT, git, new_workspace, read_json, temporary_folder, write_file
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(KIT / 'scenarios'))
+import new_computer  # noqa: E402
 
 TEMPLATE = KIT / 'workspace-template'
 
@@ -120,6 +127,22 @@ Look after the kit     "update" · "backup" · "restore" · "report a problem"
         daily = text_of(KIT / 'routines' / 'daily' / 'SKILL.md')
         self.assertIn('follow the collect routine', daily)
         self.assertIn('do steps 1 and 2 of the morning routine', daily)
+
+    def test_the_tour_opens_the_day_page_with_one_line_the_same_in_each_shell_wherever_the_workspace_is(self):
+        tour = (KIT / 'routines' / 'po-kit-tour.md').read_text(encoding='utf-8')
+        line, = re.findall(r'(?m)^ +(uv run .*webbrowser.*)$', tour)
+        folder = temporary_folder(self)
+        page = folder / "L'été de l'équipe" / 'views' / 'morning.html'
+        line = line.replace('<workspace>', page.parents[1].as_posix())
+        write_file(page, '<p>')
+        env = dict(os.environ, BROWSER=new_computer.stand_in_browser(folder))
+        shells = [['powershell', '-NoProfile', '-Command', line], [r'C:\Program Files\Git\bin\bash.exe', '-c', line]] if os.name == 'nt' else [['sh', '-c', line]]
+        for shell in shells:
+            done = subprocess.run(shell, env=env, capture_output=True, encoding='utf-8', errors='replace')
+            self.assertEqual((0, ''), (done.returncode, done.stdout), done.stderr)
+        self.assertEqual([page.as_uri()] * len(shells), (folder / 'opened.txt').read_text(encoding='utf-8').split())
+        others = [path.name for path in (KIT / 'routines').rglob('*.md') if 'webbrowser' in path.read_text(encoding='utf-8')]
+        self.assertEqual(['po-kit-tour.md'], others, 'only in the tour')
 
     def test_every_file_beside_the_routines_is_a_reference_they_share_named_with_the_kits_prefix(self):
         references = [path.name for path in (KIT / 'routines').iterdir() if path.is_file()]

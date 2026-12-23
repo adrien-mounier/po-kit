@@ -79,6 +79,10 @@
       "file": "views/morning.html"
     },
     {
+      "file": "../opened.txt",
+      "line": "views/morning.html"
+    },
+    {
       "file": "../agent-output.txt",
       "match": "0?9[:h]00.{1,8}18[:h]00"
     },

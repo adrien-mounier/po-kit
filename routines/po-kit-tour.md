@@ -28,6 +28,7 @@ Say in one line where you take it up. The notes are in `inbox/` until they are r
 - The PO gives nothing of theirs: leave steps 3 and 4, open none of their tools, and plan the day without a meeting.
 - What they tell or paste of their real work is not recorded here: say that it goes in their own workspace, after the example.
 - Your last answer offers to delete the example, as step 6 says.
+- When the PO stops before the end, "show me on an example" takes it up from there: their "daily" is for their own work.
 
 ## 1. Their subjects
 
@@ -122,10 +123,14 @@ Done when `state/day-plan.json` is agreed for today, or there is none to agree t
 
    **Only `finish complete` ends the tour**: when the PO stops before, run `finish partial` and say that "daily" takes it up from there.
 3. Run `morning`: it writes the day page, and makes the first backup when a place is set.
-4. Give your last answer, in this order:
+4. Open the day page in the PO's browser. One that does not open is no error: go on.
+
+       uv run --no-project --python 3.12 python -c "import pathlib, sys, webbrowser; webbrowser.open(pathlib.Path(sys.argv[1]).as_uri())" "<workspace>/views/morning.html"
+
+5. Give your last answer, in this order:
    - what they have now, in a few lines: the subjects, the plan, the hours you assumed, and what waits for their next daily;
-   - the full path of the day page, `views/morning.html`, to open in a browser, and that the first backup is made, only when a place is set: without one, say nothing of backups;
-   - on the example only: that their next "daily" starts on their own work, and `Shall I delete the example? You can also say "delete the example" any other day.` When the installation record gives no `workspace`, say in place of that "daily" what [workspace resolution](po-kit-workspace-resolution.md) has you say to a PO who has none of their own;
+   - the full path of the day page, `views/morning.html`, which should now be open in their browser, and that the first backup is made, only when a place is set: without one, say nothing of backups;
+   - on the example only: that their next "daily" starts on their own work, and `Shall I delete the example? You can also say "delete the example" any other day.`;
    - **the help card, whole and last**: [the English one](po-kit-help-card-en.md) or [the French one](po-kit-help-card-fr.md), copied as it is, in its code block. Nothing comes after it, not even a question.
 
 Done when the PO has the help card. On the example, a yes that follows is for "delete the example" in [the routine that looks after the kit](po-kit/SKILL.md). On a no, or later, the example stays, and you do not offer it again.
