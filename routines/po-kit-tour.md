@@ -1,0 +1,115 @@
+# The tour
+
+The PO's first daily review, held when the receipt of `prepare` says `"tour": true`. In about 15 minutes, it takes a new PO from nothing to an agreed day and their day page, on their own work.
+
+**These six steps take the place of the daily routine's.** Of that routine, only "Keep the meeting open" and "Present and agree the day plan" hold here. Everything else it asks or offers starts at their second daily: document folders, gates, objectives, scores, the weekly, a new version of the kit.
+
+## The questions
+
+**Five at most, one at a time, each only when its step says so**: what they work on, the lines that wait, today's meetings, what to follow, the day plan. What their notes do not say is left out of the register, never asked for here nor guessed. What was skipped at the installation is not mentioned, but for the working hours you assume, in step 5.
+
+An answer the PO gave ahead counts, a yes to what you will propose included. A question they leave for later is left: go on.
+
+Keep each question through `dialogue waiting`, and each answer through `dialogue discussing --resolution "<the step>: <the answer>"`, as [day preparation](po-kit-day-preparation.md#fast-preparation-and-checkpoints) says: it is how an interrupted tour is taken up.
+
+Give a date as the PO or a program gave it, without a day of the week you worked out yourself. Speak the language the PO writes in. The day page and the help card are in the workspace's, `languages.default` in `settings.json`.
+
+## Taken up after an interruption
+
+The receipt's `dialogue` is where the tour stopped: the steps before the one it speaks of are done, whatever they left. When a question waits there, the PO's message may answer it; otherwise ask it again, as it is. Without a `dialogue`, start at the first step whose "Done when" does not hold.
+
+Say in one line where you take it up. The notes are in `inbox/` until they are recorded, then in `inbox/done/`: never ask for them again, and record nothing twice. On another day than the one it stopped on, steps 3 and 5 are about today: do them again.
+
+## 1. Their subjects
+
+1. **Take the notes**: what the PO pasted or named, or else the files of `inbox/`. With none, ask: `What are the two or three things you are working on?` Their answer is then the note.
+2. **Save a pasted text or an answer first**, unchanged, as `inbox/pasted-<today's date>.md`: an interruption then loses nothing.
+3. **Choose one to three subjects, never more**, whatever number the notes name: those with something dated, decided or awaited soonest. A subject is a piece of work that lasts, not a task or a meeting. When the notes name others, add one question to `state/questions.json`, without `about`: `Your notes also name <each of them>: shall I add them?`, recommended `Yes, at your next daily.`
+4. **Write `state/proposal.json`**, the whole of it as below: first each subject, then what the notes state about it. What they say of the other subjects waits with these.
+
+       { "collected_at": "2026-03-02T09:10:00+01:00", "sources_read": [ { "source": "notes", "cutoff": "2026-03-02T09:10:00+01:00", "items": 1 } ],
+         "sources_not_covered": [ "mail", "tracker", "chat" ], "notes_processed": [ "pasted-2026-03-02.md" ],
+         "operations": [
+           { "op": "create", "type": "subject", "interpreted": false, "fields": { "title": "Supplier portal", "kind": "product", "horizon": "now",
+             "evidence_level": "fact", "source": { "where": "inbox/pasted-2026-03-02.md", "read_on": "2026-03-02" } } },
+           { "op": "create", "type": "commitment", "interpreted": false, "fields": { "title": "Send the sponsor the list of suppliers", "subject": "line 1",
+             "date_of_fact": "2026-03-02", "owner": "the PO", "owed_to": "the sponsor", "due_date": "2026-03-04",
+             "evidence_level": "fact", "source": { "where": "inbox/pasted-2026-03-02.md", "read_on": "2026-03-02" } } },
+           { "op": "create", "type": "decision", "interpreted": false, "fields": { "title": "Open to the suppliers of the north region first", "subject": "line 1",
+             "date_of_fact": "2026-03-02", "status": "taken", "decided_by": "the sponsor",
+             "evidence_level": "fact", "source": { "where": "inbox/pasted-2026-03-02.md", "read_on": "2026-03-02" } } } ] }
+
+   - A subject's `kind` is `product` and its `horizon` `now`, unless the notes say otherwise. It has a `next_step` when the notes state one.
+   - An action, a promise or a delivery is a `commitment`. A choice made is a `decision` that is `taken`; a choice awaited is one that is `pending`, with `needed_from` and `needed_by`. A danger the notes name is a `risk`, its `severity` `urgent` when they say it cannot wait, `watch` otherwise.
+   - A person or a date the notes do not give is left out. "I" is `the PO`. `date_of_fact` is the day the notes give, or today.
+   - `"interpreted": false` is for what the notes say in so many words, as in any capture, decisions included; `true` for a line where you had to work out a person or a date.
+   - These fields and no other: no effort, no objective, no estimate of yours.
+5. Run `preview`, then `apply plain -DeferMorning`: the plain facts are recorded at once.
+6. Show the PO what you drew from their notes: each subject, with its commitments and decisions under it, in their words. Name the subjects you left for later.
+
+Done when the register holds one to three subjects and `inbox/` holds no note.
+
+## 2. The lines that wait
+
+Only when `apply plain` printed `Waiting for the PO`: with none, go to step 3 and ask nothing. Show these lines, and ask in one question which to keep. `apply <numbers> -DeferMorning` records the ones they keep and drops the others; `apply preserve <numbers> -DeferMorning` records them and leaves the others for later.
+
+Done when no line waits, or the PO left them.
+
+## 3. Today's meetings
+
+- **A calendar is connected**: read today's meetings, today only, into `state/calendar.json`, as step 2 of the [morning routine](morning/SKILL.md) says. Ask nothing.
+- **None is**: ask `Any meetings today?` What the PO says goes in the day plan, never in `state/calendar.json`.
+
+Done when you know today's meetings, or that there is none.
+
+## 4. What to follow
+
+Only when `connections.json` has `mail`, `tracker` or `chat` in another mode than `off`.
+
+**Until the PO's yes, open nothing in them: no search, no list, no test.** Propose what to follow, from the notes only, in one question for all the subjects, and say what it opens:
+
+    May I follow this in your mail, seven days back?
+    - Supplier portal: the tech lead, "supplier portal"
+    I read only the mail you exchange with these people or that holds these words.
+
+With a chat, following a person also reads the PO's whole one-to-one chat with them: say so. For tickets, name the ticket numbers or the project the notes give; when they give none, ask for it in this same question.
+
+- **On their yes**, read it as [automatic source setup](po-kit-source-readiness.md) and the [sources of the collect](collect/sources.md) say:
+  1. Record on each subject **all that your question named, as it named it**: a person known by their role is followed by their role. One line per subject, applied with `apply <numbers> -DeferMorning`:
+
+         { "op": "update", "id": "supplier-portal", "interpreted": false, "source": { "where": "conversation with the PO", "read_on": "2026-03-02" },
+           "fields": { "watch_list": { "people": [ "the tech lead" ], "keywords": [ "supplier portal" ] } } }
+  2. Run `prepare --new`: its `requests.json` gives each search to make, from `query_from`, seven days back.
+  3. Make each search, prove it, and give what it matched to `select`. **Open only what `select` returns under `selected`**: what is older stays closed.
+  4. Record what you read as in step 1, but create no subject. Tell the PO what it adds, in three lines at most.
+
+  **When lines of step 2 still wait in `state/proposal.json`, keep them**: they come first, as they are, in each proposal you write here, and point 1 applies yours with `apply preserve <numbers> -DeferMorning`.
+- **On a no, or later**: run `readiness defer <readiness_id>` for the question on what each subject follows, in `state/questions.json`, and go on.
+
+Done when what they agreed to is read, or left.
+
+## 5. The day plan
+
+1. Run `installquestions`, for the working hours to assume: the rest it says is for their next daily. Say them with the plan, as `I assume you work 09:00 to 18:00.`, so that the PO corrects them in a word.
+2. Propose what is left of today, from now on, as [the day plan](po-kit-day-plan.md) says: the meetings, a break, a buffer, and one to three tasks drawn from what the PO owes or has to decide. What someone else owes is never the PO's task. A meeting the PO told you, with no calendar read, is a block of kind `task`, completion `activity`, success `The meeting was held.`
+3. Show it as a table, and ask whether it suits them. On their yes, `dayplan preview`, then `dayplan agree ... -DeferMorning`.
+
+When less than an hour of the working day is left, or the PO wants no plan today, say that their next "daily" will plan the day, and go on.
+
+Done when `state/day-plan.json` is agreed for today, or there is none to agree today.
+
+## 6. The end
+
+1. Write `state/morning.json`, with up to three actions to do first, each about a record you wrote:
+
+       { "meetings": [], "first": [ { "record": "C-2026-001", "title": "Send the sponsor the list of suppliers", "why": "Due on 4 March." } ],
+         "messages": [], "progress": {} }
+
+2. Write the coverage of each source and run `prepared`, then `finish complete`, as [day preparation](po-kit-day-preparation.md#coverage-and-completion-metadata) says. **Only `finish complete` ends the tour**: when the PO stops before, run `finish partial` and say that "daily" takes it up from there.
+3. Run `morning`: it writes the day page, and makes the first backup when a place is set.
+4. Give your last answer, in this order:
+   - what they have now, in a few lines: the subjects, the plan, the hours you assumed, and what waits for their next daily;
+   - the full path of the day page, `views/morning.html`, to open in a browser, and that the first backup is made, only when a place is set: without one, say nothing of backups;
+   - **the help card, whole and last**: [the English one](po-kit-help-card-en.md) or [the French one](po-kit-help-card-fr.md), copied as it is, in its code block. Nothing comes after it, not even a question.
+
+Done when the PO has the help card.

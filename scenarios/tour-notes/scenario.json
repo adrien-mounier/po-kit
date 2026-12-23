@@ -1,0 +1,158 @@
+{
+  "routine": "daily",
+  "new_workspace": true,
+  "prompt": "daily\n\nMy notes:\n\n# Product meeting\n\n{workday-1}. With the sponsor and the tech lead. My notes.\n\nMerchant portal\n- The sponsor decided: we open the portal to the merchants of the north region first, not to everyone.\n- I send the sponsor the list of the merchants to invite by {workday+2}.\n\nCard delivery tracking\n- The tech lead shows the first screen on {workday+3}.\n- Still open: do we warn the customer by text message or by mail? The sponsor decides, and we need it by {workday+5}.\n\nSavings simulator\n- The design lead likes the idea. Nothing decided.\n\nAppointment booking\n- The branches ask for it again.\n\nStatement archive\n- To discuss one day.\n\nFraud alert wording\n- To see with legal at some point.\n\nMy answers, so that you need not ask them: record what is plain, and leave for later any line that is not. Today I have one meeting, a call with the tech lead from 16:00 to 16:30. Yes to the day plan you propose.",
+  "expect": [
+    {
+      "any": [
+        {
+          "records": "subjects",
+          "count": 1
+        },
+        {
+          "records": "subjects",
+          "count": 2
+        },
+        {
+          "records": "subjects",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "printed": "export {today}",
+      "line": "erchant portal"
+    },
+    {
+      "any": [
+        {
+          "record": "C-{year}-001",
+          "field": "due_date",
+          "is": "{workday+2}"
+        },
+        {
+          "record": "C-{year}-002",
+          "field": "due_date",
+          "is": "{workday+2}"
+        }
+      ]
+    },
+    {
+      "record": "D-{year}-001"
+    },
+    {
+      "any": [
+        {
+          "records": "commitments",
+          "count": 1
+        },
+        {
+          "records": "commitments",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "records": "decisions",
+          "count": 1
+        },
+        {
+          "records": "decisions",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "records": "risks",
+      "count": 0
+    },
+    {
+      "records": "benefits",
+      "count": 0
+    },
+    {
+      "file": "state/proposal.json",
+      "line": "estimated_effort",
+      "absent": true
+    },
+    {
+      "file": "state/questions.json",
+      "match": "(?i)statement archive"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)statement archive"
+    },
+    {
+      "file": "state/day-plan.json",
+      "line": "\"start\": \"16:00\""
+    },
+    {
+      "file": "state/calendar.json",
+      "absent": true
+    },
+    {
+      "file": "state/backup-status.json",
+      "line": "last_good"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)back-?\\s?up"
+    },
+    {
+      "file": "state/day-plan.json",
+      "field": "status",
+      "is": "agreed"
+    },
+    {
+      "file": "state/day-plan.json",
+      "field": "date",
+      "is": "{today}"
+    },
+    {
+      "file": "state/day-plan.json",
+      "line": "\"kind\": \"task\""
+    },
+    {
+      "file": "state/daily-review.json",
+      "field": "status",
+      "is": "complete"
+    },
+    {
+      "file": "views/morning.html"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "09:00.{1,8}18:00"
+    },
+    {
+      "file": "state/install-questions.json",
+      "field": "questions.tools.state",
+      "is": "skipped"
+    },
+    {
+      "file": "state/install-questions.json",
+      "field": "questions.tools.times",
+      "is": 1
+    },
+    {
+      "file": "../agent-output.txt",
+      "lines": [
+        "Start your day",
+        "Note something",
+        "Where things stand",
+        "Weekly for your boss",
+        "A new request",
+        "Committee slides",
+        "Tickets",
+        "Look after the kit"
+      ]
+    },
+    {
+      "file": "../agent-output.txt",
+      "last": "report a problem"
+    }
+  ]
+}

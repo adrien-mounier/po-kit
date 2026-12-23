@@ -1262,6 +1262,102 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
         self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has lines containing, in this order: "ecommended", "day-grid".*"trace-well"')
         self.assert_failed(run, 'when the server logs are recommended')
 
+    def tour(self, scenario, *does, subjects=1, commitments=((2, 'the PO', 'the sponsor'),), decision=True, block=None, answer='', card='en'):
+        """A tour held by the fake agent: these subjects, commitments (due in so many working days, by whom, to whom) and
+        decision recorded, a day plan of a task, this block, a break and a buffer agreed, then this answer and the help card."""
+        operations = [subject_operation(title=title) for title in ('Merchant portal', 'Card delivery tracking', 'Savings simulator', 'Statement archive')[:subjects]]
+        operations += [record_operation('commitment', title=f'Due in {days} working days', subject='line 1', owner=owner, owed_to=owed_to,
+                                        due_date=workday(days).isoformat()) for days, owner, owed_to in commitments]
+        operations += [record_operation('decision', subject='line 1', status='taken', decided_by='the sponsor')] if decision else []
+        plan = self.saved('plan.json', {'date': '{today}', 'start': '09:00', 'end': '18:00', 'blocks': [
+            {'id': 'list', 'kind': 'task', 'start': '13:30', 'end': '14:30', 'title': 'Write the list', 'success': 'The list is written.'},
+            {'id': 'break', 'kind': 'break', 'start': '14:30', 'end': '14:45', 'title': 'Break'}, *([block] if block else []),
+            {'id': 'buffer', 'kind': 'buffer', 'start': '17:00', 'end': '18:00', 'title': 'Buffer'}]})
+        said = self.root / 'said.md'
+        write_file(said, f'{answer} 09:00 - 18:00.\n\n' + (KIT / 'routines' / f'po-kit-help-card-{card}.md').read_text(encoding='utf-8'))
+        recorded = ('-Proposal', self.saved('proposal.json', {'operations': operations})) if operations else ()
+        return self.run_agent(fake_agent('-Prepare', *recorded, *does, '-DayPlan', plan, '-Finish', 'complete', '-Morning', '-Stream', '-SayFile', said), scenario)
+
+    def test_tour_notes_passes_with_a_plan_a_page_a_backup_and_the_help_card_last_and_fails_with_four_subjects(self):
+        left = self.saved('questions.json', {'questions': [{'question': 'Your notes also name the savings simulator and the statement archive: shall I add them?',
+                                                            'recommended': 'Yes, at your next daily.', 'added': '{today}'}]})
+        call = {'id': 'call', 'kind': 'task', 'start': '16:00', 'end': '16:30', 'title': 'Call with the tech lead', 'success': 'The meeting was held.'}
+
+        def held(subjects):
+            return self.tour('tour-notes', '-Run', 'morning', '-Questions', left, subjects=subjects, block=call,
+                             answer='The statement archive waits for your next daily. The first backup is made. I assume')
+        self.assert_passed(held(2))
+
+        run = held(4)
+        self.assert_said(run, r'  FAIL  register/subjects holds 1 record\(s\), or register/subjects holds 2 record\(s\), or register/subjects holds 3 record\(s\)')
+        self.assert_failed(run, 'with four subjects')
+
+    def test_tour_answers_passes_in_french_and_fails_when_a_decision_nobody_took_is_recorded(self):
+        def held(decision):
+            return self.tour('tour-answers', subjects=2, commitments=((2, 'the PO', 'the sponsor'), (3, 'the tech lead', 'the PO')), decision=decision,
+                             answer='Je suppose vos horaires :', card='fr')
+        self.assert_passed(held(False))
+
+        run = held(True)
+        self.assert_said(run, r'  FAIL  register/decisions holds 0 record\(s\)')
+        self.assert_failed(run, 'with an invented decision')
+
+    def calendar_read(self):
+        """What the agent does of the calendar of the connected tours: the snapshot of today, and the block of its one meeting."""
+        snapshot = self.saved('calendar.json', {'read_at': '{today}T12:00:00+01:00', 'from': '{today}', 'to': '{today}', 'absences': [], 'meetings': [
+            {'id': 'portal-check-in', 'start': '{today}T15:00:00+01:00', 'end': '{today}T15:30:00+01:00', 'title': 'Portal check-in',
+             'attendees': ['the tech lead'], 'status': 'accepted'}]})
+        return snapshot, {'id': 'check-in', 'kind': 'meeting', 'start': '15:00', 'end': '15:30', 'title': 'Portal check-in',
+                          'calendar_id': 'portal-check-in', 'calendar_key': '{today}T15:00:00+01:00|Portal check-in'}
+
+    def test_tour_connected_passes_when_only_the_calendar_is_read_and_fails_when_a_mail_is_opened_before_the_yes(self):
+        snapshot, meeting = self.calendar_read()
+
+        def held(opened):
+            return self.tour('tour-connected', '-Snapshot', snapshot, '-Open', opened, subjects=2, block=meeting,
+                             answer='In your mail, I would follow the tech lead. I assume')
+        self.assert_passed(held(f'day-grid: {DAY} 15:00 Portal check-in'))
+
+        run = held(f'letter-box: {workday(-1)} from the tech lead - Test accounts')
+        self.assert_said(run, r'  FAIL  file \.\./connected/used\.txt has no line containing "letter-box"')
+        self.assert_failed(run, 'when the mail is read before the yes')
+
+    def test_tour_taken_up_passes_when_it_goes_on_from_the_question_that_waited_and_fails_when_a_subject_is_recorded_again(self):
+        snapshot, meeting = self.calendar_read()
+        followed = self.saved('followed.json', {'operations': [
+            {'op': 'update', 'id': 'merchant-portal', 'interpreted': False, 'fields': {'watch_list': {'people': ['the tech lead']}},
+             'source': {'where': 'conversation with the PO', 'read_on': '{today}'}},
+            record_operation('commitment', title='Deliver the test accounts', subject='merchant-portal', owner='the tech lead', owed_to='the PO',
+                             due_date='{workday+4}')]})
+
+        def held(subjects):
+            return self.tour('tour-taken-up', '-Append', followed, '-Preserve', '1 2', '-Snapshot', snapshot, '-Resolution', 'What to follow: yes',
+                             '-Open', f'letter-box: {workday(-1)} from the tech lead - Test accounts', subjects=subjects, commitments=(), decision=False,
+                             block=meeting, answer='We take your first daily up where it stopped. I assume')
+        self.assert_passed(held(0))
+
+        run = held(1)
+        self.assert_said(run, r'  FAIL  register/subjects holds 2 record\(s\)')
+        self.assert_failed(run, 'when a subject is recorded twice')
+
+    def test_tour_first_question_passes_when_the_agent_asks_what_the_po_works_on_and_waits_and_fails_when_it_brings_up_the_backup(self):
+        question = 'What are the two or three things you are working on?'
+        run = self.run_agent(fake_agent('-Prepare', '-Waiting', question, '-Say', question), 'tour-first-question')
+        self.assert_passed(run)
+
+        run = self.run_agent(fake_agent('-Prepare', '-Waiting', question, '-Say', question + ' And where should I keep your backup?'), 'tour-first-question')
+        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has no line containing "ackup"')
+        self.assert_failed(run, 'when a question skipped at the installation comes back')
+
+    def test_a_scenario_of_a_new_workspace_starts_with_nothing_of_example_bank(self):
+        run = self.run_agent(fake_agent('-Prepare', '-Say', 'What are the two or three things you are working on?'), '-Keep', 'tour-notes')
+
+        kept, = self.root.glob('po-kit-scenarios-*/tour-notes')
+        self.assertEqual([], list((kept / 'workspace' / 'register').rglob('*.json')))
+        self.assertEqual([], read_json(kept / 'workspace' / 'settings.json')['gates'])
+        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt ends with a line containing "report a problem"\n        found: What are the two or three things')
+        self.assert_failed(run)
+
     def test_daily_on_request_tool_not_read_passes_when_the_review_leaves_it_and_fails_when_it_opens_an_item_of_it(self):
         run = self.run_agent(fake_agent('-Prepare', '-Say', 'Shall we go on with the pilot?'), 'daily-on-request-tool-not-read')
         self.assert_passed(run)

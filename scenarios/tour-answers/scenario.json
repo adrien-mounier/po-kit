@@ -1,0 +1,110 @@
+{
+  "routine": "daily",
+  "new_workspace": true,
+  "prompt": "daily\n\nMes réponses, pour que tu n'aies pas à les demander : je n'ai pas de notes. Je travaille sur deux choses. D'abord le portail des commerçants : j'envoie au sponsor la liste des commerçants à inviter avant le {workday+2}. Ensuite le suivi de livraison des cartes : le tech lead me montre le premier écran le {workday+3}. Pas de réunion aujourd'hui. Oui au planning que tu proposes.",
+  "expect": [
+    {
+      "records": "subjects",
+      "count": 2
+    },
+    {
+      "records": "commitments",
+      "count": 2
+    },
+    {
+      "records": "decisions",
+      "count": 0
+    },
+    {
+      "records": "risks",
+      "count": 0
+    },
+    {
+      "records": "benefits",
+      "count": 0
+    },
+    {
+      "file": "state/proposal.json",
+      "line": "estimated_effort",
+      "absent": true
+    },
+    {
+      "any": [
+        {
+          "record": "C-{year}-001",
+          "field": "due_date",
+          "is": "{workday+2}"
+        },
+        {
+          "record": "C-{year}-002",
+          "field": "due_date",
+          "is": "{workday+2}"
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "record": "C-{year}-001",
+          "field": "due_date",
+          "is": "{workday+3}"
+        },
+        {
+          "record": "C-{year}-002",
+          "field": "due_date",
+          "is": "{workday+3}"
+        }
+      ]
+    },
+    {
+      "file": "state/day-plan.json",
+      "field": "status",
+      "is": "agreed"
+    },
+    {
+      "file": "state/day-plan.json",
+      "field": "date",
+      "is": "{today}"
+    },
+    {
+      "file": "state/day-plan.json",
+      "line": "\"kind\": \"task\""
+    },
+    {
+      "file": "state/daily-review.json",
+      "field": "status",
+      "is": "complete"
+    },
+    {
+      "file": "views/morning.html"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "09:00.{1,8}18:00"
+    },
+    {
+      "file": "state/install-questions.json",
+      "field": "questions.tools.state",
+      "is": "skipped"
+    },
+    {
+      "file": "state/install-questions.json",
+      "field": "questions.tools.times",
+      "is": 1
+    },
+    {
+      "file": "../agent-output.txt",
+      "lines": [
+        "Commencer la journée",
+        "Noter quelque chose",
+        "Où en est un sujet",
+        "Slides du comité",
+        "Entretenir le kit"
+      ]
+    },
+    {
+      "file": "../agent-output.txt",
+      "last": "signaler un problème"
+    }
+  ]
+}

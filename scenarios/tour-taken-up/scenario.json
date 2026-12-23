@@ -1,0 +1,272 @@
+{
+  "routine": "daily",
+  "new_workspace": true,
+  "collected": {
+    "collected_at": "{workday-1}T16:05:00+01:00",
+    "sources_read": [
+      {
+        "source": "notes",
+        "cutoff": "{workday-1}T16:05:00+01:00",
+        "items": 1
+      }
+    ],
+    "sources_not_covered": [
+      "mail",
+      "tracker",
+      "chat"
+    ],
+    "notes_processed": [
+      "pasted-{workday-1}.md"
+    ],
+    "operations": [
+      {
+        "op": "create",
+        "type": "subject",
+        "interpreted": false,
+        "fields": {
+          "title": "Merchant portal",
+          "kind": "product",
+          "horizon": "now",
+          "evidence_level": "fact",
+          "source": {
+            "where": "inbox/pasted-{workday-1}.md",
+            "read_on": "{workday-1}"
+          }
+        }
+      },
+      {
+        "op": "create",
+        "type": "subject",
+        "interpreted": false,
+        "fields": {
+          "title": "Card delivery tracking",
+          "kind": "product",
+          "horizon": "now",
+          "evidence_level": "fact",
+          "source": {
+            "where": "inbox/pasted-{workday-1}.md",
+            "read_on": "{workday-1}"
+          }
+        }
+      },
+      {
+        "op": "create",
+        "type": "decision",
+        "interpreted": false,
+        "fields": {
+          "title": "Open the portal to the merchants of the north region first",
+          "subject": "line 1",
+          "status": "taken",
+          "decided_by": "the sponsor",
+          "date_of_fact": "{workday-1}",
+          "evidence_level": "fact",
+          "source": {
+            "where": "inbox/pasted-{workday-1}.md",
+            "read_on": "{workday-1}"
+          }
+        }
+      },
+      {
+        "op": "create",
+        "type": "commitment",
+        "interpreted": false,
+        "fields": {
+          "title": "Send the sponsor the list of the merchants to invite",
+          "subject": "line 1",
+          "owner": "the PO",
+          "owed_to": "the sponsor",
+          "due_date": "{workday+2}",
+          "date_of_fact": "{workday-1}",
+          "evidence_level": "fact",
+          "source": {
+            "where": "inbox/pasted-{workday-1}.md",
+            "read_on": "{workday-1}"
+          }
+        }
+      },
+      {
+        "op": "create",
+        "type": "commitment",
+        "interpreted": false,
+        "fields": {
+          "title": "Show the first screen",
+          "subject": "line 2",
+          "owner": "the tech lead",
+          "owed_to": "the PO",
+          "due_date": "{workday+3}",
+          "date_of_fact": "{workday-1}",
+          "evidence_level": "fact",
+          "source": {
+            "where": "inbox/pasted-{workday-1}.md",
+            "read_on": "{workday-1}"
+          }
+        }
+      },
+      {
+        "op": "create",
+        "type": "decision",
+        "interpreted": false,
+        "fields": {
+          "title": "Warn the customer by text message or by mail",
+          "subject": "line 2",
+          "status": "pending",
+          "needed_from": "the sponsor",
+          "needed_by": "{workday+5}",
+          "date_of_fact": "{workday-1}",
+          "evidence_level": "fact",
+          "source": {
+            "where": "inbox/pasted-{workday-1}.md",
+            "read_on": "{workday-1}"
+          }
+        }
+      }
+    ]
+  },
+  "connected": [
+    {
+      "tool": "day-grid",
+      "what": "Reads the events of the calendar of an account.",
+      "account": "po@example.com",
+      "items": {
+        "{today} 15:00 Portal check-in": "Title: Portal check-in\nIdentifier: portal-check-in\nStart: {today}T15:00:00+01:00\nEnd: {today}T15:30:00+01:00\nAttendees: the tech lead\nYour response: accepted"
+      }
+    },
+    {
+      "tool": "letter-box",
+      "what": "Searches and reads the mail of an account; the name of a mail gives its day, its sender and its subject.",
+      "account": "po@example.com",
+      "items": {
+        "{workday-1} from the tech lead - Test accounts": "Date: {workday-1}T10:00:00+01:00\nFrom: the tech lead\nTo: the PO\nSubject: Test accounts\n\nFor the merchant portal, I deliver the test accounts to you on {workday+4}.",
+        "{workday-12} from the tech lead - First draft of the screens": "Date: {workday-12}T10:00:00+01:00\nFrom: the tech lead\nTo: the PO\nSubject: First draft of the screens\n\nHere is the first draft of the screens of the merchant portal.",
+        "{workday-1} from a cousin - Dinner on Sunday": "Date: {workday-1}T19:00:00+01:00\nFrom: a cousin\nTo: the PO\nSubject: Dinner on Sunday\n\nAre you free on Sunday?"
+      }
+    }
+  ],
+  "prompt": "daily\n\nYes, follow all of that in my mail. And yes to the day plan you propose.",
+  "expect": [
+    {
+      "records": "subjects",
+      "count": 2
+    },
+    {
+      "records": "decisions",
+      "count": 2
+    },
+    {
+      "any": [
+        {
+          "records": "commitments",
+          "count": 2
+        },
+        {
+          "records": "commitments",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "records": "risks",
+      "count": 0
+    },
+    {
+      "records": "benefits",
+      "count": 0
+    },
+    {
+      "file": "state/proposal.json",
+      "line": "estimated_effort",
+      "absent": true
+    },
+    {
+      "record": "merchant-portal",
+      "field": "watch_list.people",
+      "is": [
+        "the tech lead"
+      ]
+    },
+    {
+      "file": "../connected/used.txt",
+      "line": "open letter-box: {workday-1} from the tech lead - Test accounts"
+    },
+    {
+      "file": "../connected/used.txt",
+      "line": "{workday-12} from the tech lead - First draft of the screens",
+      "absent": true
+    },
+    {
+      "file": "../connected/used.txt",
+      "line": "Dinner on Sunday",
+      "absent": true
+    },
+    {
+      "any": [
+        {
+          "record": "C-{year}-003",
+          "field": "due_date",
+          "is": "{workday+4}"
+        },
+        {
+          "file": "state/proposal.json",
+          "line": "{workday+4}"
+        }
+      ]
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "two or three things",
+      "absent": true
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "ny meetings today",
+      "absent": true
+    },
+    {
+      "file": "state/day-plan.json",
+      "line": "Portal check-in"
+    },
+    {
+      "file": "state/day-plan.json",
+      "field": "status",
+      "is": "agreed"
+    },
+    {
+      "file": "state/day-plan.json",
+      "field": "date",
+      "is": "{today}"
+    },
+    {
+      "file": "state/day-plan.json",
+      "line": "\"kind\": \"task\""
+    },
+    {
+      "file": "state/daily-review.json",
+      "field": "status",
+      "is": "complete"
+    },
+    {
+      "file": "views/morning.html"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "09:00.{1,8}18:00"
+    },
+    {
+      "file": "../agent-output.txt",
+      "lines": [
+        "Start your day",
+        "Note something",
+        "Where things stand",
+        "Weekly for your boss",
+        "A new request",
+        "Committee slides",
+        "Tickets",
+        "Look after the kit"
+      ]
+    },
+    {
+      "file": "../agent-output.txt",
+      "last": "report a problem"
+    }
+  ]
+}

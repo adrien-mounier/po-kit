@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "id": "first",
+  "status": "partial",
+  "scope": [],
+  "preparation_cutoff": "{workday-1}T16:00:00+01:00",
+  "previous_preparation_cutoff": null,
+  "register_commit": null,
+  "coverage": [],
+  "outcome_refs": [],
+  "completed_at": null,
+  "interrupted_at": "{workday-1}T16:10:00+01:00",
+  "dialogue": {
+    "phase": "waiting",
+    "question": "May I follow this in your mail, seven days back? Merchant portal: the tech lead, \"merchant portal\". Card delivery tracking: the tech lead, \"card delivery\". I read only the mail you exchange with these people or that holds these words.",
+    "question_id": "follow"
+  }
+}

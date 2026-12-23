@@ -64,5 +64,10 @@ def prepare(helper, origin, selected, at, new, output, budget):
         "external_reads_performed": False, "collection_settled": False,
         "next": "Read the context. Batch the mail, chat and tracker reads of requests.json through this machine's connections, then selectbatch. Record actual coverage before closure.",
     }
+    if helper.tour():
+        summary["tour"] = True
+        summary["dialogue"] = state.get("dialogue")
+        summary["next"] = ("This daily review is the PO's tour, the first of this workspace. Read po-kit-tour.md, beside the routines, "
+                           "and follow it from the first of its steps that is not done.")
     write(directory / "summary.json", summary)
     return summary

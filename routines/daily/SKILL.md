@@ -9,6 +9,8 @@ Use the [bounded preparation path](../po-kit-day-preparation.md#fast-preparation
 
 Run the maintained `prepare` command on invocation. It reads no source itself: the tracker's approved scopes are read as the mail's and the chat's, through this machine's connection for each, or stated as not covered with the reason. Report successful reads, first reads and access failures separately; an active connection does not prove ticket access. See the shared preparation contract for exact scope, snapshot limits and recovery.
 
+**When its receipt says `"tour": true`, this is the PO's first daily: read [the tour](../po-kit-tour.md) now and follow its steps in place of those below.**
+
 ## Collect and read the calendar first
 
 Before the first brief, do steps 1 and 2 of the morning routine, `SKILL.md` in the folder `morning`, beside the folder of this routine, without asking. A morning or review earlier in this conversation that did them stands instead, with its actual cutoffs and coverage.

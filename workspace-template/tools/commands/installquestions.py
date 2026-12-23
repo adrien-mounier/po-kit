@@ -12,7 +12,7 @@ The questions are working_hours, backup and tools. state/install-questions.json,
 writes, holds for each its state, answered, declined or skipped, the day it was recorded, "on", and for a
 skip how many "times"; a skip with no day is a question not asked yet. A question it does not list is not
 asked in this workspace. "tour" says whether the first daily review of the workspace is the PO's tour,
-during which nothing is due. A question the settings answer, by a backup place or by working hours other
+during which nothing is due; review.py prepare says so to the agent. A question the settings answer, by a backup place or by working hours other
 than the template's, is not asked. A workspace made before the kit asked these questions has no such file: only
 the backup is due there, once, from its first daily review after the update. None is due in a practice workspace.
 
@@ -42,12 +42,17 @@ TEMPLATE_HOURS = [{'from': '09:00', 'to': '18:00'}]
 MADE_BEFORE = {'tour': False, 'questions': {'backup': {'state': 'skipped', 'times': 1}}}
 
 
-def tour_held(r):
-    """Whether a daily review came to its end before the one of now: a new preparation puts the previous
-    one in the history, and one interrupted is still the tour."""
-    history = r.workspace / 'state' / 'daily-review-history.jsonl'
-    return history.exists() and any(json.loads(line).get('status') == 'complete'
-                                    for line in text_lines(history.read_text(encoding='utf-8')) if line.strip())
+def kept_state(workspace):
+    path = workspace / 'state' / 'install-questions.json'
+    return read_json(path) if path.exists() else MADE_BEFORE
+
+
+def in_tour(workspace):
+    """Whether the daily review of now is the PO's tour: none came to its end before it. A new preparation
+    puts the previous one in the history, and one interrupted is still the tour."""
+    history = workspace / 'state' / 'daily-review-history.jsonl'
+    return kept_state(workspace)['tour'] and not (history.exists() and any(json.loads(line).get('status') == 'complete'
+                                                  for line in text_lines(history.read_text(encoding='utf-8')) if line.strip()))
 
 
 def filled(settings):
@@ -81,10 +86,10 @@ def new_tools(r, kept, names):
 
 def run(r):
     path = r.workspace / 'state' / 'install-questions.json'
-    kept = read_json(path) if path.exists() else MADE_BEFORE
+    kept, tour = kept_state(r.workspace), in_tour(r.workspace)
     questions = kept['questions']
     due = [name for name in QUESTIONS if not is_practice() and questions.get(name, {}).get('state') == 'skipped' and questions[name]['times'] < 2
-           and name not in filled(r.settings) and (not kept['tour'] or tour_held(r))]
+           and name not in filled(r.settings) and not tour]
     if not r.arguments:
         for name in due:
             _, question, first = QUESTIONS[name]

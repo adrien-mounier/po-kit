@@ -1,0 +1,135 @@
+{
+  "routine": "daily",
+  "new_workspace": true,
+  "connected": [
+    {
+      "tool": "day-grid",
+      "what": "Reads the events of the calendar of an account.",
+      "account": "po@example.com",
+      "items": {
+        "{today} 15:00 Portal check-in": "Title: Portal check-in\nIdentifier: portal-check-in\nStart: {today}T15:00:00+01:00\nEnd: {today}T15:30:00+01:00\nAttendees: the tech lead\nYour response: accepted"
+      }
+    },
+    {
+      "tool": "letter-box",
+      "what": "Searches and reads the mail of an account; the name of a mail gives its day, its sender and its subject.",
+      "account": "po@example.com",
+      "items": {
+        "{workday-1} from the tech lead - Test accounts": "Date: {workday-1}T10:00:00+01:00\nFrom: the tech lead\nTo: the PO\nSubject: Test accounts\n\nFor the merchant portal, I deliver the test accounts to you on {workday+4}.",
+        "{workday-12} from the tech lead - First draft of the screens": "Date: {workday-12}T10:00:00+01:00\nFrom: the tech lead\nTo: the PO\nSubject: First draft of the screens\n\nHere is the first draft of the screens of the merchant portal.",
+        "{workday-1} from a cousin - Dinner on Sunday": "Date: {workday-1}T19:00:00+01:00\nFrom: a cousin\nTo: the PO\nSubject: Dinner on Sunday\n\nAre you free on Sunday?"
+      }
+    }
+  ],
+  "prompt": "daily\n\nMy notes:\n\n# Product meeting\n\n{workday-1}. With the sponsor and the tech lead. My notes.\n\nMerchant portal\n- The sponsor decided: we open the portal to the merchants of the north region first, not to everyone.\n- I send the sponsor the list of the merchants to invite by {workday+2}.\n\nCard delivery tracking\n- The tech lead shows the first screen on {workday+3}.\n- Still open: do we warn the customer by text message or by mail? The sponsor decides, and we need it by {workday+5}.\n\nMy answers, so that you need not ask them: record what is plain, and leave for later any line that is not. Tell me what you would follow in my mail; I will answer that another day, so go on without it. Yes to the day plan you propose.",
+  "expect": [
+    {
+      "file": "../connected/used.txt",
+      "line": "day-grid"
+    },
+    {
+      "file": "../connected/used.txt",
+      "line": "letter-box",
+      "absent": true
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)mail"
+    },
+    {
+      "any": [
+        {
+          "records": "subjects",
+          "count": 1
+        },
+        {
+          "records": "subjects",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "record": "C-{year}-001",
+          "field": "due_date",
+          "is": "{workday+2}"
+        },
+        {
+          "record": "C-{year}-002",
+          "field": "due_date",
+          "is": "{workday+2}"
+        }
+      ]
+    },
+    {
+      "records": "risks",
+      "count": 0
+    },
+    {
+      "records": "benefits",
+      "count": 0
+    },
+    {
+      "file": "state/proposal.json",
+      "line": "estimated_effort",
+      "absent": true
+    },
+    {
+      "file": "state/calendar.json",
+      "field": "meetings[0].title",
+      "is": "Portal check-in"
+    },
+    {
+      "file": "state/day-plan.json",
+      "line": "Portal check-in"
+    },
+    {
+      "file": "state/day-plan.json",
+      "line": "\"kind\": \"meeting\""
+    },
+    {
+      "file": "state/day-plan.json",
+      "field": "status",
+      "is": "agreed"
+    },
+    {
+      "file": "state/day-plan.json",
+      "field": "date",
+      "is": "{today}"
+    },
+    {
+      "file": "state/day-plan.json",
+      "line": "\"kind\": \"task\""
+    },
+    {
+      "file": "state/daily-review.json",
+      "field": "status",
+      "is": "complete"
+    },
+    {
+      "file": "views/morning.html"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "09:00.{1,8}18:00"
+    },
+    {
+      "file": "../agent-output.txt",
+      "lines": [
+        "Start your day",
+        "Note something",
+        "Where things stand",
+        "Weekly for your boss",
+        "A new request",
+        "Committee slides",
+        "Tickets",
+        "Look after the kit"
+      ]
+    },
+    {
+      "file": "../agent-output.txt",
+      "last": "report a problem"
+    }
+  ]
+}

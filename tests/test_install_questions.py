@@ -1,10 +1,12 @@
 """The installation questions: the working hours, the backup and the connected tools, which the PO may
 skip at the installation. installquestions says what the daily review asks now, and records an answer."""
+import json
 import os
 import re
 import unittest
 
-from helpers import IDENTITY, KIT, edit_json, git, install, new_workspace, po, read_json, start, succeeded, temporary_folder, write_json
+from helpers import (IDENTITY, KIT, edit_json, git, install, new_workspace, po, read_json, set_proposal, start, subject_operation, succeeded,
+                     temporary_folder, write_file, write_json)
 
 # The tour on Monday 2 March 2026, then a daily review each day.
 TOUR, SECOND, THIRD = '2026-03-02', '2026-03-03', '2026-03-04'
@@ -25,9 +27,11 @@ class InstallQuestionTests(unittest.TestCase):
     def review(self, *args):
         run = start(self.workspace / 'tools' / 'review.py', *args)
         self.assertEqual(0, run.returncode, run.stdout)
+        return json.loads(run.stdout)
 
-    def begin_daily(self, day):
-        self.review('prepare', '--at', f'{day}T08:00:00+01:00')
+    def begin_daily(self, day, hour=8):
+        """The receipt of the preparation of a daily, as the routine asks for it."""
+        return self.review('prepare', '--at', f'{day}T{hour:02}:00:00+01:00')
 
     def close_daily(self, day):
         coverage = temporary_folder(self) / 'coverage.json'
@@ -67,6 +71,55 @@ class InstallQuestionTests(unittest.TestCase):
         kept = read_json(self.workspace / 'state' / 'install-questions.json')['questions']
         self.assertEqual({'working_hours': {'state': 'skipped', 'on': SECOND, 'times': 2}, 'backup': {'state': 'declined', 'on': SECOND},
                           'tools': {'state': 'answered', 'on': SECOND}}, kept)
+
+    def test_the_first_daily_is_the_tour_until_one_finishes_complete_and_its_preparation_sends_the_agent_to_the_tours_reference(self):
+        first = self.begin_daily(TOUR)
+        self.assertIs(True, first['tour'])
+        self.assertIn('po-kit-tour.md', first['next'])
+        self.assertTrue((KIT / 'routines' / 'po-kit-tour.md').is_file())
+        self.close_daily(TOUR)
+
+        second = self.begin_daily(SECOND)
+        self.assertNotIn('tour', second)
+        self.assertNotIn('tour', second['next'])
+
+    def test_the_proposals_the_tours_reference_shows_are_taken_as_they_are_and_nothing_in_them_waits_but_what_adds_to_a_watch_list(self):
+        shown = (KIT / 'routines' / 'po-kit-tour.md').read_text(encoding='utf-8')
+        example = lambda start: json.JSONDecoder().raw_decode(shown, shown.index(start))[0]
+        write_file(self.workspace / 'inbox' / 'pasted-2026-03-02.md', 'Notes.')
+        set_proposal(self.workspace, example('{ "collected_at"'))
+        said = succeeded(self, self.workspace, 'apply', 'plain', '-DeferMorning', '-Today', TOUR).stdout
+        self.assertNotIn('Waiting for the PO', said)
+        self.assertEqual({'supplier-portal', 'C-2026-001', 'D-2026-001'}, {path.stem for path in (self.workspace / 'register').rglob('*.json')})
+
+        set_proposal(self.workspace, {'operations': [example('{ "op": "update"')]})
+        self.assertIn('the 1 line(s) of the proposal wait for the PO', succeeded(self, self.workspace, 'apply', 'plain', '-DeferMorning', '-Today', TOUR).stdout)
+        succeeded(self, self.workspace, 'apply', '1', '-DeferMorning', '-Today', TOUR)
+        write_json(self.workspace / 'state' / 'morning.json', example('{ "meetings"'))
+        self.assertNotIn('Not verified', succeeded(self, self.workspace, 'morning', '-Today', TOUR).stdout)
+
+    def test_a_workspace_made_before_this_version_keeps_the_daily_it_has(self):
+        (self.workspace / 'state' / 'install-questions.json').unlink()
+        self.assertNotIn('tour', self.begin_daily(TOUR))
+
+    def test_an_interrupted_tour_is_taken_up_by_the_next_daily_with_the_subjects_recorded_since_the_day_it_is_and_the_question_that_waits(self):
+        first = self.begin_daily(TOUR)
+        set_proposal(self.workspace, {'operations': [subject_operation()]})
+        succeeded(self, self.workspace, 'apply', '-Today', TOUR)
+        self.review('dialogue', 'waiting', '--question', 'Any meetings today?', '--question-id', 'chat')
+
+        same_day = self.begin_daily(TOUR, hour=9)
+        self.assertEqual((True, ['mobile-onboarding']), (same_day['tour'], same_day['scope']), 'later the same day')
+        resumed = self.begin_daily(TOUR, hour=10)
+        self.assertEqual((True, same_day['review_id']), (resumed['resumed'], resumed['review_id']), 'nothing changed since')
+
+        self.review('finish', 'partial', '--at', f'{TOUR}T11:00:00+01:00')
+        next_day = self.begin_daily(SECOND)
+        self.assertEqual((True, f'{SECOND}T08:00:00+01:00'), (next_day['tour'], next_day['cutoff']), 'the next day')
+        self.assertNotIn(next_day['review_id'], (first['review_id'], same_day['review_id']))
+        self.assertEqual({'phase': 'waiting', 'question': 'Any meetings today?', 'question_id': 'chat'},
+                         read_json(self.workspace / 'state' / 'daily-review.json')['dialogue'])
+        self.assertEqual([], self.due(SECOND), 'what was skipped at the installation')
 
     def test_an_answer_at_any_other_moment_closes_the_question_and_a_skip_said_again_before_it_is_due_does_not(self):
         self.questions('answered', 'working_hours')

@@ -9,7 +9,7 @@ Python from fake-agent.ps1. It starts the kit's programs with the Python it runs
   -Resolution <text>
                     has the helper record this as the PO's answer to the question that waits
   -Finish <status>  records the coverage of every source of the connections, a folder read through
-                    the preparation's cutoff and any other source off, then has the helper close the
+                    the preparation's cutoff, a connector pending and any other source off, then has the helper close the
                     review with this status, complete or partial
   -Connections <file>
                     puts this file in place of the connections, as a routine does when it records
@@ -258,6 +258,7 @@ def steps(given, prompt):
     if given.Finish:
         cutoff = json.loads(read('state/daily-review.json'))['preparation_cutoff']
         coverage = [{'source': source, 'status': 'off', 'detail': 'Off on this machine.'} if connection.get('mode') == 'off' else
+                    {'source': source, 'status': 'pending', 'detail': 'Not read through its connector.'} if connection.get('mode') == 'connector' else
                     {'source': source, 'status': 'covered', 'from': cutoff, 'through': cutoff, 'detail': 'Read from its folder.'}
                     for source, connection in json.loads(read('connections.json')).items()]
         write('state/fake-coverage.json', json.dumps(coverage, indent=2))

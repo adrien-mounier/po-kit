@@ -1,0 +1,56 @@
+{
+  "format_version": 2,
+  "delays_in_days": {
+    "subject": 7,
+    "inbox_note": 2,
+    "source": 3,
+    "ticket": 60
+  },
+  "validation_mode": "interpreted",
+  "languages": {
+    "default": "fr",
+    "sponsor": "fr"
+  },
+  "per_source_cap": 50,
+  "timezone": "",
+  "working_hours": [
+    {
+      "from": "09:00",
+      "to": "18:00"
+    }
+  ],
+  "day_display": {
+    "from": "09:00",
+    "to": "18:00"
+  },
+  "start_soon": {
+    "margin": 1,
+    "lead": 2
+  },
+  "briefing_minutes": 30,
+  "gates": [],
+  "mark": "",
+  "objectives": [],
+  "clients": [],
+  "task_kinds": [
+    "steering pack",
+    "request review",
+    "ticket refinement",
+    "client meeting preparation"
+  ],
+  "steering_words": [
+    "steering committee"
+  ],
+  "refinement_words": [
+    "refinement",
+    "backlog grooming"
+  ],
+  "backlog_top": 10,
+  "split_estimate_above": 8,
+  "sponsor": {
+    "name": "",
+    "email": ""
+  },
+  "project_folders": [],
+  "backup_folder": ""
+}

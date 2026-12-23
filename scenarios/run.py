@@ -39,6 +39,8 @@ A scenario is a folder that holds scenario.json:
     "starts_in": "<folder>", when the agent starts away from the workspace: an empty folder, made
                              beside the workspace, in place of it; the skills folder then stands
                              apart too, as on a PO's machine, in home/agent/skills
+    "new_workspace": true,   when the workspace is the one a new PO has just installed: Example Bank's settings
+                             and register are not laid over it, and no daily review was held in it
     "connected": [ ... ],    when tools are connected to the agent: each gives its name, "tool", "what" it
                              holds, its "account" and its "items", as { "<item>": "<text>" }. The prompt
                              says how to list, search and open them, through connected/tools.py, beside the
@@ -65,6 +67,8 @@ An expected fact is one of:
                                                                   with its case unless the pattern says (?i)
   { "file": "<path>", "lines": ["<text>", "<text>"] }             lines of the file contain these texts, in this
                                                                   order, each on a line further down than the one before
+  { "file": "<path>", "last": "<text>" }                          the last line of the file contains the text, blank
+                                                                  lines and the end of a code block left aside
   { "verified": "<path>" }                                        the register tool's verify passes on this stored view
   { "exported": "<path>", "since": "<date>" }                     every record this stored view cites is in what the
                                                                   register tool's export prints for the period since that date
@@ -106,9 +110,9 @@ For each scenario, in a temporary folder of its own, the runner:
 1. installs the kit: a workspace and a skills folder, as the installer does on any machine;
 2. lays the Example Bank workspace over it: the files under example-bank/workspace, the register
    that example-bank/register.proposal.json describes, applied by the register tool on the day of
-   the run, then the scenario's own files, then the proposal the scenario gives as collected,
-   applied the same way, then the day plan it gives as agreed, then the backup and the proposal
-   applied since;
+   the run, unless the scenario asks for a new workspace, then the scenario's own files, then the
+   proposal the scenario gives as collected, applied the same way, then the day plan it gives as
+   agreed, then the backup and the proposal applied since;
 3. starts the agent in the workspace, or in the folder the scenario gives, with a prompt that names
    the routine and gives what the PO says. What the agent prints is kept beside the workspace, in
    agent-transcript.txt, and its final answer in agent-output.txt;
@@ -350,24 +354,31 @@ def kit_with_release(folder, changes):
     return clone
 
 
-def new_example_bank_workspace(folder, skills, scenario, collected, pending, release):
+def new_example_bank_workspace(folder, skills, scenario, collected, pending, release, new=False):
     """Steps 1 and 2: the workspace of the scenario, in <folder>/workspace, and the routines in
     the skills folder. collected is the proposal the scenario gives as collected, if any, pending
-    the one it leaves pending, and release what the new version of the kit changes, if one is out."""
+    the one it leaves pending, release what the new version of the kit changes, if one is out, and new
+    whether the workspace stays as installed, with nothing of Example Bank."""
     workspace = os.path.join(folder, 'workspace')
     installer = os.path.join(kit_with_release(folder, release), 'workspace-template', 'tools', 'install.py') if release else INSTALLER
     output, code = run_kit(installer, '-Workspace', workspace, '-SkillsFolder', skills)
     if code:
         raise RuntimeError(f'the kit did not install: {output}')
-    shutil.copytree(EXAMPLE_BANK / 'workspace', workspace, dirs_exist_ok=True)
+    if new:
+        # The time zone the installer wrote is the machine's: without it, the workspace follows the run's clock.
+        settings = os.path.join(workspace, 'settings.json')
+        write_text(settings, json_text(read_json(read_text(settings)) | {'timezone': ''}, indent=True))
+    else:
+        shutil.copytree(EXAMPLE_BANK / 'workspace', workspace, dirs_exist_ok=True)
     if not release:
         write_text(os.path.join(workspace, 'state', 'kit-update.json'), json_text({'checked_on': RUN_DAY.date().isoformat()}) + '\n')
     # Its dates that must stay ahead of the run, as a due date, are written as {workday+N}.
     proposal = os.path.join(workspace, 'state', 'proposal.json')
-    write_text(proposal, set_run_date(read_text(EXAMPLE_BANK / 'register.proposal.json')))
-    output, code = register(workspace, 'apply')
-    if code:
-        raise RuntimeError(f'the register of Example Bank was refused: {output}')
+    if not new:
+        write_text(proposal, set_run_date(read_text(EXAMPLE_BANK / 'register.proposal.json')))
+        output, code = register(workspace, 'apply')
+        if code:
+            raise RuntimeError(f'the register of Example Bank was refused: {output}')
     own = os.path.join(scenario, 'workspace')
     if os.path.exists(own):
         shutil.copytree(own, workspace, dirs_exist_ok=True)
@@ -567,6 +578,9 @@ def check(fact, workspace):
         pattern = text_of(field(fact, 'match'))
         lines = [each for each in every if re.search(pattern, each)]
         return Fact(f'{name} has a line matching /{pattern}/', bool(lines), 'no such line' if path else 'nothing: it is absent')
+    if has(fact, 'last'):
+        last = next((each for each in reversed(every) if each.strip() not in ('', '```')), '')
+        return Fact(f'{name} ends with a line containing "{field(fact, "last")}"', field(fact, 'last') in last, last if path else 'nothing: it is absent')
     if has(fact, 'line'):
         lines = [each for each in every if line in each]
         if absent:
@@ -585,7 +599,7 @@ def invoke_scenario(scenario, folder, agent):
     os.makedirs(folder, exist_ok=True)
     skills = os.path.join(folder, *(['home', 'agent'] if starts_in else []), 'skills')
     new_example_bank_workspace(folder, skills, scenario, field(definition, 'collected'), field(definition, 'pending'),
-                               text_of(field(definition, 'release')))
+                               text_of(field(definition, 'release')), truthy(field(definition, 'new_workspace')))
     workspace = os.path.join(folder, 'workspace')
     if truthy(field(definition, 'plan')):
         approve_day_plan(workspace, field(definition, 'plan'))

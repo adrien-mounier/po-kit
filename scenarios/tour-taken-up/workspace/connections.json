@@ -1,0 +1,19 @@
+{
+  "notes": {
+    "mode": "folder"
+  },
+  "mail": {
+    "mode": "connector",
+    "connector": "letter-box"
+  },
+  "tracker": {
+    "mode": "off"
+  },
+  "chat": {
+    "mode": "off"
+  },
+  "calendar": {
+    "mode": "connector",
+    "connector": "day-grid"
+  }
+}

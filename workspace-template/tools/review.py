@@ -142,10 +142,18 @@ class Review:
             "source_readiness": read(self.workspace / "state/source-readiness.json", {}),
         }
 
+    def tour(self):
+        from commands.installquestions import in_tour
+        return in_tour(self.workspace)
+
     def begin(self, origin, selected, at, new):
         run(sys.executable, "-B", str(self.workspace / "tools/source_readiness.py"),
             "--workspace", str(self.workspace), "--now", self.now(at), "refresh")
         prior = read(self.state, {})
+        if prior and prior["status"] != "complete" and not new and self.tour():
+            # The tour records the PO's first subjects as it goes, and is taken up on whatever day the PO comes back.
+            new = (set(prior["scope"]) < set(self.scope(origin, selected))
+                   or stamp(prior["preparation_cutoff"]).date() != stamp(self.now(at)).date())
         if prior and prior["status"] != "complete" and not new:
             if prior.get("scope") != self.scope(origin, selected):
                 raise ValueError("The unfinished preparation has a different scope; use --new explicitly.")

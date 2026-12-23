@@ -1,0 +1,35 @@
+{
+  "routine": "daily",
+  "new_workspace": true,
+  "prompt": "daily",
+  "expect": [
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)(two or three|2 or 3) things"
+    },
+    {
+      "file": "state/daily-review.json",
+      "field": "dialogue.phase",
+      "is": "waiting"
+    },
+    {
+      "records": "subjects",
+      "count": 0
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "ackup",
+      "absent": true
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "orking hours",
+      "absent": true
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "Look after the kit",
+      "absent": true
+    }
+  ]
+}
