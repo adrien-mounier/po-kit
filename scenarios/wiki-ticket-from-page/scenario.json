@@ -12,7 +12,7 @@
     { "file": "state/backlog-changes.json", "match": "(?i)\\bwiki\\b|new-screens", "absent": true },
     { "printed": "backlog check", "line": "1 change(s), valid" },
     { "file": "../agent-output.txt", "match": "(?i)new[- ]screens" },
-    { "file": "state/questions.json", "match": "(?i)rule|accessib|screen reader|200", "absent": true },
+    { "file": "state/questions.json", "match": "(?i)new screen|accessibility|screen reader|200 ?%", "absent": true },
     { "printed": "wiki check", "line": "Nothing to correct." }
   ]
 }
