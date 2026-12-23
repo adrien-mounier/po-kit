@@ -90,7 +90,7 @@ A question enters the log only when its answer became a page.
 
 ## Check the wiki
 
-At the end of a daily when it is due, once a week, or when the PO asks. Run `wiki check`, read every page, then look for:
+When the PO asks for it, which a daily offers them once a week. Run `wiki check`, read every page, then look for:
 
 - pages that contradict each other, and statements a later source has overtaken;
 - pages nothing links to, links that are missing or lead nowhere, two pages on the same thing, even when each adds to the other;

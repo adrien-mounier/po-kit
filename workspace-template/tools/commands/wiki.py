@@ -7,7 +7,7 @@
                  raw sources that neither a page nor the log names, which are items left halfway, the
                  dates a page repeats from a record it cites, and the raw sources changed or deleted since they were
                  saved. It ends with a failure code for these last only.
-                 It says too when the weekly check, which the agent makes, is due: a week after the last entry
+                 It says too when the weekly check, which the agent makes when the PO asks, is due: a week after the last entry
                  "check" of the log, or after its first entry when it has none.
     wiki forget  shows what the PO takes back, by the request state/forget.json, and writes nothing; followed by the
                  fingerprint it printed, takes it out of the raw sources for good (tools/forget.py).
@@ -430,7 +430,7 @@ def check(today):
     if due and due <= today:
         # First, and with the number of pages: an agent took the faults below for the whole check, and read no other page.
         pages = len(pages_there())
-        say(f'The weekly check of the wiki is due, since {due}, for the end of a daily or when the PO asks. What follows is only what a program sees: '
+        say(f'The weekly check of the wiki is due, since {due}, for when the PO says "check the wiki". What follows is only what a program sees: '
             f'to find what pages contradict, you read all {pages}, side by side. Its entry in the log opens with `## [{today}] check | `.')
     report()
     if due and due > today:

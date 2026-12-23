@@ -74,9 +74,9 @@ Preview the exact plan and save it only after the PO accepts those task times. K
 
 After saving an agreed PO-agent working-session block, automatically book its PO-only calendar appointment through the [day-plan booking rule](../po-kit-day-plan.md#book-agreed-po-agent-sessions). Report the verified booking, or that the calendar connection cannot write it, and return to the pending review discussion; booking is an intermediate task.
 
-## At the end, the weekly check of the wiki
+## At the end, the offer of the weekly check of the wiki
 
-Only when the receipt of `prepare` gives `wiki_check_due_since`: once the day is agreed, or left without a plan, and before you close the review, do "Check the wiki" of [the wiki](../po-kit-wiki.md). Its repairs need no word from the PO. Its doubts are asked as your other questions, one at a time. When the PO leaves them for later, put them in your open questions. A review the PO stops before then leaves the whole check to the next one.
+Only when the receipt of `prepare` gives `wiki_check_due_since`: end your final summary with one line, `The wiki's weekly check is due: say "check the wiki".` Leave the check itself to that request, which the routine `wiki` follows once the review is closed.
 
 ## Last, a new version of the kit
 

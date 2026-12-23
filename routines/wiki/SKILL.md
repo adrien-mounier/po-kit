@@ -9,7 +9,7 @@ Resolve the PO workspace through [workspace resolution](../po-kit-workspace-reso
 
 ## "check the wiki"
 
-Do "Check the wiki" of [the wiki](../po-kit-wiki.md) now, whether it is due or not. Your answer is its one line on what you repaired, then its doubts together, numbered. During a daily review, ask them one at a time, as its other questions.
+Do "Check the wiki" of [the wiki](../po-kit-wiki.md) now, whether it is due or not. Your answer is its one line on what you repaired, then its doubts together, numbered.
 
 ## "Forget that"
 
