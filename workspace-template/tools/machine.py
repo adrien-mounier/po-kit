@@ -1,6 +1,6 @@
 """What the installer, the update, the backup and the restore share about the machine they run on: a link
-told from a folder, one removal and one move, git with nothing run on the way, and the reader of the
-installation record. Standard library only.
+told from a folder, one removal and one move, git with nothing run on the way, and the
+installation record, read and written. Standard library only.
 """
 import json
 import os
@@ -11,10 +11,12 @@ import subprocess
 import time
 from types import SimpleNamespace
 
-from register import stop
+from register import stop, write_text
 
 # The installation record, in the skills folder: install.py writes it.
 RECORD = 'po-kit-installation.json'
+# Where the installer makes a file or a folder before it moves it in: in the skills folder, or in the workspace's .git.
+ASIDE = '.po-kit-installing'
 # What git runs of its own accord stays off: the settings of this machine may name a folder of the
 # workspace for its hooks, which would be a backup's.
 NOTHING_RUN = {'GIT_CONFIG_COUNT': '2', 'GIT_CONFIG_KEY_0': 'core.hooksPath', 'GIT_CONFIG_VALUE_0': os.devnull,
@@ -69,14 +71,25 @@ def put_in_place(partial, final):
 # --- The installation record ----------------------------------------------------------------------
 
 def read_record(skills):
-    """The installation record of a skills folder: kit, workspace, skills, installed, and version, ''
-    in one written before it held any. None when it is missing or cannot be read."""
+    """The installation record of a skills folder: kit, workspace, skills, installed, version, '' in one
+    written before it held any, and practice, the practice workspace or None. workspace is the PO's own,
+    None while they have none. None when the record is missing or cannot be read."""
     try:
         held = json.loads(Path(skills, RECORD).read_text(encoding='utf-8'))
-        return SimpleNamespace(kit=Path(held['kit']), workspace=Path(held['workspace']), skills=Path(skills),
+        own, practice = (Path(held[name]) if name in held else None for name in ('workspace', 'practice_workspace'))
+        return SimpleNamespace(kit=Path(held['kit']), workspace=own, practice=practice, skills=Path(skills),
                                installed=[str(name) for name in held['installed']], version=str(held.get('version', '')))
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
+
+
+def write_record(skills, record):
+    """Writes the installation record as read_record gives it, in one move."""
+    places = {'workspace': record.workspace, 'practice_workspace': record.practice, 'kit': record.kit, 'skills_folder': record.skills}
+    partial = os.path.join(skills, ASIDE)
+    write_text(partial, json.dumps({**{name: Path(place).as_posix() for name, place in places.items() if place}, 'version': record.version,
+                                    'installed': record.installed}, indent=2, ensure_ascii=False) + '\n')
+    put_in_place(partial, os.path.join(skills, RECORD))
 
 
 def skills_folder(workspace):
@@ -91,7 +104,7 @@ def installation(workspace):
     if not skills:
         stop(f'This workspace has no installation record, which says where the clone of the kit is on this machine. {again}')
     record = read_record(skills)
-    if not record:
+    if not record or not record.workspace:
         stop(f'The installation record, which says where the clone of the kit is on this machine, is missing or cannot be read: {Path(skills, RECORD)}. {again}')
     if not (record.kit / '.git').exists() or not (record.kit / 'workspace-template' / 'tools' / 'install.py').is_file():
         stop(f'The installation record names a clone of the kit that is not there: {record.kit}. Nothing was changed. '

@@ -12,11 +12,11 @@ skip how many "times"; a skip with no day is a question not asked yet. A questio
 asked in this workspace. "tour" says whether the first daily review of the workspace is the PO's tour,
 during which nothing is due. A question the settings answer, by a backup place or by working hours other
 than the template's, is not asked. A workspace made before the kit asked these questions has no such file: only
-the backup is due there, once, from its first daily review after the update.
+the backup is due there, once, from its first daily review after the update. None is due in a practice workspace.
 """
 import json
 
-from register import field, read_json, say, stop, text_lines, text_of, write_json
+from register import field, is_practice, read_json, say, stop, text_lines, text_of, write_json
 
 # What each question is about, the question as the agent asks it, and where its answer goes before it is recorded here.
 QUESTIONS = {
@@ -53,7 +53,7 @@ def run(r):
     path = r.workspace / 'state' / 'install-questions.json'
     kept = read_json(path) if path.exists() else MADE_BEFORE
     questions = kept['questions']
-    due = [name for name in QUESTIONS if questions.get(name, {}).get('state') == 'skipped' and questions[name]['times'] < 2
+    due = [name for name in QUESTIONS if not is_practice() and questions.get(name, {}).get('state') == 'skipped' and questions[name]['times'] < 2
            and name not in filled(r.settings) and (not kept['tour'] or tour_held(r))]
     if not r.arguments:
         for name in due:

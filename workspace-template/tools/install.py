@@ -9,6 +9,16 @@
   -Language      the language of a new workspace, its weekly synthesis included: en, the default, or
                  fr. Its settings hold it, with the time zone of the computer; an update changes neither.
 
+For a new PO who only looks around, it makes a practice workspace, and removes it once they said yes:
+
+    ... install.py -Practice <folder> -SkillsFolder <folder> [-Language en|fr]
+    ... install.py -RemovePractice <folder>
+
+A practice workspace holds one fictional note, dated from today, and a mark in its .git. There is one at
+a time, in a new or empty folder apart from the PO's own workspace, with the routines beside it. It is
+never updated. -RemovePractice deletes that folder whole, and refuses any other: one without the mark, a
+link to one, the PO's own workspace, one that holds something of theirs (practice.py).
+
 Run again, it replaces what the kit owns with the kit's current version, and nothing else:
   in the workspace       tools/, the rules, AGENTS.md, and the companion file that imports them,
                          .gitattributes, and in .gitignore the kit's lines it lacks, every other
@@ -27,7 +37,8 @@ of a routine without that mark stops the installation, and stays as it is.
 Each run ends by writing the installation record, po-kit-installation.json, in the skills folder: where
 the workspace, the clone of the kit and the skills folder are on this machine, the version of the kit
 installed, and what the installer put in the skills folder, the only names a later update may remove
-from it. A run killed on the way leaves the record as it was, and a new run finishes the work. A
+from it. A practice workspace stands there under practice_workspace, never under workspace, which is the
+PO's own and is left out while they have none. A run killed on the way leaves the record as it was, and a new run finishes the work. A
 routine reads it beside the references to find the workspace. From the workspace, git's own settings
 of that folder give the skills folder that holds the record: git config po-kit.skills-folder. The
 history holds neither, even when the skills folder is in the workspace: .git/info/exclude then names
@@ -42,21 +53,23 @@ The last step runs one Python tool of the workspace once, harmlessly. This file 
 workspace with the rest of tools/; it is run from the clone of the kit, never from a workspace.
 Standard library only.
 """
-import json
+from datetime import date
 import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+from types import SimpleNamespace
 
 sys.dont_write_bytecode = True
 from cloud_folders import synced_by
-from machine import RECORD, is_link, put_in_place, read_record, remove
+from machine import ASIDE, RECORD, is_link, put_in_place, read_record, remove, write_record
 import migration
 from operation_lock import HALFWAY, JOURNAL, follow_parent
+import practice
 from problem_report import answer_of, git_program
-from register import Stop, crashed, remember_message_folders, text_lines, write_text
+from register import Stop, crashed, is_practice, remember_message_folders, text_lines, write_text
 from time_zone import machine_zone
 KIT = Path(os.path.abspath(__file__)).parents[2]
 TEMPLATE = KIT / 'workspace-template'
@@ -65,11 +78,10 @@ TEMPLATE = KIT / 'workspace-template'
 KIT_OWNED = ['tools', *sorted(path.name for path in TEMPLATE.glob('*.md')), '.gitignore']
 # The mark the installer leaves in each routine folder it installs.
 MARK = 'installed-by-po-kit.txt'
-# Where the installer makes a folder before it moves it in: in the skills folder, or in the workspace's .git.
-ASIDE = '.po-kit-installing'
 # Who commits in a workspace on a machine where git knows nobody.
 NEUTRAL = {'user.name': 'PO Kit', 'user.email': 'po-kit@localhost'}
 USAGE = '  uv run --no-project --python 3.12 python workspace-template/tools/install.py -Workspace <folder> -SkillsFolder <folder> [-Language en|fr]'
+START = f'  uv run --no-project --python 3.12 python "{(TEMPLATE / "tools" / "install.py").as_posix()}"'
 
 
 def say(*lines, end='\n'):
@@ -86,21 +98,27 @@ def stop(*lines):
 
 def arguments(args):
     """The workspace, the skills folder and the language, named in any case, or shortened, or given in
-    this order, as Windows PowerShell has always bound them."""
+    this order, as Windows PowerShell has always bound them; then the practice workspace to make and the
+    one to remove, by their whole names only, None when they are not named."""
     found = {'workspace': '', 'skillsfolder': '', 'language': ''}
+    asked = {'practice': None, 'removepractice': None}
     given = iter(args)
     loose = []
     for word in given:
         name = word[1:].casefold() if word.startswith('-') and len(word) > 1 else ''
         named = [key for key in found if key.startswith(name)] if name else []
-        if len(named) == 1:
+        if name in asked:
+            asked[name] = next(given, '')
+        elif len(named) == 1:
             found[named[0]] = next(given, '')
+        elif name:
+            stop(f"The installer has no option '{word}'. Nothing was done.", USAGE)
         else:
             loose.append(word)
     for key in found:
         if not found[key] and loose:
             found[key] = loose.pop(0)
-    return found.values()
+    return *found.values(), *asked.values()
 
 
 def lines_of(data):
@@ -210,7 +228,17 @@ def main():
 
 def install():
     global WORKSPACE, SKILLS
-    WORKSPACE, SKILLS, language = arguments(sys.argv[1:])
+    WORKSPACE, SKILLS, language, to_practise, to_remove = arguments(sys.argv[1:])
+    if to_remove is not None:
+        if WORKSPACE or SKILLS or language or to_practise is not None:
+            stop('-RemovePractice goes with one folder and nothing else. Nothing was removed. A folder whose name holds a space goes between quotes.')
+        say(*practice.remove_workspace(to_remove), end=os.linesep)
+        return 0
+    if to_practise is not None:
+        if WORKSPACE:
+            stop(f'-Practice makes a practice workspace and nothing else: {WORKSPACE} cannot be given too. Nothing was installed. '
+                 'A folder whose name holds a space goes between quotes.')
+        WORKSPACE = to_practise
     if not WORKSPACE or not SKILLS:
         stop('Give both locations:', USAGE)
     # A location may be given relative to the current folder.
@@ -256,6 +284,8 @@ def install():
 
     # --- The workspace --------------------------------------------------------------------------
 
+    last = read_record(SKILLS)
+    practice.keep_apart(WORKSPACE, SKILLS, bool(to_practise), last, version)
     held = '  Language:  as the settings hold it: an update leaves the language as it is' if language else None
     synced = synced_by(WORKSPACE)
     in_a_cloud = f'{WORKSPACE} is in a folder synced to {synced[0]}: {synced[1]}' if synced else ''
@@ -264,14 +294,18 @@ def install():
         if synced:
             stop(in_a_cloud, f'{harm} Nothing was installed.',
                  f'Choose a folder outside it, as {Path(os.path.expanduser("~")) / "PO workspace"}, then run this installer again with that location.')
+        if to_practise:
+            practice.mark(WORKSPACE, SKILLS)
         shutil.copytree(TEMPLATE, WORKSPACE, dirs_exist_ok=True)
-        zone, language = machine_zone(), language.casefold() or 'en'
+        zone,language = machine_zone(), language.casefold() or 'en'
         settings = Path(WORKSPACE, 'settings.json')
         # Changed as text: the settings keep the layout the PO edits them in.
         text = settings.read_bytes().decode('utf-8').replace('"timezone": ""', f'"timezone": "{zone}"')
         for whose in ('default', 'sponsor'):
             text = text.replace(f'"{whose}": "en"', f'"{whose}": "{language}"')
         write_text(settings, text)
+        if to_practise:
+            practice.add_note(WORKSPACE, language, date.today())
         held = f'  Language:  {language}, and ' + (f'the time zone {zone}' if zone else "the time zone of the computer's clock")
         git('init', '-q')
         # The history keeps every file exactly as it was written.
@@ -327,8 +361,7 @@ def install():
     # --- The routines ---------------------------------------------------------------------------
     # Each routine replaces the folder installed before, and carries the mark of the installer.
 
-    last = read_record(SKILLS)
-    before = set(last.installed) if last else set()
+    before =set(last.installed) if last else set()
     os.makedirs(SKILLS, exist_ok=True)
     keep_out_of_the_history({RECORD, ASIDE, *(entry.name for entry in listed)}, before)
     for routine in routines:
@@ -362,21 +395,22 @@ def install():
     # --- The installation record ----------------------------------------------------------------
     # Written last: the version it holds is one whose installer went to its end, and "update" believes no other.
 
-    places = {'workspace': WORKSPACE, 'kit': KIT, 'skills_folder': SKILLS}
-    partial = os.path.join(SKILLS, ASIDE)
-    write_text(partial, json.dumps({**{name: Path(place).as_posix() for name, place in places.items()}, 'version': version,
-                                    'installed': [entry.name for entry in listed]}, indent=2, ensure_ascii=False) + '\n')
-    put_in_place(partial, os.path.join(SKILLS, RECORD))
+    # A practice workspace has a place of its own there, and never that of the PO's.
+    own, practised = (last and last.workspace, WORKSPACE) if to_practise else (WORKSPACE, last and last.practice)
+    write_record(SKILLS, SimpleNamespace(workspace=own, practice=practised if practised and is_practice(practised) else None, kit=KIT, skills=SKILLS,
+                                         version=version, installed=[entry.name for entry in listed]))
     # Before the PO moves the workspace, as the warning below may ask: a full path to a folder of messages in it
     # then names the old place, and a backup must know that folder still.
     remember_message_folders(WORKSPACE)
     git('config', 'po-kit.skills-folder', Path(SKILLS).as_posix())
 
-    say(f'PO Kit {version} is installed.', f'  Workspace: {WORKSPACE}', f'  Routines:  {len(routines)}, in {SKILLS}', *([held] if held else []),
+    say(f'PO Kit {version} is installed.', f'  {"Practice workspace" if to_practise else "Workspace"}: {WORKSPACE}', f'  Routines:  {len(routines)}, in {SKILLS}', *([held] if held else []),
         *([f'  Removed, no longer in the kit: {", ".join(entry.name for entry in retired)}'] if retired else []),
         'The register tool runs on this machine.', 'The Python tools run on this machine.',
         *([f'Warning: {in_a_cloud}', harm,
            'It works as before. When you can, close your agent, move the workspace to a folder outside it, then run this installer again with the new location.'] if synced else []),
+        *(["It holds one fictional note and nothing of the PO's, and is neither backed up nor updated. Once the PO said yes, this removes it:",
+           f'{START} -RemovePractice "{Path(WORKSPACE).as_posix()}"'] if to_practise else []),
         end=os.linesep)
     return 0
 

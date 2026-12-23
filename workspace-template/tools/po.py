@@ -31,7 +31,7 @@ import sys
 
 sys.dont_write_bytecode = True
 from operation_lock import follow_parent, operation_lock
-from register import (backup_status, crashed, field, print_utf8, read_json, record_backup, remember_message_folders, text_of,
+from register import (backup_status, crashed, field, is_practice, print_utf8, read_json, record_backup, remember_message_folders, text_of,
                       through_windows_powershell, write_host)
 
 TOOLS = Path(os.path.abspath(__file__)).parent
@@ -123,10 +123,10 @@ def operation(command, forward, clock, is_save, defer_morning, env):
 
 
 def back_up(clock, page, env):
-    """The backup of the day, when a place is set. page is the command that wrote the day page, if it was
+    """The backup of the day, when a place is set, but in a practice workspace. page is the command that wrote the day page, if it was
     written: it is run again when the backup starts or stops failing, which the page says."""
     try:
-        if not text_of(field(read_json(WORKSPACE / 'settings.json'), 'backup_folder')).strip():
+        if is_practice() or not text_of(field(read_json(WORKSPACE / 'settings.json'), 'backup_folder')).strip():
             return
         was_failing = backup_status().get('failing', False)
         failure = None

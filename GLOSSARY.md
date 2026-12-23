@@ -31,7 +31,7 @@ The workspace's `tools/po.py`, through which every command of the register tool 
 _Avoid_: wrapper, runner, entry point
 
 **Installation record**:
-Where the workspace, the kit's clone and the skills folder are on this machine: the file `po-kit-installation.json` in the skills folder, which the installer writes at the end of each run, with the version installed and the names of what it put there. The routines find the workspace through it when nothing nearer gives it. It belongs to the machine, never to the workspace's history.
+Where the workspace, the kit's clone and the skills folder are on this machine: the file `po-kit-installation.json` in the skills folder, which the installer writes at the end of each run, with the version installed and the names of what it put there. A practice workspace has a place of its own in it, apart from the PO's. The routines find the workspace through it when nothing nearer gives it. It belongs to the machine, never to the workspace's history.
 _Avoid_: config, registry, manifest
 
 **Release**:
@@ -39,7 +39,7 @@ A published version of the kit, with a number and a few plain words on what it c
 _Avoid_: update (which is installing it), build, latest
 
 **Practice workspace**:
-A workspace holding a fictional example, for a new PO who wants to look around before starting for real. It is separate from the PO's own and is deleted after the tour, so nothing fictional enters their register.
+A workspace holding a fictional example, for a new PO who wants to look around before starting for real. It is separate from the PO's own and is deleted after the tour, so nothing fictional enters their register. The installer makes it, marks it, and removes only a folder that carries that mark; it is never backed up, updated nor restored.
 _Avoid_: demo, sandbox, sample data
 
 **Backup**:
