@@ -119,7 +119,7 @@ Done when `git --version` and `uv --version` answer. When one cannot be installe
 
 ## 5. Get the kit
 
-`<kit>` is the folder `PO Kit` beside the workspace, never in it: `<home>/PO Kit`, unless the PO chose another place. When it is there already, with this page in it, go on with the second line.
+`<kit>` is the folder `PO Kit` beside the workspace, never in it: `<home>/PO Kit`, unless the PO chose another place. When it is there already, with this page in it, go on with the second line. When it is there without this page, a download was cut or the folder is the PO's: leave it, and take another name beside it, as `PO Kit 2`.
 
 ```shell
 git clone https://github.com/adrien-mounier/po-kit "<kit>"

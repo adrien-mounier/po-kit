@@ -54,7 +54,7 @@ import zlib
 
 import backup_names
 from machine import RECORD, is_in, put_in_place, read_record, skills_folder
-from register import (MESSAGE_FOLDERS, WORKSPACE, Stop, field, folders_remembered, git, is_iso_date, keep_folders, message_folders, parse_day, read_json,
+from register import (MESSAGE_FOLDERS, WORKSPACE, Stop, field, folders_remembered, git, is_iso_date, is_practice, keep_folders, message_folders, parse_day, read_json,
                       record_backup, say, stop, text_of, write_json)
 
 FORMAT = 1
@@ -327,6 +327,10 @@ def looked_for(settings):
     record = installation_record()
     if record and is_in(place, record.kit):
         return (None, f"The backup place, {place}, is in the kit's own folder, which is deleted when the kit is removed.",
+                'Ask the PO for a folder elsewhere and write it as backup_folder in settings.json.')
+    real = Path(os.path.realpath(place))
+    if any(is_practice(around) for around in (real, *real.parents)):
+        return (None, f'The backup place, {place}, is in the example, a practice workspace that is deleted whole when the PO is done with it.',
                 'Ask the PO for a folder elsewhere and write it as backup_folder in settings.json.')
     return place, '', ''
 

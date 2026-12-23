@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+from backup_names import NAME
 from machine import insisting, is_in, is_link, read_record, remove, write_record
 from operation_lock import operation_lock
 from records import add_working_days
@@ -100,6 +101,8 @@ def may_be_removed(folder):
             folders.remove('.git')
         elif any(name.casefold() == '.git' for name in (*folders, *files)):
             stop(f'{folder} holds a folder with a history of its own, {place}, which may be the PO\'s. {refused} Move it out first.')
+        if any(NAME.fullmatch(name) for name in files):
+            stop(f'{folder} holds backups of the PO\'s work, in {place}. {refused} Move them out first, and have backup_folder, in the settings of their workspace, name the new place.')
         folders[:] = [name for name in folders if not is_link(os.path.join(place, name))]
     return skills
 

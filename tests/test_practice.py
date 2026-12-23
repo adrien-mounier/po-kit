@@ -388,6 +388,27 @@ class RemovingTests(PracticeTestCase):
         self.assertEqual(b'Mine.\n', (held / 'mine.txt').read_bytes())
         self.assertTrue((self.practice / 'settings.json').is_file())
 
+    def test_the_pos_backups_are_never_lost_with_the_example(self):
+        self.made()
+        self.assertEqual(0, install(KIT, '-Workspace', self.own, '-SkillsFolder', self.skills, env=dict(os.environ, **IDENTITY)).returncode)
+        inside = self.practice / 'Backups'
+        inside.mkdir()
+        for place in (inside, self.practice):
+            edit_json(self.own / 'settings.json', lambda settings: settings.update(backup_folder=place.as_posix()))
+            refused = po(self.own, 'backup')
+            self.assertEqual(1, refused.returncode, refused.stdout)
+            self.assertIn(f'The backup place, {place}, is in the example', refused.stdout)
+        self.assertEqual([], list(self.practice.rglob('po-kit-backup-*')))
+        # One made there by an earlier kit, or moved there since.
+        name = f'po-kit-backup-{"0" * 32}-2026-03-09.zip'
+        for place in (inside, self.practice):
+            write_file(place / name, 'A backup.')
+            self.refused(self.remove(self.practice), f"holds backups of the PO's work, in {place}", 'Nothing was removed.')
+            self.assertEqual(b'A backup.', (place / name).read_bytes())
+            self.assertTrue((self.practice / 'settings.json').is_file())
+            (place / name).unlink()
+        self.assertEqual(0, self.remove(self.practice).returncode)
+
     def test_it_waits_for_the_operation_that_runs_there(self):
         self.made()
         before = snapshot(self.practice)
