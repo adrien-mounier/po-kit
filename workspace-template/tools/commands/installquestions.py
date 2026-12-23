@@ -21,8 +21,9 @@ than the template's, is not asked. A workspace made before the kit asked these q
 the backup is due there, once, from its first daily review after the update. None is due in a practice workspace.
 
 "backup_told" is the day the PO was told what backups hold. An agent may record it, then save on before the PO reads its
-message: backups hold the copied messages from the day after, which also leaves the PO time to choose another place. The words are in the labels, under "backup". A PO who has
-a place hears them at the first daily review after the update, and one who chooses a place when the answer is recorded.
+message: backups hold the copied messages from the day after, which also leaves the PO time to choose another place.
+The words are in the labels, under "backup". A PO who has a place hears them at the first daily review after the
+update, and one who chooses a place when the answer is recorded.
 
 "tools_known" lists the names listed and newtools were ever given: a tool in it, or in connections.json, is new no more.
 A tool that appears after the PO answered or skipped the question on the tools is offered once; none is to a
