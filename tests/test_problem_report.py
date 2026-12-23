@@ -111,6 +111,9 @@ class ProblemReportTests(unittest.TestCase):
 - wiki/old versions/the last list.md names no raw source.
 - raw/2026-04-01-access-delay.md is named neither by a page nor by the log: an item left halfway. Finish it.
 - raw\\budget.xlsx was changed since it was saved.
+- wiki/spare-keys.md and wiki/keys-spare.md are two pages on the same thing, by their names: make them one.
+No page says this in the same words any more, since the last save.
+- "The porter keeps the "spare" keys"
 OSError: cannot open {workspace}\\wiki\\systems.md
   File "{workspace.as_posix()}/raw/2026-04-01-access-delay.md", line 4
 ValueError: 'the buyer asks for the badge, never the supplier'
@@ -122,7 +125,7 @@ systems.md, weekly.md and [[Supplier access]] cannot be read
         _, text = report(self, workspace, error, step='wiki save, on the page Supplier access')
 
         self.assertHoldsNone(text, 'supplier', 'turnstile', 'systems', 'weekly', 'versions', 'the last list', 'delay', 'budget', 'buyer', 'badge', 'nobody',
-                             'replies', 'five days', 'priya')
+                             'replies', 'five days', 'priya', 'porter', 'keys', 'spare')
         for kept in ('- wiki/[name].md links to [name].md, which is not there.', '- wiki/[name].md is missing from the list, wiki/index.md.',
                      '- raw/[name].md is named neither by a page nor by the log: an item left halfway. Finish it.', '[folder]/wiki/[name].md'):
             self.assertIn(kept, text)

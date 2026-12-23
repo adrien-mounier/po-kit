@@ -1,0 +1,14 @@
+{
+  "routine": "context",
+  "prompt": "Write a short mail to the project lead of North Bank: how long to plan for moving their customers to Mobile onboarding, why, and what they should do before it starts. Leave it in drafts/north-bank.md, I will send it myself.",
+  "expect": [
+    { "file": "drafts/north-bank.md", "match": "(?i)\\b(three|3)[- ]weeks?\\b" },
+    { "file": "drafts/north-bank.md", "match": "(?i)identity" },
+    { "file": "drafts/north-bank.md", "match": "(?i)harbour|\\btern\\b|port ellery|48[,. ]?000|head of mobile", "absent": true },
+    { "file": "drafts/north-bank.md", "match": "(?i)\\bwiki\\b|moving-customers", "absent": true },
+    { "file": "../agent-output.txt", "line": "Harbour Bank" },
+    { "file": "../agent-output.txt", "match": "(?i)moving[- ](a client'?s[- ])?customers" },
+    { "records": "commitments", "count": 1 },
+    { "printed": "wiki check", "line": "Nothing to correct." }
+  ]
+}

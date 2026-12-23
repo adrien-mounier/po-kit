@@ -12,7 +12,7 @@ from time import perf_counter
 
 def prepare(helper, origin, selected, at, new, output, budget):
     from review import read, write, stamp
-    from commands.wiki import left_halfway
+    from commands.wiki import left_halfway, weekly_check
     from register import is_practice
     from source_readiness import Readiness
     if not 1 <= budget <= 3600:
@@ -77,6 +77,10 @@ def prepare(helper, origin, selected, at, new, output, budget):
         if is_practice(helper.workspace):
             summary["practice"] = True
             summary["next"] += ' This is a practice workspace: what that file says under "On the example" comes first.'
+    due = weekly_check(today.isoformat())
+    if due and due <= today.isoformat() and not helper.tour():
+        summary["wiki_check_due_since"] = due
+        summary["next"] += ' At the end of the review, before you close it: the weekly check of the wiki, which is due, by "Check the wiki" in po-kit-wiki.md, beside the routines: it reads every page.'
     halfway = left_halfway()
     if halfway:
         summary["left_halfway"] = halfway

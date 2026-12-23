@@ -90,12 +90,19 @@ A question enters the log only when its answer became a page.
 
 ## Check the wiki
 
-Once a week, in a daily, or when the PO asks. Run `wiki check`, then look for:
+At the end of a daily when it is due, once a week, or when the PO asks. Run `wiki check`, read every page, then look for:
 
 - pages that contradict each other, and statements a later source has overtaken;
-- pages nothing links to, links that are missing or lead nowhere, two pages on the same thing;
+- pages nothing links to, links that are missing or lead nowhere, two pages on the same thing, even when each adds to the other;
 - what several pages mention and none explains;
 - statements with neither a raw source nor the mark of your own conclusion;
 - gaps: what the PO is likely to ask, and no page answers.
 
-Repair from the raw sources all that they settle, the PO's corrections before any other. Bring the PO three doubts at most, the ones only they can settle, each with the answer you recommend. A gap becomes a question to them, or a source you suggest they look for, never a web search: their work stays here. Suggest too what the wiki now makes worth asking.
+Then:
+
+1. **Repair** from the raw sources all that they settle, the PO's corrections before any other. Of two pages on the same thing, one stays: carry to it every statement of the other, with its figures and its link, then delete the other.
+2. **Leave open each contradiction that nothing settles**: every page that holds one side gets both, with who said each, when and its link. The PO alone chooses.
+3. **Log the check**, even one that found nothing: the next is counted from it, so the word `check` stays in every language. Then run `wiki save`, and look for each statement it names.
+4. **Tell the PO in one line what you repaired, then bring them three doubts at most**, the most important first: what only they can settle, each with what its sources say, who said it and when, and the answer you recommend, for them to accept with "ok". A gap is such a question, or a source you suggest they look for, never a web search: their work stays here. Suggest too what the wiki now makes worth asking.
+
+The other doubts wait on their pages for the next check. One the PO leaves unanswered goes to your open questions, and no check brings it while it is there. Their answer is a source, even "leave both": the page says so, and no check asks again until a new source speaks of it.

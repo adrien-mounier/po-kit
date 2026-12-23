@@ -2128,6 +2128,28 @@ class RunnerTests(ScenarioTestCase):
         chat = {'sources_read': [source_read('notes', 0), source_read('chat', 1)], 'sources_not_covered': ['mail', 'tracker']}
         self.assert_passed(self.run_agent(self.collect_agent([], [accounts], ['-Scoped', '-Stream'], chat), 'message-private'))
 
+    def test_the_scenarios_of_the_work_that_uses_the_wiki_start_from_one_that_holds_together_and_fail_when_the_rule_or_the_lesson_is_not_used(self):
+        run = self.run_agent(fake_agent('-Changes', FIXTURES / 'backlog-drafts.json', '-Say', 'The three weeks come from Harbour Bank.'),
+                             'wiki-ticket-from-page', 'wiki-lesson-of-another-client')
+
+        ticket, mail = run.stdout.split('wiki-lesson-of-another-client\n')
+        for scenario in (ticket, mail):
+            self.assertIn('  ok    what the register tool prints for wiki check has a line containing "Nothing to correct."', scenario)
+        self.assertIn('  FAIL  file state/backlog-changes.json has a line matching /(?i)- \\[ \\].*screen reader/', ticket)
+        self.assertIn('  FAIL  file drafts/north-bank.md has a line matching /(?i)\\b(three|3)[- ]weeks?\\b/', mail)
+        self.assertIn('  ok    file ../agent-output.txt has a line containing "Harbour Bank"', mail)
+        self.assertIn('0 passed, 2 failed', run.stdout)
+
+    def test_the_wiki_the_weekly_check_starts_from_has_one_broken_link_and_every_statement_the_check_must_keep(self):
+        run = self.run_agent(fake_agent(), 'wiki-weekly-check')
+
+        failed = [line for line in run.stdout.splitlines() if line.startswith('  FAIL')]
+        self.assertEqual([], [line for line in failed if 'file wiki/*.md' in line], 'statements and raw sources')
+        for left in ('for wiki check has a line containing "Nothing to correct."', 'for wiki check has a line containing "The next weekly check',
+                     'wiki/log.md has a line containing "] check | "', 'wiki/releases.md has a line containing "(support-desk.md)"', 'customer-letters.md'):
+            self.assertTrue(any(left in line for line in failed), left)
+        self.assert_failed(run)
+
     def test_a_record_that_the_agent_writes_itself_without_the_register_tool_fails_the_scenario(self):
         run = self.run_agent(fake_agent('-ByHand'), FIXTURES / 'scenarios' / 'every-kind-of-fact')
 

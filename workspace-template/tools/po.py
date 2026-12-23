@@ -91,7 +91,7 @@ def launch():
             back_up(clock, ['morning', *through_windows_powershell(clock, 'git')], env)
         if saves_wiki and saved:
             from commands.wiki import tell_the_po
-            tell_the_po()
+            tell_the_po(before)
         # A restore brought other connections in.
         remember_message_folders()
         return code

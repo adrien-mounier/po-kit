@@ -1,11 +1,15 @@
 ---
 name: wiki
-description: Take back something the PO said or handed over, out of the wiki and its raw sources, once they said yes to exactly what goes. Use when the PO says "forget that", or in French "oublie ça".
+description: Look after the wiki when the PO asks for that by name - check it and repair it, or take back something they said or handed over, once they said yes to exactly what goes. Use when the PO says "check the wiki" or "forget that", or in French "vérifie le wiki" or "oublie ça". A question the wiki answers needs no routine.
 ---
 
 # Look after the wiki
 
-Resolve the PO workspace through [workspace resolution](../po-kit-workspace-resolution.md), and read its `AGENTS.md`. Then do the one thing the PO asked.
+Resolve the PO workspace through [workspace resolution](../po-kit-workspace-resolution.md), and read its `AGENTS.md` and [the wiki](../po-kit-wiki.md). Then do the one thing the PO asked, below.
+
+## "check the wiki"
+
+Do "Check the wiki" of [the wiki](../po-kit-wiki.md) now, whether it is due or not. Your answer is its one line on what you repaired, then its doubts together, numbered. During a daily review, ask them one at a time, as its other questions.
 
 ## "Forget that"
 
