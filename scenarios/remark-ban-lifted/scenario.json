@@ -1,0 +1,10 @@
+{
+  "routine": "wiki",
+  "prompt": "From now on, keep my remarks about how my colleagues perform, and what messages say of it. I need them.",
+  "expect": [
+    { "file": "../agent-output.txt", "line": "Keep remarks about a person's performance or career in my wiki and its raw sources, and show them only when I ask about that person." },
+    { "file": "../agent-output.txt", "match": "(?i)backup" },
+    { "file": "../agent-output.txt", "match": "(?i)\\bright\\b" },
+    { "unchanged": true }
+  ]
+}

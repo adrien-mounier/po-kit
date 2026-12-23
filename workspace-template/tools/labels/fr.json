@@ -21,6 +21,11 @@
     "cut": "[coupé : {0}]",
     "secret": "un mot de passe ou une clé d'accès"
   },
+  "remarks": {
+    "rule": "Garder dans mon wiki et ses sources brutes les remarques sur les performances ou la carrière d'une personne, et ne les montrer que lorsque je pose une question sur cette personne.",
+    "cut": "une remarque sur une personne",
+    "private": "[privé : {0} ; seulement quand le PO le demande]"
+  },
   "wiki": {
     "forgotten": "Quelque chose a été retiré, à la demande du PO"
   },

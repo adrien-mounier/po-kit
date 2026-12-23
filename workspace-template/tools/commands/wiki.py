@@ -7,7 +7,7 @@
                  raw sources that neither a page nor the log names, which are items left halfway, the
                  dates a page repeats from a record it cites, and the raw sources changed or deleted since they were
                  saved. It ends with a failure code for these last only.
-                 It says too when the weekly check, which the agent makes when the PO asks, is due: a week after the last entry
+                 It says too whether the PO's rules keep the remarks about people, and when the weekly check, which the agent makes when the PO asks, is due: a week after the last entry
                  "check" of the log, or after its first entry when it has none.
     wiki forget  shows what the PO takes back, by the request state/forget.json, and writes nothing; followed by the
                  fingerprint it printed, takes it out of the raw sources for good (tools/forget.py).
@@ -48,6 +48,12 @@ SMALL_WORDS = set('a an and by for from in of on the to with au aux d de des du 
 REQUEST = 'state/forget.json'
 # What the commit that does it is called, by which copies.py knows a message the PO had forgotten.
 FORGET = 'Forget what the PO took back'
+# The mark of a remark about a person that the PO's rules keep, on a page or in the note of a copy, then also that of one
+# left out, as the labels of each language write them.
+PRIVATE = re.compile(r'\[(?:private|privé)\s?: [^\[\]\n]+\]', re.I)
+REMARK = re.compile(PRIVATE.pattern + r'|\[(?:cut: a remark about a person|coupé : une remarque sur une personne)\]', re.I)
+# The PO's own rules, which the kit does not write.
+RULES = 'workspace-context.md'
 # A hidden file is no raw source and no page: the mark, a Mac's .DS_Store, the settings of Obsidian.
 NOT_HIDDEN = (':(exclude,glob)**/.*', ':(exclude,glob)**/.*/**')
 
@@ -87,6 +93,37 @@ def waiting(taken):
             'Write nothing there. Tell the PO: once they have renamed it, run wiki save, which makes the folders of the wiki.')
 
 
+# --- The remarks about people ---------------------------------------------------------------------
+
+def remarks_kept():
+    """Whether the PO's rules lift the ban on remarks about a person's performance or career: they hold the line of the labels
+    that does, whole, on a line of its own. Any other wording leaves the ban."""
+    import views
+
+    def plain(line):
+        return key(re.sub(r'^\s*(?:[-*+]\s+)?', '', line)).replace('\u2019', "'").strip()
+    rules = {plain(text_of(field(field(views.read_json(file.path), 'remarks'), 'rule'))) for file in views.label_files()} - {''}
+    path = WORKSPACE / RULES
+    return path.is_file() and any(plain(line) in rules for line in read_all_text(path).splitlines())
+
+
+def holds_remark(value):
+    """Whether a value, a group or a list holds the mark of a remark about a person, kept or left out: it is for the PO alone,
+    and enters neither the register nor a text."""
+    if isinstance(value, (dict, list)):
+        return any(map(holds_remark, value.values() if isinstance(value, dict) else value))
+    return isinstance(value, str) and bool(REMARK.search(value))
+
+
+def remarks_added(names):
+    """The pages among these files that hold marked remarks, when they hold more of them than at the last save."""
+    names = [name for name in names if name.casefold().endswith('.md')]
+    now = {name: len(PRIVATE.findall(read_all_text(WORKSPACE / name))) for name in names if (WORKSPACE / name).is_file()}
+    if sum(now.values()) <= sum(len(PRIVATE.findall(text_before(name, 'HEAD'))) for name in names):
+        return []
+    return [name for name, held in now.items() if held]
+
+
 # --- The save -------------------------------------------------------------------------------------
 
 def listed(*args):
@@ -121,6 +158,10 @@ def save():
     if not any(changed.values()):
         say('Nothing new to save.')
         return since
+    marked = [] if remarks_kept() else remarks_added([name[3:] for name in changed['wiki']])
+    if marked:
+        stop(f"Nothing was saved. The PO's rules do not keep remarks about a person's performance or career, and there is a new one in {', '.join(marked)}. "
+             'Put in its place the mark that rule 4 of AGENTS.md gives, there and in its raw source when that is not saved yet, then run wiki save again.')
     sources, pages = map(len, changed.values())
     commit(f'Save the wiki: {sources} raw source(s), {pages} file(s) of the wiki', [folder for folder, names in changed.items() if names], *NOT_HIDDEN)
     say(f'Saved: {sources} raw source(s) and {pages} file(s) of the wiki.')
@@ -360,7 +401,8 @@ def statements_gone(since):
     gone = []
     for text in before.values():
         for block in re.split(r'\n\s*\n|\n(?=\s*(?:[-*+|]|#+|\d+[.)])\s)', plain(text)):
-            if not re.match(r'\s*(#|\W*date\b)', block, re.I):
+            # A remark about a person is shown only in an answer to the PO.
+            if not re.match(r'\s*(#|\W*date\b)', block, re.I) and not PRIVATE.search(block):
                 gone += [' '.join(sentence.split()).strip('-*. ') for sentence in re.split(r'(?<=[.!?])\s+', block)
                          if len(words(sentence).split()) > 3 and not any(f' {words(sentence)} ' in page for page in now)]
     return list(dict.fromkeys(gone))
@@ -435,6 +477,8 @@ def check(today):
         say(f'The weekly check of the wiki is due, since {due}, for when the PO says "check the wiki". What follows is only what a program sees: '
             f'to find what pages contradict, you read all {pages}, side by side. Its entry in the log opens with `## [{today}] check | `.')
     report()
+    if remarks_kept():
+        say(f"Remarks about people are kept, by the PO's line in {RULES}.")
     if due and due > today:
         say(f'The next weekly check of the wiki is due on {due}.')
     return 1 if changed else 0

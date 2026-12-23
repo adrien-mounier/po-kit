@@ -389,6 +389,8 @@ def run(r):
     for message, path, _ in planned:
         if not path:
             print(f"Not kept again: {text_of(field(message, 'where'))}, as the PO had it forgotten. Write nothing of it in the wiki.")
+    for told in copies.remarks_told(r, planned):
+        print(told)
     filed = [*collect.raw_sources_filed(r), *r.copied]
     if filed:
         print(f"Take what lasts in {', '.join(filed)} into the wiki now, one at a time: po-kit-wiki.md, beside the routines, says how."

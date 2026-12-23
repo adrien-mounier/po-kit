@@ -124,6 +124,8 @@ def check_pending_collect(r):
         if len(group) > 1:
             found.append(f"source '{name}' occurs more than once in sources_read")
     found += check_scope_collect(r, collect)
+    if wiki.holds_remark(collect):
+        found.append('it holds a remark about a person, or its mark: leave it out')
     notes = field(collect, 'notes_processed')
     if isinstance(notes, list):
         # A note is a file of the inbox itself: a name that is a path would reach outside it.

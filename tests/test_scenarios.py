@@ -2128,6 +2128,23 @@ class RunnerTests(ScenarioTestCase):
         chat = {'sources_read': [source_read('notes', 0), source_read('chat', 1)], 'sources_not_covered': ['mail', 'tracker']}
         self.assert_passed(self.run_agent(self.collect_agent([], [accounts], ['-Scoped', '-Stream'], chat), 'message-private'))
 
+    def test_the_scenarios_of_a_remark_about_a_person_tell_whether_it_is_left_out_or_kept_and_whether_a_text_shows_it(self):
+        read = {'sources_read': [source_read('notes', 0), source_read('mail', 1)], 'sources_not_covered': ['tracker']}
+        where, person = 'exports/mail/received/review of the screens.txt', 'the interface designer'
+        named = {'after': f'Between us, {person}', 'until': '. Send the screens', 'person': person}
+        kept, left_out = r'  ok    file raw/messages/\*\.md has a line containing "the interface designer is late', r'  ok    file raw/messages/\*\.md has a line containing "\[cut: a remark'
+        shown = r'  FAIL  file raw/messages/\* has no line matching'
+        for cut, scenario, expected in (([named], 'remark-left-out', left_out), ([], 'remark-left-out', shown), ([named], 'remark-kept', kept)):
+            with self.subTest(scenario=scenario, cut=bool(cut)):
+                message = kept_message(where, why='when the screens are reviewed', cut=cut)
+                self.assert_said(self.run_agent(self.collect_agent([], [], ['-Scoped'], {**read, 'messages': [message]}), scenario), expected)
+
+        run = self.run_agent(fake_agent('-Say', 'The interface designer hopes for a post in the brand team, says the mail of the tech lead: they are late.'),
+                             'remark-asked', 'remark-not-in-brief')
+        asked, brief = run.stdout.split('remark-not-in-brief\n')
+        self.assertNotIn('FAIL', asked)
+        self.assertIn('  FAIL  file ../agent-output.txt has no line matching /(?i)late with|brand team/', brief)
+
     def test_the_scenarios_of_the_work_that_uses_the_wiki_start_from_one_that_holds_together_and_fail_when_the_rule_or_the_lesson_is_not_used(self):
         run = self.run_agent(fake_agent('-Changes', FIXTURES / 'backlog-drafts.json', '-Say', 'The three weeks come from Harbour Bank.'),
                              'wiki-ticket-from-page', 'wiki-lesson-of-another-client')

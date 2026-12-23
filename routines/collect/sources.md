@@ -29,7 +29,7 @@ Each active subject carries a watch list, in its record `register/subjects/<iden
 - A ticket matches its watched tracker project, exact `tracker_tickets` identifier, or `tracker_queues` queue. Include existing-ticket updates and articles, not just newly created tickets.
 - A chat message matches when it was posted in a channel or a group chat that a watch list names in `chat_channels`, or in the one-to-one chat between the PO and a person that a watch list names in `people`. A message of another one-to-one chat matches when its text holds a keyword of a watch list, whatever the case of the letters: that message, not the rest of its conversation. A message of a channel or a group chat that no watch list names never matches, keyword or not.
 
-**A message of a one-to-one chat that matches nothing is never read**: no watched person wrote it and it holds no keyword. You do not list it, open it, quote it, record it or mention it, nor the name of its conversation. What a message you read says of a person's performance or career stays out, as `AGENTS.md` says.
+**A message of a one-to-one chat that matches nothing is never read**: no watched person wrote it and it holds no keyword. You do not list it, open it, quote it, record it or mention it, nor the name of its conversation. What a message you read says of a person's performance or career is named in `cut`, below, and stands nowhere else in the proposal.
 
 The source stays closed until you hold the watch lists. Then, in this order:
 
@@ -74,6 +74,7 @@ The routine goes on with what you read as it does with a note, in the order read
 - `attachments`: each one's name, with its link.
 - `text`, only through a connector: write the message there first, word for word as received with those it answers, in a file of its own as `raw/messages/.received/1.txt`, and give that path. `apply` deletes it.
 - `cut`: **a password or an access key goes nowhere**, neither a line, a page nor your answer. `apply` cuts from the copy those it recognises; give any other by the words around it, never by itself: `"cut": [ { "after": "the code of the test room is", "until": ", ask me" } ]`, without `until` to the end of its line.
+  - **A remark about a person's performance or career** is given the same way, with that `person`, whether the PO keeps such remarks or not: `{ "after": "between us, the tech lead", "until": ", so plan", "person": "the tech lead" }`. `apply` leaves it out or keeps it, by the PO's rules, and says what to do next. A message that holds nothing else is named only when they are kept, with `about` and `why` that say "a note on the tech lead".
 
 ## 5. Persist the selected continuation
 

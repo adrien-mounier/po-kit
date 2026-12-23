@@ -36,6 +36,7 @@ register: import proposal. Standard library only.
 import os
 import re
 
+from commands import wiki
 from register import (SPACE, TOOLS, assert_register_committed, assign, differs, field, holds, matches, piped, ps_json, read_json, stop,
                       text_of, trim, truthy)
 import collect
@@ -329,6 +330,8 @@ def pending_proposal(r):
                 problems.append(f"'{copy}' is no message copied among the raw sources")
         if copies.holds_secret(operation):
             problems.append('it holds a password or an access key, which is kept nowhere: leave it out')
+        if wiki.holds_remark(operation):
+            problems.append('it holds a remark about a person, or its mark, which the register never holds: leave it out')
         reasons += [f'Line {line}: {problem}.' for problem in problems]
     # The error rules of the check guard the door: the result of a proposal breaks none of them.
     if not reasons and truthy(operations):

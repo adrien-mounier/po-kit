@@ -146,7 +146,7 @@ def morning_notes(r, meetings):
     named = [name for note in notes for name in names(field(note, 'lacks'))] + names(field(file, 'progress')) + \
         [record for action in piped(field(file, 'first')) for record in piped(field(action, 'record'))]
     cited = texts(file) + [f'[{text_of(name)}]' for name in named if trim(text_of(name))]
-    problems = views.check_cited(views.cited('\n'.join(cited)))
+    problems = views.check_cited(views.cited('\n'.join(cited))) + views.check_remarks(file)
     for number, action in enumerate((a for a in piped(field(file, 'first')) if a is not None), 1):
         if not trim(text_of(field(action, 'record'))) and not (trim(text_of(field(action, 'button'))) and trim(text_of(field(action, 'ask')))):
             problems.append(f'Action {number} of first names no record and gives no button and ask.')
@@ -238,7 +238,7 @@ def open_questions(r):
         return {'questions': [], 'problems': ['state\\questions.json cannot be read: it must hold JSON, saved as UTF-8.']}
     questions = [question for question in piped(field(file, 'questions')) if question is not None]
     about = [trim(text_of(field(question, 'about'))) for question in questions]
-    problems = views.check_cited(unique([a for a in about if a] + views.cited('\n'.join(texts(questions)))))
+    problems = views.check_cited(unique([a for a in about if a] + views.cited('\n'.join(texts(questions))))) + views.check_remarks(questions)
     for number, question in enumerate(questions, 1):
         lacks = [part for part in ('question', 'recommended') if not trim(text_of(field(question, part)))]
         lacks += [] if is_iso_date(text_of(field(question, 'added'))) else ['added']
@@ -297,7 +297,7 @@ def backlog_alerts(r):
         found = records.find_record(field(alert, 'decision'))
         if found and found['type'] != 'decision':
             problems.append(f"{text_of(field(alert, 'ticket'))}: {text_of(field(alert, 'decision'))} is no decision.")
-    problems += views.check_cited(unique([field(alert, 'decision') for alert in alerts('contradictions')] + views.cited('\n'.join(texts(file)))))
+    problems += views.check_cited(unique([field(alert, 'decision') for alert in alerts('contradictions')] + views.cited('\n'.join(texts(file))))) + views.check_remarks(file)
     for alert in alerts('duplicates'):
         if field(alert, 'same_as') == field(alert, 'ticket'):
             problems.append(f"{text_of(field(alert, 'ticket'))}: a ticket is no duplicate of itself.")

@@ -1,6 +1,6 @@
 ---
 name: wiki
-description: Look after the wiki when the PO asks for that by name - check it and repair it, or take back something they said or handed over, once they said yes to exactly what goes. Use when the PO says "check the wiki" or "forget that", or in French "vérifie le wiki" or "oublie ça". A question the wiki answers needs no routine.
+description: Look after the wiki when the PO asks for that by name - check it and repair it, take back something they said or handed over, once they said yes to exactly what goes, or keep the remarks about people it leaves out by default. Use when the PO says "check the wiki", "forget that" or "keep my remarks about people", or no longer wants them kept, or in French "vérifie le wiki", "oublie ça" or "garde mes remarques sur les personnes". A question the wiki answers needs no routine.
 ---
 
 # Look after the wiki
@@ -32,3 +32,17 @@ When the conversation shows that the PO already saw what goes and said yes, `sta
 6. **Tell the PO** what the command says to tell: it is gone from the wiki and its sources; the history and the backups made before still hold it; which records of the register still say it, by their identifiers, with your offer to correct them. On a yes to that offer, follow [capture](../capture/SKILL.md).
 
 From step 4 on, nothing you write repeats what was removed: neither the log, nor a page, nor a record's reason, nor your answer.
+
+## The remarks about people
+
+Rule 4 of `AGENTS.md` leaves out the remarks about a person's performance or career while `workspace-context.md` does not hold this line. The register tool reads it too, word for word, in either language:
+
+    Keep remarks about a person's performance or career in my wiki and its raw sources, and show them only when I ask about that person.
+
+    Garder dans mon wiki et ses sources brutes les remarques sur les performances ou la carrière d'une personne, et ne les montrer que lorsque je pose une question sur cette personne.
+
+When the conversation shows that the PO already saw the line and said yes to it, go to step 2.
+
+1. **The PO wants them kept.** Write nothing yet. Give them the line of their language, word for word, and what it means: these remarks are then in their backups too, which are not encrypted; the person concerned may have a right to see them; what was left out until now does not come back. Ask for their yes to that line, and **end your turn there**: the wish is not that yes.
+2. **On their yes**, add that line alone at the end of `workspace-context.md`, made when there is none, as UTF-8 without a byte order mark. Then run `wiki check`: it says that remarks about people are kept, or the line is not the exact one.
+3. **The PO no longer wants them kept.** Show the line that goes, and take it out on their yes. The remarks kept until then stay in the wiki, under their mark: say so, and offer "forget that" for them.
