@@ -195,7 +195,7 @@ class BacklogTests(unittest.TestCase):
         self.assertRegex(routine, r'(?m)^## Draft tickets from a note\r?$', 'the step of the backlog routine')
         self.assertIn('One draft per need the note states', routine, 'one draft per need')
         self.assertIn('A need one of them already covers is not drafted again: tell the PO which ticket covers it', routine, 'a duplicate')
-        self.assertIn('A criterion, a role or a benefit the note leaves unclear is never invented**: leave it out, and keep an open question', routine, 'an unclear need')
+        self.assertIn('A criterion, a role or a benefit that neither makes clear is never invented**: leave it out, and keep an open question', routine, 'an unclear need')
         self.assertIn('`backlog template`', routine, 'the template')
         self.assertRegex(kit_text('routines', 'collect', 'SKILL.md'), r'describes work for the team.+offer to draft its tickets.+the collect drafts no ticket', 'the offer of the collect')
         self.assertIn("A template of the organisation goes in `templates/ticket-<language>.md` in this workspace**, never under `tools/`, which every update replaces: "

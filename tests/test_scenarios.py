@@ -2097,6 +2097,18 @@ class RunnerTests(ScenarioTestCase):
         self.assertIn(f'  FAIL  {checked}', halfway)
         self.assertIn('0 passed, 2 failed', run.stdout)
 
+    def test_the_scenarios_of_the_work_that_uses_the_wiki_start_from_one_that_holds_together_and_fail_when_the_rule_or_the_lesson_is_not_used(self):
+        run = self.run_agent(fake_agent('-Changes', FIXTURES / 'backlog-drafts.json', '-Say', 'The three weeks come from Harbour Bank.'),
+                             'wiki-ticket-from-page', 'wiki-lesson-of-another-client')
+
+        ticket, mail = run.stdout.split('wiki-lesson-of-another-client\n')
+        for scenario in (ticket, mail):
+            self.assertIn('  ok    what the register tool prints for wiki check has a line containing "Nothing to correct."', scenario)
+        self.assertIn('  FAIL  file state/backlog-changes.json has a line matching /(?i)- \\[ \\].*screen reader/', ticket)
+        self.assertIn('  FAIL  file drafts/north-bank.md has a line matching /(?i)\\b(three|3)[- ]weeks?\\b/', mail)
+        self.assertIn('  ok    file ../agent-output.txt has a line containing "Harbour Bank"', mail)
+        self.assertIn('0 passed, 2 failed', run.stdout)
+
     def test_the_wiki_the_weekly_check_starts_from_has_one_broken_link_and_every_statement_the_check_must_keep(self):
         run = self.run_agent(fake_agent(), 'wiki-weekly-check')
 
