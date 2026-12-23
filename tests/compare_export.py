@@ -23,7 +23,7 @@ from pathlib import Path
 KIT_ROOT = Path(__file__).resolve().parent.parent
 ROWS = Path(__file__).resolve().parent / 'export-comparison.tsv'
 REASONS = ('redaction repaired', 'public work merged', 'a name made generic', 'the parent folder removed', 'rewritten in Python (step 3)',
-           'made neutral (step 4)')
+           'made neutral (step 4)', 'installation and care of the kit (step 5)')
 # Written by the installer at every install, with the version it installs: never the same.
 GENERATED = ('installed-by-po-kit.txt', 'kit-version.txt')
 
@@ -36,7 +36,7 @@ def read_rows(path):
             continue
         kind, export_path, value = line.split('\t')[:3]
         if kind not in rows or (kind == 'reason' and value not in REASONS):
-            raise ValueError(f'{path.name}: not a rename and not one of the six reasons: {line}')
+            raise ValueError(f'{path.name}: not a rename and not one of the seven reasons: {line}')
         if export_path in rows[kind]:
             raise ValueError(f'{path.name}: two {kind} rows for {export_path}: keep one')
         rows[kind][export_path] = value

@@ -100,8 +100,8 @@ Done when what they agreed to is read, or left.
 ## 5. The day plan
 
 1. Run `installquestions`, for the working hours to assume: the rest it says is for their next daily. Say them with the plan, as `I assume you work 09:00 to 18:00.`, so that the PO corrects them in a word.
-2. Propose what is left of today, from now on, as [the day plan](po-kit-day-plan.md) says: the meetings, a break, a buffer, and one to three tasks drawn from what the PO owes or has to decide. What someone else owes is never the PO's task. A meeting the PO told you, with no calendar read, is a block of kind `task`, completion `activity`, success `The meeting was held.`
-3. Show it as a table, and ask whether it suits them. On their yes, `dayplan preview`, then `dayplan agree ... -DeferMorning`.
+2. Propose what is left of today, from now on, as [the day plan](po-kit-day-plan.md) says: the meetings, a break, a buffer, and one to three tasks drawn from what the PO owes or has to decide. What someone else owes is never the PO's task. A meeting of `state/calendar.json` is a block of kind `meeting`, its `calendar_key` that meeting's `start`, then `|`, then its `title`. A meeting the PO told you, with no calendar read, is a block of kind `task`, completion `activity`, success `The meeting was held.`
+3. Run `dayplan preview` on it and correct what it refuses. Then show it as a table, and ask whether it suits them. On their yes, `dayplan agree ... -DeferMorning`.
 
 When less than an hour of the working day is left, or the PO wants no plan today, say that their next "daily" will plan the day, and go on.
 
@@ -114,7 +114,13 @@ Done when `state/day-plan.json` is agreed for today, or there is none to agree t
        { "meetings": [], "first": [ { "record": "C-2026-001", "title": "Send the sponsor the list of suppliers", "why": "Due on 4 March." } ],
          "messages": [], "progress": {} }
 
-2. Write the coverage of each source and run `prepared`, then `finish complete`, as [day preparation](po-kit-day-preparation.md#coverage-and-completion-metadata) says. **Only `finish complete` ends the tour**: when the PO stops before, run `finish partial` and say that "daily" takes it up from there.
+2. Write the coverage of the five sources, `through` no later than the `cutoff` that `prepare` gave, and run `prepared` on it, then `finish complete`, as [day preparation](po-kit-day-preparation.md#coverage-and-completion-metadata) says:
+
+       [ { "source": "notes", "status": "covered", "from": "2026-03-02T00:00:00+01:00", "through": "2026-03-02T09:10:00+01:00", "detail": "The note pasted today." },
+         { "source": "calendar", "status": "off", "detail": "Not connected." }, { "source": "mail", "status": "off", "detail": "Not connected." },
+         { "source": "tracker", "status": "off", "detail": "Not connected." }, { "source": "chat", "status": "off", "detail": "Not connected." } ]
+
+   **Only `finish complete` ends the tour**: when the PO stops before, run `finish partial` and say that "daily" takes it up from there.
 3. Run `morning`: it writes the day page, and makes the first backup when a place is set.
 4. Give your last answer, in this order:
    - what they have now, in a few lines: the subjects, the plan, the hours you assumed, and what waits for their next daily;

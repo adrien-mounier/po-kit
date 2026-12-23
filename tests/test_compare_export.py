@@ -1,6 +1,6 @@
 """The comparison of the work machine's export with an install from the repository, on a tiny fake
 export: each of its four statuses, a file the move to Python replaced, a file step 4 made neutral,
-and the failure code."""
+a file step 5 changed, and the failure code."""
 import tempfile
 import unittest
 from pathlib import Path
@@ -69,7 +69,7 @@ class CompareExportTests(unittest.TestCase):
         ], lines)
         self.assertTrue(failed)
 
-    def test_a_reason_that_is_not_one_of_the_six_is_refused(self):
+    def test_a_reason_that_is_not_one_of_the_seven_is_refused(self):
         rows = self.root / 'rows.tsv'
         write(rows, 'reason\tskills/daily/SKILL.md\tit looked better\n')
         with self.assertRaisesRegex(ValueError, 'it looked better'):
@@ -98,6 +98,18 @@ class CompareExportTests(unittest.TestCase):
         lines, failed = compare(export, install, read_rows(rows))
 
         self.assertEqual(['differs, made neutral (step 4) (2 lines)\tskills/subject/SKILL.md'], lines)
+        self.assertFalse(failed)
+
+    def test_a_file_of_the_export_step_5_changed_differs_for_the_seventh_reason(self):
+        export, install = self.root / 'export' / 'installed', self.root / 'install'
+        write(export / 'skills/context/SKILL.md', 'Find the workspace.\n')
+        write(install / 'skills/context/SKILL.md', 'Find the workspace from any folder.\n')
+        rows = self.root / 'rows.tsv'
+        write(rows, 'reason\tskills/context/SKILL.md\tinstallation and care of the kit (step 5)\tthe installation record\n')
+
+        lines, failed = compare(export, install, read_rows(rows))
+
+        self.assertEqual(['differs, installation and care of the kit (step 5) (2 lines)\tskills/context/SKILL.md'], lines)
         self.assertFalse(failed)
 
     def test_two_rows_of_one_kind_for_the_same_path_are_refused_and_a_rename_beside_a_reason_is_not(self):

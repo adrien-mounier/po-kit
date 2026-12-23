@@ -243,6 +243,9 @@ class Review:
                 raise ValueError("Coverage needs status and factual detail.")
             if c["status"] == "covered" and c["source"] in skipped:
                 raise ValueError(f"{c['source']} has a scope that was skipped: record it partial, unavailable or unmapped, never covered.")
+            if c["status"] in ("covered", "partial") and not (c.get("from") and c.get("through")):
+                raise ValueError(f"{c['source']} is {c['status']}: give the from and the through of what was read, two times with their offset, "
+                                 f"no later than {state['preparation_cutoff']}.")
             if c["status"] in ("covered", "partial") and c["source"] in ("mail", "chat", "tracker"):
                 if c["source"] not in collected:
                     raise ValueError(f"{c['source']} was not collected {'since the previous review' if previous else 'today'}: "

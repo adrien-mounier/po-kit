@@ -301,6 +301,7 @@ class Workflows(unittest.TestCase):
                                   (self.coverage() + self.coverage()[:1], 'every configured source exactly once'),
                                   ([c | {'status': 'read'} for c in self.coverage()], 'status and factual detail'),
                                   ([c | {'detail': ''} for c in self.coverage()], 'status and factual detail'),
+                                  ([{k: v for k, v in c.items() if k != 'from'} for c in self.coverage()], 'notes is covered: give the from and the through'),
                                   (self.coverage('2026-11-17T09:30:00+07:00'), 'beyond preparation')):
             review.write(path, coverage)
             with self.assertRaisesRegex(ValueError, refusal):

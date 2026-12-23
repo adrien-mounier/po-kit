@@ -527,6 +527,15 @@ class ChangesSinceThePlan(unittest.TestCase):
         refused = f.launch("dayplan", "preview", f.plan_file, success=False)
         self.assertIn("must match a calendar meeting", refused.stdout)
 
+    def test_a_planned_meeting_without_its_key_is_refused_with_the_key_of_each_meeting_of_the_day(self):
+        f = self.fixture
+        plan = deepcopy(f.plan)
+        del next(b for b in plan["blocks"] if b["id"] == "weekly")["calendar_key"]
+        write(f.plan_file, plan)
+        refused = f.launch("dayplan", "preview", f.plan_file, success=False).stdout
+        self.assertIn("calendar_key", refused)
+        self.assertIn("2026-11-25T14:00:00+07:00|Weekly PO review", refused)
+
     def test_a_meeting_drawn_from_the_calendar_never_takes_the_id_of_a_plan_block(self):
         f = self.fixture
         plan = deepcopy(f.plan)

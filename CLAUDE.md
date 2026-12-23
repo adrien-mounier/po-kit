@@ -23,7 +23,7 @@ The kit is built and tested here with Claude Code. It runs on the owner's work m
 - The kit needs `uv`: the installer stops without it and never installs it. The PO's agent does, after their yes, as the install page says.
 - Every file the kit writes is UTF-8 without a byte order mark.
 - A reference file the routines share lies beside them in `routines/`, named `po-kit-<name>.md`; the installer copies every such file into the skills folder.
-- The work machine's export (`.scratch/po-kit-work-export/`) is read, never run from and never committed. Copy what is needed into the repository, then run it there. `tests/compare_export.py` compares it with an install from the repository and ends with every difference given one of six reasons: a change to a file the export holds updates that file's row in `tests/export-comparison.tsv`.
+- The work machine's export (`.scratch/po-kit-work-export/`) is read, never run from and never committed. Copy what is needed into the repository, then run it there. `tests/compare_export.py` compares it with an install from the repository and ends with every difference given one of seven reasons: a change to a file the export holds updates that file's row in `tests/export-comparison.tsv`.
 - The test that a workspace the PowerShell kit (`a58ecd6`) installed updates starts that kit in Windows PowerShell, which needs `uv` on its path.
 
 ## Publishing a release

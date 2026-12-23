@@ -254,7 +254,8 @@ def validate_plan(candidate, known, date, calendar=None, settings=None):
             eligible = calendar and str(calendar.get("read_at", "")).startswith(date)
             meetings = calendar.get("meetings", []) if eligible else []
             if not isinstance(key, str) or "|" not in key:
-                raise ValueError("A planned meeting needs its calendar occurrence key.")
+                keys = "; ".join(f'{m["start"]}|{m["title"]}' for m in meetings) or "none, no calendar was read for this day"
+                raise ValueError(f"A planned meeting needs its calendar_key, one of those of the calendar snapshot: {keys}.")
             moment, _, title = key.partition("|")
             matching = find_occurrence(meetings, moment, title, value.get("calendar_id"))
             # A skipped meeting gone from the calendar was declined by the PO (#58).
