@@ -739,10 +739,11 @@ def temporary_folder():
 
 
 def remove(folder):
-    """A folder removed whole, the read-only files git keeps among them."""
+    """A folder removed whole, the read-only files git keeps among them. A link goes, never what it leads to."""
     for parent, _, files in os.walk(folder):
         for name in files:
-            os.chmod(os.path.join(parent, name), stat.S_IWRITE)
+            if not os.path.islink(os.path.join(parent, name)):
+                os.chmod(os.path.join(parent, name), stat.S_IWRITE)
     shutil.rmtree(folder)
 
 
