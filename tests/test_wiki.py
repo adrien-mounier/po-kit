@@ -3,6 +3,7 @@ and what protects the two folders. Driven as the agent does, on the fictional wo
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import unittest
@@ -606,6 +607,14 @@ class WikiFoldersTests(unittest.TestCase):
         succeeded(self, workspace, 'apply', '-Now', NOW)
         self.assertEqual([old, 'raw/2026-04-01-supplier-meeting.md'], [source_of(workspace, number) for number in (1, 2)])
         self.assertEqual('The buyer asks for the access.\n', (workspace / old).read_text(encoding='utf-8'))
+
+    def test_a_folder_that_is_gone_is_made_again_as_it_was_saved(self):
+        workspace = new_workspace(self)
+        for _ in range(2):  # The second time, the folder made is the one the history holds, to the byte.
+            shutil.rmtree(workspace / 'raw')
+            git(workspace, 'add', '-A', 'raw')
+            self.assertIn('Made: raw.', succeeded(self, workspace, 'wiki', 'save').stdout)
+        self.assertEqual('', git(workspace, 'status', '--porcelain', 'raw', 'wiki').strip())
 
     def test_a_collect_is_settled_while_a_folder_of_the_pos_own_has_the_name_of_the_raw_sources_and_nothing_is_written_there(self):
         workspace, skills = self.older_workspace()

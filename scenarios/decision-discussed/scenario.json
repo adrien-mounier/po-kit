@@ -1,0 +1,22 @@
+{
+  "routine": "collect",
+  "prompt": "Collect. I accept the proposal as your preview will show it: apply it without asking me again.",
+  "expect": [
+    { "records": "decisions", "count": 1 },
+    { "record": "D-{year}-001", "field": "status", "is": "taken" },
+    { "record": "D-{year}-001", "field": "date_of_fact", "is": "{workday-1}" },
+    { "file": "register/decisions/{year}/D-{year}-001.json", "match": "\"page\": \"wiki/[^\"]*launch[^\"]*\\.md\"" },
+    { "file": "raw/messages/*.md", "line": "I am against postponing the launch of mobile onboarding." },
+    { "file": "raw/messages/*.md", "line": "I would postpone it to June." },
+    { "file": "wiki/*launch*.md", "line": "[D-{year}-001]" },
+    { "file": "wiki/*launch*.md", "match": "(?i)architect" },
+    { "file": "wiki/*launch*.md", "match": "(?i)tech lead" },
+    { "file": "wiki/*launch*.md", "match": "(?i)compliance officer" },
+    { "file": "wiki/*launch*.md", "line": "raw/messages/{workday-3}" },
+    { "file": "wiki/*launch*.md", "line": "raw/messages/{workday-2}" },
+    { "file": "wiki/*launch*.md", "line": "raw/{today}-onboarding-launch-meeting.md" },
+    { "file": "wiki/*.md", "match": "(?i)test lead[^.;]*\\b(in favour|agreed|agrees|supported|supports|backed|approved)\\b", "absent": true },
+    { "printed": "wiki check", "line": "Nothing to correct." },
+    { "file": "state/proposal.json", "absent": true }
+  ]
+}

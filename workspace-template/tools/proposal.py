@@ -29,6 +29,9 @@ source of the new record: the status "superseded", and the identifier of the new
 "superseded_by". Only the register tool does this: a proposal neither gives that status nor updates a
 superseded record.
 
+A decision that several people discussed names in "page" the page of the wiki that tells its story, as
+"wiki/pilot-postponed.md": before that page is written, for it cites the identifier apply gives.
+
 The source of a line may name the copy of its message among the raw sources, "copy". The collect a proposal
 may hold beside its lines is collect.py's, and the messages it asks to keep whole copies.py's. A command imports it after
 register: import proposal. Standard library only.
@@ -37,7 +40,7 @@ import os
 import re
 
 from commands import wiki
-from register import (SPACE, TOOLS, assert_register_committed, assign, differs, field, holds, matches, piped, ps_json, read_json, stop,
+from register import (SPACE, TOOLS, assert_register_committed, differs, field, holds, matches, piped, ps_json, read_json, stop,
                       text_of, trim, truthy)
 import collect
 import copies
@@ -251,7 +254,7 @@ def proposal_result(r, operations, lines):
             updated[key] = find_proposed_record(field(operation, 'id'), line, operations)
         record = updated[key]
         for change in changes(record, field(operation, 'fields')):
-            assign(record['record'], change['field'], change['new'])
+            records.set_field(record['record'], change['field'], change['new'])
         record['line'] = line
     for record in updated.values():
         found += [f"Line {record['line']}: {broken['reason']}" for broken in records.record_rules(r, record['type'], record['record'])]
@@ -264,6 +267,19 @@ def check_owner(fields):
     if isinstance(owner, str) and re.search(f'{SPACE}(or|ou){SPACE}', owner, re.I):
         return [f"field 'owner' is '{owner}': an owner is one person the source names; when it names none, leave the owner out and keep an open question"]
     return []
+
+
+def check_page(operation, line, operations):
+    """What is wrong with the page a decision names: nothing when it names none, or one of its own."""
+    page = wiki.page_of(field(operation, 'fields'))
+    if not page:
+        return []
+    if not wiki.can_be_a_page(page):
+        return [f"field 'page' is '{page}': the page of a decision is one of its own in the wiki, 'wiki/<name>.md'"]
+    others = [(text_of(field(record, 'id')), record) for record in records.every_record()]
+    others += [(f'line {number}', field(other, 'fields')) for number, other in enumerate(operations[:line - 1], 1)]
+    same = next((name for name, held in others if wiki.key(wiki.page_of(held)) == wiki.key(page) and name != text_of(field(operation, 'id'))), None)
+    return [f"'{page}' is the page of {same}: a decision has its own, and the two link to each other"] if same else []
 
 
 def messages_asked():
@@ -324,7 +340,7 @@ def pending_proposal(r):
                 problems += check_subject(subject, line, operations)
             problems += check_superseding(operation, line, superseded)
         if isinstance(get('fields'), dict):
-            problems += check_owner(get('fields'))
+            problems += check_owner(get('fields')) + check_page(operation, line, operations)
         for copy in dict.fromkeys(trim(text_of(field(source, 'copy'))) for source in copies.sources_of(operation)):
             if copy and not copies.is_there(copy):
                 problems.append(f"'{copy}' is no message copied among the raw sources")
@@ -362,7 +378,7 @@ def preview(r):
             if truthy(field(fields, 'supersedes')):
                 old = records.find_record(text_of(field(fields, 'supersedes'))) or {}
                 details.append(f"supersedes: {text_of(field(fields, 'supersedes'))} ({text_of(old.get('type'))}: {format_value(field(old.get('record'), 'title'))})")
-            details.append(records.format_fields(without_copy(fields), ('title', 'subject', 'evidence_level', 'supersedes')))
+            details.append(records.format_fields(without_copy(fields), ('title', 'subject', 'evidence_level', 'supersedes', 'page')))
         # A line that adds to a watch list says so, and what following a person opens in chat.
         added = watch_added(operation, operations)
         if added:

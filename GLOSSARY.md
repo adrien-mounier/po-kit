@@ -121,7 +121,7 @@ The share of the free time the meetings leave that the PO really spends on their
 _Avoid_: capacity, availability, focus factor
 
 **Decision**:
-A choice that has been taken, or that is awaited from a named person.
+A choice that has been taken, or that is awaited from a named person. When several people discussed it, its record names the page of the wiki that tells who argued for what and why.
 _Avoid_: resolution, agreement
 
 **Risk**:

@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 import re
 
-from register import (TOOLS, WORKSPACE, NEWLINE, SPACE, compare, differs, dotnet_sort, each, field, group_object, is_iso_date,
+from register import (TOOLS, WORKSPACE, NEWLINE, SPACE, assign, compare, differs, dotnet_sort, each, field, group_object, is_iso_date,
                       is_number, listed_files, matches, piped, ps_format, read_json, read_timestamp, same_text, sort_object,
                       text_lines, text_of, trim, truthy, unique, upper_ordinal, write_text)
 
@@ -168,6 +168,13 @@ def complete_value(definition, value):
     # A list where the definition holds no list came out of the register tool in PowerShell as its
     # items: none, the one item, or the items.
     return (None if not value else value[0] if len(value) == 1 else value) if isinstance(value, list) else value
+
+
+def set_field(record, name, new):
+    """Sets a field of a record, one it was recorded without included: a field left out when empty, or newer than the record."""
+    if not any(held.casefold() == name.casefold() for held in record):
+        record[name.lower()] = None
+    assign(record, name, new)
 
 
 def find_record(identifier):
@@ -507,7 +514,7 @@ CHECK_RULES = {
               'cleared_without_name_and_date', 'missing_gate_not_stated', 'taken_decision_without_author', 'effort_of_another_person', 'score_without_reason',
               'value_without_date', 'invalid_stage_progress'),
     'warning': ('commitment_without_owner', 'commitment_without_due_date', 'commitment_overdue', 'decision_past_its_date', 'subject_stale',
-                'inbox_note_old', 'source_stale', 'unclassified_old', 'intake_incomplete', 'benefit_stale', 'copy_gone',
+                'inbox_note_old', 'source_stale', 'unclassified_old', 'intake_incomplete', 'benefit_stale', 'copy_gone', 'page_gone',
                 'on_request_tools_malformed'),
 }
 
@@ -524,6 +531,7 @@ def check_findings(r, labels):
     """Every finding of the check on the register as it is on disk."""
     import copies
     import views
+    from commands import wiki
     details = field(field(labels, 'check'), 'details')
     detail = lambda name, *args: ps_format(field(details, name), *args)
     findings = []
@@ -580,6 +588,8 @@ def check_findings(r, labels):
         for copy in dict.fromkeys(trim(text_of(field(source, 'copy'))) for source in sources):
             if copy and not copies.is_there(copy) and not copies.is_forgotten(copy):
                 findings.append({'rule': 'copy_gone', 'about': about, 'detail': copy})
+        if file['type'] == 'decision' and wiki.is_page_gone(record, r.today):
+            findings.append({'rule': 'page_gone', 'about': about, 'detail': wiki.page_of(record)})
 
         # The warnings are about the records still in play, and read fields that must be valid.
         if invalid:

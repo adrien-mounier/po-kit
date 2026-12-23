@@ -12,7 +12,7 @@ People give up their wikis because the upkeep grows faster than the value. Here 
 - **The wiki**, in `wiki/`: the pages, the list `index.md` and the log `log.md`. You write all of it.
 - **The instructions**: this page, which belongs to the kit. How the PO wants their wiki kept otherwise is a rule of their own, in `workspace-context.md`.
 
-**What lasts is in the wiki; what moves is in the register.** What lasts keeps its dates on the page: since when a rule holds, when something was decided and why, who was for and who against. What the register has no place for, or what you hesitate over, stays on the page with its date: nothing is dropped between the two.
+**What lasts is in the wiki; what moves is in the register.** What lasts keeps its dates on the page: since when a rule holds, why something was decided, who was for and who against. What the register has no place for, or what you hesitate over, stays on the page with its date: nothing is dropped between the two.
 
 ## Take in a source
 
@@ -33,7 +33,8 @@ It is done when everything in the source that lasts can be found from `index.md`
 Markdown files directly in `wiki/`, named in lower case with dashes, in the default language of the settings, their headings and marks too. One page per thing:
 
 - a person, a team, a client, a system: what they are, what they decide, what depends on them;
-- a concept: a process, a rule, a term, a decision with its reasons and who argued for what;
+- a concept: a process, a rule, a term;
+- a decision several people discussed, in the `page` its record names: the options, what each person argued, the reason for the choice. It cites `[D-2026-004]`, which keeps its day and status;
 - a comparison, or another answer worth keeping;
 - a document handed over, minutes included: its summary. A message gets none: the note on top of its copy is its summary;
 - `overview.md`: the synthesis. How the PO's work holds together, and what all the sources say once put side by side. Revise it each time a source strengthens it or puts it in doubt.
@@ -53,7 +54,7 @@ A page looks like this:
 - **The date** is that of the page's latest source: it tells the PO how fresh the page is.
 - **Each statement carries the link to its raw source**, with what it is and its date, so that the original is one step away. A paragraph drawn from one source carries it once, at its end; one you extend from another keeps the first link too.
 - **A proposal, a wish or a guess** is written as what that person said, never as a fact.
-- **A remark about a person's performance or career** follows rule 4 of `AGENTS.md`. Left out, its mark takes its place in what you save in `raw/`, in a note of `inbox/` before it is filed, and in a page of `raw/older/`; one of `inbox/done/` stays as it is. Kept, it is a paragraph of its own on that person's page, opening with its mark, as does a raw source you save with one; the list, the log, the names of files and your one line say "a note on <person>", no more.
+- **A remark about a person's performance or career** follows rule 4 of `AGENTS.md`. Left out, its mark takes its place in what you save in `raw/`, in a note of `inbox/` before it is filed, and in a page of `raw/older/`. Kept, it is a paragraph of its own on that person's page, opening with its mark, as does a raw source you save with one; the list, the log, the names of files and your one line say "a note on <person>", no more.
 - **What you concluded yourself** opens with "Worked out by the agent", and names what it rests on. When the whole page is your conclusion, the mark stands on the line of its date: `Date: 2026-04-01. Worked out by the agent.`
 
 ## When sources disagree

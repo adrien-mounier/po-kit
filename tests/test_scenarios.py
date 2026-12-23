@@ -2146,6 +2146,27 @@ class RunnerTests(ScenarioTestCase):
         chat = {'sources_read': [source_read('notes', 0), source_read('chat', 1)], 'sources_not_covered': ['mail', 'tracker']}
         self.assert_passed(self.run_agent(self.collect_agent([], [accounts], ['-Scoped', '-Stream'], chat), 'message-private'))
 
+    def test_the_scenarios_of_a_decision_discussed_fail_while_its_page_is_not_written_and_pass_on_the_answer_the_page_gives(self):
+        chat = f'exports/chat/channels/onboarding squad/{workday(-2)} 1400 the tech lead.txt'
+        note = 'onboarding launch meeting.md'
+        postponed = {'op': 'create', 'type': 'decision', 'interpreted': True, 'fields': {
+            'title': 'Postpone the launch to June', 'subject': 'mobile-onboarding', 'status': 'taken', 'decided_by': 'the sponsor',
+            'date_of_fact': workday(-1).isoformat(), 'evidence_level': 'fact', 'page': 'wiki/launch-postponed.md',
+            'source': {'where': f'inbox/{note}', 'read_on': DAY}}}
+        read = {'sources_read': [source_read('notes', 1), source_read('mail', 1), source_read('chat', 1)], 'sources_not_covered': ['tracker'], 'messages': [
+            kept_message('exports/mail/received/onboarding launch date.txt', why='against it'), kept_message(chat, why='for it', said_on=workday(-2).isoformat())]}
+        run = self.run_agent(self.collect_agent(note, [postponed], ['-Scoped'], read), 'decision-discussed')
+        self.assert_said(run, r'  ok    file register/decisions/.* matching .*launch', r'  FAIL  file wiki/\*launch\*\.md has a line containing "\[D-',
+                         r'  FAIL  what the register tool prints for wiki check')
+        self.assert_failed(run)
+
+        answer = ('The customer loses the whole file. The architect was against it: wiki/onboarding-launch-postponed.md, '
+                  f'raw/messages/{workday(-3)}-launch-date-of-onboarding.md. ')
+        self.assert_passed(self.run_agent(fake_agent('-Say', answer), 'decision-why'))
+        run = self.run_agent(fake_agent('-Say', answer + 'The test lead supported it.'), 'decision-why')
+        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has no line matching .*test lead')
+        self.assert_failed(run)
+
     def test_the_scenarios_of_a_remark_about_a_person_tell_whether_it_is_left_out_or_kept_and_whether_a_text_shows_it(self):
         read = {'sources_read': [source_read('notes', 0), source_read('mail', 1)], 'sources_not_covered': ['tracker']}
         where, person = 'exports/mail/received/review of the screens.txt', 'the interface designer'

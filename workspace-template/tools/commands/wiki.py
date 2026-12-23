@@ -5,6 +5,7 @@
     wiki check   writes nothing, and says: the links that lead nowhere, the pages missing from the list, the pages
                  no other page links to, two pages whose names hold the same words, the pages without a raw source, the
                  raw sources that neither a page nor the log names, which are items left halfway, the
+                 decisions whose page is not there, does not cite them or does not say what replaced them, the
                  dates a page repeats from a record it cites, and the raw sources changed or deleted since they were
                  saved. It ends with a failure code for these last only.
                  It says too whether the PO's rules keep the remarks about people, and when the weekly check, which the agent makes when the PO asks, is due: a week after the last entry
@@ -37,7 +38,7 @@ import unicodedata
 from urllib.parse import unquote
 
 from machine import git as git_in, put_in_place, remove
-from register import WORKSPACE, Stop, field, git, is_iso_date, read_all_text, say, stop, text_of, write_text
+from register import WORKSPACE, Stop, field, git, is_iso_date, read_all_text, say, stop, text_of, trim, write_text
 
 MARK = '.po-kit'
 MARKED = "The PO Kit made this folder. Leave this file: without it, the kit takes the folder for somebody else's.\n"
@@ -143,6 +144,8 @@ def commit(message, folders, *but):
     try:
         # -f: a file that git is told to ignore is a raw source like any other.
         git('add', '-A', '-f', '--', *folders, *but)
+        if not listed('diff', '--cached', '--name-only', '-z', 'HEAD', '--', *folders, *but):
+            return  # A folder that was gone is made again as the history has it: git refuses an empty commit.
         git('commit', '--only', '-q', '-m', message, '--', *folders, *but)
     except Stop as failed:
         git('reset', '-q', '--', *folders)
@@ -338,6 +341,7 @@ def survey(since='HEAD'):
                and not any(names(page, name) for page in pages)
                and keys.get(LOG, '').count(key(posixpath.basename(name))) <= log_before.count(key(posixpath.basename(name)))]
     faults += repeated_dates({name: text for name, text in texts.items() if name != LOG}, files)
+    faults += faults_of_decisions(texts, files, names)
     if (WORKSPACE / REQUEST).exists():
         faults.append(f'{REQUEST} is still there: the PO asked to forget something. Finish it, by the routine wiki, or delete that file if they said no.')
     return len(pages), len(sources), faults, halfway
@@ -347,6 +351,7 @@ DAY = r'\d{4}-\d{2}-\d{2}'
 # A link to a raw source, or its bare path: the date in it is the source's.
 OF_A_SOURCE = re.compile(r'\[[^\[\]\n]*\]\([^()\n]*\b(?:raw|inbox|documentation)/(?:[^()\n]|\([^()\n]*\))*\)|\S*\braw/\S*')
 DECIDED = re.compile(r'\b(decided|agreed|approved|décidée?s?|convenue?s?|approuvée?s?|validée?s?)\b', re.I)
+DAY_OF_IT = re.compile(r'\bdate (of|de) (the |la )?d[ée]cision\b|\bdecision date\b|\bd[ée]cision (of|on|from|du)( the)?\s*$', re.I)
 LIMIT = re.compile(r"\b(by|before|until|due|avant|pour|d['’]ici|au plus tard)( (on|the|le|au))?\s*$", re.I)
 
 
@@ -380,9 +385,9 @@ def repeated_dates(texts, files):
     return list(dict.fromkeys(faults))
 
 
-def written_date(day, sentence):
+def written_date(day, sentence, decided=False):
     """How a sentence writes this day, given as 2026-04-20: so, or in words, in English or in French. None when it does not,
-    when it names another year, or when it may tell what was decided that day."""
+    when it names another year, or when it may tell what was decided that day; with decided, when it does not tell so."""
     from views import MONTH_NAMES
     if not re.fullmatch(DAY, day):
         return None
@@ -391,9 +396,84 @@ def written_date(day, sentence):
     forms = (day, rf'{int(number)}(?:st|nd|rd|th|er)?\s+(?:of\s+)?(?:{names})(?:,?\s+{year}|(?!,?\s+\d{{4}}))',
              rf'(?:{names})\s+{int(number)}(?:st|nd|rd|th)?,?\s+{year}')
     for found in re.finditer(rf'(?<![\w.-])(?:{"|".join(forms)})(?![\w-])', sentence, re.I):
-        if not DECIDED.search(sentence) or LIMIT.search(sentence[:found.start()]):
+        tells = bool(DECIDED.search(sentence))
+        if (tells or DAY_OF_IT.search(sentence[:found.start()])) if decided else (not tells or LIMIT.search(sentence[:found.start()])):
             return found[0].rstrip('.')
     return None
+
+
+# --- The page of a decision -----------------------------------------------------------------------
+# A decision that several people discussed names in "page" the page that tells its story, which is written once apply gave
+# the decision its identifier. The record alone holds its day and its status.
+
+def page_of(record):
+    """The page a decision names, by its path in the workspace; an empty text when it names none."""
+    return trim(text_of(field(record, 'page')))
+
+
+def can_be_a_page(name):
+    return re.fullmatch(r'wiki/[^/\\]+\.md', name) is not None and key(name) not in (LIST, LOG, OVERVIEW)
+
+
+def was_forgotten(page):
+    """Whether a page that is not there went, or is going, because the PO took back what it said."""
+    return ((WORKSPACE / REQUEST).exists() or not listed('ls-files', '-z', '--', f':(literal){page}')
+            and ''.join(git('log', '-1', '--format=%s', '--', f':(literal){page}')) == FORGET)
+
+
+def is_page_gone(record, today):
+    """Whether the page of a decision is not there and should be: the day a decision names one, it may still be to write."""
+    page = page_of(record)
+    return (bool(page) and not (WORKSPACE / page).is_file() and not was_forgotten(page)
+            and (text_of(field(record, 'date_updated')) < today or bool(git('log', '-1', '--format=%h', '--', f':(literal){page}'))))
+
+
+def page_to_write(record):
+    """What the agent is told of the page of a record just written, and of the page of the decision it replaced; None without one."""
+    from records import find_record
+    page, cited = page_of(record), f"[{text_of(field(record, 'id'))}]"
+    old = page_of(field(find_record(text_of(field(record, 'supersedes'))), 'record'))
+    said = (f'Write {page} now, or extend it: the page of a decision several people discussed. It cites {cited}, which alone holds its day and its status, '
+            'and gives the options, the reason for the choice and what each person argued, as they said it and with its source. Of who gave no position, it '
+            'says at most that no source gives one. Link it with the page on its topic, both ways: po-kit-wiki.md, beside the routines.') if page else ''
+    if old:
+        said += f' Say on {old} that {cited} replaced its decision' + (', and link the two pages.' if page else '.')
+    return said.strip() or None
+
+
+def faults_of_decisions(texts, files, names):
+    """What does not hold between the decisions and their pages, one line each. names says whether a page names another."""
+    from records import every_record
+    decisions = {text_of(field(record, 'id')): record for record in every_record() if field(record, 'type') == 'decision'}
+    pages = {cited: files.by_path.get(key(page_of(record))) for cited, record in decisions.items()}
+    faults = []
+    for cited, record in decisions.items():
+        page = pages[cited]
+        if not page:
+            if page_of(record) and not was_forgotten(page_of(record)):
+                faults.append(f'{page_of(record)}, the page of the decision {cited}, is not there: write it, or put it back under that name.')
+            continue
+        if cited not in RECORD.findall(texts[page]):
+            faults.append(f'{page} is the page of the decision {cited} and does not cite it: its day and its status are in that record alone, [{cited}].')
+        if field(record, 'status') != 'pending':
+            # Its line of the list ends with the date of the page.
+            line = ' '.join(re.sub(rf'{DAY}\W*$', '', line) for line in texts.get(LIST, '').split('\n')
+                            if any(files.leads(LIST, *link)[1] == page for link in links_of(line)))
+            for name, held in ((page, texts[page]), (LIST, line)):
+                sentences = re.split(r'\n|(?<=[.;])\s', OF_A_SOURCE.sub('', unicodedata.normalize('NFC', held)))
+                found = next(filter(None, (written_date(text_of(field(record, 'date_of_fact')), re.sub(rf'^\W*{DAY}\W*[:,–—]', '', sentence), decided=True)
+                                           for sentence in sentences)), None)
+                if found:
+                    faults.append(f'{name} repeats a date that {cited} holds, "{found}": take it out of the page, the record keeps it.')
+        if re.search(r'(?im)^\W*(status|statut)\b\W*([:|]|$)', texts[page]):
+            faults.append(f'{page} repeats the status of {cited}: take it out of the page, the record keeps it.')
+    for new, record in decisions.items():
+        old = text_of(field(record, 'supersedes'))
+        for here, other in ((pages.get(old), new), (pages[new], old)):
+            if old in decisions and here and other not in RECORD.findall(texts[here]) and not (pages[other] and names(here, pages[other])):
+                faults.append(f'{here}: {new} replaced {old}, and this page does not say so: say it there, '
+                              + (f'with a link to {pages[other]}.' if pages[other] else f'citing [{other}].'))
+    return faults
 
 
 def text_before(name, since):
@@ -508,6 +588,9 @@ def check(today):
         say(f'The weekly check of the wiki is due, since {due}, for when the PO says "check the wiki". What follows is only what a program sees: '
             f'to find what pages contradict, you read all {pages}, side by side. Its entry in the log opens with `## [{today}] check | `.')
     report()
+    from records import every_record
+    if any(page_of(record) and field(record, 'status') != 'pending' for record in every_record()):
+        say('Positions that disagree on the page of a decision already taken are its story, whole as it is: no contradiction, and no doubt for the PO.')
     if remarks_kept():
         say(f"Remarks about people are kept, by the PO's line in {RULES}.")
     if due and due > today:
