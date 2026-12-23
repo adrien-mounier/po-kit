@@ -8,12 +8,11 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import time
 
-from machine import is_link, read_record, remove, write_record
+from machine import insisting, is_in, is_link, read_record, remove, write_record
 from operation_lock import operation_lock
 from records import add_working_days
-from register import PRACTICE, is_practice, stop, write_text
+from register import PRACTICE, is_practice, read_json, stop, write_text
 from views import format_date
 
 TOOLS = Path(os.path.abspath(__file__)).parent
@@ -34,7 +33,7 @@ def add_note(folder, language, today):
     days = {name: date.fromisoformat(add_working_days(today.isoformat(), away)) for name, away in DATES.items()}
     text = (TOOLS / 'templates' / f'practice-note-{language}.md').read_text(encoding='utf-8')
     title = text.splitlines()[0].removeprefix('# ')
-    culture = {'en': 'en-GB', 'fr': 'fr-FR'}[language]
+    culture = read_json(TOOLS / 'labels' / f'{language}.json')['morning']['culture']
     write_text(Path(folder, 'inbox', f"{days['met']} {title}.md"),
                text.format(**{name: format_date(day, 'dddd d MMMM yyyy', culture) for name, day in days.items()}))
 
@@ -44,13 +43,6 @@ def holding(place, held):
     and then where its links lead, or None."""
     return next((folder for start in (os.path.abspath(place), os.path.realpath(place))
                  for folder in (Path(start), *Path(start).parents) if held(folder)), None)
-
-
-def is_in(place, folder):
-    """Whether a place is a folder or in it, whatever the links and the case it is written with."""
-    real = Path(os.path.realpath(place))
-    return real.is_relative_to(os.path.realpath(folder)) or os.path.exists(folder) and any(
-        around.exists() and around.samefile(folder) for around in (real, *real.parents))
 
 
 def keep_apart(workspace, skills, making, last, version):
@@ -112,17 +104,6 @@ def may_be_removed(folder):
     return skills
 
 
-def insisting(do):
-    """Does what a program that is closing, or an antivirus, may hinder for a moment."""
-    for left in range(9, -1, -1):
-        try:
-            return do()
-        except OSError:
-            if not left:
-                raise
-            time.sleep(0.3)
-
-
 def remove_workspace(given):
     """Removes a practice workspace, and gives what to say. The mark goes last: one that a program holds in
     part is still marked, and can be removed again."""
@@ -139,15 +120,15 @@ def remove_workspace(given):
     subprocess.run([sys.executable, '-B', str(TOOLS / 'morning' / 'runtime.py'), '--workspace', str(folder), 'stop'],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     os.chdir(folder.parent)
-    mark = folder / PRACTICE
+    marked = folder / PRACTICE
 
     def all_but_the_mark():
-        for path in [*folder.iterdir(), *mark.parent.iterdir()]:
-            if path not in (mark, mark.parent):
+        for path in [*folder.iterdir(), *marked.parent.iterdir()]:
+            if path not in (marked, marked.parent):
                 remove(path)
 
     def the_mark():
-        remove(mark.parent)
+        remove(marked.parent)
         folder.rmdir()
     try:
         insisting(all_but_the_mark)

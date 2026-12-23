@@ -14,7 +14,7 @@ import unittest
 import zipfile
 
 from helpers import (LAUNCHER_FILES, MESSAGE, commit_all, committed, edit_json, git, link, new_workspace, operation_lock, po, read_json, set_proposal,
-                     snapshot, subject_operation, succeeded, temporary_folder, workspace_with_week, write_file)
+                     snapshot, subject_operation, succeeded, temporary_folder, workspace_with_week, write_file, write_json)
 
 DAY = '2026-03-11'
 
@@ -519,6 +519,19 @@ os.path.realpath = lambda path, **options: ('slow share' in os.fspath(path) and 
         self.refused(workspace, 'No backup place is set')
         self.assertFalse(gone.parent.exists(), 'a place that is not there was created')
         self.assertEqual(before, snapshot(workspace, aside))
+
+    def test_a_place_in_the_kits_own_folder_is_refused_since_it_goes_when_the_kit_is_removed(self):
+        workspace, kit = new_workspace(self), temporary_folder(self) / 'PO Kit'
+        (kit / 'Backups').mkdir(parents=True)
+        write_json(kit.parent / 'skills' / 'po-kit-installation.json', {'workspace': workspace.as_posix(), 'kit': kit.as_posix(), 'installed': []})
+        git(workspace, 'config', 'po-kit.skills-folder', (kit.parent / 'skills').as_posix())
+        for place in (kit / 'Backups', kit):
+            set_place(workspace, place)
+            self.refused(workspace, f"The backup place, {place}, is in the kit's own folder, which is deleted when the kit is removed.", 'No backup was made.')
+        self.assertEqual(['Backups'], names(kit))
+        self.assertEqual([], names(kit / 'Backups'))
+        set_place(workspace, kit.parent)
+        self.assertIn('Backup made', self.backup(workspace))
 
     def test_a_second_copy_the_same_day_replaces_the_first_and_the_day_is_the_pos_in_their_time_zone(self):
         workspace = new_workspace(self)

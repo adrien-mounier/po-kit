@@ -5,6 +5,7 @@
   -Workspace     where the PO's workspace lives. A new or empty folder becomes a workspace: the
                  kit's template, under version control, with a first commit. One in a folder synced
                  to a cloud is refused; the update of a workspace that is there ends with a warning.
+                 One in this clone is refused too, since the clone goes when the kit is removed.
   -SkillsFolder  the folder where the agent of this machine looks for its skills.
   -Language      the language of a new workspace, its weekly synthesis included: en, the default, or
                  fr. Its settings hold it, with the time zone of the computer; an update changes neither.
@@ -64,7 +65,7 @@ from types import SimpleNamespace
 
 sys.dont_write_bytecode = True
 from cloud_folders import synced_by
-from machine import ASIDE, RECORD, is_link, put_in_place, read_record, remove, write_record
+from machine import ASIDE, RECORD, is_in, is_link, put_in_place, read_record, remove, write_record
 import migration
 from operation_lock import HALFWAY, JOURNAL, follow_parent
 import practice
@@ -294,6 +295,9 @@ def install():
         if synced:
             stop(in_a_cloud, f'{harm} Nothing was installed.',
                  f'Choose a folder outside it, as {Path(os.path.expanduser("~")) / "PO workspace"}, then run this installer again with that location.')
+        if is_in(WORKSPACE, KIT):
+            stop(f"{WORKSPACE} is in the kit's own folder, {KIT}, which is deleted when the kit is removed. Nothing was installed.",
+                 'Choose a folder outside it, then run this installer again with that location.')
         if to_practise:
             practice.mark(WORKSPACE, SKILLS)
         shutil.copytree(TEMPLATE, WORKSPACE, dirs_exist_ok=True)

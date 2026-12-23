@@ -1,5 +1,5 @@
 """What the installer, the update, the backup and the restore share about the machine they run on: a link
-told from a folder, one removal and one move, git with nothing run on the way, and the
+told from a folder, whether a place is in one, one removal and one move, git with nothing run on the way, and the
 installation record, read and written. Standard library only.
 """
 import json
@@ -40,6 +40,13 @@ def is_link(path):
     return os.path.islink(path) or os.path.isjunction(path)
 
 
+def is_in(place, folder):
+    """Whether a place is a folder or in it, whatever the links and the case it is written with."""
+    real = Path(os.path.realpath(place))
+    return real.is_relative_to(os.path.realpath(folder)) or os.path.exists(folder) and any(
+        around.exists() and around.samefile(folder) for around in (real, *real.parents))
+
+
 def remove(path):
     """Removes a file, a folder whole, or a link and never what it points to; read-only files too, as
     git's, which Windows would keep. What is not there is no failure."""
@@ -57,15 +64,20 @@ def remove(path):
             writable(os.remove, path, error)
 
 
-def put_in_place(partial, final):
-    """One move. A cloud folder's own program, or an antivirus, may hold a new file for a moment."""
+def insisting(do, hindered=OSError):
+    """Does what a program that is closing, a cloud folder's own or an antivirus may hinder for a moment."""
     for left in range(9, -1, -1):
         try:
-            return os.replace(partial, final)
-        except PermissionError:
+            return do()
+        except hindered:
             if not left:
                 raise
             time.sleep(0.3)
+
+
+def put_in_place(partial, final):
+    """One move."""
+    return insisting(lambda: os.replace(partial, final), PermissionError)
 
 
 # --- The installation record ----------------------------------------------------------------------

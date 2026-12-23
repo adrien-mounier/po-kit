@@ -53,7 +53,7 @@ import zipfile
 import zlib
 
 import backup_names
-from machine import RECORD, put_in_place, read_record, skills_folder
+from machine import RECORD, is_in, put_in_place, read_record, skills_folder
 from register import (MESSAGE_FOLDERS, WORKSPACE, Stop, field, folders_remembered, git, is_iso_date, keep_folders, message_folders, parse_day, read_json,
                       record_backup, say, stop, text_of, write_json)
 
@@ -291,12 +291,16 @@ def under(folders, others=()):
     return is_under
 
 
+def installation_record():
+    skills = skills_folder(WORKSPACE)
+    return read_record(skills) if skills else None
+
+
 def installed_test():
     """The test that says whether a path of the workspace is what the installer put in the skills folder, when
     that is in the workspace: the routines and the installation record are this machine's, in no backup."""
     # The workspace's .git/info/exclude names them too; a file saved in the history before it did is still listed.
-    skills = skills_folder(WORKSPACE)
-    record = read_record(skills) if skills else None
+    record = installation_record()
     return under([spellings(record.skills / name) for name in (RECORD, *record.installed)] if record else [])
 
 
@@ -320,6 +324,10 @@ def looked_for(settings):
     if not place.is_dir():
         return (None, f'The backup place cannot be reached: {place} is not there, or is no folder.',
                 'The kit does not create it. It is backup_folder in settings.json.')
+    record = installation_record()
+    if record and is_in(place, record.kit):
+        return (None, f"The backup place, {place}, is in the kit's own folder, which is deleted when the kit is removed.",
+                'Ask the PO for a folder elsewhere and write it as backup_folder in settings.json.')
     return place, '', ''
 
 

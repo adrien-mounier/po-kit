@@ -33,7 +33,7 @@ import zlib
 sys.dont_write_bytecode = True
 from backup_names import NAME
 from cloud_folders import synced_by
-from machine import NOTHING_RUN, git, put_in_place, remove
+from machine import NOTHING_RUN, git, is_in, put_in_place, remove
 import migration
 from register import (Stop, crashed, field, is_iso_date, is_number, keep_folders, load_command, print_utf8, read_json, read_timestamp, say, stop, workspace_moment,
                       write_host, write_text)
@@ -287,6 +287,8 @@ def bring_back(given):
     if synced := synced_by(target):
         stop(f'{target} is in a folder synced to {synced[0]}: {synced[1]}. Nothing was changed. The synchronisation can damage the history of a workspace. '
              'Give a folder outside it for the workspace.')
+    if is_in(target, KIT):
+        stop(f"{target} is in the kit's own folder, {KIT}, which is deleted when the kit is removed. Nothing was changed. Give a folder outside it for the workspace.")
     if source.is_dir():
         found = listed(source)
         if not found:
