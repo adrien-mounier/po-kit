@@ -4,8 +4,9 @@
                  the save; a raw source changed or deleted since it was saved does, and nothing is saved.
     wiki check   writes nothing, and says: the links that lead nowhere, the pages missing from the list, the pages
                  no other page links to, two pages whose names hold the same words, the pages without a raw source, the
-                 raw sources that neither a page nor the log names, which are items left halfway, the dates a page repeats from a record it cites, and the raw
-                 sources changed or deleted since they were saved. It ends with a failure code for these last only.
+                 raw sources that neither a page nor the log names, which are items left halfway, the
+                 dates a page repeats from a record it cites, and the raw sources changed or deleted since they were
+                 saved. It ends with a failure code for these last only.
                  It says too when the weekly check, which the agent makes, is due: a week after the last entry
                  "check" of the log, or after its first entry when it has none.
 
@@ -253,7 +254,7 @@ def survey(since='HEAD'):
                for name in sources if name not in halfway and any(files.written_in(name, text) for text in before)
                and not any(names(page, name) for page in pages)
                and keys.get(LOG, '').count(key(posixpath.basename(name))) <= log_before.count(key(posixpath.basename(name)))]
-    faults += repeated_dates({name: text for name, text in texts.items() if name != LOG})
+    faults += repeated_dates({name: text for name, text in texts.items() if name != LOG}, files)
     return len(pages), len(sources), faults, halfway
 
 
@@ -264,19 +265,30 @@ DECIDED = re.compile(r'\b(decided|agreed|approved|décidée?s?|convenue?s?|appro
 LIMIT = re.compile(r"\b(by|before|until|due|avant|pour|d['’]ici|au plus tard)( (on|the|le|au))?\s*$", re.I)
 
 
-def repeated_dates(texts):
+RECORD = re.compile(r'(?<![\w-])[CD]-\d{4}-\d{3,}(?![\w-])')
+
+
+def repeated_dates(texts, files):
     """The dates that a page repeats in the paragraph or the list item that cites their record, one line each: when an open
     commitment is due, or a pending decision needed. They move, and the record keeps them. The date a text opens with, that
-    of a source and the day something was decided stay."""
+    of a source and the day something was decided stay. A line of the list cites the records its page cites, and ends with
+    the date of that page."""
     from records import every_record
     moves = {field(record, 'id'): text_of(field(record, name)) for record in every_record()
              for status, name in (('open', 'due_date'), ('pending', 'needed_by')) if field(record, 'status') == status and field(record, name)}
+    texts = {page: OF_A_SOURCE.sub('', unicodedata.normalize('NFC', text)) for page, text in texts.items()}
     faults = []
     for page, text in texts.items():
-        text = OF_A_SOURCE.sub('', unicodedata.normalize('NFC', text))
         for block in re.split(r'\n\s*\n|\n(?=\s*(?:[-*+|]|#+|\d+[.)])\s)', text):
             block = re.sub(rf'^\W*(?:date\b[^\n]*|{DAY}\W*[:,–—])', '', block, flags=re.I)
-            for cited in dict.fromkeys(re.findall(r'(?<![\w-])[CD]-\d{4}-\d{3,}(?![\w-])', block)):
+            cites = RECORD.findall(block)
+            if page == LIST:
+                led = [texts.get(files.leads(page, *link)[1], '') for link in links_of(block)]
+                cites += [cited for text in led for cited in RECORD.findall(text)]
+                ends = re.search(rf'({DAY})\W*$', block)
+                if ends and any(re.search(rf'(?im)^\W*date\b[^\n]*?{ends[1]}', text) for text in led):
+                    block = block[:ends.start()]
+            for cited in dict.fromkeys(cites):
                 found = next(filter(None, (written_date(moves[cited], sentence) for sentence in re.split(r'(?<=[.;])\s', block))), None) if cited in moves else None
                 if found:
                     faults.append(f'{page} repeats a date that {cited} holds, "{found}": take it out of the page, the record keeps it.')
@@ -295,7 +307,7 @@ def written_date(day, sentence):
              rf'(?:{names})\s+{int(number)}(?:st|nd|rd|th)?,?\s+{year}')
     for found in re.finditer(rf'(?<![\w.-])(?:{"|".join(forms)})(?![\w-])', sentence, re.I):
         if not DECIDED.search(sentence) or LIMIT.search(sentence[:found.start()]):
-            return found[0]
+            return found[0].rstrip('.')
     return None
 
 
