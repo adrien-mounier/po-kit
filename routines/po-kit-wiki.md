@@ -22,7 +22,7 @@ One source at a time, through every step, before you open the next.
 2. **Read** the source whole, then `wiki/index.md`, unless this conversation already holds it as it stands, then every page the source may touch.
 3. **Compare it with what those pages say, then integrate it into the whole wiki**, statement by statement. What goes against a page is written as "When sources disagree" says. Each statement that lasts stands in full on the page it belongs to, with its exact figures, names, conditions, exceptions and reasons: they are what the PO will ask for. Every other page where somebody would look for it, the process, the system, the people, the term, the overview, says in a sentence what it means there, with a link to the full one. A source often touches ten pages. Extend the page there is; what the source explains and no page holds gets a page of its own.
 4. **Link** the pages it brought together, in both directions.
-5. **Update** `wiki/index.md`, and add an entry to `wiki/log.md`.
+5. **Update** `wiki/index.md`, and add an entry to `wiki/log.md`. Then run `wiki save`, and correct what it names.
 6. **Tell the PO in one line**: "Added to the wiki: the architects meet on Thursdays."
 
 It is done when everything in the source that lasts can be found from `index.md`, and no page still says what the source has overtaken.
@@ -64,7 +64,7 @@ In each case search `wiki/` for the old statement by its key words, a name or a 
 
 ## Keep a good answer
 
-A comparison, an analysis or a connection the PO asked for becomes a page, in the form that serves it, such as a table: what they explore then adds to the wiki as a source does. It carries the mark beside its date, names the pages and the raw sources it rests on, and is linked, listed and logged as any other. It never proves another page: go back to the raw sources for that.
+A comparison, an analysis or a connection the PO asked for becomes a page, in the form that serves it, such as a table: what they explore then adds to the wiki as a source does. It carries the mark beside its date, names the pages and the raw sources it rests on, and is linked, listed, logged and saved as any other. It never proves another page: go back to the raw sources for that.
 
 ## The list and the log
 
@@ -89,7 +89,7 @@ A question enters the log only when its answer became a page.
 
 ## Check the wiki
 
-Once a week, in a daily, or when the PO asks. Look for:
+Once a week, in a daily, or when the PO asks. Run `wiki check`, then look for:
 
 - pages that contradict each other, and statements a later source has overtaken;
 - pages nothing links to, links that are missing or lead nowhere, two pages on the same thing;

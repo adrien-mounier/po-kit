@@ -95,6 +95,37 @@ class ProblemReportTests(unittest.TestCase):
                 self.assertNotRegex(line[1].replace('[name]', '').removeprefix('the '), '[a-z]')
         self.assertHoldsNone(text, 'Ingrid')
 
+    def test_the_wiki_and_its_raw_sources_leave_neither_their_names_nor_their_text(self):
+        workspace = new_workspace(self)
+        write_file(workspace / 'wiki' / 'supplier-access.md', '# Supplier access\n\nDate: 2026-04-01\n\nThe buyer asks for the badge, never the supplier.\n'
+                   '\nNobody replies.\n\nSee [the turnstile desk](turnstile-desk.md).\n')
+        write_file(workspace / 'wiki' / 'systems.md', '# Systems\n')
+        write_file(workspace / 'wiki' / 'weekly.md', '# Weekly\n')
+        write_file(workspace / 'wiki' / 'old versions' / 'the last list.md', '# The last list\n')
+        write_file(workspace / 'raw' / '2026-04-01-access-delay.md', 'Said by mail, kept for the delay.\n\n> From: Priya Nair\n> the badge takes five days\n')
+        write_file(workspace / 'raw' / 'budget.xlsx', b'PK\x03\x04\x00'.decode('latin-1'))
+        error = f'''- wiki/supplier-access.md links to turnstile-desk.md, which is not there.
+- wiki/systems.md is missing from the list, wiki/index.md.
+- wiki/weekly.md: no other page links to it.
+- wiki/old versions/the last list.md names no raw source.
+- raw/2026-04-01-access-delay.md is named by no page and no record: an item left halfway. Finish it.
+- raw\\budget.xlsx was changed since it was saved.
+OSError: cannot open {workspace}\\wiki\\systems.md
+  File "{workspace.as_posix()}/raw/2026-04-01-access-delay.md", line 4
+ValueError: 'the buyer asks for the badge, never the supplier'
+KeyError: 'Nobody replies.'
+the badge takes five days, wrote Priya
+systems.md, weekly.md and [[Supplier access]] cannot be read
+'''
+
+        _, text = report(self, workspace, error, step='wiki save, on the page Supplier access')
+
+        self.assertHoldsNone(text, 'supplier', 'turnstile', 'systems', 'weekly', 'versions', 'the last list', 'delay', 'budget', 'buyer', 'badge', 'nobody',
+                             'replies', 'five days', 'priya')
+        for kept in ('- wiki/[name].md links to [name].md, which is not there.', '- wiki/[name].md is missing from the list, wiki/index.md.',
+                     '- raw/[name].md is named by no page and no record: an item left halfway. Finish it.', '[folder]/wiki/[name].md'):
+            self.assertIn(kept, text)
+
     def test_a_subject_named_by_a_common_word_leaves_the_error_readable(self):
         workspace = a_workspace_with_names(self)
         # The subject alone bears it: a client's name goes whatever its case.

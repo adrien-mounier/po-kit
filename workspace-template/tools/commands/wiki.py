@@ -216,7 +216,7 @@ def survey():
     records = [path for path in (*(WORKSPACE / 'register').rglob('*.json'), WORKSPACE / 'state' / 'proposal.json') if path.is_file()]
     named_by = [*keys.values(), *(key(plainly(read_all_text(path))) for path in records)]
     messages = [key(read_all_text(WORKSPACE / name)) for name in sources if name.casefold().endswith('.md')]
-    faults += [f'{name} is named by no page and no record: an item left halfway. Finish it.' for name in sources
+    faults += [f'{name} is named by no page and no record: an item left halfway. Finish it, or say in {LOG}, by its name, that nothing in it lasts.' for name in sources
                if not any(name in found for found in meant.values())
                and not any(files.written_in(name, text) for text in (named_by if name.casefold().endswith('.md') else named_by + messages))]
     return len(pages), len(sources), faults

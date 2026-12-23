@@ -243,7 +243,7 @@ class WikiCheckTests(unittest.TestCase):
 
     def test_a_raw_source_nothing_names_is_an_item_left_halfway_until_a_page_a_record_or_the_log_names_it(self):
         workspace = workspace_with_wiki(self)
-        left = {name: f'raw/{name} is named by no page and no record: an item left halfway. Finish it.'
+        left = {name: f'raw/{name} is named by no page and no record: an item left halfway. Finish it, or say in wiki/log.md, by its name, that nothing in it lasts.'
                 for name in ('2026-04-02-note.md', '2026-04-03-mail.md', '2026-04-04-chat.md', '2026-04-05-plan.md', 'access-delay.md')}
         for name in left:
             write_file(workspace / 'raw' / name, 'As received.\n')
@@ -251,7 +251,7 @@ class WikiCheckTests(unittest.TestCase):
         write_file(workspace / 'raw' / 'plan.pdf', '%PDF')
         write_file(workspace / 'raw' / 'slides.pdf', '%PDF')
         write_file(workspace / 'raw' / '.DS_Store', 'A Mac made it.')
-        self.assertEqual([*sorted(left.values()), 'raw/slides.pdf is named by no page and no record: an item left halfway. Finish it.'], self.faults(workspace))
+        self.assertEqual([*sorted(left.values()), 'raw/slides.pdf is named by no page and no record: an item left halfway. Finish it, or say in wiki/log.md, by its name, that nothing in it lasts.'], self.faults(workspace))
         # A save says it too: the next session finishes the item.
         self.assertIn(left['2026-04-02-note.md'], succeeded(self, workspace, 'wiki', 'save').stdout)
 

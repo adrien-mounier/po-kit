@@ -402,8 +402,11 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual('Migrate the workspace to format 2', git(workspace, 'log', '-1', '--format=%s').strip(), 'last commit')
         self.assertRegex(git(workspace, 'log', '-1', '--skip=1', '--format=%s'), '^Update PO Kit to ', 'the commit before the migration')
         migrated = committed(workspace)
+        added = ['raw/.po-kit', 'wiki/.po-kit', 'wiki/index.md', 'wiki/log.md']
+        self.assertEqual(added, [name for name in data_snapshot(workspace) if name.startswith(('raw/', 'wiki/'))], 'the folders of the wiki, empty')
         self.assertEqual({name: data for name, data in mine.items() if name not in migrated},
-                         {name: data for name, data in data_snapshot(workspace).items() if name not in migrated}, "files the kit does not own, the migration's aside")
+                         {name: data for name, data in data_snapshot(workspace).items() if name not in (*migrated, *added)},
+                         "files the kit does not own, the migration's aside")
         self.assertEqual(status, git(workspace, 'status', '--porcelain'), 'changes the PO has not saved')
         for command in ('check', 'morning', 'view'):
             succeeded(self, workspace, command, '-Today', '2026-03-02')

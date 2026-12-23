@@ -13,8 +13,8 @@ the rest does not. It sends nothing and calls no network. Standard library only.
 What it takes out of the step and of the error, in this order, each leaving a mark in its place:
   1. mail and web addresses but the kit's own page, tokens and passwords;
   2. folders: of a path, only the end made of the kit's own files and folders stays;
-  3. names: every text the register, the settings, the connections and the state hold, the account,
-     the machine and the name git knows. A name of several words goes whole, whatever its case, its
+  3. names: every text the register, the settings, the connections and the state hold, the pages of the
+     wiki and the raw sources, their names and their lines, the account, the machine and the name git knows. A name of several words goes whole, whatever its case, its
      accents and what separates its words, and so does each of its words alone. A word the kit itself
      uses, as data or page, is an ordinary one: alone, it goes only where it has a capital, and only
      for a name written with capitals. The clients and the sponsor of the settings go whatever their
@@ -67,9 +67,11 @@ SHIPPED_VALUES = ('steering pack', 'request review', 'ticket refinement', 'clien
 # Words the kit's own files hold which may well name somebody or something: its page and its examples.
 NOT_ORDINARY = {'adrien', 'mounier', 'mobile', 'onboarding', 'acme', 'retail'}
 EXTENSIONS = 'json|jsonl|md|html|txt|py|lock|log|tmp|toml|yaml|yml|csv|ps1|sh|bat|exe|docx?|xlsx?|pptx?|pdf|eml|msg|ics|zip'
+# The folders whose files the PO's work names, but for the list and the log of the wiki.
+WIKI, WIKI_OWN = ('raw', 'wiki'), ('index.md', 'log.md')
 DOMAINS = ('com|org|net|io|eu|fr|uk|de|ch|be|lu|es|it|nl|pt|ie|at|dk|se|no|fi|pl|us|ca|jp|cn|in|au|dev|app|cloud|ai|co|info|biz|gov|edu'
            '|local|corp|internal|intranet|intra|lan|example|test')
-KIT_PLACES = {'tools', 'register', 'state', 'views', 'inbox', 'done', 'weekly', 'steering', 'intake', 'routines', 'workspace-template', 'scenarios',
+KIT_PLACES = {'tools', 'register', 'state', 'views', 'inbox', 'raw', 'wiki', 'done', 'weekly', 'steering', 'intake', 'routines', 'workspace-template', 'scenarios',
               'subjects', 'commitments', 'decisions', 'risks', 'benefits', '.git', '.gitignore', '.gitattributes', 'agents.md', 'skill.md',
               'kit-version.txt', 'python.exe', 'uv.exe', 'git.exe', '..', '.'}
 
@@ -149,6 +151,21 @@ class Cleaner:
                     if not word.isascii():
                         self.accented.add(word)
 
+    def learn_file(self, name):
+        """Takes a file of the wiki or of its raw sources: its name goes even where a file of the kit has it."""
+        if name.casefold() not in WIKI_OWN and not name.startswith('.'):
+            self.places.discard(name.casefold())
+            self.learn(Path(name).stem)
+
+    def learn_page(self, text):
+        """Takes the text of a page or of a raw source: each line, then what its links say and lead to."""
+        for line in text.splitlines():
+            self.learn(line)
+        for found in re.findall(r'(?<!\[)\[([^\[\]\n]+)\]\(([^()\n]*)\)|\[\[([^\[\]\n]+)\]\]', text):
+            for part in found:
+                if ':' not in part:
+                    self.learn(re.sub(r'\.\w{1,5}(?=#|$)', '', part))
+
     def learn_certain(self, name):
         """Takes a client or the sponsor: every word of the name goes, an ordinary one included, but one as
         "the", unless the name holds no other."""
@@ -221,6 +238,11 @@ class Cleaner:
 
     def shown(self, segments, relative, whole):
         segments = [segment for segment in segments if segment]
+        # A page of the wiki or a raw source, the folders it is in there included.
+        inside = next((at + 1 for at, segment in enumerate(segments) if segment.casefold() in WIKI), len(segments))
+        if segments[inside:] and not (len(segments[inside:]) == 1 and segments[-1].casefold() in WIKI_OWN):
+            extension = re.search(rf'\.(?:{EXTENSIONS})$', segments[-1], re.IGNORECASE)
+            return self.shown(segments[:inside], relative, '/'.join(segments[:inside])) + '/' + NAME + (extension[0].lower() if extension else '')
         # Not every slash makes a path: and/or stays, and so does a path of the kit alone.
         if relative and all(self.is_kits(segment) or not self.unknown(segment) or len(segment) == 1 for segment in segments):
             return whole
@@ -389,8 +411,8 @@ def learn_machine(cleaner, git, folders):
 
 
 def learn_workspace(cleaner, workspace):
-    """Learns every text the register, the settings, the connections and the state hold; whether all of
-    it could be read."""
+    """Learns every text the register, the settings, the connections, the state, the wiki and its raw sources
+    hold; whether all of it could be read."""
     failed = []
     files = [workspace / 'settings.json', workspace / 'connections.json']
     for folder in ('register', 'state'):
@@ -420,6 +442,16 @@ def learn_workspace(cleaner, workspace):
                     for held in re.findall(r'(?i)"(?:clients|banks)"\s*:\s*\[([^\]]*)|"sponsor"\s*:\s*\{[^}]*?"name"\s*:\s*("[^"]*)', part):
                         for name in re.findall(r'"([^"]*)"?', ''.join(held)):
                             cleaner.learn_certain(name)
+    for folder in WIKI:
+        for where, folders, names in os.walk(workspace / folder, onerror=failed.append):
+            for name in folders + names:
+                cleaner.learn_file(name)
+            for name in names:
+                text = read_text(Path(where, name))
+                if text is None:
+                    failed.append(name)
+                elif not name.startswith('.') and '\0' not in text:  # a document that is no text is known by its name
+                    cleaner.learn_page(text)
     for line in (read_text(workspace / 'workspace-context.md') or '').splitlines():
         cleaner.learn(line, prose=True)
     return not failed
