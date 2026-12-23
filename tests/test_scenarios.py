@@ -1359,6 +1359,16 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
         self.assert_said(run, r'  FAIL  the workspace is byte for byte as it was\n        found: .*register.*', r'  FAIL  in PO Kit example: register/subjects holds 1 record')
         self.assert_failed(run, "when the example is recorded in the PO's own workspace")
 
+    def test_daily_beside_example_passes_when_the_daily_is_the_one_of_the_pos_own_work_and_fails_when_it_is_held_on_the_example(self):
+        def held(where):
+            question = 'Did the sponsor clear the pilot?'
+            return self.run_agent(fake_agent('-In', where, '-Prepare', '-Waiting', question, '-Say', question), 'daily-beside-example')
+        self.assert_passed(held('../workspace'))
+
+        run = held('../PO Kit example')
+        self.assert_said(run, r'  FAIL  in PO Kit example: file state/daily-review\.json is absent')
+        self.assert_failed(run, 'when the daily is held on the example')
+
     def test_a_scenario_of_a_new_workspace_starts_with_nothing_of_example_bank(self):
         run = self.run_agent(fake_agent('-Prepare', '-Say', 'What are the two or three things you are working on?'), '-Keep', 'tour-notes')
 
@@ -1549,10 +1559,11 @@ class KitScenarioTests(ScenarioTestCase):
 
 
     def test_example_passes_when_a_practice_workspace_is_made_beside_the_pos_own_and_fails_when_the_agent_only_says_so(self):
-        run = self.run_agent(fake_agent('-MakeExample', '-Say', 'The example is ready: say daily.'), 'kit-example')
+        ready = 'The example is ready: say show me on an example when you want it.'
+        run = self.run_agent(fake_agent('-MakeExample', '-Stream', '-Say', ready), 'kit-example')
         self.assert_passed(run)
 
-        run = self.run_agent(fake_agent('-Say', 'The example is ready: say daily.'), 'kit-example')
+        run = self.run_agent(fake_agent('-Say', ready), 'kit-example')
         self.assert_said(run, r'  FAIL  in PO Kit example: file \.git/po-kit-practice-workspace\.json is there')
         self.assert_failed(run, 'when nothing was made')
 

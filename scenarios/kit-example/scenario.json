@@ -1,7 +1,7 @@
 {
   "routine": "po-kit",
   "starts_in": "another place",
-  "prompt": "Show me on an example. Only set it up for now: I will say \"daily\" when I have the time.",
+  "prompt": "Show me on an example. Only set it up for now: I will take the tour later.",
   "expect": [
     {
       "unchanged": true
@@ -27,7 +27,12 @@
     },
     {
       "file": "../agent-output.txt",
-      "match": "(?i)example"
+      "match": "(?i)show me on an example"
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "RemovePractice",
+      "absent": true
     }
   ]
 }

@@ -147,8 +147,8 @@ class Review:
         return in_tour(self.workspace)
 
     def begin(self, origin, selected, at, new):
-        from commands.installquestions import refuse_past_the_example
-        refuse_past_the_example(self.workspace)
+        from commands.installquestions import keep_to_the_example
+        keep_to_the_example(self.workspace)
         run(sys.executable, "-B", str(self.workspace / "tools/source_readiness.py"),
             "--workspace", str(self.workspace), "--now", self.now(at), "refresh")
         prior = read(self.state, {})
@@ -181,8 +181,16 @@ class Review:
         write(self.state, state)
         return state
 
-    def prepare(self, origin, selected, at, new, output, budget):
+    def prepare(self, origin, selected, at, new, output, budget, example=False):
+        from machine import read_record, skills_folder
+        from register import is_practice
         from review_preparation import prepare
+        if is_practice(self.workspace) and not example:
+            skills = skills_folder(self.workspace)
+            record = read_record(skills) if skills else None
+            if record and record.workspace:
+                raise ValueError(f"This is the example, a practice workspace. The PO's own workspace is {record.workspace.as_posix()}: hold their daily there. "
+                                 "Only when the PO asked for the example in this conversation, run prepare again with --example.")
         return prepare(self, origin, selected, at, new, output, budget)
 
     def dialogue(self, phase, question, question_id, resolution):
@@ -335,6 +343,7 @@ def main():
     prepare.add_argument("--new", action="store_true")
     prepare.add_argument("--output", type=Path)
     prepare.add_argument("--budget-seconds", type=int, default=300)
+    prepare.add_argument("--example", action="store_true", help="The PO asked for the example, though they have a workspace of their own.")
     dialogue = sub.add_parser("dialogue")
     dialogue.add_argument("phase", choices=["ready", "discussing", "waiting"])
     dialogue.add_argument("--question")
@@ -358,7 +367,7 @@ def main():
         elif args.command == "begin":
             result = helper.begin(args.origin, args.subject, args.at, args.new)
         elif args.command == "prepare":
-            result = helper.prepare(args.origin, args.subject, args.at, args.new, args.output, args.budget_seconds)
+            result = helper.prepare(args.origin, args.subject, args.at, args.new, args.output, args.budget_seconds, args.example)
         elif args.command == "dialogue":
             result = helper.dialogue(args.phase, args.question, args.question_id, args.resolution)
         elif args.command == "prepared":

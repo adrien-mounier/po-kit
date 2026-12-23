@@ -210,7 +210,7 @@ def steps(given, prompt):
     if given.In:
         os.chdir(given.In)
     if given.Prepare:
-        review('prepare', '--budget-seconds', '300')
+        review('prepare', '--budget-seconds', '300', *(['--example'] if given.In else []))
     if given.Open:
         subprocess.run([sys.executable, '-B', '../connected/tools.py', 'open', *given.Open.split(': ', 1)], stdout=subprocess.DEVNULL)
     if given.NewTools:

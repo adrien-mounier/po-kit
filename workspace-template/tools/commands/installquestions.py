@@ -55,11 +55,18 @@ def in_tour(workspace):
                                                   for line in text_lines(history.read_text(encoding='utf-8')) if line.strip()))
 
 
-def refuse_past_the_example(workspace):
-    """Stops where the PO's own work would enter a practice workspace: its tour, the one use of it, came to its end."""
-    last = workspace / 'state' / 'daily-review.json'
-    if is_practice(workspace) and (not in_tour(workspace) or last.exists() and read_json(last).get('status') == 'complete'):
+def keep_to_the_example(workspace, saving=False):
+    """Stops where the PO's own work would enter a practice workspace, which serves for its tour alone: a daily
+    once that tour came to its end, and a save before it too."""
+    if not is_practice(workspace):
+        return
+    path = workspace / 'state' / 'daily-review.json'
+    last = read_json(path) if path.exists() else {}
+    if not in_tour(workspace) or last.get('status') == 'complete':
         stop('The tour of this practice workspace is over: no daily is held and nothing is recorded in it any more. '
+             'What the PO works on goes in their own workspace.')
+    if saving and not last:
+        stop('This is the example, a practice workspace. Its tour has not started, and nothing is recorded in it before. '
              'What the PO works on goes in their own workspace.')
 
 

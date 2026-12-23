@@ -960,8 +960,8 @@ def run(args):
             return 0  # No update is offered there: the daily has nothing to tell.
         stop('This is a practice workspace: it is never backed up, updated nor restored. Nothing was done.')
     if command == 'apply':
-        from commands.installquestions import refuse_past_the_example
-        refuse_past_the_example(WORKSPACE)
+        from commands.installquestions import keep_to_the_example
+        keep_to_the_example(WORKSPACE, saving=True)
     connections = read_po_file('connections.json')
     # The validation mode says what a routine has applied without asking the PO: nothing (all), or
     # the plain facts of a proposal (interpreted). A routine reads it in what preview prints.

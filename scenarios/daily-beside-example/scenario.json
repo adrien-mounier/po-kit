@@ -1,0 +1,32 @@
+{
+  "routine": "daily",
+  "starts_in": "PO Kit example",
+  "practice": true,
+  "prompt": "daily",
+  "expect": [
+    {
+      "file": "state/daily-review.json",
+      "field": "dialogue.phase",
+      "is": "waiting"
+    },
+    {
+      "in": "PO Kit example",
+      "file": "state/daily-review.json",
+      "absent": true
+    },
+    {
+      "in": "PO Kit example",
+      "records": "subjects",
+      "count": 0
+    },
+    {
+      "records": "subjects",
+      "count": 3
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "upplier portal",
+      "absent": true
+    }
+  ]
+}

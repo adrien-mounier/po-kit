@@ -44,11 +44,11 @@ As "A problem with the kit" says. When neither the PO nor this conversation give
 
 The example is a practice workspace, apart from the PO's own. The places in these commands are those of the installation record, `po-kit-installation.json`, beside the folder of this routine.
 
-1. When the record gives a `practice_workspace`, use it. Otherwise make one: `<folder>` is the one that holds the PO's own workspace, or their home folder when they have none, and `<language>` is `en` or `fr`, as the PO writes. What this prints is for you.
+1. When the record gives a `practice_workspace`, use it. Otherwise make one: `<folder>` is the one that holds the PO's own workspace, or their home folder when they have none, and `<language>` is `en` or `fr`, as the PO writes. Give the PO nothing of what this prints: say in a line that the example is ready.
 
        uv run --no-project --python 3.12 python "<kit>/workspace-template/tools/install.py" -Practice "<folder>/PO Kit example" -SkillsFolder "<skills_folder>" -Language <language>
 
-2. Hold the [daily](../daily/SKILL.md) in it now, unless the PO wants it later. When `prepare` says that its tour is over, offer to delete it and make a new one.
+2. Hold the [daily](../daily/SKILL.md) in it now, its `prepare` run with `--example`. When the PO wants it later, tell them to say "show me on an example" again: their "daily" is for their own work. When `prepare` says that its tour is over, offer to delete it and make a new one.
 
 ## "delete the example"
 

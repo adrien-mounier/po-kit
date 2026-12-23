@@ -195,6 +195,7 @@ class CommandTests(PracticeTestCase):
         self.assertIn('No backup', self.day_page(new_workspace(self)), "the PO's own page")
 
         edit_json(self.practice / 'settings.json', lambda settings: settings.update(backup_folder=str(place)))
+        self.assertEqual(0, start(self.practice / 'tools' / 'review.py', 'prepare').returncode)
         set_proposal(self.practice, {'operations': [subject_operation()]})
         said = succeeded(self, self.practice, 'apply', env=dict(os.environ, **IDENTITY)).stdout + succeeded(self, self.practice, 'morning').stdout
 
@@ -236,6 +237,31 @@ class CommandTests(PracticeTestCase):
             self.assertIn(over, run.stdout)
         self.assertEqual(kept, {place: everything(self.practice / place) for place in kept})
         self.assertEqual(reviewed, (self.practice / 'state' / 'daily-review.json').read_bytes())
+
+    def test_with_a_workspace_of_the_pos_own_a_daily_goes_to_the_example_only_when_the_agent_says_that_the_po_asked_for_it(self):
+        self.made()
+        prepare = lambda *args: start(self.practice / 'tools' / 'review.py', 'prepare', *args)
+        self.assertEqual(0, prepare().returncode, 'with none of their own')
+        self.assertEqual(0, installed(KIT, self.own, self.skills).returncode)
+        (self.practice / 'state' / 'daily-review.json').unlink()
+        before = everything(self.practice)
+
+        run = prepare()
+        self.assertEqual((1, f"This is the example, a practice workspace. The PO's own workspace is {self.own.as_posix()}: hold their daily there. "
+                             'Only when the PO asked for the example in this conversation, run prepare again with --example.\n'), (run.returncode, run.stdout))
+        after = everything(self.practice)
+        self.assertEqual({'state/operation.lock'}, {name for name in before.keys() | after.keys() if before.get(name) != after.get(name)}, 'files written')
+
+        self.assertEqual(0, prepare('--example').returncode)
+        self.assertEqual(0, start(self.own / 'tools' / 'review.py', 'prepare').returncode)
+
+    def test_nothing_is_recorded_in_it_before_its_tour_starts(self):
+        self.made()
+        set_proposal(self.practice, {'operations': [subject_operation(title='The work of the PO')]})
+        run = po(self.practice, 'apply')
+        self.assertEqual(1, run.returncode, run.stdout)
+        self.assertIn('Its tour has not started', run.stdout)
+        self.assertEqual([], list((self.practice / 'register').rglob('*.json')))
 
     def day_page(self, workspace):
         succeeded(self, workspace, 'morning')
