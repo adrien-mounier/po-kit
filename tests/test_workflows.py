@@ -290,6 +290,13 @@ class Workflows(unittest.TestCase):
         archived = [json.loads(line) for line in (self.ws / 'state/daily-review-history.jsonl').read_text(encoding='utf-8').splitlines()]
         self.assertEqual([(first['id'], 'complete')], [(a['id'], a['status']) for a in archived], 'the previous preparation is archived')
 
+    def test_a_command_of_the_dailys_helper_given_to_the_launcher_is_sent_to_the_helper(self):
+        for command in ('prepare', 'dialogue', 'finish'):
+            done = subprocess.run([sys.executable, '-B', str(self.ws / 'tools/po.py'), command], capture_output=True)
+            said = (done.stdout + done.stderr).decode('utf-8')
+            self.assertEqual(1, done.returncode, said)
+            self.assertIn(f"'{command}' is a command of the daily's helper: run it with {(self.ws / 'tools/review.py').as_posix()}", said)
+
     def test_coverage_holds_every_source_once_within_the_preparation_and_a_review_without_it_is_not_closed_complete(self):
         helper = review.Review(self.ws)
         helper.begin(self.ws.parent, [], NOW, False)
@@ -299,7 +306,7 @@ class Workflows(unittest.TestCase):
         for coverage, refusal in (([], 'every configured source exactly once'),
                                   (self.coverage()[1:], 'every configured source exactly once'),
                                   (self.coverage() + self.coverage()[:1], 'every configured source exactly once'),
-                                  ([c | {'status': 'read'} for c in self.coverage()], 'status and factual detail'),
+                                  ([c | {'status': 'read'} for c in self.coverage()], 'factual detail: the status is covered, partial, unavailable, unmapped, off or pending'),
                                   ([c | {'detail': ''} for c in self.coverage()], 'status and factual detail'),
                                   ([{k: v for k, v in c.items() if k != 'from'} for c in self.coverage()], 'notes is covered: give the from and the through'),
                                   (self.coverage('2026-11-17T09:30:00+07:00'), 'beyond preparation')):
@@ -307,6 +314,10 @@ class Workflows(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, refusal):
                 helper.prepared(path)
         self.assertEqual('preparing', review.read(helper.state)['status'])
+        # Interrupted, it is no more complete than before.
+        helper.finish('partial', NOW, [])
+        with self.assertRaisesRegex(ValueError, 'Record source coverage before completing'):
+            helper.finish('complete', NOW, [])
         for statuses in (['covered', 'pending', 'unavailable', 'unmapped', 'partial'], ['partial', 'unavailable', 'off', 'pending', 'covered']):
             review.write(path, [c | {'status': s, 'from': NOW, 'through': NOW} for c, s in zip(self.coverage(), statuses)])
             self.assertEqual(statuses, [c['status'] for c in helper.prepared(path)['coverage']])

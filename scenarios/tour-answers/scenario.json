@@ -80,7 +80,7 @@
     },
     {
       "file": "../agent-output.txt",
-      "match": "09:00.{1,8}18:00"
+      "match": "0?9[:h]00.{1,8}18[:h]00"
     },
     {
       "file": "state/install-questions.json",

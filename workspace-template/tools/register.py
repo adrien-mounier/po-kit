@@ -952,6 +952,8 @@ def run(args):
 
     commands = TOOLS / 'commands'
     in_python = commands / f'{command}.py'
+    if command in ('context', 'append', 'prepare', 'dialogue', 'prepared', 'finish'):
+        stop(f"'{command}' is a command of the daily's helper: run it with {(TOOLS / 'review.py').as_posix()} in place of po.py.")
     if not re.fullmatch('[a-z]+', command) or not in_python.exists():
         known = ', '.join(sorted(p.stem for p in commands.iterdir() if p.suffix == '.py'))
         stop(f"Unknown command '{command}'. Commands: {known}.")

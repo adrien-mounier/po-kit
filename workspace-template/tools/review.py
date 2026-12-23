@@ -240,7 +240,7 @@ class Review:
                 collected[source] = r["cutoff"]
         for c in coverage:
             if c.get("status") not in ("covered", "partial", "unavailable", "unmapped", "off", "pending") or not c.get("detail"):
-                raise ValueError("Coverage needs status and factual detail.")
+                raise ValueError("Coverage needs status and factual detail: the status is covered, partial, unavailable, unmapped, off or pending.")
             if c["status"] == "covered" and c["source"] in skipped:
                 raise ValueError(f"{c['source']} has a scope that was skipped: record it partial, unavailable or unmapped, never covered.")
             if c["status"] in ("covered", "partial") and not (c.get("from") and c.get("through")):
@@ -265,7 +265,7 @@ class Review:
         state = read(self.state)
         if status == "complete" and state.get("dialogue", {}).get("phase") == "waiting":
             raise ValueError("The PO must answer or explicitly defer the pending question before closure.")
-        if status == "complete" and state["status"] == "preparing":
+        if status == "complete" and not state["coverage"]:
             raise ValueError("Record source coverage before completing a review.")
         finished = self.now(at)
         if stamp(finished) < stamp(state["preparation_cutoff"]):

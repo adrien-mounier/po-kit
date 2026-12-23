@@ -15,7 +15,7 @@ Your answer is the help card, and nothing else: the whole of [the English one](.
 
 ## "connect my calendar"
 
-Or any other tool, or which tools you can read: follow [connected tools](../po-kit-connected-tools.md).
+Or any other tool, or which tools you can read: follow [connected tools](../po-kit-connected-tools.md). **A PO who names a tool or its kind has said yes to it**: when one tool connected to you is that one, as the only calendar, connect it now, without asking which, then name the others you recommend.
 
 ## "backup"
 
