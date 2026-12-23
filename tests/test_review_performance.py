@@ -27,6 +27,7 @@ class ReviewPreparation(unittest.TestCase):
         receipt = self.helper('prepare', '--at', NOW, '--budget-seconds', '300')
 
         self.assertEqual((NOW, None, False), (receipt['cutoff'], receipt['previous_cutoff'], receipt['resumed']))
+        self.assertEqual(('Tuesday 2026-11-17', 'Wednesday 2026-11-18', 10), (receipt['today'], receipt['next_days'][0], len(receipt['next_days'])))
         self.assertEqual(['mobile-onboarding', 'payments-api-contribution'], receipt['record_ids'])
         self.assertTrue(0 < receipt['remaining_budget_seconds'] <= 300)
         self.assertEqual((False, False), (receipt['external_reads_performed'], receipt['collection_settled']))

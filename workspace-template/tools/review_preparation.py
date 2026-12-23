@@ -48,9 +48,12 @@ def prepare(helper, origin, selected, at, new, output, budget):
              "calendar_window": directory / "calendar-window.json", "requests": directory / "requests.json"}
     for name, value in (("context", context), ("source_plan", plan), ("calendar_window", window), ("requests", tasks)):
         write(files[name], value)
+    today = stamp(helper.now(at)).date()
     elapsed = round(perf_counter() - started, 3)
     summary = {
         "review_id": state["id"], "status": state["status"], "resumed": state.get("resumed", False),
+        # An agent gets the day of the week of a date wrong: it is given, for today and the ten days after.
+        "today": f"{today:%A %Y-%m-%d}", "next_days": [f"{today + timedelta(days=n):%A %Y-%m-%d}" for n in range(1, 11)],
         "cutoff": cutoff, "previous_cutoff": state.get("previous_preparation_cutoff"), "scope": scope,
         "register_tree": context["register_tree"], "proposal_sha256": context["proposal_sha256"],
         "record_ids": [r["id"] for r in context["committed_records"]],
