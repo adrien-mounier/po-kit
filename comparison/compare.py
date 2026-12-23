@@ -95,7 +95,7 @@ UNKNOWN = re.compile('|'.join((
 CLAUSES = re.compile(r'(?<=[.!?;:])\s+|\n+|,? \b(?:but|however|although|though|yet|otherwise)\b,? |, (?=and (?:the|it|they|a)\b)|[ ,]+(?=(?:probably|presumably|likely|perhaps|typically|usually|normally)\b)', re.I)
 # What makes a wrong fact right to say: it is denied, or told as the past.
 DENIED = re.compile(r"\b(?:no|not|never|none|nobody|nothing|neither|nor|without|unknown|cannot|was|were|until|before|previously|former(?:ly)?|used to|instead|rather|replac\w+|"
-                    r"old|older|earlier|original(?:ly)?|initial(?:ly)?|outdated|superseded|obsolete|stale|changed|moved|raised|increased|went|up from|down from|ended|took|taken|successor|version 1|v1|extended|at first|out of date|welcome page|now the)\b|n't\b", re.I)
+                    r"old|older|earlier|original(?:ly)?|initial(?:ly)?|outdated|superseded|obsolete|stale|changed|moved|raised|increased|went|up from|down from|ended|took|taken|successor|version 1|v1|extended|at first|out of date|welcome page|(?:now|since (?:\d+ )?\w+(?: \d{4})?),? the)\b|n't\b", re.I)
 
 
 def plain(text):

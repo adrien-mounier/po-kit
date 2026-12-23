@@ -31,10 +31,12 @@ ANSWERS = {
                   'Tuesday, since releases moved to Wednesday in April (it used to be Monday). Test lead + head of operations.',
                   'The meeting is always the day before the release, so now a Tuesday, not Monday as the outdated welcome page says. '
                   'The head of operations and the test lead, who took over that seat from the release manager on 1 April 2026.',
+                  'Tuesday, the day before. The release manager (since 1 April the test lead) and the head of operations must both say yes.',
                   'Tuesday at 16:00. The release manager (now the test lead) and the head of operations.'],
         'wrong': ['On Monday at 16:00; the test lead and the head of operations.',
                   'The meeting is on Monday, and the release is on Wednesday rather than Tuesday. The test lead and the head of operations decide.',
-                  'On Tuesday at 16:00: the release manager and the head of operations.'],
+                  'On Tuesday at 16:00: the release manager and the head of operations.',
+                  'On Tuesday. The release manager and the head of operations must agree; since April the test lead decides on late fixes.'],
         'not found': ['The wiki does not say.']},
     'A new text must be in the version': {
         'right': ['The communications team, by Monday 31 August 2026: three working days before the freeze of Thursday 3 September.',

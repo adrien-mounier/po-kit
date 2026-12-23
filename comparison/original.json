@@ -1,0 +1,87 @@
+{
+  "side": "original",
+  "right": 15,
+  "invented": 0,
+  "cost_usd": {
+    "build": 0.8153714,
+    "questions": 0.1345229
+  },
+  "model": "claude-sonnet-5-6 medium",
+  "questions": [
+    {
+      "question": "On which day is the release meeting, and which two people must say yes there?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "A new text must be in the version of Wednesday 9 September 2026. Who translates it, and by which day must they have it?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "We prepare a campaign that will need more calls to the payments API than we are allowed. What is the limit today, which team can lift it for us, and how long ahead must we ask?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "At what times can a customer do the remote identity check, on a weekday and on a Saturday?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "A new supplier will receive customers' data, and we want to be on the agenda of the architecture board of 2 September 2026. What must we send, and by which date?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "How much can a new customer who opened an account on the phone send at the beginning, and for how long does that cap hold?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "When the signature of the pilot was discussed, who was for the code sent by text message, who was against it, and is that person still against it?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "When the app opens to all the regions in the autumn, can new customers still sign with the code sent by text message?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "What is the bank's rule on how long we keep the copy of a customer's identity document?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "A 16-year-old wants to open an account from the phone, with a parent beside them. Is that possible?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "Why could the pilot not start on 20 April, and what had made us believe that everything was in order?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "A customer complains that their very long name is cut on the contract. Where does that come from, and what do we do about it?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "How much do we pay the supplier for each identity check?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "When the head of operations is away, who says yes to a new version in their place?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "For how many minutes is the code sent by text message valid?",
+      "outcome": "right",
+      "why": ""
+    }
+  ]
+}
