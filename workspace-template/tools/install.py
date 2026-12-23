@@ -28,8 +28,8 @@ Run again, it replaces what the kit owns with the kit's current version, and not
   in the skills folder   one folder per routine of the kit, named after it, and the reference
                          files the routines share, named po-kit-<name>.md; one the installer put
                          there and the kit no longer ships is removed
-The register, the inbox, the wiki and its raw sources, the views, the state, the settings and the connections are the PO's: an
-update never touches them, but once. A workspace made by an earlier kit, its settings older than
+The register, the inbox, the wiki and its raw sources, the views, the state, the settings and the
+connections are the PO's: an update never touches them, but once. A workspace made by an earlier kit, its settings older than
 format 2, has its data moved to the shape of this kit by the migration (migration.py): only when the
 register and the files it writes have no unsaved change, all or nothing, in a commit of its own after the update's, with a
 summary of what it moved; when it fails, the update is undone too. The workspace records the kit version in tools/kit-version.txt. A folder

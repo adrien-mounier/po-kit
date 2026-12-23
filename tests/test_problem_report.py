@@ -4,6 +4,7 @@ tests read the file it leaves. Every name is fictional."""
 import json
 import os
 import re
+import shutil
 import unicodedata
 import unittest
 from pathlib import Path
@@ -125,6 +126,16 @@ systems.md, weekly.md and [[Supplier access]] cannot be read
         for kept in ('- wiki/[name].md links to [name].md, which is not there.', '- wiki/[name].md is missing from the list, wiki/index.md.',
                      '- raw/[name].md is named by no page and no record: an item left halfway. Finish it.', '[folder]/wiki/[name].md'):
             self.assertIn(kept, text)
+
+    def test_a_workspace_made_before_the_wiki_is_read_whole_without_it(self):
+        workspace = new_workspace(self)
+        for folder in ('raw', 'wiki'):
+            shutil.rmtree(workspace / folder)
+
+        run, text = report(self, workspace, 'ValueError: Quarterly is not a number')
+
+        self.assertNotIn('could not be read', run.stdout + text)
+        self.assertIn('ValueError: Quarterly is not a number', text)
 
     def test_a_subject_named_by_a_common_word_leaves_the_error_readable(self):
         workspace = a_workspace_with_names(self)

@@ -15,8 +15,8 @@ hold. Once verified, the day page is written again by morning. -DeferMorning, du
 and verifies now and leaves the page to the next morning. A page that cannot be written leaves the
 save as it is: morning, run again, writes it, and nothing is applied twice.
 
-After a verified save, after wiki save and after morning, the launcher makes the backup of the day when the PO chose a
-place for it, within the same operation; the saves made with -DeferMorning are in the backup that follows
+After a verified save, after wiki save and after morning, the launcher makes the backup of the day when
+the PO chose a place for it, within the same operation; the saves made with -DeferMorning are in the backup that follows
 the next morning. A backup that fails, or takes longer than BACKUP_SECONDS, changes neither what was
 saved nor the exit code: the launcher says so, with the date of the last good one, and so do the receipt
 and the day page. Standard library only.

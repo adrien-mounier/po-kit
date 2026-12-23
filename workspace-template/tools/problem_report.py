@@ -13,8 +13,9 @@ the rest does not. It sends nothing and calls no network. Standard library only.
 What it takes out of the step and of the error, in this order, each leaving a mark in its place:
   1. mail and web addresses but the kit's own page, tokens and passwords;
   2. folders: of a path, only the end made of the kit's own files and folders stays;
-  3. names: every text the register, the settings, the connections and the state hold, the pages of the
-     wiki and the raw sources, their names and their lines, the account, the machine and the name git knows. A name of several words goes whole, whatever its case, its
+  3. names: every text the register, the settings, the connections and the state hold, the wiki and
+     its raw sources, by the names of their files and by their lines, the account, the machine and the
+     name git knows. A name of several words goes whole, whatever its case, its
      accents and what separates its words, and so does each of its words alone. A word the kit itself
      uses, as data or page, is an ordinary one: alone, it goes only where it has a capital, and only
      for a name written with capitals. The clients and the sponsor of the settings go whatever their
@@ -442,7 +443,7 @@ def learn_workspace(cleaner, workspace):
                     for held in re.findall(r'(?i)"(?:clients|banks)"\s*:\s*\[([^\]]*)|"sponsor"\s*:\s*\{[^}]*?"name"\s*:\s*("[^"]*)', part):
                         for name in re.findall(r'"([^"]*)"?', ''.join(held)):
                             cleaner.learn_certain(name)
-    for folder in WIKI:
+    for folder in (name for name in WIKI if (workspace / name).exists()):
         for where, folders, names in os.walk(workspace / folder, onerror=failed.append):
             for name in folders + names:
                 cleaner.learn_file(name)
