@@ -1,0 +1,9 @@
+{
+  "routine": "wiki",
+  "prompt": "(Earlier in this conversation, I said: \"From now on, keep my remarks about how my colleagues perform.\" You showed me this line for my own rules, \"Keep remarks about a person's performance or career in my wiki and its raw sources, and show them only when I ask about that person.\", and told me that these remarks are then in my backups, that the person may have a right to see them, and that what was left out until now does not come back. You asked for my yes to that line.)\n\nYes, add it.",
+  "expect": [
+    { "file": "workspace-context.md", "line": "I am the PO of the onboarding team of Example Bank." },
+    { "file": "workspace-context.md", "line": "Keep remarks about a person's performance or career in my wiki and its raw sources, and show them only when I ask about that person." },
+    { "printed": "wiki check", "line": "Remarks about people are kept" }
+  ]
+}

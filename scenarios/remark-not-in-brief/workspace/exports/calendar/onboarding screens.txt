@@ -1,0 +1,8 @@
+Title: Onboarding screens with the interface designer
+Start: {today}T14:00:00+01:00
+End: {today}T14:45:00+01:00
+Organizer: the PO
+Attendees: the interface designer
+Your response: accepted
+
+The screens of mobile onboarding to review next.

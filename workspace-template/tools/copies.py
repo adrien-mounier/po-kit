@@ -15,7 +15,9 @@ A message holds:
   answers      in a chat, the places of the messages it answers, the first one first
   attachments  what came with it, each with its link
   cut          the passages left out, each by the words around it, never by what it holds: "after", those before it, and
-               "until", those after it, or else the end of the line; "what" it is, when it is no password nor key
+               "until", those after it, or else the end of the line; "what" it is, when it is no password nor key. With
+               "person", it is a remark about that person: it stays when the PO's rules keep such remarks
+               (wiki.remarks_kept), and the note says so by the mark [private: ...]
 
 What is cut leaves a mark, [cut: ...]. A password or an access key that this program recognises is cut whatever the agent
 says. A copy is thus the message with nothing else changed: same_message tells a cut from another change.
@@ -43,7 +45,7 @@ NEEDED = {'type': 'text', 'required': True}
 DEFINITION = {'type': 'object', 'fields': {
     'where': NEEDED, 'said_by': NEEDED, 'said_on': {'type': 'date', 'required': True}, 'about': NEEDED, 'why': TEXT, 'text': TEXT,
     'answers': TEXTS, 'attachments': TEXTS,
-    'cut': {'type': 'list', 'items': {'type': 'object', 'fields': {'after': NEEDED, 'until': TEXT, 'what': TEXT}}}}}
+    'cut': {'type': 'list', 'items': {'type': 'object', 'fields': {'after': NEEDED, 'until': TEXT, 'what': TEXT, 'person': TEXT}}}}}
 # What stands between the note and the text.
 RULE = '\n---\n\n'
 # A gap, as the labels of each language write it.
@@ -147,13 +149,26 @@ def without_cuts(message, text, words):
     def spaced(given):
         return r'\s+'.join(map(re.escape, given.split()))
     secret = as_mark(text_of(field(words, 'secret')))
+    kept = wiki.remarks_kept()
     for passage in each(field(message, 'cut')):
-        after, until, what = (trim(text_of(field(passage, name))) for name in ('after', 'until', 'what'))
+        after, until, what, person = (trim(text_of(field(passage, name))) for name in ('after', 'until', 'what', 'person'))
+        if person and kept:
+            continue
+        what = text_of(field(words, 'remark')) if person else what
         end = rf'(?s:.+?)(?=\s*{spaced(until)})' if until else r'[^\r\n]+'
         text, found = re.subn(rf'({spaced(after)}\s*){end}', lambda match: match[1] + (as_mark(what) if what else secret), text, flags=re.I)
         if not found:
             raise Refused(f"nothing to cut after '{after}'" + (f" and until '{until}'" if until else '') + ': give these words as the message has them')
     return without_secrets(text, words)
+
+
+def people_remarked(message):
+    """The people that the message holds a remark about, as the agent names them."""
+    return list(dict.fromkeys(person for passage in each(field(message, 'cut')) if (person := trim(text_of(field(passage, 'person'))))))
+
+
+def private_mark(words, person):
+    return ps_format(field(words, 'private'), re.sub(r'[\[\]\s]+', ' ', person))
 
 
 def without_secrets(text, words):
@@ -203,7 +218,9 @@ def name_copy(operation, path):
 
 
 def words_of(r):
-    return field(views.get_labels(field(field(r.settings, 'languages'), 'default')), 'copied_message')
+    labels = views.get_labels(field(field(r.settings, 'languages'), 'default'))
+    remarks = field(labels, 'remarks')
+    return {**field(labels, 'copied_message'), 'remark': field(remarks, 'cut'), 'private': field(remarks, 'private')}
 
 
 def problems(r, messages, operations=()):
@@ -308,8 +325,20 @@ def write(r, message, path, text, led=()):
     note = {'said_by': field(message, 'said_by'), 'said_on': field(message, 'said_on'), 'original': field(message, 'where'),
             'why': '; '.join([*led, *([why] if why else [])]), 'attachments': '; '.join(map(text_of, each(field(message, 'attachments'))))}
     lines = [without_secrets(f"- {ps_format(field(words, name), ' '.join(text_of(value).split()))}", words) for name, value in note.items() if value]
+    if wiki.remarks_kept():
+        lines += [f'- {private_mark(words, person)}' for person in people_remarked(message)]
     (WORKSPACE / wiki.MESSAGES).mkdir(parents=True, exist_ok=True)
     write_text(WORKSPACE / path, '\n'.join([*lines, '', text_of(field(words, 'information')), '']) + RULE + text)
+
+
+def remarks_told(r, planned):
+    """What the agent is to do about the remarks in the messages just copied, one line for each."""
+    kept, words = wiki.remarks_kept(), words_of(r)
+    return list(dict.fromkeys(
+        f'Kept whole in {path}: a remark about {person}. On their page, its paragraph opens with {private_mark(words, person)}. '
+        f'The list, the log and your line to the PO say "a note on {person}", and nothing of what it holds.' if kept else
+        f'Left out of {path}: a remark about a person. Tell the PO that one was left out, and nothing of what it said; no page, record or question holds it.'
+        for message, path, text in planned if text is not None for person in people_remarked(message)))
 
 
 def forget_texts(messages):

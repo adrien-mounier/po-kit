@@ -32,6 +32,7 @@ import hashlib
 import os
 import re
 
+from commands import wiki
 from register import (NEWLINE, SPACE, assert_register_committed, field, matches, ps_equal, ps_format, piped, read_all_text, read_json,
                       same_text, say, stop, text_of, trim, truthy, upper_text, write_json, write_text)
 import notes
@@ -124,6 +125,8 @@ def backlog_changes(r, path, definition):
             problems = records.check_value(r, definition, change, '') + change_problems(change)
             if any(same_text(other, name) for other in seen):
                 problems.append(f"the identifier '{name}' is given to another change")
+            if wiki.holds_remark(change):
+                problems.append('it holds a remark about a person, or its mark, which no ticket shows: leave it out')
         seen.append(name)
         reasons += [f'Change {name}: {problem}.' for problem in problems]
     if reasons:
@@ -200,7 +203,7 @@ def run(r):
             if any(same_text(other, name) for other in placed):
                 problems.append(f'ticket {name} is placed twice')
             placed.append(name)
-        problems += views.check_cited(views.cited('\n'.join(notes.texts(file))))
+        problems += views.check_cited(views.cited('\n'.join(notes.texts(file)))) + views.check_remarks(file)
         if problems:
             stop('Order refused: state\\backlog-order.json. Nothing was written; correct it, then run backlog order again.', *(f'- {p}' for p in problems))
         labels = views.get_labels(field(field(r.settings, 'languages'), 'default'))

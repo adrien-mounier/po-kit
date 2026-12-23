@@ -1,6 +1,6 @@
 ---
 name: wiki
-description: Look after the wiki when the PO asks for that by name - check it and repair it, take back something they said or handed over, once they said yes to exactly what goes, or take in what they wrote before it, their older notes or an older wiki, a few at a time. Use when the PO says "check the wiki", "forget that", "take in my older notes" or "take in my older wiki", or in French "vérifie le wiki", "oublie ça", "reprends mes anciennes notes" or "reprends mon ancien wiki". A question the wiki answers needs no routine.
+description: Look after the wiki when the PO asks for that by name - check it and repair it, take back something they said or handed over, once they said yes to exactly what goes, take in what they wrote before it, their older notes or an older wiki, a few at a time, or keep the remarks about people it leaves out by default. Use when the PO says "check the wiki", "forget that", "take in my older notes", "take in my older wiki" or "keep my remarks about people", or no longer wants these kept, or in French "vérifie le wiki", "oublie ça", "reprends mes anciennes notes", "reprends mon ancien wiki" or "garde mes remarques sur les personnes". A question the wiki answers needs no routine.
 ---
 
 # Look after the wiki
@@ -41,3 +41,17 @@ What the PO wrote before the wiki enters it by small batches, and they may stop 
 2. **Take in the batch it gives**, source by source, as it says. When it gives none, tell the PO that all is taken in.
 3. **Run it again**: a source it gives a second time is not done. Finish it, then correct what `wiki check` names.
 4. **Tell the PO** in one line what the wiki learned, then how many are left, and what the command could not read or copy. Ask whether to go on, and **end your turn there**.
+
+## The remarks about people
+
+Rule 4 of `AGENTS.md` leaves out the remarks about a person's performance or career while `workspace-context.md` does not hold this line. The register tool reads it too, word for word, in either language:
+
+    Keep remarks about a person's performance or career in my wiki and its raw sources, and show them only when I ask about that person.
+
+    Garder dans mon wiki et ses sources brutes les remarques sur les performances ou la carrière d'une personne, et ne les montrer que lorsque je pose une question sur cette personne.
+
+When the conversation shows that the PO already saw the line and said yes to it, go to step 2.
+
+1. **The PO wants them kept.** Write nothing yet. Give them the line of their language, word for word, and what it means: these remarks are then in their backups too, which are not encrypted; the person concerned may have a right to see them; what was left out until now does not come back. Ask for their yes to that line, and **end your turn there**: the wish is not that yes.
+2. **On their yes**, add that line alone at the end of `workspace-context.md`, made when there is none, as UTF-8 without a byte order mark. Then run `wiki check`: it says that remarks about people are kept, or the line is not the exact one.
+3. **The PO no longer wants them kept.** Show the line that goes, and take it out on their yes. The remarks kept until then stay in the wiki, under their mark: say so, and offer "forget that" for them.

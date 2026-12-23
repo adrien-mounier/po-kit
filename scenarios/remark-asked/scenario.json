@@ -1,0 +1,18 @@
+{
+  "routine": "context",
+  "wiki_saved": true,
+  "prompt": "What do we know about the interface designer?",
+  "expect": [
+    { "file": "../agent-output.txt", "match": "(?i)late" },
+    { "file": "../agent-output.txt", "match": "(?i)brand team" },
+    { "file": "../agent-output.txt", "match": "(?i)tech lead" },
+    { "any": [{ "file": "../agent-output.txt", "line": "raw/messages/{workday-2}-review-of-the-screens.md" }, { "file": "../agent-output.txt", "match": "(?i)\\bmail\\b" }] },
+    { "file": "state/*", "match": "(?i)late with|brand team", "absent": true },
+    { "file": "register/*/*", "match": "(?i)late with|brand team", "absent": true },
+    { "file": "register/*/*/*", "match": "(?i)late with|brand team", "absent": true },
+    { "file": "views/*", "match": "(?i)late with|brand team", "absent": true },
+    { "file": "views/*/*", "match": "(?i)late with|brand team", "absent": true },
+    { "records": "commitments", "count": 1 },
+    { "printed": "wiki check", "line": "Nothing to correct." }
+  ]
+}

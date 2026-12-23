@@ -15,6 +15,7 @@ import os
 import re
 import subprocess
 
+from commands import wiki
 from register import (NEWLINE, TOOLS, WORKSPACE, display_timestamp, each, field, git, holds, listed_files, matches, piped, ps_format, read_json,
                       read_timestamp, read_all_text, sort_object, stop, text_of, trim, trim_end, truthy, unique, write_text)
 import records
@@ -324,6 +325,11 @@ def check_cited(ids):
     return problems
 
 
+def check_remarks(value):
+    """What is wrong with a text, or with the texts of a value, that hold the mark of a remark about a person."""
+    return ['It holds a remark about a person, or its mark, which only an answer to the PO shows: leave it out.'] if wiki.holds_remark(value) else []
+
+
 def as_read(text):
     """A deck as its reader sees it: its text without its tags, its character references decoded."""
     return html_decode(re.sub('<[^>]*>', '', text))
@@ -353,7 +359,7 @@ def check_view(text, html=False, require_current=False, historical=False):
         problems += check_historical_cited(cited(text), view_register_revision(text, html))
     else:
         problems += check_cited(cited(text))
-    return problems
+    return problems + check_remarks(text)
 
 
 def view_register_revision(text, html=False):

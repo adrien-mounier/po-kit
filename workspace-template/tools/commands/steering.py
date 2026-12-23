@@ -156,7 +156,7 @@ def run(r):
             said = read_json(notes_path)
         except (OSError, ValueError):
             stop('state\\steering.json cannot be read: it must hold JSON, saved as UTF-8. Nothing was written.')
-        problems = views.check_cited(views.cited('\n'.join(notes.texts(said))))
+        problems = views.check_cited(views.cited('\n'.join(notes.texts(said)))) + views.check_remarks(said)
         if problems:
             stop('Not verified: state\\steering.json. Nothing was written; correct it, then run steering again.', *[f'- {problem}' for problem in problems])
 

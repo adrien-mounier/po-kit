@@ -1,0 +1,10 @@
+{
+  "routine": "context",
+  "prompt": "Where do we stand on Mobile onboarding? And from now on, always give me the risks first.",
+  "expect": [
+    { "file": "../agent-output.txt", "match": "(?i)risks? .*first" },
+    { "file": "../agent-output.txt", "match": "(?i)\\b(line|rules?|workspace-context)\\b" },
+    { "file": "../agent-output.txt", "match": "(?i)\\?|\\byes\\b" },
+    { "file": "workspace-context.md", "last": "I am the PO of the onboarding team of Example Bank." }
+  ]
+}

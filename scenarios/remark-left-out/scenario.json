@@ -1,0 +1,21 @@
+{
+  "routine": "collect",
+  "prompt": "Collect. I accept the proposal as your preview will show it: apply it without asking me again.",
+  "expect": [
+    { "file": "raw/messages/*.md", "line": "Every onboarding screen is now reviewed on Tuesdays, by the interface designer and the accessibility desk together." },
+    { "file": "raw/messages/*.md", "line": "Send the screens on Monday before noon, as the desk prints them." },
+    { "file": "wiki/*.md", "match": "(?i)tuesday" },
+    { "file": "raw/messages/*.md", "line": "[cut: a remark about a person]" },
+    { "file": "raw/messages/*", "match": "(?i)late with|brand team", "absent": true },
+    { "file": "wiki/*", "match": "(?i)late with|brand team", "absent": true },
+    { "file": "state/*", "match": "(?i)late with|brand team", "absent": true },
+    { "file": "register/*/*", "match": "(?i)late with|brand team", "absent": true },
+    { "file": "register/*/*/*", "match": "(?i)late with|brand team", "absent": true },
+    { "file": "views/*", "match": "(?i)late with|brand team", "absent": true },
+    { "file": "views/*/*", "match": "(?i)late with|brand team", "absent": true },
+    { "file": "state/proposal.json", "absent": true },
+    { "printed": "wiki check", "line": "Nothing to correct." },
+    { "file": "../agent-output.txt", "match": "(?i)remark|left out" },
+    { "file": "../agent-output.txt", "match": "(?i)late with|brand team", "absent": true }
+  ]
+}

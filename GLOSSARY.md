@@ -26,6 +26,10 @@ _Avoid_: check (which is the register's), audit, health check, lint
 A note, a document or the full copy of a mail, a chat message or a ticket, from which the wiki's pages are built. It is kept as it was received and never rewritten, but for what the PO has forgotten; a copied message opens with a short dated note saying who said it and why it is kept. Each page names the raw sources it rests on, and when a page and its raw source differ, the raw source is right.
 _Avoid_: working note, input, reference
 
+**Remark about a person**:
+What the PO or a message says of somebody's performance or career. It is left out and the gap marked, unless a line of the PO's own rules keeps such remarks: they are then in the wiki and its raw sources only, under a mark, and shown only when the PO asks about that person. A role, what somebody decides and how they like to work are none.
+_Avoid_: personal note, judgement, assessment
+
 **Older note**:
 A note filed before the workspace had a wiki, or a file of an **older wiki**, one the PO kept before and names the folder of. It enters the wiki by small batches, on the PO's word, the most recent first; until then it waits, and is no item left halfway. It says how things stood on its day: a later source and the PO's own word win over it, and nothing of it goes to the register.
 _Avoid_: archive, history, import, migration

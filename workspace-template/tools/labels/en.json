@@ -21,6 +21,11 @@
     "cut": "[cut: {0}]",
     "secret": "a password or an access key"
   },
+  "remarks": {
+    "rule": "Keep remarks about a person's performance or career in my wiki and its raw sources, and show them only when I ask about that person.",
+    "cut": "a remark about a person",
+    "private": "[private: {0}; only when the PO asks]"
+  },
   "wiki": {
     "forgotten": "Something was removed, at the PO's request"
   },
