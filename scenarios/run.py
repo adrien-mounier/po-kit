@@ -764,11 +764,15 @@ def main():
         return 1
 
 
+def set_the_clock():
+    """The run's clock, for every program the run starts: a POSIX zone, its offset west of UTC."""
+    os.environ['TZ'] = f'RUN{-RUN_DAY.utcoffset() // timedelta(hours=1):+d}'
+
+
 def run(args):
     agent, keep, scenarios = parse(args)
     os.environ.update(IDENTITY)
-    # The run's clock, for every program the run starts: a POSIX zone, its offset west of UTC.
-    os.environ['TZ'] = f'RUN{-RUN_DAY.utcoffset() // timedelta(hours=1):+d}'
+    set_the_clock()
     if not agent:
         say('Give the command that starts the agent of this machine in non-interactive mode:')
         say('  uv run --no-project --python 3.12 python scenarios/run.py -Agent "<command>" [scenario ...]')
