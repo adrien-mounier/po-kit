@@ -419,7 +419,7 @@ def install():
         'The register tool runs on this machine.', 'The Python tools run on this machine.', *([waiting(taken)] if taken else []),
         *([f'Warning: {in_a_cloud}', harm,
            'It works as before. When you can, close your agent, move the workspace to a folder outside it, then run this installer again with the new location.'] if synced else []),
-        *(["It holds one fictional note and nothing of the PO's, and is neither backed up nor updated. Once the PO said yes, this removes it:",
+        *(["It holds a fictional note and a small wiki, nothing of the PO's, and is neither backed up nor updated. Once the PO said yes, this removes it:",
            f'{START} -RemovePractice "{Path(WORKSPACE).as_posix()}"'] if to_practise else []),
         end=os.linesep)
     return 0

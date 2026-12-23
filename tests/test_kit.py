@@ -202,7 +202,7 @@ Look after the kit     "update" · "backup" · "restore" · "report a problem"
         files = [file for file in kit_files() if re.match(TEACHING, file)]
         for file in ('routines/collect/SKILL.md', 'routines/po-kit-workflow.md', 'workspace-template/AGENTS.md', 'README.md', 'PRODUCT.md',
                      'workspace-template/tools/templates/practice-note-en.md', 'workspace-template/tools/templates/practice-note-fr.md',
-                     'workspace-template/tools/templates/practice-wiki-en/wiki/release.md'):
+                     'workspace-template/tools/templates/practice-wiki-en.md', 'workspace-template/tools/templates/practice-wiki-fr.md'):
             self.assertIn(file, files)
         self.assertEqual([], named(KIT, files, BANKING), 'banking examples')
 

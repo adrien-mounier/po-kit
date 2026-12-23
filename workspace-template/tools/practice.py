@@ -6,6 +6,7 @@ from datetime import date
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -34,11 +35,13 @@ def mark(folder, skills):
 def add_wiki(folder, language, today):
     """Puts the fictional wiki and its raw sources in their folders, the dates of their names and texts set from today."""
     days = {name: add_working_days(today.isoformat(), away) for name, away in WIKI_DATES.items()}
-    template = TOOLS / 'templates' / f'practice-wiki-{language}'
-    for path in template.rglob('*.md'):
-        copy = Path(folder, path.relative_to(template).as_posix().format(**days))
-        copy.parent.mkdir(exist_ok=True)
-        write_text(copy, path.read_text(encoding='utf-8').format(**days))
+    # One file, for each workspace holds these templates: a folder raw/messages there would be taken for the PO's messages.
+    text = (TOOLS / 'templates' / f'practice-wiki-{language}.md').read_text(encoding='utf-8').format(**days)
+    _, *parts = re.split(r'(?m)^=== (.+)\n', text)
+    for name, page in zip(parts[::2], parts[1::2]):
+        path = Path(folder, name)
+        path.parent.mkdir(exist_ok=True)
+        write_text(path, page)
 
 
 def add_note(folder, language, today):
