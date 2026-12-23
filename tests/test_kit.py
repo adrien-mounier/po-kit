@@ -53,7 +53,7 @@ class KitTests(unittest.TestCase):
     def test_the_workspace_template_has_the_full_layout_and_a_new_workspace_starts_empty(self):
         workspace = new_workspace(self)
         tracked = git(workspace, 'ls-files').splitlines()
-        for folder in ('inbox/done', 'register/subjects', 'register/commitments', 'register/decisions', 'register/risks',
+        for folder in ('inbox', 'register/subjects', 'register/commitments', 'register/decisions', 'register/risks',
                        'register/benefits', 'views/weekly', 'state', 'tools', 'raw', 'wiki'):
             self.assertTrue((TEMPLATE / folder).is_dir(), f'the template lacks the folder {folder}')
             # Version control keeps a folder only when it holds a file.

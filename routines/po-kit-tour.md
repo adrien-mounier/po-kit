@@ -18,7 +18,7 @@ Give a date as the PO or a program gave it, without a day of the week you worked
 
 The receipt's `dialogue` is where the tour stopped: the steps before the one it speaks of are done, whatever they left. When a question waits there, the PO's message may answer it; otherwise ask it again, as it is. Without a `dialogue`, start at the first step whose "Done when" does not hold.
 
-Say in one line where you take it up. The notes are in `inbox/` until they are recorded, then in `inbox/done/`: never ask for them again, and record nothing twice. On another day than the one it stopped on, steps 3 and 5 are about today: do them again.
+Say in one line where you take it up. The notes are in `inbox/` until they are recorded, then in `raw/`: never ask for them again, and record nothing twice. On another day than the one it stopped on, steps 3 and 5 are about today: do them again.
 
 ## On the example
 
@@ -33,21 +33,21 @@ Say in one line where you take it up. The notes are in `inbox/` until they are r
 ## 1. Their subjects
 
 1. **Take the notes**: what the PO pasted or named, or else the files of `inbox/`. With none, ask: `What are the two or three things you are working on?` Their answer is then the note.
-2. **Save a pasted text or an answer first**, unchanged, as `inbox/pasted-<today's date>.md`: an interruption then loses nothing.
+2. **Save a pasted text or an answer first**, unchanged, under today's date and its subject, as `inbox/2026-03-02-supplier-portal.md`: an interruption then loses nothing.
 3. **Choose one to three subjects, never more**, whatever number the notes name: those with something dated, decided or awaited soonest. A subject is a piece of work that lasts, not a task or a meeting. When the notes name others, add one question to `state/questions.json`, without `about`: `Your notes also name <each of them>: shall I add them?`, recommended `Yes, at your next daily.`
 4. **Write `state/proposal.json`**, the whole of it as below: first each subject, then what the notes state about it. What they say of the other subjects waits with these.
 
        { "collected_at": "2026-03-02T09:10:00+01:00", "sources_read": [ { "source": "notes", "cutoff": "2026-03-02T09:10:00+01:00", "items": 1 } ],
-         "sources_not_covered": [ "mail", "tracker", "chat" ], "notes_processed": [ "pasted-2026-03-02.md" ],
+         "sources_not_covered": [ "mail", "tracker", "chat" ], "notes_processed": [ "2026-03-02-supplier-portal.md" ],
          "operations": [
            { "op": "create", "type": "subject", "interpreted": false, "fields": { "title": "Supplier portal", "kind": "product", "horizon": "now",
-             "evidence_level": "fact", "source": { "where": "inbox/pasted-2026-03-02.md", "read_on": "2026-03-02" } } },
+             "evidence_level": "fact", "source": { "where": "inbox/2026-03-02-supplier-portal.md", "read_on": "2026-03-02" } } },
            { "op": "create", "type": "commitment", "interpreted": false, "fields": { "title": "Send the sponsor the list of suppliers", "subject": "line 1",
              "date_of_fact": "2026-03-02", "owner": "the PO", "owed_to": "the sponsor", "due_date": "2026-03-04",
-             "evidence_level": "fact", "source": { "where": "inbox/pasted-2026-03-02.md", "read_on": "2026-03-02" } } },
+             "evidence_level": "fact", "source": { "where": "inbox/2026-03-02-supplier-portal.md", "read_on": "2026-03-02" } } },
            { "op": "create", "type": "decision", "interpreted": false, "fields": { "title": "Open to the suppliers of the north region first", "subject": "line 1",
              "date_of_fact": "2026-03-02", "status": "taken", "decided_by": "the sponsor",
-             "evidence_level": "fact", "source": { "where": "inbox/pasted-2026-03-02.md", "read_on": "2026-03-02" } } } ] }
+             "evidence_level": "fact", "source": { "where": "inbox/2026-03-02-supplier-portal.md", "read_on": "2026-03-02" } } } ] }
 
    - A subject's `kind` is `product` and its `horizon` `now`, unless the notes say otherwise. It has a `next_step` when the notes state one.
    - An action, a promise or a delivery is a `commitment`. A choice made is a `decision` that is `taken`; a choice awaited is one that is `pending`, with `needed_from` and `needed_by`. A danger the notes name is a `risk`, its `severity` `urgent` when they say it cannot wait, `watch` otherwise.

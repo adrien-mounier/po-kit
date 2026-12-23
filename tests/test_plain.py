@@ -157,7 +157,7 @@ class PlainTests(unittest.TestCase):
 
         run = succeeded(self, workspace, 'apply', 'plain', '-Today', '2026-03-03')
 
-        self.assertTrue((workspace / 'inbox' / 'done' / '2026-03' / 'pilot preparation.md').exists(), 'the note is not filed')
+        self.assertTrue((workspace / 'raw' / '2026-03-03-pilot-preparation.md').exists(), 'the note is not filed')
         self.assertFalse((workspace / 'inbox' / 'pilot preparation.md').exists(), 'the note is still in the inbox')
         self.assertRegex(run.stdout, '(?i)settle the collect', 'the collect settled, as apply says it')
         self.assertRegex(run.stdout, '(?i)file note', 'the note filed, as apply says it')
@@ -165,17 +165,17 @@ class PlainTests(unittest.TestCase):
                          'cutoff of the notes')
         self.assertEqual(['operations'], list(read_json(workspace / 'state' / 'proposal.json')), 'what the proposal left pending holds')
         last = committed(workspace)
-        for path in ('register/commitments/2026/C-2026-001.json', 'inbox/done/2026-03/pilot preparation.md', 'state/last-collect.json',
+        for path in ('register/commitments/2026/C-2026-001.json', 'raw/2026-03-03-pilot-preparation.md', 'state/last-collect.json',
                      'state/unclassified.md'):
             self.assertIn(path, last, 'the last commit lacks a file')
-        settled = snapshot(workspace / 'inbox')
+        settled = snapshot(workspace / 'inbox'), snapshot(workspace / 'raw')
         state = [(workspace / 'state' / name).read_bytes() for name in ('last-collect.json', 'unclassified.md')]
 
         run = succeeded(self, workspace, 'apply', '-Today', '2026-04-02')
 
         self.assertEqual('C-2026-001 D-2026-001 mobile-onboarding', records_written(workspace), 'records of the register')
         self.assertNotRegex(run.stdout, '(?i)settle the collect|file note', 'the later apply settled a collect again')
-        self.assertEqual(settled, snapshot(workspace / 'inbox'), 'files of the inbox after the later apply')
+        self.assertEqual(settled, (snapshot(workspace / 'inbox'), snapshot(workspace / 'raw')), 'notes after the later apply')
         self.assertEqual(state, [(workspace / 'state' / name).read_bytes() for name in ('last-collect.json', 'unclassified.md')],
                          'collect state and unclassified list after the later apply')
         self.assertEqual([], unsaved(workspace), 'changes left out of the commit')
@@ -198,7 +198,7 @@ class PlainTests(unittest.TestCase):
         succeeded(self, workspace, 'apply', 'plain', '-Today', '2026-03-03')
 
         self.assertEqual('C-2026-001 C-2026-002 mobile-onboarding', records_written(workspace), 'records of the register')
-        self.assertTrue((workspace / 'inbox' / 'done' / '2026-03' / 'pilot preparation.md').exists(), 'the note of the morning collect is not filed')
+        self.assertTrue((workspace / 'raw' / '2026-03-03-pilot-preparation.md').exists(), 'the note of the morning collect is not filed')
         self.assertEqual([('C-2026-001', 2), ('C-2026-002', 0.5)],
                          [(line['id'], line['fields']['estimated_effort']) for line in pending_operations(workspace)],
                          'lines still pending: the one carried over, then the new one')
@@ -211,7 +211,7 @@ class PlainTests(unittest.TestCase):
         run = succeeded(self, workspace, 'apply', 'plain', '-Today', '2026-03-03')
 
         self.assertEqual('mobile-onboarding', records_written(workspace), 'records of the register')
-        self.assertTrue((workspace / 'inbox' / 'done' / '2026-03' / 'pilot preparation.md').exists(), 'the note is not filed')
+        self.assertTrue((workspace / 'raw' / '2026-03-03-pilot-preparation.md').exists(), 'the note is not filed')
         self.assertRegex(run.stdout, r'(?im)^Waiting for the PO: 2 line\(s\), still pending\.', 'what waits')
         before = snapshot(workspace)
         head = git(workspace, 'rev-parse', 'HEAD')
@@ -276,7 +276,7 @@ class PlainTests(unittest.TestCase):
 
         self.assertRegex(run.stdout, r'(?im)^Dropped: line 1, 2\.', 'output')
         self.assertEqual('mobile-onboarding', records_written(workspace), 'records of the register')
-        self.assertTrue((workspace / 'inbox' / 'done' / '2026-03' / 'pilot preparation.md').exists(), 'the note is not filed')
+        self.assertTrue((workspace / 'raw' / '2026-03-03-pilot-preparation.md').exists(), 'the note is not filed')
         self.assertFalse((workspace / 'state' / 'proposal.json').exists(), 'the proposal is still pending')
         self.assertEqual([], unsaved(workspace), 'changes left out of the commit')
 

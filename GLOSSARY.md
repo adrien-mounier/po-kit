@@ -205,7 +205,7 @@ The routine that gives what the register, the pending proposal, the open questio
 _Avoid_: summary, recap, memory
 
 **Inbox**:
-The folder where the PO drops raw notes for the next collect.
+The folder where the PO drops raw notes for the next collect, which files them with the raw sources.
 _Avoid_: drop zone, staging
 
 **Watch list**:

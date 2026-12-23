@@ -266,7 +266,7 @@ class BackupTests(unittest.TestCase):
     def test_an_outside_folder_named_as_one_that_the_kit_makes_never_stops_a_backup(self):
         workspace = new_workspace(self)
         place = with_place(self, workspace)
-        for file in ('inbox/mine.md', 'outbox/tracker/1.md', 'views/intake/mobile-onboarding.md', 'views/steering/2026-03-09.html', 'templates/steering.html'):
+        for file in ('inbox/mine.md', 'inbox/done/2026-02/note.md', 'outbox/tracker/1.md', 'views/intake/mobile-onboarding.md', 'views/steering/2026-03-09.html', 'templates/steering.html'):
             write_file(workspace / file, 'My own')
         made = {folder.name for folder in workspace.rglob('*') if folder.is_dir() and '.git' not in folder.parts}
         self.assertTrue({'Inbox'.lower(), 'done', 'tracker', 'weekly', 'intake', 'commands'} <= made)

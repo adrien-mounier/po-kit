@@ -176,7 +176,7 @@ class InstallerTests(unittest.TestCase):
         run = installed(KIT, workspace, skills)
 
         self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
-        for folder in ('inbox/done', 'register/subjects', 'register/commitments', 'register/decisions', 'register/risks', 'views/weekly', 'state', 'tools'):
+        for folder in ('inbox', 'raw', 'register/subjects', 'register/commitments', 'register/decisions', 'register/risks', 'views/weekly', 'state', 'tools'):
             self.assertTrue((workspace / folder).is_dir(), f'the workspace lacks the folder {folder}')
         for file in ('AGENTS.md', 'settings.json', 'connections.json', 'tools/definitions/subject.json'):
             self.assertTrue((workspace / file).is_file(), f'the workspace lacks the file {file}')

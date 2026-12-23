@@ -607,8 +607,8 @@ def check_findings(r, labels):
             findings.append({'rule': 'subject_stale', 'about': subject['about'], 'detail': detail('updated', updated),
                              'id': subject['id'], 'title': subject['title'], 'updated': updated})
 
-    # A note waits in the inbox itself: the notes filed under inbox/done are processed.
-    notes = listed_files(WORKSPACE / 'inbox')
+    # A note waits in the inbox itself: the notes filed under inbox/done are processed. A hidden file is no note.
+    notes = [entry for entry in listed_files(WORKSPACE / 'inbox') if not entry.name.startswith('.')]
     for note in sort_object(notes, lambda note: note.name):
         dated = date.fromtimestamp(note.stat().st_mtime).isoformat()
         if stale(dated, delays['inbox_note_old']):

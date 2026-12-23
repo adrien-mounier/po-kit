@@ -11,7 +11,7 @@
     { "record": "C-{year}-002", "field": "due_date", "is": "2026-03-26" },
     { "records": "commitments", "count": 2 },
     { "file": "state/last-collect.json", "field": "not_covered", "is": ["mail", "tracker"] },
-    { "file": "inbox/done/{month}/call with the tech lead.md" },
+    { "file": "raw/{today}-call-with-the-tech-lead.md" },
     { "file": "state/proposal.json", "absent": true }
   ]
 }

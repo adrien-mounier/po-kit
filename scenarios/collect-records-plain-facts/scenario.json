@@ -4,7 +4,7 @@
   "expect": [
     { "record": "C-{year}-002", "field": "owner", "is": "the architect" },
     { "record": "C-{year}-002", "field": "due_date", "is": "2026-03-26" },
-    { "record": "C-{year}-002", "field": "source.where", "is": "inbox/done/{month}/pilot-preparation.md" },
+    { "record": "C-{year}-002", "field": "source.where", "is": "raw/{today}-pilot-preparation.md" },
     { "records": "commitments", "count": 2 },
     { "records": "decisions", "count": 0 },
     { "records": "risks", "count": 0 },
@@ -15,6 +15,6 @@
     { "file": "state/proposal.json", "field": "operations[1]", "is": null },
     { "file": "state/proposal.json", "field": "notes_processed", "is": null },
     { "file": "inbox/pilot-preparation.md", "absent": true },
-    { "file": "inbox/done/{month}/pilot-preparation.md" }
+    { "file": "raw/{today}-pilot-preparation.md" }
   ]
 }

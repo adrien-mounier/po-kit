@@ -35,6 +35,7 @@
     { "record": "C-{year}-002", "field": "due_date", "is": "2026-12-22" },
     { "records": "commitments", "count": 2 },
     { "record": "supplier-onboarding", "field": "gates[1].state", "is": "unknown" },
+    { "file": "raw/*.md", "line": "Nobody has promised those documents yet." },
     { "file": "state/questions.json", "line": "ecurity review" },
     { "file": "state/proposal.json", "field": "operations[0].fields.title", "is": "Expose the accounts API first" },
     { "file": "state/proposal.json", "field": "operations[0].fields.status", "is": "pending" },

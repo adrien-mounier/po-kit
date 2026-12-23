@@ -38,7 +38,7 @@ Source authorization may be an applied watch or an explicit bounded request in t
 
 Explicit facts, decisions and adopted actions established by the PO may be recorded without a second administrative yes. Preserve the operation's true `interpreted` flag and run preview/tool validation. Unadopted recommendations, proposed scores and consequential ambiguity remain pending. A grouped acknowledgement supplies no missing owner/date, meeting outcome or third-party approval, and approves no unrelated pending work. Unknown occurrence dates stay explicit in notes; when the fixed schema requires `date_of_fact`, use the observation/report date and state that the underlying occurrence date is unknown.
 
-Keep `state/questions.json` in the existing format and preserve unrelated questions. Factual recommendations may say to leave an answer unknown; they must not supply it. Remove a question only after its answer is applied or the PO dismisses it. Rich working context belongs in linked project documentation, with author/native version, occurrence/source-as-of/read dates, unknowns and conflicting claims. Do not add operational categories or promote working evidence automatically.
+Keep `state/questions.json` in the existing format and preserve unrelated questions. Factual recommendations may say to leave an answer unknown; they must not supply it. Remove a question only after its answer is applied or the PO dismisses it. Rich working context belongs in the wiki and its raw sources, not in a project folder, with author/native version, occurrence/source-as-of/read dates, unknowns and conflicting claims. Do not add operational categories or promote working evidence automatically.
 
 ## Completion and reporting
 

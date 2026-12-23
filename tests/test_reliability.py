@@ -112,7 +112,7 @@ class ReliabilityTests(unittest.TestCase):
         succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
         record = workspace / 'register' / 'commitments' / '2026' / 'C-2026-001.json'
         where = read_json(record)['source']['where']
-        self.assertEqual('inbox/done/2026-03/note.md', where, 'initial source')
+        self.assertEqual('raw/2026-03-10-note.md', where, 'initial source')
         self.assertTrue((workspace / where).is_file(), 'initial source exists')
 
         add_inbox_note(workspace, 'note.md', 'Fictional second note.')
@@ -123,9 +123,9 @@ class ReliabilityTests(unittest.TestCase):
         succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
 
         where = read_json(record)['history'][-1]['source']['where']
-        self.assertEqual('inbox/done/2026-03/note-2.md', where, 'history source')
+        self.assertEqual('raw/2026-03-10-note-2.md', where, 'history source')
         self.assertTrue((workspace / where).is_file(), 'history source exists')
-        self.assertIn('inbox/done/2026-03/note-2.md', (workspace / 'state' / 'unclassified.md').read_text(encoding='utf-8'), 'unclassified provenance')
+        self.assertIn('raw/2026-03-10-note-2.md', (workspace / 'state' / 'unclassified.md').read_text(encoding='utf-8'), 'unclassified provenance')
 
     def test_apply_refuses_a_foreign_staged_file_without_changing_its_index_or_the_register(self):
         workspace = reliability_workspace(self)

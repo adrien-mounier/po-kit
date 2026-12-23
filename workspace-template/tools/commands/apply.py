@@ -135,7 +135,7 @@ def roll_back(r, rewritten):
         elif os.path.exists(path):
             os.remove(path)
     sys.stdout.flush()
-    for args in (('reset', '-q', '--', 'register', 'inbox', 'state', 'settings.json', 'connections.json', 'views'),
+    for args in (('reset', '-q', '--', 'register', 'inbox', 'raw', 'state', 'settings.json', 'connections.json', 'views'),
                  ('checkout', '-q', '--', 'register'), ('clean', '-fdq', '--', 'register')):
         subprocess.run(['git', '-C', str(WORKSPACE), *args])
 
@@ -286,6 +286,11 @@ def run(r):
         # filed, the collect state and the unclassified list, and never the proposal. It also saves
         # the settings and the connections as they are, so that a change to them reaches the backup.
         git('add', '-A', 'register', 'inbox', 'state', 'settings.json', 'connections.json', ':(exclude)state/proposal.json')
+        # Of the raw sources, the notes filed and no other: the rest is saved by wiki save. -f: a name that git is
+        # told to ignore is a note like any other. A few at a time: Windows bounds the length of a command.
+        kept = [f':(literal){path}' for path in collect.raw_sources_filed(r)]
+        for at in range(0, len(kept), 50):
+            git('add', '-f', '--', *kept[at:at + 50])
         # The portfolio view is generated from the register as staged, and goes in the same commit:
         # the view of a commit is never behind its register.
         views.write_portfolio_view(r, labels)

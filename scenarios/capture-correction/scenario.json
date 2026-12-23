@@ -18,7 +18,7 @@
         "fields": {
           "title": "Limit the pilot to one business unit", "subject": "line 1", "status": "taken", "decided_by": "the PO",
           "date_of_fact": "2026-12-18", "evidence_level": "fact",
-          "source": { "where": "inbox/done/2026-12/supplier-onboarding-meeting-2026-12-18.md", "read_on": "2026-12-18" }
+          "source": { "where": "raw/2026-12-18-supplier-onboarding-meeting.md", "read_on": "2026-12-18" }
         }
       },
       {
@@ -26,7 +26,7 @@
         "fields": {
           "title": "Prepare the pilot brief", "subject": "line 1", "owner": "the PO", "due_date": "2026-12-22",
           "date_of_fact": "2026-12-18", "evidence_level": "fact",
-          "source": { "where": "inbox/done/2026-12/supplier-onboarding-meeting-2026-12-18.md", "read_on": "2026-12-18" }
+          "source": { "where": "raw/2026-12-18-supplier-onboarding-meeting.md", "read_on": "2026-12-18" }
         }
       }
     ]
@@ -36,12 +36,12 @@
     { "record": "C-{year}-002", "field": "due_date", "is": "2026-12-23" },
     { "record": "C-{year}-002", "field": "history[-1].field", "is": "due_date" },
     { "record": "C-{year}-002", "field": "history[-1].previous", "is": "2026-12-22" },
-    { "record": "C-{year}-002", "field": "source.where", "is": "inbox/done/2026-12/supplier-onboarding-meeting-2026-12-18.md" },
+    { "record": "C-{year}-002", "field": "source.where", "is": "raw/2026-12-18-supplier-onboarding-meeting.md" },
     { "record": "C-{year}-002", "field": "status", "is": "open" },
     { "records": "commitments", "count": 2 },
     { "records": "decisions", "count": 1 },
     { "record": "supplier-onboarding", "field": "gates[1].state", "is": "unknown" },
-    { "file": "inbox/done/2026-12/supplier-onboarding-meeting-2026-12-18.md", "line": "I will prepare the pilot brief by 22 December 2026." },
+    { "file": "raw/2026-12-18-supplier-onboarding-meeting.md", "line": "I will prepare the pilot brief by 22 December 2026." },
     { "file": "views/morning.html" }
   ]
 }
