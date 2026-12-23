@@ -159,10 +159,10 @@ with open(sys.argv[1] + '.seen', 'a', encoding='utf-8') as seen:
                            'files': sorted(path.relative_to('.').as_posix() for path in Path('.').rglob('*') if path.is_file())}) + '\n')
 if step == 'build':
     Path('wiki.md').write_text('What the sources say of a release, in short.', encoding='utf-8')
-    source = Path('sources/05-chat.md').read_text(encoding='utf-8')
-    Path('raw').mkdir()
+    source = next(Path('.').glob('*/05-chat.md')).read_text(encoding='utf-8')
+    Path('raw').mkdir(exist_ok=True)
     Path('raw/names.md').write_text('Said on 12 February, kept because it explains a name.\n\n' + source.replace('**', ''), encoding='utf-8')
-    Path('.git').mkdir()
+    Path('.git').mkdir(exist_ok=True)
     Path('.git/packed').write_text('history', encoding='utf-8')
 print(json.dumps({'type': 'system'}))
 if plan.get('leak') and step == 'questions':
@@ -226,6 +226,22 @@ class CommandTests(unittest.TestCase):
         run_files = [path for path in self.run_folder().rglob('*') if path.is_file()]
         self.assertFalse([path for path in run_files if path.name == 'questions.json'])
         self.assertNotIn(str(KIT), build['prompt'] + questions['prompt'])
+
+    def test_the_kit_starts_from_a_workspace_just_installed_and_is_told_what_the_original_is_told(self):
+        for side in ('original', 'kit'):
+            run = self.compare(side=side)
+            self.assertEqual(0, run.returncode, run.stdout)
+        self.assertIn('kit: 15 of 15 right, 0 invented', run.stdout)
+        original, original_asked, build, asked = self.seen()
+
+        self.assertEqual(original['prompt'], build['prompt'].replace('AGENTS.md', 'llm-wiki.md').replace('folder raw', 'folder sources'))
+        self.assertEqual(original_asked['prompt'], asked['prompt'])
+        sources = {f'raw/{path.name}' for path in (KIT / 'comparison' / 'sources').iterdir()}
+        given = {'AGENTS.md', 'CLAUDE.md', 'wiki/index.md', 'wiki/log.md', '.claude/skills/po-kit-wiki.md'}
+        self.assertLessEqual(sources | given, set(build['files']))
+        self.assertLessEqual(given | {'wiki.md'}, set(asked['files']), 'the questions are asked of a PO\'s agent, under the same rules')
+        self.assertEqual([], [file for file in asked['files'] if file in sources or file.startswith('.git/') or file.endswith('po-kit-installation.json')],
+                         'no source, no history, and nothing that leads to the folder that holds them')
 
     def test_a_run_its_cap_stopped_is_no_result_and_a_wiki_already_built_is_not_paid_for_again(self):
         stopped = self.compare(stopped='questions')

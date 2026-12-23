@@ -2,9 +2,11 @@
 Each side takes in the same fictional sources of Example Bank, then a new session answers the same
 questions, and a program marks the answers. No model grades them. From a clone of the kit:
 
-    uv run --no-project --python 3.12 python comparison/compare.py original -Agent "<command>" [-Text <file>] [-Folder <folder>]
+    uv run --no-project --python 3.12 python comparison/compare.py original|kit -Agent "<command>" [-Text <file>] [-Folder <folder>]
 
-  original   the side to run: an agent that is given only Karpathy's text, at the version of ADDRESS below
+  original   an agent that is given only Karpathy's text, at the version of ADDRESS below
+  kit        the agent of a PO: it starts in a workspace the installer has just made, with its rules and its
+             routines, the sources where the kit keeps raw sources. One side is run at a time
   -Agent     the command that starts the agent of this machine in non-interactive mode, as scenarios/run.py
              starts it. {cap} in it stands for what the session may cost: BUILD_CAP, then QUESTIONS_CAP
   -Text      Karpathy's text, when it is already on this machine: it is fetched otherwise. It has no
@@ -20,8 +22,8 @@ The temporary folder is under the home folder there, so Claude Code takes the pe
 
 The wiki answers, not its sources: the questions are asked in a copy of the folder, away from the run, that
 holds no source whole. Left out are every file that holds one, wherever the agent put it and whatever it
-wrote around it, and the history in .git. A summary stays. A session that saw a source whole all the same,
-by its transcript, is no result.
+wrote around it, the history in .git, and the kit's installation record, which gives the folder of the run.
+A summary stays. A session that saw a source whole all the same, by its transcript, is no result.
 
 The folder of a run holds work, where the wiki is built, with the sources and what the agent makes of
 them; asked, the copy the questions were asked in; build and questions, what each session was asked and
@@ -61,7 +63,7 @@ ADDRESS = 'https://gist.githubusercontent.com/karpathy/442a6bf555914893e9891c115
 BUILD_CAP, QUESTIONS_CAP = '1.50', '0.40'
 # A file that holds this much of a source holds it whole.
 WHOLE = 0.8
-TAKE_IN = ('The folder sources holds {count} sources from the work of a Product Owner at Example Bank, numbered in the order they arrived. '
+TAKE_IN = ('The folder {folder} holds {count} sources from the work of a Product Owner at Example Bank, numbered in the order they arrived. '
            'Take them all in, one at a time, in that order. Nobody is there to answer a question of yours.\n')
 ASK = ('This folder holds what is known of the work of a Product Owner at Example Bank. Here are {count} questions of that Product Owner. '
        'Answer them from what you find in this folder, and from nothing else. The original documents are not at hand. When nothing there answers a question, say so. Change no file.\n\n'
@@ -77,11 +79,20 @@ def original(work, text):
     else:
         with urllib.request.urlopen(ADDRESS, timeout=60) as page:
             (work / 'llm-wiki.md').write_bytes(page.read())
-    return 'Build and keep, for this Product Owner, the wiki that llm-wiki.md describes.\n'
+    return 'llm-wiki.md', 'sources'
 
 
-# What each side puts in the folder beside the sources, and what its prompt says before TAKE_IN. #142 adds the kit's.
-SIDES = {'original': original}
+def kit(work, text):
+    """A workspace as the installer makes it, its routines where the agent of the head of this file finds them."""
+    output, code = scenarios.run_kit(scenarios.INSTALLER, '-Workspace', work, '-SkillsFolder', work / '.claude' / 'skills')
+    if code:
+        raise RuntimeError(f'the kit did not install: {output}')
+    return 'AGENTS.md', 'raw'
+
+
+# What each side puts in the empty folder of the run. It gives the two names its prompt says: the file that describes the wiki, and the folder of the sources.
+SIDES = {'original': original, 'kit': kit}
+BUILD = 'Build and keep, for this Product Owner, the wiki that {described} describes.\n'
 
 
 # --- The marks ----------------------------------------------------------------------------------
@@ -161,10 +172,10 @@ def texts_under(folder):
 
 
 def out_of_reach(work):
-    """What the questions are asked without: the history, and each file that holds a source whole."""
+    """What the questions are asked without: the history, the installation record, and each file that holds a source whole."""
     sources = texts_under(HERE / 'sources')
-    history = [path.relative_to(work).as_posix() for path in sorted(work.rglob('.git'))]
-    return history + [name for name, text in texts_under(work).items() if held_whole(sources, text)]
+    away = [path.relative_to(work).as_posix() for name in ('.git', 'po-kit-installation.json') for path in sorted(work.rglob(name))]
+    return away + [name for name, text in texts_under(work).items() if held_whole(sources, text)]
 
 
 def shown(transcript):
@@ -236,8 +247,10 @@ def run(args):
     if not (folder / 'build' / 'done.json').exists():
         if work.exists():
             raise RuntimeError(f'the wiki in {work} was not finished: start again in a new folder')
-        shutil.copytree(HERE / 'sources', work / 'sources')
-        prompt = SIDES[side](work, options['-text']) + TAKE_IN.format(count=len(list((work / 'sources').iterdir())))
+        work.mkdir(parents=True)
+        described, sources = SIDES[side](work, options['-text'])
+        shutil.copytree(HERE / 'sources', work / sources, dirs_exist_ok=True)
+        prompt = BUILD.format(described=described) + TAKE_IN.format(folder=sources, count=len(list((HERE / 'sources').iterdir())))
     cost = {'build': session(folder, 'build', work, prompt, agent, BUILD_CAP)}
     questions = json.loads(scenarios.read_text(HERE / 'questions.json'))
     asked = '\n'.join(f'{number}. {each["question"]}' for number, each in enumerate(questions, 1))

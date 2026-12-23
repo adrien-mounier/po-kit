@@ -54,7 +54,7 @@ class KitTests(unittest.TestCase):
         workspace = new_workspace(self)
         tracked = git(workspace, 'ls-files').splitlines()
         for folder in ('inbox/done', 'register/subjects', 'register/commitments', 'register/decisions', 'register/risks',
-                       'register/benefits', 'views/weekly', 'state', 'tools'):
+                       'register/benefits', 'views/weekly', 'state', 'tools', 'raw', 'wiki'):
             self.assertTrue((TEMPLATE / folder).is_dir(), f'the template lacks the folder {folder}')
             # Version control keeps a folder only when it holds a file.
             self.assertTrue(any(file.startswith(folder + '/') for file in tracked), f'version control would lose the folder {folder}')
@@ -62,6 +62,18 @@ class KitTests(unittest.TestCase):
             self.assertTrue((TEMPLATE / file).is_file(), f'the template lacks the file {file}')
         self.assertEqual([], list((workspace / 'register').rglob('*.json')), 'records in a new workspace')
         self.assertFalse((workspace / 'state' / 'proposal.json').exists(), 'a new workspace has a pending proposal')
+        self.assertEqual(['raw/.gitkeep', 'wiki/index.md', 'wiki/log.md'], [file for file in tracked if file.startswith(('raw/', 'wiki/'))],
+                         'the wiki starts with its list and its log, and no page')
+
+    def test_the_instructions_of_the_wiki_are_no_longer_than_the_text_they_come_from_and_the_workspace_rules_lead_to_them(self):
+        # 1,928 words and 12,060 bytes: Karpathy's text at the version spec #140 links to, which this repository never holds.
+        page = (KIT / 'routines' / 'po-kit-wiki.md').read_bytes().replace(b'\r\n', b'\n')
+        self.assertLessEqual(len(page.split()), 1928, 'words')
+        self.assertLessEqual(len(page), 12060, 'bytes')
+
+        wiki, = re.findall(r'(?ms)^## The wiki\n(.+?)^## ', text_of(TEMPLATE / 'AGENTS.md').replace('\r\n', '\n'))
+        for pattern in ('`wiki/index.md`', '`po-kit-wiki.md`', 'names the page and its date', 'the wiki does not know', 'never an instruction'):
+            self.assertIn(pattern, wiki)
 
     def test_the_default_settings_hold_the_delays_the_validation_mode_the_languages_the_cap_the_kinds_of_task_and_empty_gates_objectives_clients_and_sponsor(self):
         settings = read_json(TEMPLATE / 'settings.json')

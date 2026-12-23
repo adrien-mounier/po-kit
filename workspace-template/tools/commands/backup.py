@@ -63,7 +63,7 @@ HISTORY = 'history.bundle'
 # The history a backup holds: the last commit, every branch and every tag.
 REFS = ('HEAD', '--branches', '--tags')
 # Where a workspace keeps its own files: a folder that holds one of them is no folder of messages.
-OWN_FOLDERS = ('register', 'inbox', 'state', 'views', 'tools')
+OWN_FOLDERS = ('register', 'inbox', 'raw', 'wiki', 'state', 'views', 'tools')
 # The folders the kit makes in a workspace: one that has the name of an outside folder is never asked about.
 KIT_FOLDERS = (*OWN_FOLDERS, *(f'register/{kind}' for kind in ('benefits', 'commitments', 'decisions', 'risks', 'subjects')), 'inbox/done',
                'outbox', 'outbox/tracker', 'templates', *(f'views/{kind}' for kind in ('intake', 'steering', 'weekly')),
