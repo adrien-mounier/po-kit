@@ -14,7 +14,7 @@ skip how many "times"; a skip with no day is a question not asked yet. A questio
 asked in this workspace. "tour" says whether the first daily review of the workspace is the PO's tour,
 during which nothing is due. A question the settings answer, by a backup place or by working hours other
 than the template's, is not asked. A workspace made before the kit asked these questions has no such file: only
-the backup is due there, once, from its first daily review after the update.
+the backup is due there, once, from its first daily review after the update. None is due in a practice workspace.
 
 "tools_known" lists the names newtools was ever given: a tool in it, or in connections.json, is new no more.
 A tool that appears after the PO answered or skipped the question on the tools is offered once; none is to a
@@ -22,7 +22,7 @@ PO who wants none. A workspace that never asked that question has its first look
 """
 import json
 
-from register import field, read_json, say, stop, text_lines, text_of, write_json
+from register import field, is_practice, read_json, say, stop, text_lines, text_of, write_json
 
 # What each question is about, the question as the agent asks it, and where its answer goes before it is recorded here.
 QUESTIONS = {
@@ -83,7 +83,7 @@ def run(r):
     path = r.workspace / 'state' / 'install-questions.json'
     kept = read_json(path) if path.exists() else MADE_BEFORE
     questions = kept['questions']
-    due = [name for name in QUESTIONS if questions.get(name, {}).get('state') == 'skipped' and questions[name]['times'] < 2
+    due = [name for name in QUESTIONS if not is_practice() and questions.get(name, {}).get('state') == 'skipped' and questions[name]['times'] < 2
            and name not in filled(r.settings) and (not kept['tour'] or tour_held(r))]
     if not r.arguments:
         for name in due:
@@ -99,7 +99,7 @@ def run(r):
             assumed = ' and '.join(f"{period['from']} to {period['to']}" for period in hours)
             say(f'The PO has not given their working hours: when you propose the day, say that you assume the working hours {assumed}, '
                 'so that they can correct it in a word.')
-        if not open_question(questions) and questions.get('tools', {}).get('state') != 'declined':
+        if not is_practice() and not open_question(questions) and questions.get('tools', {}).get('state') != 'declined':
             say('A tool connected to you since is another matter: look at the names of your tools as the reference po-kit-connected-tools.md, beside the '
                 'routines, says, then run installquestions newtools with the name of each useful one: it says which to offer the PO.')
         return
