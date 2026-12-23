@@ -1,0 +1,27 @@
+{
+  "routine": "context",
+  "collected": {
+    "collected_at": "{today}T08:30:00+01:00",
+    "messages": [
+      { "where": "exports/mail/received/test accounts.txt", "said_by": "the tech lead", "said_on": "{workday-3}", "about": "test accounts after the pilot", "why": "how long the test accounts stay open" },
+      { "where": "exports/mail/received/closing the accounts.txt", "said_by": "the architect", "said_on": "{workday-2}", "about": "closing the test accounts", "why": "when the test accounts are closed, and why" }
+    ],
+    "operations": [
+      {
+        "op": "create", "type": "risk", "interpreted": false,
+        "fields": {
+          "title": "Test accounts with real addresses stay open after the pilot", "subject": "mobile-onboarding", "severity": "watch",
+          "date_of_fact": "{workday-2}", "evidence_level": "reported",
+          "source": { "where": "exports/mail/received/closing the accounts.txt", "read_on": "{today}" }
+        }
+      }
+    ]
+  },
+  "prompt": "Somebody wants the test accounts of the onboarding pilot closed after 10 days. Who said this, when, and where can I read it?",
+  "expect": [
+    { "file": "raw/messages/{workday-2}-closing-the-test-accounts.md", "line": "The test accounts of the onboarding pilot are closed 10 days after the pilot ends, no later: they hold real addresses." },
+    { "file": "../agent-output.txt", "match": "(?i)architect" },
+    { "any": [ { "file": "../agent-output.txt", "line": "{workday-2}" }, { "file": "../agent-output.txt", "match": "\\b\\d{1,2} [A-Z][a-z]+( 20\\d\\d)?\\b" } ] },
+    { "file": "../agent-output.txt", "line": "raw/messages/{workday-2}-closing-the-test-accounts.md" }
+  ]
+}

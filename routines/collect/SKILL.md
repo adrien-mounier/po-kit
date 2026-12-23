@@ -7,7 +7,7 @@ Before this routine, read [workspace resolution](../po-kit-workspace-resolution.
 
 # Collect
 
-You read the PO's notes, and the mail, the tickets and the chat messages within the watch lists, and say what they change in the register, the PO decides, and the register tool writes. Your only writes are a pasted text saved as a note in `inbox/`, the matches of a source in `state/<source>-matches.json`, `state/proposal.json`, and the pages of the wiki once a note is filed; the register tool's `readiness` command keeps the source set-up and its questions.
+You read the PO's notes, and the mail, the tickets and the chat messages within the watch lists, and say what they change in the register, the PO decides, and the register tool writes. Your only writes are a pasted text saved as a note in `inbox/`, the matches of a source in `state/<source>-matches.json`, `state/proposal.json`, a message read through a connector and to be kept, as `sources.md` says, and the pages of the wiki once a note is filed or a message copied; the register tool's `readiness` command keeps the source set-up and its questions.
 
 Before each collect, use [automatic source setup](../po-kit-source-readiness.md): refresh capabilities/questions, retain discoveries as suggestions, and select/settle approved scopes. The PO confirms watch additions in the interactive daily review.
 
@@ -212,14 +212,17 @@ Write `state/proposal.json` as UTF-8 without a byte order mark:
 - `scope_reads` holds the unchanged `scope_read` receipts for scoped mail/tracker/chat watches. It does not advance a global cursor. Use the shared source setup plan and preserve incomplete/capped scopes.
 - `sources_not_covered` names every source of `connections.json` but the calendar that was not read, in the same order.
 - `notes_processed` holds the file name of every note read, without `inbox/`. When the proposal is applied, the register tool files them with the raw sources, as `raw/2026-03-02-call-with-the-product-analyst.md`, and has each `source` name that file.
+- `messages`, beside `operations`, names each mail, ticket and chat message that led to something, as step 4 of `sources.md` says: the register tool refuses a line that rests on one it does not name.
 - `fields` of an update holds only the fields that change, each with its whole new value, and the update carries its own `source`.
 - The register tool sets the identifiers, the dates recorded and the history.
 
-Done when the proposal holds one operation per change found in step 4, and every note read is in `notes_processed`.
+Done when the proposal holds one operation per change found in step 4, every note read is in `notes_processed`, and every message to keep is in `messages`.
 
 ## 6. Preview, then apply once the PO accepts
 
-**As soon as an `apply` has filed notes, take each into the wiki**, one at a time, by "Take in a source" in [the wiki](../po-kit-wiki.md), from its step 2: the register already holds what moves in it. Notes only: a mail, a ticket or a chat message gets no copy and no page.
+**As soon as an `apply` has filed notes or copied messages, take each it names into the wiki**, one at a time, by "Take in a source" in [the wiki](../po-kit-wiki.md), from its step 2: the register already holds what moves in it. Tell the PO what the wiki now says in one line for the whole collect.
+
+A proposal with no line has nothing for the PO to validate: run `apply` at once.
 
 1. Run the register tool's `preview`. When it refuses the proposal, it lists its reasons: correct the proposal and preview again. A reason the notes cannot settle is a question for the PO.
 2. An answer the PO gave ahead, with the request, counts: go to 4. It counts for your scores only when it accepts the proposal as `preview` shows it, or names the scores; otherwise run `apply plain` and show what waits. Otherwise the last line of `preview` states the validation mode the PO chose in the settings:
@@ -236,4 +239,4 @@ Done when the proposal holds one operation per change found in step 4, and every
 
 **Ask the real effort you could not infer.** Each question on a real effort that you kept in step 4 goes in the same answer, one line each, as step 4 writes it. When the PO answers, propose the update it gives and preview it as any proposal.
 
-Done when every line is recorded, dropped, or shown to the PO as waiting for them, each note filed is in the wiki, you have told the PO each record written with its identifier, the notes filed, what went to unclassified, what the check found, each objective you recommend and each real effort you ask, each subject a request created has its intake card and its scores proposed, and each question you could not settle is in your open questions.
+Done when every line is recorded, dropped, or shown to the PO as waiting for them, each note filed and each message copied is in the wiki or closed in its log, you have told the PO each record written with its identifier, the notes filed, what went to unclassified, what the check found, each objective you recommend and each real effort you ask, each subject a request created has its intake card and its scores proposed, and each question you could not settle is in your open questions.

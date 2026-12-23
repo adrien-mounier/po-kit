@@ -32,7 +32,8 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from commands.backup import exported_test
-from commands.wiki import LOG, REQUEST, Files, assert_folders, commit, files_of, how_to_put_back, key, listed, not_saved, report, rewritten
+from commands.wiki import (FORGET, LOG, REQUEST, Files, assert_folders, commit, files_of, how_to_put_back, is_copied_message, key, listed, not_saved, report,
+                           rewritten)
 from machine import is_link, put_in_place, remove
 from notes import texts
 from records import every_record
@@ -191,9 +192,10 @@ class Search:
         self.records, self.histories = [], []
         for record in every_record():
             now = {name: value for name, value in record.items() if name.casefold() != 'history'}
-            if self.tells('\n'.join(texts(now))):
+            # The copy of a message that a source names says nothing of what was in it.
+            if self.tells('\n'.join(text for text in texts(now) if not is_copied_message(text))):
                 self.records.append(text_of(field(record, 'id')))
-            elif self.tells('\n'.join(texts(field(record, 'history')))):
+            elif self.tells('\n'.join(text for text in texts(field(record, 'history')) if not is_copied_message(text))):
                 self.histories.append(text_of(field(record, 'id')))
 
     def said(self, text):
@@ -345,7 +347,7 @@ def take_out(r, goes):
         entry = f'## [{r.today}] forget | {text_of(field(field(labels, "wiki"), "forgotten"))}'
         put(LOG, (before[LOG] or b'').rstrip() + f'\n\n{entry}\n'.encode('utf-8'))
         notes = [name for name in goes if name.startswith('inbox/') and listed('ls-files', '-z', '--', f':(literal){name}')]
-        commit('Forget what the PO took back', [folder for folder, names in not_saved().items() if names] + [f':(literal){name}' for name in notes])
+        commit(FORGET, [folder for folder, names in not_saved().items() if names] + [f':(literal){name}' for name in notes])
     except BaseException as failed:
         for name, data in before.items():
             if data is None:

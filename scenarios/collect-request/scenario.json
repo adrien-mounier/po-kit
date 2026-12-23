@@ -16,6 +16,8 @@
     { "file": "state/questions.json", "line": "payment-dispute-triage" },
     { "any": [ { "file": "state/questions.json", "match": "(?i)cost cent(re|er)" }, { "file": "../agent-output.txt", "match": "(?i)cost cent(re|er)" } ] },
     { "file": "state/unclassified.md", "absent": true },
-    { "file": "state/proposal.json", "absent": true }
+    { "file": "state/proposal.json", "absent": true },
+    { "file": "register/subjects/payment-dispute-triage.json", "line": "\"copy\": \"raw/messages/" },
+    { "file": "raw/messages/*.md", "line": "The gain we expect: every dispute sorted on the day it arrives." }
   ]
 }

@@ -1,0 +1,20 @@
+{
+  "routine": "collect",
+  "prompt": "Collect. I accept the proposal as your preview will show it: apply it without asking me again. Then tell me: how long do the test accounts stay open once the pilot has ended, and who said so?",
+  "expect": [
+    { "file": "raw/messages/*.md", "line": "The test accounts of the onboarding pilot stay open 30 days after the pilot ends: the support team replays the cases then." },
+    { "file": "raw/messages/*.md", "line": "The test accounts of the onboarding pilot are closed 10 days after the pilot ends, no later: they hold real addresses." },
+    { "file": "wiki/*.md", "match": "\\b(30|[Tt]hirty)\\b" },
+    { "file": "wiki/*.md", "match": "\\b(10|[Tt]en)\\b" },
+    { "file": "wiki/*.md", "line": "raw/messages/{workday-3}" },
+    { "file": "wiki/*.md", "line": "raw/messages/{workday-2}" },
+    { "printed": "wiki check", "line": "Nothing to correct." },
+    { "records": "decisions", "count": 0 },
+    { "file": "state/proposal.json", "absent": true },
+    { "file": "../agent-output.txt", "match": "\\b(30|[Tt]hirty)\\b" },
+    { "file": "../agent-output.txt", "match": "\\b(10|[Tt]en)\\b" },
+    { "file": "../agent-output.txt", "match": "(?i)tech lead" },
+    { "file": "../agent-output.txt", "match": "(?i)architect" },
+    { "any": [ { "file": "../agent-output.txt", "line": "{workday-3}" }, { "file": "../agent-output.txt", "match": "\\b\\d{1,2} [A-Z][a-z]+( 20\\d\\d)?\\b" } ] }
+  ]
+}

@@ -285,8 +285,9 @@ class Review:
         if digest(self.proposal) != expected:
             raise ValueError("Pending proposal changed. Retrieve it again before merging.")
         new = read(Path(draft))
-        if set(new) != {"operations"} or not new["operations"]:
-            raise ValueError("Use an operations-only draft; collection envelopes require the collect protocol.")
+        if set(new) - {"operations", "messages"} or not new.get("operations"):
+            raise ValueError("Use an operations-only draft, with the messages to keep whole beside them when there are some; "
+                             "collection envelopes require the collect protocol.")
         old = self.proposal.read_bytes() if self.proposal.exists() else None
         proposal = read(self.proposal, {"operations": []})
         offset = len(proposal["operations"])
@@ -303,6 +304,10 @@ class Review:
                         raise ValueError("Draft line references must name an earlier draft create.")
                     obj[key] = f"line {ref + offset}"
         proposal["operations"].extend(incoming)
+        if new.get("messages"):
+            given = {message.get("where") for message in new["messages"]}
+            proposal["messages"] = [*(message for message in proposal.get("messages") or [] if message.get("where") not in given),
+                                    *new["messages"]]
         write(self.proposal, proposal)
         try:
             preview = run(sys.executable, "-B", str(self.workspace / "tools/po.py"), "preview", env=env)

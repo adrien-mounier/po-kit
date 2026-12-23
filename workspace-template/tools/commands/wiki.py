@@ -7,7 +7,7 @@
                  raw sources that neither a page nor the log names, which are items left halfway, the
                  dates a page repeats from a record it cites, and the raw sources changed or deleted since they were
                  saved. It ends with a failure code for these last only.
-                 It says too when the weekly check, which the agent makes, is due: a week after the last entry
+                 It says too when the weekly check, which the agent makes when the PO asks, is due: a week after the last entry
                  "check" of the log, or after its first entry when it has none.
     wiki forget  shows what the PO takes back, by the request state/forget.json, and writes nothing; followed by the
                  fingerprint it printed, takes it out of the raw sources for good (tools/forget.py).
@@ -50,6 +50,8 @@ LIST, LOG, OVERVIEW = 'wiki/index.md', 'wiki/log.md', 'wiki/overview.md'
 SMALL_WORDS = set('a an and by for from in of on the to with au aux d de des du en et l la le les ou par pour sur un une'.split())
 # What the PO asked to forget, while it is not done.
 REQUEST = 'state/forget.json'
+# What the commit that does it is called, by which copies.py knows a message the PO had forgotten.
+FORGET = 'Forget what the PO took back'
 # A hidden file is no raw source and no page: the mark, a Mac's .DS_Store, the settings of Obsidian.
 NOT_HIDDEN = (':(exclude,glob)**/.*', ':(exclude,glob)**/.*/**')
 
@@ -131,9 +133,9 @@ def save():
 
 def not_saved():
     """What changed in each of the two folders since they were saved."""
-    # Beside a path left out, git lists the folders it ignores elsewhere too, as state/daily-review.
+    # Beside a path left out, git lists the folders it ignores too, as state/daily-review elsewhere, and a hidden one.
     return {folder: [name for name in listed('status', '--porcelain', '--untracked-files=all', '--ignored=matching', '--no-renames', '-z', '--', folder, *NOT_HIDDEN)
-                     if name[3:].startswith(f'{folder}/')] for folder in FOLDERS}
+                     if name[3:].startswith(f'{folder}/') and '/.' not in name[3:]] for folder in FOLDERS}
 
 
 def rewritten():
@@ -434,7 +436,7 @@ def check(today):
     if due and due <= today:
         # First, and with the number of pages: an agent took the faults below for the whole check, and read no other page.
         pages = len(pages_there())
-        say(f'The weekly check of the wiki is due, since {due}, for the end of a daily or when the PO asks. What follows is only what a program sees: '
+        say(f'The weekly check of the wiki is due, since {due}, for when the PO says "check the wiki". What follows is only what a program sees: '
             f'to find what pages contradict, you read all {pages}, side by side. Its entry in the log opens with `## [{today}] check | `.')
     report()
     if due and due > today:

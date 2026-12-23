@@ -262,10 +262,12 @@ class OfferTests(OlderCase):
 
         self.assertRegex(said, r'Offer the PO, once: .*\b7 notes\b.* most recent first')
         self.assertIn('"take in my older notes"', said)
-        for _ in range(2):
-            said = self.asked(workspace)
-            self.assertNotIn('Offer the PO', said)
-            self.assertIn('Do not offer the PO to fill the wiki', said)
+        self.assertNotIn('from before the wiki', self.asked(workspace))
+        kept = workspace / 'state' / 'install-questions.json'
+        write_file(kept, re.sub(r'("older_notes_offered": ")[^"]+', r'\g<1>2026-01-05', kept.read_text(encoding='utf-8')))
+        said = self.asked(workspace)
+        self.assertNotIn('Offer the PO', said)
+        self.assertIn('Do not offer the PO to fill the wiki', said)
         self.assertIn('0 taken in, 7 left', self.older(workspace), 'the PO can ask at any time')
 
     def test_there_is_no_offer_in_a_new_workspace_nor_without_a_note_left_nor_in_the_example_nor_while_the_wiki_waits(self):

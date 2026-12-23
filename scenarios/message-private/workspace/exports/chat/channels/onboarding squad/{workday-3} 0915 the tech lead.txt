@@ -1,0 +1,5 @@
+Channel: onboarding squad
+From: the tech lead
+Date: {workday-3}T09:15:00+01:00
+
+The test accounts of the onboarding pilot: I will create them by {workday+10}.

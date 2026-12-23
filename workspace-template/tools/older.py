@@ -31,8 +31,9 @@ from register import WORKSPACE, Stop, field, is_iso_date, read_all_text, say, st
 BATCH = 5
 DONE = 'inbox/done'
 DAY = r'(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)'
-# How a wiki was kept, by the names of its files: they come last, so that its first batch is about the work.
-KEEPING = {'agents', 'claude', 'gemini', 'index', 'log', 'readme', 'schema'}
+# How a wiki was kept, by the names of its files, these or one all in capitals, as an agent's rules are named: they come last,
+# so that its first batch is about the work.
+KEEPING = {'agents', 'index', 'log', 'readme', 'schema'}
 # A folder of more files is somebody's whole work, not a wiki; a larger file is no page.
 MOST_FILES, MOST_BYTES = 3000, 1_000_000
 # How many names a line gives.
@@ -87,7 +88,11 @@ def left_of(sources, today):
             known.add(readable[name])
             left[name] = day_of(name, sources[name], today)
     recent_first = sorted(left.items(), key=lambda one: one[1][0], reverse=True)
-    return len(taken), sorted(recent_first, key=lambda one: one[0].startswith(f'{OLDER}/') and Path(one[0]).stem.casefold() in KEEPING)
+    return len(taken), sorted(recent_first, key=lambda one: one[0].startswith(f'{OLDER}/') and is_of_the_keeping(Path(one[0]).stem))
+
+
+def is_of_the_keeping(stem):
+    return stem.casefold() in KEEPING or stem.isupper()
 
 
 def day_of(name, text, today):

@@ -12,7 +12,8 @@
       "required": true,
       "fields": {
         "where": { "type": "text", "required": true },
-        "read_on": { "type": "date", "required": true }
+        "read_on": { "type": "date", "required": true },
+        "copy": { "type": "text", "left_out_when_empty": true }
       }
     },
     "objectives": { "type": "list", "items": { "type": "integer", "allowed_from": "objectives.number" } },
@@ -34,7 +35,8 @@
             "required": true,
             "fields": {
               "where": { "type": "text", "required": true },
-              "read_on": { "type": "date", "required": true }
+              "read_on": { "type": "date", "required": true },
+              "copy": { "type": "text", "left_out_when_empty": true }
             }
           }
         }

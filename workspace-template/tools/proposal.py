@@ -29,7 +29,8 @@ source of the new record: the status "superseded", and the identifier of the new
 "superseded_by". Only the register tool does this: a proposal neither gives that status nor updates a
 superseded record.
 
-The collect a proposal may hold beside its lines is collect.py's. A command imports it after
+The source of a line may name the copy of its message among the raw sources, "copy". The collect a proposal
+may hold beside its lines is collect.py's, and the messages it asks to keep whole copies.py's. A command imports it after
 register: import proposal. Standard library only.
 """
 import os
@@ -38,6 +39,7 @@ import re
 from register import (SPACE, TOOLS, assert_register_committed, assign, differs, field, holds, matches, piped, ps_json, read_json, stop,
                       text_of, trim, truthy)
 import collect
+import copies
 import records
 from records import format_value
 import views
@@ -263,6 +265,19 @@ def check_owner(fields):
     return []
 
 
+def messages_asked():
+    """The messages the pending proposal asks to keep whole."""
+    asked = records.member(read_json(collect.PROPOSAL), 'messages')
+    return [message for message in asked if message is not None] if isinstance(asked, list) else asked
+
+
+def without_copy(value):
+    """A record or a source without the copy it names: the PO reads where the original is."""
+    if not isinstance(value, dict):
+        return value
+    return {name: without_copy(held) if name.casefold() == 'source' else held for name, held in value.items() if name.casefold() != 'copy'}
+
+
 def pending_proposal(r):
     """The operations of the pending proposal, validated in full. Any problem refuses the proposal
     whole: the run ends with the reasons and a failure code, and nothing is written."""
@@ -278,8 +293,13 @@ def pending_proposal(r):
         reasons.append('The proposal is not valid JSON written as UTF-8.')
     if not reasons:
         reasons += [f'{reason}.' for reason in collect.check_pending_collect(r)]
-    if not reasons and not truthy(operations) and not collect.pending_collect():
-        reasons.append('The proposal holds no operation and settles no collect.')
+    if not reasons:
+        messages = messages_asked()
+        if not truthy(operations) and not collect.pending_collect() and not messages:
+            reasons.append('The proposal holds no operation and settles no collect.')
+        reasons += [f'{reason}.' for reason in copies.problems(r, messages, operations)]
+        if not reasons and collect.pending_collect():
+            reasons += [f'{reason}.' for reason in copies.not_named(r, messages, operations)]
 
     superseded = {}
     for line, operation in enumerate(operations, 1):
@@ -304,6 +324,11 @@ def pending_proposal(r):
             problems += check_superseding(operation, line, superseded)
         if isinstance(get('fields'), dict):
             problems += check_owner(get('fields'))
+        for copy in dict.fromkeys(trim(text_of(field(source, 'copy'))) for source in copies.sources_of(operation)):
+            if copy and not copies.is_there(copy):
+                problems.append(f"'{copy}' is no message copied among the raw sources")
+        if copies.holds_secret(operation):
+            problems.append('it holds a password or an access key, which is kept nowhere: leave it out')
         reasons += [f'Line {line}: {problem}.' for problem in problems]
     # The error rules of the check guard the door: the result of a proposal breaks none of them.
     if not reasons and truthy(operations):
@@ -328,13 +353,13 @@ def preview(r):
             found = find_proposed_record(field(operation, 'id'), number, operations)
             type_name, fields = found['type'], found['record']
             details = ([f"record: {text_of(field(operation, 'id'))}"] + [records.format_change(change) for change in changes(found, field(operation, 'fields'))]
-                       + [f"source of the change: {format_value(field(operation, 'source'))}"])
+                       + [f"source of the change: {format_value(without_copy(field(operation, 'source')))}"])
         else:
             details = []
             if truthy(field(fields, 'supersedes')):
                 old = records.find_record(text_of(field(fields, 'supersedes'))) or {}
                 details.append(f"supersedes: {text_of(field(fields, 'supersedes'))} ({text_of(old.get('type'))}: {format_value(field(old.get('record'), 'title'))})")
-            details.append(records.format_fields(fields, ('title', 'subject', 'evidence_level', 'supersedes')))
+            details.append(records.format_fields(without_copy(fields), ('title', 'subject', 'evidence_level', 'supersedes')))
         # A line that adds to a watch list says so, and what following a person opens in chat.
         added = watch_added(operation, operations)
         if added:

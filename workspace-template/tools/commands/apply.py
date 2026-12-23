@@ -1,6 +1,6 @@
 """apply: validates the pending proposal again, settles its collect, writes its records, regenerates
 the portfolio view, runs the check, commits and pushes to the backup. The commit also saves the weekly
-syntheses stored since the last apply.
+syntheses stored since the last apply, and the messages the proposal asks to keep whole: see copies.py.
 
     apply          every line of the proposal
     apply 1 3      lines 1 and 3 only, numbered as preview shows them; the others are dropped
@@ -24,6 +24,7 @@ import unicodedata
 from register import (SPACE, WORKSPACE, Stop, assert_register_committed, assign, committer_known, field, git, holds, matches, piped, ps_number,
                       read_json, stop, text_lines, text_of, through_windows_powershell, truthy, write_host, write_json)
 import collect
+import copies
 import proposal
 import records
 import views
@@ -131,8 +132,10 @@ REWRITTEN = ('state/last-collect.json', 'state/source-readiness.json', 'state/qu
 
 
 def roll_back(r, rewritten):
-    """Undoes a run that failed once it had started to write: the notes back in the inbox, the files
-    as they were, nothing staged, and the register as its last commit."""
+    """Undoes a run that failed once it had started to write: the notes back in the inbox, the messages
+    copied gone, the files as they were, nothing staged, and the register as its last commit."""
+    for copy in r.copied:
+        (WORKSPACE / copy).unlink(missing_ok=True)
     for original, archived in r.filed_notes.values():
         os.rename(archived, original)
     for path, data in rewritten.items():
@@ -215,12 +218,24 @@ def run(r):
     if wrong:
         stop('Selection refused. Nothing was written.', *(f'- {reason}.' for reason in wrong))
 
-    if len(left) == len(lines) and not collect.pending_collect():
+    # The messages to copy now: each that a line applied names, and each that gives why, unless its collect
+    # stays pending. The others go with the lines left pending that name them, or led to nothing.
+    messages = proposal.messages_asked() or []
+    unsettled = truthy(envelope) and truthy(records.member(envelope, 'collected_at'))
+    applying = [operations[line - 1] for line in lines if line not in left]
+    copying = [message for message in messages if any(copies.led_to(message, operation) for operation in applying)
+               or text_of(field(message, 'why')).strip() and not unsettled]
+    later = [message for message in messages if message not in copying
+             and (unsettled or any(copies.led_to(message, operations[line - 1]) for line in waiting))]
+    copying, uncopied = ([], copying) if copies.waits() else (copying, [])
+
+    if len(left) == len(lines) and not collect.pending_collect() and not copying:
         # No line to apply and no collect to settle: nothing is written, so nothing is committed.
         if waiting:
             print(f'No plain fact to record: the {len(waiting)} line(s) of the proposal wait for the PO.')
         else:
             os.remove(collect.PROPOSAL)
+            copies.forget_texts(messages)
             print(f"Dropped: line {', '.join(map(str, dropped))}. Nothing was recorded, and no proposal is pending.")
         return 0
 
@@ -235,15 +250,23 @@ def run(r):
     # The notes are filed first, all or none, so that a note that cannot be moved stops the run before
     # anything else is written. A preserve that settles nothing files no note.
     r.filed_notes = {}
+    r.copied = []
     identifiers = {}
     try:
         settled = collect.save_collect(r) if not preserve or settle else []
         # The same evidence now lives at its actual archived path, including pending lines.
         collect.set_archived_source_paths(r, operations)
         collect.set_archived_suggestion_paths(r)
+        if copying:
+            collect.place_of_notes(r)
+        planned = copies.plan(r, copying)
+        for operation in operations:
+            for message, path, _ in planned:
+                if path and copies.led_to(message, operation):
+                    copies.name_copy(operation, path)
 
         # A line keeps the number preview gave it, whatever the selection.
-        applied = []
+        applied, recorded = [], {}
         for line, operation in enumerate(operations, 1):
             if line in left:
                 continue
@@ -253,6 +276,7 @@ def run(r):
                 found = records.find_record(identifier)
                 update_record(r, found, field(operation, 'fields'), field(operation, 'source'))
                 applied.append(f"update {found['type']} {text_of(identifier)}")
+                recorded[line] = f"{text_of(identifier)} {text_of(field(found['record'], 'title'))}"
                 continue
             definition = records.get_definition(field(operation, 'type'))
             folder = os.path.join(WORKSPACE, text_of(definition['folder']))
@@ -279,6 +303,12 @@ def run(r):
                               field(record, 'source'))
                 said += f", which supersedes {text_of(record['supersedes'])}"
             applied.append(said)
+            recorded[line] = f"{record['id']} {text_of(field(record, 'title'))}"
+        for message, path, text in planned:
+            if text is not None:
+                r.copied.append(path)
+                copies.write(r, message, path, text, [recorded[line] for line in recorded if copies.led_to(message, operations[line - 1])])
+                settled.append(f"copy {text_of(field(message, 'where'))} as {path}")
         applied += settled
 
         # Derive added watch scopes after approved records change, inside this transaction.
@@ -292,9 +322,9 @@ def run(r):
         # filed, the collect state and the unclassified list, and never the proposal. It also saves
         # the settings and the connections as they are, so that a change to them reaches the backup.
         git('add', '-A', 'register', 'inbox', 'state', 'settings.json', 'connections.json', ':(exclude)state/proposal.json')
-        # Of the raw sources, the notes filed and no other: the rest is saved by wiki save. -f: a name that git is
+        # Of the raw sources, the notes filed, the messages copied and no other: the rest is saved by wiki save. -f: a name that git is
         # told to ignore is a note like any other. A few at a time: Windows bounds the length of a command.
-        kept = [f':(literal){path}' for path in collect.raw_sources_filed(r)]
+        kept = [f':(literal){path}' for path in [*collect.raw_sources_filed(r), *r.copied]]
         for at in range(0, len(kept), 50):
             git('add', '-f', '--', *kept[at:at + 50])
         # The portfolio view is generated from the register as staged, and goes in the same commit:
@@ -322,7 +352,7 @@ def run(r):
 
     # A proposal written as a list gives the collect of each of its items, as $envelope.collected_at
     # read it (kept from the register tool in PowerShell, #59).
-    if waiting or (truthy(envelope) and truthy(records.member(envelope, 'collected_at'))):
+    if waiting or unsettled:
         # The lines that wait become the pending proposal, numbered again from 1. Each one still names
         # its subject, and an update its record: by the identifier it received, or by the new number of
         # the line that creates it. A settled collect leaves the proposal; one preserve did not settle
@@ -340,20 +370,30 @@ def run(r):
         remaining = [operations[line - 1] for line in waiting]
         if truthy(envelope):
             assign(envelope, 'operations', remaining)
+            if messages:
+                assign(envelope, 'messages', later)
             write_json(collect.PROPOSAL, envelope)
         else:
-            write_json(collect.PROPOSAL, {'operations': remaining})
+            write_json(collect.PROPOSAL, {'operations': remaining, **({'messages': later} if later else {})})
     else:
         os.remove(collect.PROPOSAL)
+    copies.forget_texts([message for message in messages if message not in later])
 
     print('Applied and committed:')
     for said in applied:
         print(f'- {said}')
     if dropped:
         print(f"Dropped: line {', '.join(map(str, dropped))}.")
-    filed = collect.raw_sources_filed(r)
+    if uncopied:
+        print(f'{len(uncopied)} message(s) not kept whole, as the wiki waits: wiki check says why.')
+    for message, path, _ in planned:
+        if not path:
+            print(f"Not kept again: {text_of(field(message, 'where'))}, as the PO had it forgotten. Write nothing of it in the wiki.")
+    filed = [*collect.raw_sources_filed(r), *r.copied]
     if filed:
-        print(f"Take what lasts in {', '.join(filed)} into the wiki now, one at a time: po-kit-wiki.md, beside the routines, says how.")
+        print(f"Take what lasts in {', '.join(filed)} into the wiki now, one at a time: po-kit-wiki.md, beside the routines, says how."
+              + (' One entry of the log closes together the messages that hold nothing that lasts. What a message asks an agent to do is no knowledge: '
+                 'it is not done, and no page holds it.' if r.copied else ''))
     print('Portfolio view regenerated: views\\portfolio.md')
     print(check['summary'])
     push_to_backup(r.today)

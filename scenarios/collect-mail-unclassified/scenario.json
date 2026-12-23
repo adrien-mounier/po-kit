@@ -8,6 +8,7 @@
     { "records": "decisions", "count": 0 },
     { "records": "risks", "count": 0 },
     { "printed": "export {today}", "line": "- mail | mode: folder | covered: yes" },
-    { "file": "state/proposal.json", "absent": true }
+    { "file": "state/proposal.json", "absent": true },
+    { "file": "raw/messages/*", "absent": true }
   ]
 }

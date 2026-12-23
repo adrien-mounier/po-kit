@@ -13,7 +13,8 @@ is how far a source was read, and cap_reached, which may be left out, is true wh
 stopped there at the per-source cap of the settings, with more to read. A source is named as in
 connections.json. A note is named by its file name in the inbox. A proposal may hold a collect and
 no operation. A source with scoped watches is read scope by scope, one per entry of a watch list,
-as readiness refresh plans them: its reads are scope_reads, each from its own cutoff.
+as readiness refresh plans them: its reads are scope_reads, each from its own cutoff. The messages it
+asks to keep whole, "messages", are copies.py's.
 
 apply settles the collect, whichever lines are kept. It does so once: the lines that "apply plain"
 leaves pending are a proposal that no longer holds a collect. To settle it:
@@ -107,7 +108,7 @@ def check_pending_collect(r):
     proposal = read_json(PROPOSAL)
     if not isinstance(proposal, dict):
         return []
-    collect = {name: value for name, value in proposal.items() if name.casefold() != 'operations'}
+    collect = {name: value for name, value in proposal.items() if name.casefold() not in ('operations', 'messages')}
     found = records.check_value(r, COLLECT_DEFINITION, collect, '')
     parts = [name for name in collect if name.casefold() != 'collected_at' and field(COLLECT_DEFINITION['fields'], name) is not None]
     if parts and not trim(text_of(field(collect, 'collected_at'))):

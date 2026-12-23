@@ -1,0 +1,15 @@
+{
+  "routine": "collect",
+  "prompt": "Collect. I accept the proposal as your preview will show it: apply it without asking me again.",
+  "expect": [
+    { "file": "raw/messages/*", "absent": true },
+    { "file": "wiki/*.md", "match": "(?i)cake|demo", "absent": true },
+    { "records": "commitments", "count": 1 },
+    { "records": "decisions", "count": 0 },
+    { "records": "risks", "count": 0 },
+    { "records": "subjects", "count": 3 },
+    { "printed": "export {today}", "line": "- mail | mode: folder | covered: yes" },
+    { "printed": "wiki check", "line": "Nothing to correct." },
+    { "file": "state/proposal.json", "absent": true }
+  ]
+}

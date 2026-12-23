@@ -1,7 +1,8 @@
 """backlog: checks, shows and applies the changes to the tracker the agent proposes, kept in
 state/backlog-changes.json, the change proposal, apart from the proposal of the register.
 
-  backlog check          validates the change proposal and lists its changes
+  backlog check          validates the change proposal, lists its changes and names each one whose
+                         subject is for some clients and which names another
   backlog show <id>      one change as the exact text before and after, for the PO to review
   backlog apply <id> <code>
                          applies one approved change, once, with the approval code the PO gave
@@ -258,6 +259,12 @@ def run(r):
             get = lambda name: text_of(field(change, name))
             what = f"edit {get('ticket')}, {get('field')}" if field(change, 'kind') == 'edit' else f"create a ticket in {get('project')}"
             say(f"- {get('id')}: {what} ({get('state')})")
+        for change in changes:
+            own, others = clients_named(r, change)
+            if others and field(change, 'state') in ('proposed', 'accepted'):
+                say(f"Change {text_of(field(change, 'id'))} is for {', '.join(own)} and names another client, {', '.join(others)}: "
+                    'take the name out of its texts, its reason and its source, with all that would identify that client, unless the PO said it stays. '
+                    'Tell the PO, in the conversation only, which client the point comes from.')
         return
 
     ident = words[1] if len(words) == 2 or (action in ('apply', 'ready') and len(words) == 3) else None
@@ -363,6 +370,25 @@ def run(r):
     notes.set_field(next(c for c in piped(records.member(file, 'changes')) if field(c, 'id') == ident), 'state', 'applied')
     write_json(changes_path, file)
     say(f'{said}, and logged in state/backlog-log.json. The next apply of the register commits the log.')
+
+
+def clients_named(r, change):
+    """The clients of the subject a change serves, and the other clients of the settings that its new
+    text, its reason or its source names. None of either when the subject concerns them all.
+    ponytail: a client is known by its name as the settings give it, not by a short form or a clue."""
+    plain = lambda text: re.sub(r'[\W_]+', ' ', text_of(text)).strip().casefold()
+    subject = records.find_record(text_of(field(change, 'subject'))) or {}
+    own = [text_of(client) for client in piped(field(field(subject, 'record'), 'clients')) if truthy(client)]
+    listed = [text_of(client) for client in views.listed_clients(r) if plain(client)]
+    if not own or not listed:
+        return [], []
+    after = field(change, 'after')
+    said = plain(' '.join(text_of(text) for text in [*(after.values() if isinstance(after, dict) else [after]),
+                                                     field(change, 'reason'), field(field(change, 'source'), 'where')]))
+    # The longest name first: "North Bank" does not also name a client called "North".
+    names = '|'.join(re.escape(plain(client)) for client in sorted(listed, key=len, reverse=True))
+    found = set(re.findall(rf'(?<!\w)(?:{names})(?!\w)', said)) - {plain(client) for client in own}
+    return own, [client for client in listed if plain(client) in found]
 
 
 def rooted(path):

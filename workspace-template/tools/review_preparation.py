@@ -80,7 +80,9 @@ def prepare(helper, origin, selected, at, new, output, budget):
     due = weekly_check(today.isoformat())
     if due and due <= today.isoformat() and not helper.tour():
         summary["wiki_check_due_since"] = due
-        summary["next"] += ' At the end of the review, before you close it: the weekly check of the wiki, which is due, by "Check the wiki" in po-kit-wiki.md, beside the routines: it reads every page.'
+        # Offered, not made: within a daily, an agent skipped the pages that disagree, or took a true statement for an error (#151).
+        summary["next"] += (' End your final summary with this line, in the PO\'s language, and never make that check yourself during the review: '
+                            'The wiki\'s weekly check is due: say "check the wiki".')
     halfway = left_halfway()
     if halfway:
         summary["left_halfway"] = halfway
