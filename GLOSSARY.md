@@ -23,7 +23,7 @@ The agent's own rereading of the whole wiki, when the PO says "check the wiki", 
 _Avoid_: check (which is the register's), audit, health check, lint
 
 **Raw source**:
-A note, a document or the full copy of a mail, a chat message or a ticket, from which the wiki's pages are built. It is kept as it was received and never rewritten, but for what the PO has forgotten; a copied message opens with a short dated note saying who said it and why it is kept. Each page names the raw sources it rests on, and when a page and its raw source differ, the raw source is right.
+A note, a document or the full copy of a mail, a chat message or a ticket, from which the wiki's pages are built. It is kept as it was received and never rewritten, but for what the PO has forgotten and a remark about a person cut from an older wiki; a copied message opens with a short dated note saying who said it and why it is kept. Each page names the raw sources it rests on, and when a page and its raw source differ, the raw source is right.
 _Avoid_: working note, input, reference
 
 **Remark about a person**:

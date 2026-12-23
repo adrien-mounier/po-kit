@@ -4,13 +4,14 @@ import json
 import re
 import unittest
 
-from helpers import KIT, edit_json, git, po, read_json, record_operation, snapshot, succeeded, write_file
+from helpers import KIT, edit_json, git, po, read_json, record_operation, snapshot, succeeded, temporary_folder, write_file
 from test_kept_messages import COPY, MAIL, NOW, KeptMessageCase, body, collect, copies, line, message
 
 PERSON = 'the tech lead'
 SAID = 'is late with every review this month'
 MAILED = f'The reviews of the pilot are done on Mondays.\nBetween us, {PERSON} {SAID}, so plan for it.\nThe next one is on the consent screen.\n'
 CUT = '[cut: a remark about a person]'
+CUT_FR = '[coup\u00e9 : une remarque sur une personne]'
 PRIVATE = f'[private: {PERSON}; only when the PO asks]'
 REMARK = {'after': f'Between us, {PERSON}', 'until': ', so plan', 'person': PERSON}
 LABELS = {language: read_json(KIT / f'workspace-template/tools/labels/{language}.json').get('remarks', {}) for language in ('en', 'fr')}
@@ -180,6 +181,67 @@ class WikiTests(RemarkCase):
         rules = (KIT / 'workspace-template/AGENTS.md').read_text(encoding='utf-8')
         self.assertIn(f"`{PRIVATE.replace(PERSON, '<person>')}`", rules)
         self.assertIn(f'`{CUT}`', rules)
+
+
+class OlderWikiTests(RemarkCase):
+    """An older wiki is copied whole, before anyone read it: its remarks are cut from the copy as each page is taken in."""
+    PAGE = f'# Reviews\r\n\r\n- They are done on Mondays.\r\n- Caf\u00e9 talk: {PERSON} {SAID}.\r\n- The next is on the consent screen.'
+    COPIED = 'raw/older/team-wiki/reviews.md'
+
+    def setUp(self):
+        super().setUp()
+        self.folder = temporary_folder(self) / 'team wiki'
+        write_file(self.folder / 'reviews.md', self.PAGE)
+        self.copied = self.older(self.folder)
+
+    def older(self, *args):
+        return succeeded(self, self.workspace, 'wiki', 'older', *args, '-Now', NOW).stdout
+
+    def write(self, text):
+        write_file(self.workspace / self.COPIED, text)
+        return po(self.workspace, 'wiki', 'save', '-Now', NOW)
+
+    def test_the_cut_of_a_remark_is_saved_and_stays_and_the_folder_of_the_po_is_not_touched(self):
+        self.assertIn(f'`{CUT}` in place of its words', self.copied)
+        for mark in (CUT, CUT_FR):
+            with self.subTest(mark=mark):
+                self.setUp()
+                # An agent's editor may write other line ends, and end the last line.
+                cut = self.PAGE.replace(f'{PERSON} {SAID}', mark).replace('\r\n', '\n') + '\n'
+                run = self.write(cut)
+
+                self.assertEqual(0, run.returncode, run.stdout)
+                self.assertIn(f'Cut from {self.COPIED}: a remark about a person. Tell the PO', run.stdout)
+                self.assertNotIn(SAID, run.stdout)
+                self.assertEqual('', git(self.workspace, 'status', '--porcelain', '--', 'raw'))
+                self.assertIn('Nothing new to copy', self.older(self.folder))
+                self.assertEqual([MAIL], self.written())
+                self.assertEqual(self.PAGE.encode(), (self.folder / 'reviews.md').read_bytes())
+                self.assertNotIn('Cut from', succeeded(self, self.workspace, 'wiki', 'save', '-Now', NOW).stdout)
+
+    def test_any_other_change_is_refused_beside_a_cut_or_without_one_and_so_is_a_cut_elsewhere(self):
+        cut = self.PAGE.replace(f'{PERSON} {SAID}', CUT)
+        for name, text in {'another word': self.PAGE.replace('Mondays', 'Fridays'), 'a cut and another word': cut.replace('Mondays', 'Fridays'),
+                           'a cut and more': cut + '\r\n- One more.', 'a mark added': f'{self.PAGE} {CUT}', 'a line gone': cut.replace('- They are done on Mondays.\r\n', ''),
+                           'another mark': self.PAGE.replace(SAID, '[cut: a price]'), 'no mark': self.PAGE.replace(SAID, '')}.items():
+            with self.subTest(change=name):
+                run = self.write(text)
+                self.assertEqual(1, run.returncode, run.stdout)
+                self.assertIn(f'{self.COPIED} was changed since it was saved.', run.stdout)
+        self.assertEqual(0, self.write(cut).returncode)
+        self.assertEqual(1, self.write(self.PAGE).returncode, 'the remark does not come back')
+        self.write(cut)
+
+        write_file(self.workspace / 'raw/mine.md', self.PAGE)
+        succeeded(self, self.workspace, 'wiki', 'save', '-Now', NOW)
+        write_file(self.workspace / 'raw/mine.md', cut)
+        self.assertIn('raw/mine.md was changed', po(self.workspace, 'wiki', 'save', '-Now', NOW).stdout)
+
+    def test_a_note_filed_before_the_wiki_stays_as_it_is_and_nothing_is_said_of_a_cut_once_the_po_keeps_the_remarks(self):
+        write_file(self.workspace / 'inbox/done/2026-02/call.md', 'The reviews are on Mondays.\n')
+        self.assertIn('stays where it is, as it is. A remark', self.older())
+        self.keep()
+        self.assertNotIn('A remark', self.older() + self.older('raw/older/team-wiki'))
 
 
 if __name__ == '__main__':

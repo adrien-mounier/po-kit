@@ -21,7 +21,8 @@ page makes in the same words. These last are no fault, for the agent may have wo
 It reads the form that po-kit-wiki.md shows, and lets pass what it is not sure of: the agent would repair what is
 right. It judges no meaning, which is the agent's part.
 
-A raw source is compared with the last commit: what the kit itself takes out of one, in a commit, is no change.
+A raw source is compared with the last commit: what the kit itself takes out of one, in a commit, is no change. Nor is a
+remark about a person that its mark replaces in a file of raw/older/, which was copied before anyone read it.
 The two folders are the kit's by the mark each holds, .po-kit, which goes with them in the history and the
 backups. One of the same name without it is the PO's: nothing is written there, and the wiki waits until it is
 renamed. wiki save then makes the kit's own, as the installer does in a workspace that lacks them.
@@ -31,6 +32,7 @@ import os
 from pathlib import Path
 import posixpath
 import re
+import subprocess
 import unicodedata
 from urllib.parse import unquote
 
@@ -55,7 +57,8 @@ FORGET = 'Forget what the PO took back'
 # The mark of a remark about a person that the PO's rules keep, on a page or in the note of a copy, then also that of one
 # left out, as the labels of each language write them.
 PRIVATE = re.compile(r'\[(?:private|privé)\s?: [^\[\]\n]+\]', re.I)
-REMARK = re.compile(PRIVATE.pattern + r'|\[(?:cut: a remark about a person|coupé : une remarque sur une personne)\]', re.I)
+LEFT_OUT = re.compile(r'\[(?:cut: a remark about a person|coupé : une remarque sur une personne)\]', re.I)
+REMARK = re.compile(f'{PRIVATE.pattern}|{LEFT_OUT.pattern}', re.I)
 # The PO's own rules, which the kit does not write.
 RULES = 'workspace-context.md'
 # A hidden file is no raw source and no page: the mark, a Mac's .DS_Store, the settings of Obsidian.
@@ -166,9 +169,11 @@ def save():
     if marked:
         stop(f"Nothing was saved. The PO's rules do not keep remarks about a person's performance or career, and there is a new one in {', '.join(marked)}. "
              'Take it out of the page and, when its raw source is not saved yet, put there in its place the mark that rule 4 of AGENTS.md gives, then run wiki save again.')
+    cut = [name[3:] for name in changed['raw'] if 'M' in name[:2]]  # rewritten lets no other change pass.
     sources, pages = map(len, changed.values())
     commit(f'Save the wiki: {sources} raw source(s), {pages} file(s) of the wiki', [folder for folder, names in changed.items() if names], *NOT_HIDDEN)
-    say(f'Saved: {sources} raw source(s) and {pages} file(s) of the wiki.')
+    say(f'Saved: {sources} raw source(s) and {pages} file(s) of the wiki.',
+        *(f'Cut from {name}: a remark about a person. Tell the PO that one was left out, never what it said; the history still holds it.' for name in cut))
     return since
 
 
@@ -180,10 +185,32 @@ def not_saved():
 
 
 def rewritten():
-    """The raw sources changed or deleted since they were saved, one line each."""
+    """The raw sources changed or deleted since they were saved, one line each, but for the remarks cut from an older wiki."""
     found = listed('diff', '--name-status', '--no-renames', '-z', 'HEAD', '--', 'raw', *NOT_HIDDEN)
     return [f'{name} was {"deleted" if happened == "D" else "changed"} since it was saved.'
-            for happened, name in zip(found[::2], found[1::2]) if happened != 'A']
+            for happened, name in zip(found[::2], found[1::2]) if happened != 'A' and not (happened == 'M' and is_remark_cut(name))]
+
+
+def is_remark_cut(name):
+    """Whether all that changed in a file of an older wiki is that the mark of a remark left out took the place of some words."""
+    def plain(data):
+        """Whatever its line ends and its last one, which an editor may write its own way; every other byte counts."""
+        return data.removeprefix(b'\xef\xbb\xbf').replace(b'\r\n', b'\n').rstrip(b'\n').decode('utf-8', 'surrogateescape')
+
+    if not name.startswith(f'{OLDER}/'):
+        return False
+    whole = plain(subprocess.run(['git', '-C', str(WORKSPACE), 'show', f'HEAD:{name}'], stdout=subprocess.PIPE, check=True).stdout)
+    first, *rest = LEFT_OUT.split(plain((WORKSPACE / name).read_bytes()))
+    if not rest or not whole.startswith(first):
+        return False
+    # Step by step, and by no pattern: one with many marks in a list would take for ever to refuse.
+    at = len(first)
+    for part in rest[:-1]:
+        found = whole.find(part, at + 1)
+        if found < 0:
+            return False
+        at = found + len(part)
+    return whole.endswith(rest[-1]) and len(whole) - len(rest[-1]) > at
 
 
 def how_to_put_back():
