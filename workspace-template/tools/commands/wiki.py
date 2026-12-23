@@ -277,7 +277,7 @@ DAY = r'\d{4}-\d{2}-\d{2}'
 # A link to a raw source, or its bare path: the date in it is the source's.
 OF_A_SOURCE = re.compile(r'\[[^\[\]\n]*\]\([^()\n]*\b(?:raw|inbox)/(?:[^()\n]|\([^()\n]*\))*\)|\S*\braw/\S*')
 DECIDED = re.compile(r'\b(decided|agreed|approved|décidée?s?|convenue?s?|approuvée?s?|validée?s?)\b', re.I)
-DAY_OF_IT = re.compile(r'\bdate (of|de) (the |la )?d[ée]cision\b|\bdecision date\b', re.I)
+DAY_OF_IT = re.compile(r'\bdate (of|de) (the |la )?d[ée]cision\b|\bdecision date\b|\bd[ée]cision (of|on|from|du)( the)?\s*$', re.I)
 LIMIT = re.compile(r"\b(by|before|until|due|avant|pour|d['’]ici|au plus tard)( (on|the|le|au))?\s*$", re.I)
 
 
@@ -323,7 +323,7 @@ def written_date(day, sentence, decided=False):
              rf'(?:{names})\s+{int(number)}(?:st|nd|rd|th)?,?\s+{year}')
     for found in re.finditer(rf'(?<![\w.-])(?:{"|".join(forms)})(?![\w-])', sentence, re.I):
         tells = bool(DECIDED.search(sentence))
-        if (tells or DAY_OF_IT.search(sentence)) if decided else (not tells or LIMIT.search(sentence[:found.start()])):
+        if (tells or DAY_OF_IT.search(sentence[:found.start()])) if decided else (not tells or LIMIT.search(sentence[:found.start()])):
             return found[0].rstrip('.')
     return None
 
@@ -382,11 +382,15 @@ def faults_of_decisions(texts, files, names):
         if cited not in RECORD.findall(texts[page]):
             faults.append(f'{page} is the page of the decision {cited} and does not cite it: its day and its status are in that record alone, [{cited}].')
         if field(record, 'status') != 'pending':
-            text = OF_A_SOURCE.sub('', unicodedata.normalize('NFC', texts[page]))
-            sentences = [re.sub(rf'^\W*{DAY}\W*[:,–—]', '', sentence) for sentence in re.split(r'\n|(?<=[.;])\s', text)]
-            found = next(filter(None, (written_date(text_of(field(record, 'date_of_fact')), sentence, decided=True) for sentence in sentences)), None)
-            if found:
-                faults.append(f'{page} repeats a date that {cited} holds, "{found}": take it out of the page, the record keeps it.')
+            # Its line of the list ends with the date of the page.
+            line = ' '.join(re.sub(rf'{DAY}\W*$', '', line) for line in texts.get(LIST, '').split('\n')
+                            if any(files.leads(LIST, *link)[1] == page for link in links_of(line)))
+            for name, held in ((page, texts[page]), (LIST, line)):
+                sentences = re.split(r'\n|(?<=[.;])\s', OF_A_SOURCE.sub('', unicodedata.normalize('NFC', held)))
+                found = next(filter(None, (written_date(text_of(field(record, 'date_of_fact')), re.sub(rf'^\W*{DAY}\W*[:,–—]', '', sentence), decided=True)
+                                           for sentence in sentences)), None)
+                if found:
+                    faults.append(f'{name} repeats a date that {cited} holds, "{found}": take it out of the page, the record keeps it.')
         if re.search(r'(?im)^\W*(status|statut)\b\W*([:|]|$)', texts[page]):
             faults.append(f'{page} repeats the status of {cited}: take it out of the page, the record keeps it.')
     for new, record in decisions.items():

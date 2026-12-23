@@ -145,6 +145,7 @@ class CheckTests(DecisionPageCase):
         status = f'{PAGE} repeats the status of D-2026-001: take it out of the page, the record keeps it.'
         for text, fault in (('Decided on 20 March 2026 by the sponsor.', day.format(PAGE, '20 March 2026')),
                             ('Date of the decision: 2026-03-20', day.format(PAGE, '2026-03-20')),
+                            ('The decision of 2026-03-20 stands.', day.format(PAGE, '2026-03-20')),
                             ('- Décidé le 20 mars 2026.', day.format(PAGE, '20 mars 2026')),
                             ('**Status:** taken', status), ('| Statut | prise |', status)):
             with self.subTest(text):
@@ -154,6 +155,12 @@ class CheckTests(DecisionPageCase):
                                    f'It was decided against their advice ([minutes, 2026-03-20](../{MAIL})).\n\n'
                                    '## What changed\n\n- 2026-03-20: the pilot was decided for May.\n'))
         self.assertEqual([], self.faults())
+
+        listed = self.workspace / 'wiki/index.md'
+        for line, faults in (('what was decided on 20 March 2026. 2026-04-01', [day.format('wiki/index.md', '20 March 2026')]),
+                             ('what was decided, and why. 2026-03-20', [])):
+            write_file(listed, f'- [Pilot](pilot-postponed.md): {line}\n- [Overview](overview.md)\n')
+            self.assertEqual(faults, self.faults())
 
     def test_a_decision_that_replaces_another_is_said_on_both_pages(self):
         self.write()
