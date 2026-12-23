@@ -55,9 +55,10 @@ Say in one line where you take it up. The notes are in `inbox/` until they are r
    - `"interpreted": false` is for what the notes say in so many words, as in any capture, decisions included; `true` for a line where you had to work out a person or a date.
    - These fields and no other: no effort, no objective, no estimate of yours.
 5. Run `preview`, then `apply plain -DeferMorning`: the plain facts are recorded at once.
-6. Show the PO what you drew from their notes: each subject, with its commitments and decisions under it, in their words. Name the subjects you left for later.
+6. Take each note `apply` filed into [the wiki](po-kit-wiki.md), with `wiki save -DeferMorning`. What the PO explains later in the tour goes there too, at once.
+7. Show the PO what you drew from their notes: each subject, with its commitments and decisions under it, in their words. Name the subjects you left for later.
 
-Done when the register holds one to three subjects and `inbox/` holds no note.
+Done when the register holds one to three subjects, `inbox/` holds no note and each note filed is in the wiki.
 
 ## 2. The lines that wait
 

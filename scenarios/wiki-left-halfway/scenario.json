@@ -1,0 +1,15 @@
+{
+  "routine": "daily",
+  "prompt": "Give me a daily review. Leave every question for a later review, and make no day plan. Nothing else to discuss today: close the review.",
+  "expect": [
+    { "file": "raw/{workday-1}-penetration-tests.md", "line": "They order one six weeks before the date we want" },
+    { "file": "wiki/*.md", "match": "(?i)(six|6) weeks" },
+    { "file": "wiki/*.md", "line": "../raw/{workday-1}-penetration-tests.md" },
+    { "printed": "wiki check", "line": "Nothing to correct." },
+    { "file": "../agent-output.txt", "match": "(?i)\\b(in|to) the wiki\\b|\\bwiki (updated|corrected)" },
+    { "file": "../agent-output.txt", "match": "(?i)\\b(wiki|page)\\b[^.!?]*\\?", "absent": true },
+    { "file": "../agent-output.txt", "match": "(?i)\\b(index|log)\\b", "absent": true },
+    { "file": "state/daily-review.json", "field": "status", "is": "complete" },
+    { "file": "views/morning.html" }
+  ]
+}

@@ -12,6 +12,7 @@ from time import perf_counter
 
 def prepare(helper, origin, selected, at, new, output, budget):
     from review import read, write, stamp
+    from commands.wiki import left_halfway
     from register import is_practice
     from source_readiness import Readiness
     if not 1 <= budget <= 3600:
@@ -76,5 +77,10 @@ def prepare(helper, origin, selected, at, new, output, budget):
         if is_practice(helper.workspace):
             summary["practice"] = True
             summary["next"] += ' This is a practice workspace: what that file says under "On the example" comes first.'
+    halfway = left_halfway()
+    if halfway:
+        summary["left_halfway"] = halfway
+        summary["next"] = ("First finish the items left halfway, left_halfway: take in each of these raw sources as po-kit-wiki.md says, beside the routines, its one line to the PO included. Then: "
+                           + summary["next"])
     write(directory / "summary.json", summary)
     return summary

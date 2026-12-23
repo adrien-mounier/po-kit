@@ -7,7 +7,7 @@ description: Retrieve cited subject or portfolio context for coordination questi
 
 Before this routine, read [workspace resolution](../po-kit-workspace-resolution.md) and find the PO workspace as it says, never by searching folders.
 
-When the PO also supplies new meeting notes or a correction, complete this read-only retrieval, then run [capture](../capture/SKILL.md) in the same turn. A pure question about existing evidence stays read-only; an explicit instruction not to save takes precedence.
+When the PO also supplies new meeting notes or a correction, or explains something that lasts, complete this read-only retrieval, then run [capture](../capture/SKILL.md) in the same turn. A pure question about existing evidence stays read-only; an explicit instruction not to save takes precedence.
 
 Use [shared workflow](../po-kit-workflow.md) to resolve the subject and current PO authority. Run the context helper from the actual initial directory; a session started anywhere but a project folder defaults to the portfolio, project sessions to their subject. Select explicit subjects when the request narrows the scope.
 

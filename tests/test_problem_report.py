@@ -109,7 +109,7 @@ class ProblemReportTests(unittest.TestCase):
 - wiki/systems.md is missing from the list, wiki/index.md.
 - wiki/weekly.md: no other page links to it.
 - wiki/old versions/the last list.md names no raw source.
-- raw/2026-04-01-access-delay.md is named by no page and no record: an item left halfway. Finish it.
+- raw/2026-04-01-access-delay.md is named neither by a page nor by the log: an item left halfway. Finish it.
 - raw\\budget.xlsx was changed since it was saved.
 OSError: cannot open {workspace}\\wiki\\systems.md
   File "{workspace.as_posix()}/raw/2026-04-01-access-delay.md", line 4
@@ -124,7 +124,7 @@ systems.md, weekly.md and [[Supplier access]] cannot be read
         self.assertHoldsNone(text, 'supplier', 'turnstile', 'systems', 'weekly', 'versions', 'the last list', 'delay', 'budget', 'buyer', 'badge', 'nobody',
                              'replies', 'five days', 'priya')
         for kept in ('- wiki/[name].md links to [name].md, which is not there.', '- wiki/[name].md is missing from the list, wiki/index.md.',
-                     '- raw/[name].md is named by no page and no record: an item left halfway. Finish it.', '[folder]/wiki/[name].md'):
+                     '- raw/[name].md is named neither by a page nor by the log: an item left halfway. Finish it.', '[folder]/wiki/[name].md'):
             self.assertIn(kept, text)
 
     def test_a_workspace_made_before_the_wiki_is_read_whole_without_it(self):

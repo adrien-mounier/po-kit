@@ -1,7 +1,9 @@
 """The wiki and its raw sources: the launcher's command wiki, which saves both and says what does not hold together,
 and what protects the two folders. Driven as the agent does, on the fictional work of Example Bank."""
+import json
 import os
 import subprocess
+import sys
 import unittest
 
 from helpers import (IDENTITY, KIT, MESSAGE, add_inbox_note, committed, edit_json, git, install, new_workspace, po, read_check_report, read_json,
@@ -120,6 +122,27 @@ class WikiSaveTests(unittest.TestCase):
         self.assertIn('wiki/security-team.md links to badge-desk.md, which is not there.', said)
         self.assertEqual(['wiki/security-team.md'], saved_files(workspace))
 
+    def test_a_save_with_nothing_new_says_so_after_a_daily_whose_working_files_git_ignores(self):
+        workspace = workspace_with_wiki(self)
+        write_file(workspace / 'state' / 'daily-review' / 'one' / 'context.json', '{}\n')
+
+        self.assertIn('Nothing new to save.', succeeded(self, workspace, 'wiki', 'save').stdout)
+
+        add(workspace / 'wiki' / 'overview.md', '\nMore.\n')
+        self.assertIn('Saved: 0 raw source(s) and 1 file(s) of the wiki.', succeeded(self, workspace, 'wiki', 'save').stdout)
+
+    def test_a_save_ends_with_what_the_po_is_told_and_with_the_faults_instead_while_there_is_one(self):
+        workspace, told = workspace_with_wiki(self), 'Tell the PO in one line what the wiki now says, and nothing of files, the list or the log.'
+        with_place(self, workspace)
+        overview = workspace / 'wiki' / 'overview.md'
+        add(overview, '\nMore: [nowhere](nowhere.md).\n')
+        self.assertNotIn(told, succeeded(self, workspace, 'wiki', 'save', '-Now', NOW).stdout)
+
+        write_file(overview, overview.read_text(encoding='utf-8').replace('[nowhere](nowhere.md)', 'nothing'))
+        self.assertEqual(told, succeeded(self, workspace, 'wiki', 'save', '-Now', NOW).stdout.splitlines()[-1])
+
+        self.assertNotIn(told, succeeded(self, workspace, 'wiki', 'save', '-Now', NOW).stdout, 'nothing new was saved')
+
     def test_a_save_that_git_refuses_loses_nothing_and_leaves_nothing_staged(self):
         workspace = workspace_with_wiki(self)
         add(workspace / 'wiki' / 'security-team.md', '\nMore.\n')
@@ -172,8 +195,8 @@ class WikiSaveTests(unittest.TestCase):
         # In the workspace, though its subject has a project folder: so in the backup too.
         self.assertIn(f'files/{note}', unpacked(self, next(place.iterdir()))[0]['contents'])
         said = succeeded(self, workspace, 'wiki', 'check').stdout
-        self.assertIn('raw/2026-04-01-halfway.md is named by no page', said)
-        self.assertNotIn('sponsor-call', said)
+        self.assertIn('raw/2026-04-01-halfway.md is named neither by a page', said)
+        self.assertIn(f'{note} is named neither by a page', said)
 
         write_file(workspace / note, 'Ten days.\n')
         run = po(workspace, 'wiki', 'save')
@@ -279,9 +302,9 @@ class WikiCheckTests(unittest.TestCase):
 
         self.assertEqual(['wiki/badges.md names no raw source.'], self.faults(workspace))
 
-    def test_a_raw_source_nothing_names_is_an_item_left_halfway_until_a_page_a_record_or_the_log_names_it(self):
+    def test_a_raw_source_is_an_item_left_halfway_until_a_page_or_the_log_names_it_whatever_the_register_names(self):
         workspace = workspace_with_wiki(self)
-        left = {name: f'raw/{name} is named by no page and no record: an item left halfway. Finish it, or say in wiki/log.md, by its name, that nothing in it lasts.'
+        left = {name: f'raw/{name} is named neither by a page nor by the log: an item left halfway. Finish it, or say in wiki/log.md, by its name, that nothing in it lasts.'
                 for name in ('2026-04-02-note.md', '2026-04-03-mail.md', '2026-04-04-chat.md', '2026-04-05-plan.md', 'access-delay.md')}
         for name in left:
             write_file(workspace / 'raw' / name, 'As received.\n')
@@ -289,7 +312,7 @@ class WikiCheckTests(unittest.TestCase):
         write_file(workspace / 'raw' / 'plan.pdf', '%PDF')
         write_file(workspace / 'raw' / 'slides.pdf', '%PDF')
         write_file(workspace / 'raw' / '.DS_Store', 'A Mac made it.')
-        self.assertEqual([*sorted(left.values()), 'raw/slides.pdf is named by no page and no record: an item left halfway. Finish it, or say in wiki/log.md, by its name, that nothing in it lasts.'], self.faults(workspace))
+        self.assertEqual([*sorted(left.values()), 'raw/slides.pdf is named neither by a page nor by the log: an item left halfway. Finish it, or say in wiki/log.md, by its name, that nothing in it lasts.'], self.faults(workspace))
         # A save says it too: the next session finishes the item.
         self.assertIn(left['2026-04-02-note.md'], succeeded(self, workspace, 'wiki', 'save').stdout)
 
@@ -300,7 +323,84 @@ class WikiCheckTests(unittest.TestCase):
         succeeded(self, workspace, 'apply', '-Now', NOW)
         set_proposal(workspace, {'operations': [record_operation('commitment', source={'where': 'raw/2026-04-04-chat.md', 'read_on': '2026-04-04'})]})
 
-        self.assertEqual([left['access-delay.md']], self.faults(workspace))
+        self.assertEqual([left[name] for name in ('2026-04-03-mail.md', '2026-04-04-chat.md', 'access-delay.md')], self.faults(workspace))
+
+    def with_what_moves(self):
+        """A workspace whose register holds an open commitment, a pending decision and a commitment that was kept."""
+        workspace = workspace_with_wiki(self)
+        set_proposal(workspace, {'operations': [
+            subject_operation(), record_operation('commitment', subject='line 1', due_date='2026-04-20'),
+            record_operation('decision', subject='line 1', needed_by='2026-08-01'),
+            record_operation('commitment', subject='line 1', title='Send the first list', due_date='2026-03-20', status='done')]})
+        succeeded(self, workspace, 'apply')
+        return workspace
+
+    def test_a_page_that_repeats_the_date_of_an_open_record_it_cites_there_is_named_with_the_record_in_english_and_in_french(self):
+        given = {'The list comes by 2026-04-20 ([C-2026-001]).': ('C-2026-001', '2026-04-20'),
+                 '- The list, by 20 April 2026: C-2026-001.': ('C-2026-001', '20 April 2026'),
+                 '- The list is due April 20th, 2026\n  and its record is `C-2026-001`.': ('C-2026-001', 'April 20th, 2026'),
+                 "La liste arrive d'ici le 20 avril ([C-2026-001]).": ('C-2026-001', '20 avril'),
+                 'Le sponsor doit avoir décidé avant le 1er août 2026 ([D-2026-001]).': ('D-2026-001', '1er août 2026'),
+                 'The sponsor must decide by 1 Aug 2026: [the channel](../register/decisions/2026/D-2026-001.json).': ('D-2026-001', '1 Aug 2026'),
+                 '- 2026-04-02: moved to 2026-04-20 ([C-2026-001]).': ('C-2026-001', '2026-04-20')}
+        workspace = self.with_what_moves()
+        path = workspace / 'wiki' / 'supplier-access.md'
+        as_it_was = path.read_text(encoding='utf-8')
+        for text, (record, date) in given.items():
+            with self.subTest(text):
+                write_file(path, f'{as_it_was}\n{text}\n')
+                self.assertEqual([f'wiki/supplier-access.md repeats a date that {record} holds, "{date}": take it out of the page, the record keeps it.'],
+                                 self.faults(workspace))
+
+    def test_a_date_that_does_not_move_or_that_leaves_a_doubt_is_no_fault(self):
+        workspace = self.with_what_moves()
+        add(workspace / 'wiki' / 'supplier-access.md', '\n' + '\n\n'.join((
+            'The list is promised: [C-2026-001].',
+            'The list comes by 2026-04-20.',                                                       # no record cited there
+            'The list is C-2026-001 ([call, 2026-04-20](../raw/2026-03-02-supplier-access.md)).',  # the date of a source
+            '- 2026-04-20: the list is recorded as C-2026-001.',                                   # the day it happened
+            'The sponsor decided on 20 April 2026 to go by lot; the list is C-2026-001.',          # the day something was decided
+            'Décidé le 20 avril 2026 en comité. La liste : C-2026-001.',
+            'The first list came on 20 March 2026: C-2026-002.',                                   # kept: its date moves no more
+            'C-2026-001 rests on the plan of 20 April 2025 and on version 1.20 April.',
+            'Date: 2026-04-20, C-2026-001.')) + '\n')
+        add(workspace / 'wiki' / 'log.md', '\n## [2026-04-20] source | The list\nChanged: supplier-access.md, C-2026-001 is due 2026-04-20\n')
+
+        self.assertEqual([], self.faults(workspace))
+
+
+class WikiTakingInTests(unittest.TestCase):
+    """Where the kit's programs tell the agent of a raw source that is still to be taken in."""
+
+    def prepared(self, workspace):
+        run = subprocess.run([sys.executable, '-B', str(workspace / 'tools' / 'review.py'), 'prepare'], capture_output=True, encoding='utf-8')
+        self.assertEqual(0, run.returncode, run.stdout + run.stderr)
+        return json.loads(run.stdout)
+
+    def test_a_daily_starts_with_the_items_left_halfway_and_says_nothing_of_them_when_there_is_none(self):
+        workspace = workspace_with_wiki(self)
+        self.assertNotIn('left_halfway', self.prepared(workspace))
+        write_file(workspace / 'raw' / '2026-04-02-architects.md', 'The architects meet on Thursdays.\n')
+
+        receipt = self.prepared(workspace)
+
+        self.assertEqual(['raw/2026-04-02-architects.md'], receipt['left_halfway'])
+        self.assertRegex(receipt['next'], r'^First .*left_halfway.*po-kit-wiki\.md')
+
+    def test_a_daily_starts_as_before_while_a_folder_of_the_pos_own_has_the_name_of_the_wiki(self):
+        workspace = workspace_with_wiki(self)
+        git(workspace, 'rm', '-rq', 'raw', 'wiki')
+        git(workspace, 'commit', '-q', '-m', 'Before the wiki')
+        write_file(workspace / 'raw' / 'mine.md', 'Mine.\n')
+        self.assertNotIn('left_halfway', self.prepared(workspace))
+
+    def test_an_apply_that_files_a_note_says_to_take_it_into_the_wiki_and_no_other_apply_does(self):
+        workspace = new_workspace(self)
+        add_inbox_note(workspace, 'sponsor call.md', 'Five days.\n')
+        set_proposal(workspace, collected('sponsor call.md'))
+        self.assertRegex(succeeded(self, workspace, 'apply', '-Now', NOW).stdout, r'Take what lasts in raw/2026-04-01-sponsor-call\.md into the wiki now.*po-kit-wiki\.md')
+        set_proposal(workspace, {'operations': [record_operation('commitment')]})
+        self.assertNotIn('into the wiki', succeeded(self, workspace, 'apply', '-Now', NOW).stdout)
 
 
 class WikiFoldersTests(unittest.TestCase):
@@ -440,7 +540,7 @@ class WikiFoldersTests(unittest.TestCase):
         succeeded(self, workspace, 'restore', copy, fingerprint, '-Now', later)
 
         self.assertEqual(before, {name: data for name, data in snapshot(workspace).items() if name.startswith(('raw/', 'wiki/'))})
-        self.assertIn('raw/2026-04-01-halfway.md is named by no page', succeeded(self, workspace, 'wiki', 'save').stdout)
+        self.assertIn('raw/2026-04-01-halfway.md is named neither by a page', succeeded(self, workspace, 'wiki', 'save').stdout)
 
 
 if __name__ == '__main__':

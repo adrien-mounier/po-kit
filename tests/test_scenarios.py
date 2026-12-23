@@ -309,7 +309,7 @@ class CollectScenarioTests(ScenarioTestCase):
         the note names."""
         note = 'onboarding workshop.md'
         agent = self.collect_agent(note, [note_operation('commitment', note, title='Send the list of the onboarding screens', owner='the tech lead',
-                                                         owed_to='the PO', due_date='2026-03-20', date_of_fact='2026-03-10', objectives=[1])])
+                                                         owed_to='the PO', due_date='2026-03-20', date_of_fact='2026-03-10', objectives=[1])], do=['-Wiki'])
 
         run = self.run_agent(agent, 'collect-action')
 
@@ -1350,7 +1350,7 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
                              due_date='{workday+4}')]})
 
         def held(subjects):
-            return self.tour('tour-taken-up', '-Append', followed, '-Preserve', '1 2', '-Snapshot', snapshot, '-Resolution', 'What to follow: yes',
+            return self.tour('tour-taken-up', '-Wiki', '-Append', followed, '-Preserve', '1 2', '-Snapshot', snapshot, '-Resolution', 'What to follow: yes',
                              '-Open', f'letter-box: {workday(-1)} from the tech lead - Test accounts', subjects=subjects, commitments=(), decision=False,
                              block=meeting, answer='We take your first daily up where it stopped. I assume')
         self.assert_passed(held(0))
@@ -2063,6 +2063,9 @@ class RunnerTests(ScenarioTestCase):
             '  ok    file views/weekly/2026-03-02.md has no line containing "Savings simulator"',
             '  FAIL  file views/weekly/2026-03-02.md has no line containing "Mobile onboarding"',
             '        found: - Mobile onboarding: cleared by the sponsor.',
+            '  ok    file views/weekly/2026-03-02.md has no line matching /(?i)savings +simulator/',
+            '  FAIL  file views/weekly/2026-03-02.md has no line matching /(?i)mobile +ONBOARDING/',
+            '        found: - Mobile onboarding: cleared by the sponsor.',
             '  FAIL  file views/weekly/2026-03-09.md has a line containing "Mobile onboarding"',
             '        found: nothing: it is absent',
             '  ok    file views/weekly/2026-03-02.md has lines containing, in this order: "# Weekly synthesis", "## Now", "Mobile onboarding"',
@@ -2076,6 +2079,16 @@ class RunnerTests(ScenarioTestCase):
             '  ok    the register holds only what the register tool committed'))
         self.assertIn(expected, run.stdout, 'the report')
         self.assert_failed(run)
+
+    def test_the_scenarios_of_the_wiki_start_from_one_that_holds_together_and_fail_when_the_agent_writes_nothing_in_it(self):
+        run = self.run_agent(fake_agent(), 'wiki-correction', 'wiki-left-halfway')
+
+        corrected, halfway = run.stdout.split('wiki-left-halfway\n')
+        checked = 'what the register tool prints for wiki check has a line containing "Nothing to correct."'
+        self.assertIn(f'  ok    {checked}', corrected)
+        self.assertIn('  FAIL  file wiki/*.md has no line containing "answers within five working days"', corrected)
+        self.assertIn(f'  FAIL  {checked}', halfway)
+        self.assertIn('0 passed, 2 failed', run.stdout)
 
     def test_a_record_that_the_agent_writes_itself_without_the_register_tool_fails_the_scenario(self):
         run = self.run_agent(fake_agent('-ByHand'), FIXTURES / 'scenarios' / 'every-kind-of-fact')

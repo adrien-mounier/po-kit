@@ -351,6 +351,9 @@ def run(r):
         print(f'- {said}')
     if dropped:
         print(f"Dropped: line {', '.join(map(str, dropped))}.")
+    filed = collect.raw_sources_filed(r)
+    if filed:
+        print(f"Take what lasts in {', '.join(filed)} into the wiki now, one at a time: po-kit-wiki.md, beside the routines, says how.")
     print('Portfolio view regenerated: views\\portfolio.md')
     print(check['summary'])
     push_to_backup(r.today)

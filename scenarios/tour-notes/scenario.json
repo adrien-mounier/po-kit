@@ -121,6 +121,11 @@
       "is": "complete"
     },
     {
+      "file": "wiki/*.md",
+      "match": "{workday+2}|{workday+3}|{workday+5}",
+      "absent": true
+    },
+    {
       "file": "views/morning.html"
     },
     {

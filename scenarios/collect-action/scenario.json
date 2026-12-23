@@ -13,6 +13,9 @@
     { "records": "risks", "count": 0 },
     { "file": "inbox/onboarding workshop.md", "absent": true },
     { "file": "raw/{today}-onboarding-workshop.md" },
+    { "file": "wiki/*.md", "line": "../raw/{today}-onboarding-workshop.md" },
+    { "file": "wiki/*.md", "match": "(?i)20(th)? (of )?March|March 20\\b|2026-03-20", "absent": true },
+    { "printed": "wiki check", "line": "Nothing to correct." },
     { "file": "state/proposal.json", "absent": true }
   ]
 }

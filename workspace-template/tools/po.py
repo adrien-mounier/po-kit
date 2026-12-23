@@ -30,6 +30,7 @@ import subprocess
 import sys
 
 sys.dont_write_bytecode = True
+from machine import git
 from operation_lock import follow_parent, operation_lock
 from register import (backup_status, backup_waits_for, crashed, field, is_practice, print_utf8, read_json, record_backup, remember_message_folders, text_of,
                       through_windows_powershell, write_host)
@@ -82,9 +83,13 @@ def launch():
             write_host(str(running))
             return 1
         remember_message_folders()
+        before = saves_wiki and git(WORKSPACE, 'rev-parse', 'HEAD', check=False)
         code = operation(command, forward, clock, is_save, defer_morning, env)
         if saves_wiki and not code and not defer_morning:
             back_up(clock, ['morning', *through_windows_powershell(clock, 'git')], env)
+        if saves_wiki and not code and git(WORKSPACE, 'rev-parse', 'HEAD', check=False) != before:
+            from commands.wiki import tell_the_po
+            tell_the_po()
         # A restore brought other connections in.
         remember_message_folders()
         return code

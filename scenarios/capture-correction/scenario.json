@@ -42,6 +42,7 @@
     { "records": "decisions", "count": 1 },
     { "record": "supplier-onboarding", "field": "gates[1].state", "is": "unknown" },
     { "file": "raw/2026-12-18-supplier-onboarding-meeting.md", "line": "I will prepare the pilot brief by 22 December 2026." },
+    { "file": "wiki/*.md", "match": "(?i)\\b2[23](nd|rd)? (of )?December|December 2[23]\\b", "absent": true },
     { "file": "views/morning.html" }
   ]
 }

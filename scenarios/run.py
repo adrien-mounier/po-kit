@@ -74,6 +74,7 @@ An expected fact is one of:
   { "file": "<path>", "line": "<text>", "absent": true }          no line of the file does
   { "file": "<path>", "match": "<pattern>" }                      a line of the file matches this regular expression,
                                                                   with its case unless the pattern says (?i)
+  { "file": "<path>", "match": "<pattern>", "absent": true }      no line of the file does
   { "file": "<path>", "lines": ["<text>", "<text>"] }             lines of the file contain these texts, in this
                                                                   order, each on a line further down than the one before
   { "file": "<path>", "last": "<text>" }                          the last line of the file contains the text, blank
@@ -630,6 +631,8 @@ def check(fact, workspace):
     if has(fact, 'match'):
         pattern = text_of(field(fact, 'match'))
         lines = [each for each in every if re.search(pattern, each)]
+        if absent:
+            return Fact(f'{name} has no line matching /{pattern}/', not lines, '\n'.join(lines))
         return Fact(f'{name} has a line matching /{pattern}/', bool(lines), 'no such line' if path else 'nothing: it is absent')
     if has(fact, 'last'):
         last = next((each for each in reversed(every) if each.strip() not in ('', '```')), '')

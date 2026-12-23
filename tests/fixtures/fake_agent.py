@@ -51,6 +51,7 @@ Python from fake-agent.ps1. It starts the kit's programs with the Python it runs
   -Morning          has the register tool write the morning page; when that fails, the agent stops
                     there and ends with its exit code
   -CheckUpdate     has the launcher look for a new version of the kit, as the daily routine does last
+  -Wiki             writes one page that names every raw source, lists and logs it, then has the launcher save the wiki
   -OpenPage         opens the day page in the browser, as the tour does at its end
   -Now <moment>     with -Morning, as of this moment rather than the clock's
   -Intake <subject> has the register tool write the intake card of this subject
@@ -110,7 +111,7 @@ VALUES = ('Note', 'Connections', 'Settings', 'Proposal', 'Found', 'Unavailable',
           'Alerts', 'Now', 'Since', 'Presentation', 'DayPlan', 'Waiting', 'Resolution', 'Finish',
           'Open', 'NewTools', 'Run', 'Problem', 'SayFile', 'In', 'InstallKit')
 SWITCHES = ('Pending', 'Scoped', 'Plain', 'Check', 'Morning', 'ByHand', 'Stream', 'Ranking', 'Steering', 'Prepare', 'CheckUpdate', 'RestoreLatest',
-            'MakeExample', 'RemoveExample', 'OpenPage')
+            'MakeExample', 'RemoveExample', 'OpenPage', 'Wiki')
 STREAM = False
 
 
@@ -301,6 +302,13 @@ def steps(given, prompt):
         code = shown('register', 'morning', *(['-Now', given.Now] if given.Now else []))
         if code:
             return code
+    if given.Wiki:
+        today = date.today().isoformat()
+        named = '\n'.join(f'- [Note](../raw/{note.name})' for note in sorted(Path('raw').glob('*.md')))
+        write('wiki/notes.md', f'# Notes\n\nDate: {today}\n\n{named}\n')
+        write('wiki/index.md', read('wiki/index.md') + f'\n- [Notes](notes.md): what the notes say. {today}\n')
+        write('wiki/log.md', read('wiki/log.md') + f'\n## [{today}] source | Notes\nChanged: notes.md\n')
+        quiet('po', 'wiki', 'save')
     if given.OpenPage:
         webbrowser.open(Path('views/morning.html').resolve().as_uri())
     if given.RemoveExample:

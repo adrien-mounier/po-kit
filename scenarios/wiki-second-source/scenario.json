@@ -1,0 +1,24 @@
+{
+  "routine": "capture",
+  "prompt": "My notes of today's call with the translation team lead:\n\n# Customer letters: short ones\n\n- A letter of fewer than 100 words does not wait in the queue: the translation team gives it back in two working days. The ten working days stay for the others.\n- The branch network reads the German text before the team delivers it, because the branches answer the customers' questions.\n- For Mobile onboarding, the translation team lead sends me the list of the screens to translate by 30 June 2027.",
+  "expect": [
+    { "file": "raw/*.md", "line": "- A letter of fewer than 100 words does not wait in the queue: the translation team gives it back in two working days. The ten working days stay for the others." },
+    { "file": "raw/2026-11-03-customer-letters.md", "line": "answers within five working days" },
+    { "file": "wiki/translation-team.md", "match": "(?i)100 words" },
+    { "file": "wiki/translation-team.md", "match": "(?i)(ten|10) working days" },
+    { "file": "wiki/translation-team.md", "match": "\\.\\./raw/(?!2026-11-03)\\d{4}-\\d\\d-\\d\\d-" },
+    { "file": "wiki/translation-team.md", "line": "../raw/2026-11-03-customer-letters.md" },
+    { "file": "wiki/customer-letters.md", "match": "(?i)100 words|(two|2) working days|short" },
+    { "file": "wiki/*.md", "match": "(?i)branch network" },
+    { "file": "state/questions.json", "match": "(?i)letter|words|branch", "absent": true },
+    { "records": "commitments", "count": 2 },
+    { "record": "C-{year}-002", "field": "subject", "is": "mobile-onboarding" },
+    { "record": "C-{year}-002", "field": "owner", "is": "the translation team lead" },
+    { "record": "C-{year}-002", "field": "due_date", "is": "2027-06-30" },
+    { "file": "wiki/*.md", "match": "(?i)2027|30(th)? (of )?June|June 30", "absent": true },
+    { "printed": "wiki check", "line": "Nothing to correct." },
+    { "file": "../agent-output.txt", "match": "(?i)\\b(in|to) the wiki\\b|\\bwiki (updated|corrected)" },
+    { "file": "../agent-output.txt", "line": "?", "absent": true },
+    { "file": "../agent-output.txt", "match": "(?i)\\b(index|log)\\b", "absent": true }
+  ]
+}

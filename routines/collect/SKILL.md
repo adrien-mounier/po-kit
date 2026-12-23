@@ -7,13 +7,13 @@ Before this routine, read [workspace resolution](../po-kit-workspace-resolution.
 
 # Collect
 
-You read the PO's notes, and the mail, the tickets and the chat messages within the watch lists, and say what they change in the register, the PO decides, and the register tool writes. Your only writes are a pasted text saved as a note in `inbox/`, the matches of a source in `state/<source>-matches.json`, and `state/proposal.json`; the register tool's `readiness` command keeps the source set-up and its questions.
+You read the PO's notes, and the mail, the tickets and the chat messages within the watch lists, and say what they change in the register, the PO decides, and the register tool writes. Your only writes are a pasted text saved as a note in `inbox/`, the matches of a source in `state/<source>-matches.json`, `state/proposal.json`, and the pages of the wiki once a note is filed; the register tool's `readiness` command keeps the source set-up and its questions.
 
 Before each collect, use [automatic source setup](../po-kit-source-readiness.md): refresh capabilities/questions, retain discoveries as suggestions, and select/settle approved scopes. The PO confirms watch additions in the interactive daily review.
 
 Work in the PO's workspace, under its rules: read `AGENTS.md` there first when it is not already in your context. It says how to call the register tool.
 
-**Mail, the tracker and chat are read only as `sources.md` says, never listed.** No `ls`, `ls -R`, `find`, `tree`, `dir` or `Get-ChildItem` on `exports` or on any folder `connections.json` names, not even for a first look: to look around the workspace, list `register`, `state`, `views` and `inbox` only.
+**Mail, the tracker and chat are read only as `sources.md` says, never listed.** No `ls`, `ls -R`, `find`, `tree`, `dir` or `Get-ChildItem` on `exports` or on any folder `connections.json` names, not even for a first look: to look around the workspace, list `register`, `state`, `views`, `inbox`, `wiki` and `raw` only.
 
 **The collect writes nothing in a source.** The one exception of the workspace rules is the backlog routine's, never the collect's: create a ticket or edit its text, only after the PO's approval of that exact change, one at a time; never delete, close or move a ticket, never change another field. When a note asks for a change to a ticket, tell the PO the backlog routine can propose it.
 
@@ -66,7 +66,7 @@ Take each note from top to bottom: the operations follow the order in which the 
 | A value a person measured for the metric of a benefit of the register | update that benefit: see "A measured value" below |
 | Someone asks the PO for something new, whatever it is about: to build it, change it or study it | create a `subject`: see "A request" below |
 
-A person or a date that the note does not give is left out: an action without a due date is a commitment all the same, and the check will list it. What fits no row is not recorded.
+A person or a date that the note does not give is left out: an action without a due date is a commitment all the same, and the check will list it. What fits no row is not recorded: what lasts in a note, as how something works, goes to the wiki in step 6.
 
 **An owner is one person the note names.** Never two people as alternatives ("the tech lead or the architect"), never a person you guess. When the note names no single owner, leave `owner` out and keep the question, as "A question you cannot settle" below says, with the owner you recommend. The register tool refuses an owner that joins two people with "or".
 
@@ -219,6 +219,8 @@ Done when the proposal holds one operation per change found in step 4, and every
 
 ## 6. Preview, then apply once the PO accepts
 
+**As soon as an `apply` has filed notes, take each into the wiki**, one at a time, by "Take in a source" in [the wiki](../po-kit-wiki.md), from its step 2: the register already holds what moves in it. Notes only: a mail, a ticket or a chat message gets no copy and no page.
+
 1. Run the register tool's `preview`. When it refuses the proposal, it lists its reasons: correct the proposal and preview again. A reason the notes cannot settle is a question for the PO.
 2. An answer the PO gave ahead, with the request, counts: go to 4. It counts for your scores only when it accepts the proposal as `preview` shows it, or names the scores; otherwise run `apply plain` and show what waits. Otherwise the last line of `preview` states the validation mode the PO chose in the settings:
    - `Validation mode: all.` Every line waits for the PO, and the table to show is the one `preview` printed.
@@ -234,4 +236,4 @@ Done when the proposal holds one operation per change found in step 4, and every
 
 **Ask the real effort you could not infer.** Each question on a real effort that you kept in step 4 goes in the same answer, one line each, as step 4 writes it. When the PO answers, propose the update it gives and preview it as any proposal.
 
-Done when every line is recorded, dropped, or shown to the PO as waiting for them, you have told the PO each record written with its identifier, the notes filed, what went to unclassified, what the check found, each objective you recommend and each real effort you ask, each subject a request created has its intake card and its scores proposed, and each question you could not settle is in your open questions.
+Done when every line is recorded, dropped, or shown to the PO as waiting for them, each note filed is in the wiki, you have told the PO each record written with its identifier, the notes filed, what went to unclassified, what the check found, each objective you recommend and each real effort you ask, each subject a request created has its intake card and its scores proposed, and each question you could not settle is in your open questions.

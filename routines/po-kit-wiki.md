@@ -12,20 +12,21 @@ People give up their wikis because the upkeep grows faster than the value. Here 
 - **The wiki**, in `wiki/`: the pages, the list `index.md` and the log `log.md`. You write all of it.
 - **The instructions**: this page, which belongs to the kit. When the PO wants their wiki kept another way, propose the exact line for their `workspace-context.md`, and add it once they said yes to that line.
 
-**What lasts is in the wiki; what moves is in the register.** A status, a due date, who owes what: record it through the capture routine, and let the page name the record, as `[C-2026-005]`, without repeating it. What lasts keeps its dates on the page: since when a rule holds, when something was decided and why, who was for and who against. What the register has no place for, or what you hesitate over, stays on the page with its date: nothing is dropped between the two.
+**What lasts is in the wiki; what moves is in the register.** What lasts keeps its dates on the page: since when a rule holds, when something was decided and why, who was for and who against. What the register has no place for, or what you hesitate over, stays on the page with its date: nothing is dropped between the two.
 
 ## Take in a source
 
-One source at a time, through every step, before you open the next.
+One source at a time, through every step, before you open the next: the tenth as the first. `wiki save`, `wiki check` and the start of a daily name the raw sources left halfway: finish these before any other, from step 2.
 
 1. **Keep the original.** It is saved whole in `raw/`, as received, under its date and subject: `raw/2026-03-02-supplier-access.md`. One that is there already stays as it is, and another of that name ends with `-2`. A collect files its notes there itself. What the PO tells you is a source too: their own words, and the day. A copied message goes in `raw/messages/`, which holds nothing else, and opens with a short note, set apart from its text: who said it, when, where the original is, why it is kept.
-2. **Read** the source whole, then `wiki/index.md`, unless this conversation already holds it as it stands, then every page the source may touch.
-3. **Compare it with what those pages say, then integrate it into the whole wiki**, statement by statement. What goes against a page is written as "When sources disagree" says. Each statement that lasts stands in full on the page it belongs to, with its exact figures, names, conditions, exceptions and reasons: they are what the PO will ask for. Every other page where somebody would look for it, the process, the system, the people, the term, the overview, says in a sentence what it means there, with a link to the full one. A source often touches ten pages. Extend the page there is; what the source explains and no page holds gets a page of its own.
-4. **Link** the pages it brought together, in both directions.
-5. **Update** `wiki/index.md`, and add an entry to `wiki/log.md`. Then run `wiki save`, and correct what it names.
-6. **Tell the PO in one line**: "Added to the wiki: the architects meet on Thursdays."
+2. **Read** the source whole, then `wiki/index.md`, unless this conversation already holds it as it stands, then every page the source may touch, opened again when you last read it for another source.
+3. **Record what moves** in the register: each due date, status, promise and awaited decision, by the [capture](capture/SKILL.md) routine, unless a collect has just done it. On a page, each stands as its record alone, "the list of suppliers is promised: [C-2026-005]".
+4. **Compare it with what those pages say, then integrate it into the whole wiki**, statement by statement. What goes against a page is written as "When sources disagree" says. Each statement that lasts stands in full on the page it belongs to, with its exact figures, names, conditions, exceptions and reasons: they are what the PO will ask for. Every other page where somebody would look for it, the process, the system, the people, the term, the overview, says in a sentence what it means there, with a link to the full one. A source often touches ten pages. Extend the page there is; what the source explains and no page holds gets a page of its own.
+5. **Link** the pages it brought together, in both directions.
+6. **Update** `wiki/index.md`, and add an entry to `wiki/log.md`. When nothing in the source lasts, the entry alone closes it, naming it: "Nothing that lasts: raw/2026-03-02-supplier-access.md". Then run `wiki save`, and correct what it names.
+7. **Tell the PO in one line**: "Added to the wiki: the architects meet on Thursdays."
 
-It is done when everything in the source that lasts can be found from `index.md`, and no page still says what the source has overtaken.
+It is done when everything in the source that lasts can be found from `index.md`, all that moves is in the register, and no page still says what the source has overtaken.
 
 ## The pages
 
@@ -50,7 +51,7 @@ A page looks like this:
     - 2026-04-01: five days, in place of ten ([mail of the security lead, 2026-04-01](../raw/2026-04-01-access-delay.md)).
 
 - **The date** is that of the page's latest source: it tells the PO how fresh the page is.
-- **Each statement carries the link to its raw source**, with what it is and its date, so that the original is one step away. A paragraph drawn from one source carries it once, at its end.
+- **Each statement carries the link to its raw source**, with what it is and its date, so that the original is one step away. A paragraph drawn from one source carries it once, at its end; one you extend from another keeps the first link too.
 - **A proposal, a wish or a guess** is written as what that person said, never as a fact.
 - **What you concluded yourself** opens with "Worked out by the agent", and names what it rests on. When the whole page is your conclusion, the mark stands on the line of its date: `Date: 2026-04-01. Worked out by the agent.`
 

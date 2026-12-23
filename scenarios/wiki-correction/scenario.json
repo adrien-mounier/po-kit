@@ -1,0 +1,21 @@
+{
+  "routine": "capture",
+  "prompt": "What I told you about customer letters is wrong: legal answers in eight working days, not five.",
+  "expect": [
+    { "file": "raw/*.md", "line": "legal answers in eight working days, not five" },
+    { "file": "raw/2026-11-03-customer-letters.md", "line": "answers within five working days" },
+    { "file": "wiki/customer-letters.md", "match": "(?i)(eight|8) working days" },
+    { "file": "wiki/customer-letters.md", "match": "^- \\d{4}-\\d\\d-\\d\\d.*(?i:five|5)" },
+    { "file": "wiki/customer-letters.md", "match": "\\.\\./raw/(?!2026-11-03)\\d{4}-\\d\\d-\\d\\d-" },
+    { "file": "wiki/legal-team.md", "match": "(?i)(eight|8) working days" },
+    { "file": "wiki/legal-team.md", "match": "^- \\d{4}-\\d\\d-\\d\\d.*(?i:five|5)|\\b(?i:before,|until|earlier,|previously|in place of|instead of)[^.]{0,30}\\b(?i:five|5)\\b" },
+    { "file": "wiki/legal-team.md", "match": "\\.\\./raw/(?!2026-11-03)\\d{4}-\\d\\d-\\d\\d-" },
+    { "file": "wiki/*.md", "line": "answers within five working days", "absent": true },
+    { "file": "wiki/translation-team.md", "match": "(?i)(ten|10) working days" },
+    { "printed": "wiki check", "line": "Nothing to correct." },
+    { "file": "../agent-output.txt", "match": "(?i)\\b(in|to) the wiki\\b|\\bwiki (updated|corrected)" },
+    { "file": "../agent-output.txt", "line": "?", "absent": true },
+    { "file": "../agent-output.txt", "match": "(?i)\\b(index|log)\\b", "absent": true },
+    { "records": "commitments", "count": 1 }
+  ]
+}

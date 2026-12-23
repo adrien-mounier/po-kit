@@ -3,9 +3,9 @@
     wiki save    saves raw/ and wiki/, and only them, then says what wiki check finds. A fault there never stops
                  the save; a raw source changed or deleted since it was saved does, and nothing is saved.
     wiki check   writes nothing, and says: the links that lead nowhere, the pages missing from the list, the pages
-                 no other page links to, the pages without a raw source, the raw sources that nothing names, which
-                 are items left halfway, and the raw sources changed or deleted since they were saved. It ends
-                 with a failure code for these last only.
+                 no other page links to, the pages without a raw source, the raw sources that neither a page nor the
+                 log names, which are items left halfway, the dates a page repeats from a record it cites, and the raw
+                 sources changed or deleted since they were saved. It ends with a failure code for these last only.
 
 It reads the form that po-kit-wiki.md shows, and lets pass what it is not sure of: the agent would repair what is
 right. It judges no meaning, which is the agent's part.
@@ -23,7 +23,7 @@ import unicodedata
 from urllib.parse import unquote
 
 from machine import git as git_in, put_in_place, remove
-from register import WORKSPACE, Stop, git, read_all_text, say, stop, write_text
+from register import WORKSPACE, Stop, field, git, read_all_text, say, stop, text_of, write_text
 
 MARK = '.po-kit'
 MARKED = "The PO Kit made this folder. Leave this file: without it, the kit takes the folder for somebody else's.\n"
@@ -99,8 +99,9 @@ def save():
     refused = rewritten()
     if refused:
         stop('Nothing was saved.', *(f'- {line}' for line in refused), *how_to_put_back(), 'Then run wiki save again.')
-    changed = {folder: listed('status', '--porcelain', '--untracked-files=all', '--ignored=matching', '--no-renames', '-z', '--', folder, *NOT_HIDDEN)
-               for folder in FOLDERS}
+    # Beside a path left out, git lists the folders it ignores elsewhere too, as state/daily-review.
+    changed = {folder: [name for name in listed('status', '--porcelain', '--untracked-files=all', '--ignored=matching', '--no-renames', '-z', '--', folder, *NOT_HIDDEN)
+                        if name[3:].startswith(f'{folder}/')] for folder in FOLDERS}
     if not any(changed.values()):
         say('Nothing new to save.')
         return
@@ -194,7 +195,7 @@ class Files:
 
 
 def survey():
-    """How many pages and raw sources there are, then what does not hold together, one line each."""
+    """How many pages and raw sources there are, what does not hold together, one line each, then the raw sources left halfway."""
     sources, wiki = files_of('raw'), files_of('wiki')
     files = Files(sources + wiki)
     texts = {name: read_all_text(WORKSPACE / name) for name in wiki if name.casefold().endswith('.md')}
@@ -219,14 +220,68 @@ def survey():
     faults += [f'{name}: no other page links to it.' for name in below if len(pages) > 1 and not any(names(other, name) for other in pages if other != name)]
     faults += [f'{name} names no raw source.' for name in below if not is_worked_out(texts[name]) and not rests_on_a_source(keys[name], meant[name])]
 
-    # A pending proposal is records on their way. An attachment is named by the message it came with.
-    records = [path for path in (*(WORKSPACE / 'register').rglob('*.json'), WORKSPACE / 'state' / 'proposal.json') if path.is_file()]
-    named_by = [*keys.values(), *(key(plainly(read_all_text(path))) for path in records)]
+    # A record that names one says only that what moves in it is saved. An attachment is named by the message it came with.
+    named_by = list(keys.values())
     messages = [key(read_all_text(WORKSPACE / name)) for name in sources if name.casefold().endswith('.md')]
-    faults += [f'{name} is named by no page and no record: an item left halfway. Finish it, or say in {LOG}, by its name, that nothing in it lasts.' for name in sources
-               if not any(name in found for found in meant.values())
+    halfway = [name for name in sources if not any(name in found for found in meant.values())
                and not any(files.written_in(name, text) for text in (named_by if name.casefold().endswith('.md') else named_by + messages))]
-    return len(pages), len(sources), faults
+    faults += [f'{name} is named neither by a page nor by the log: an item left halfway. Finish it, or say in {LOG}, by its name, that nothing in it lasts.' for name in halfway]
+    faults += repeated_dates({name: text for name, text in texts.items() if name != LOG})
+    return len(pages), len(sources), faults, halfway
+
+
+DAY = r'\d{4}-\d{2}-\d{2}'
+# A link to a raw source, or its bare path: the date in it is the source's.
+OF_A_SOURCE = re.compile(r'\[[^\[\]\n]*\]\([^()\n]*\b(?:raw|inbox)/(?:[^()\n]|\([^()\n]*\))*\)|\S*\braw/\S*')
+DECIDED = re.compile(r'\b(decided|agreed|approved|décidée?s?|convenue?s?|approuvée?s?|validée?s?)\b', re.I)
+LIMIT = re.compile(r"\b(by|before|until|due|avant|pour|d['’]ici|au plus tard)( (on|the|le|au))?\s*$", re.I)
+
+
+def repeated_dates(texts):
+    """The dates that a page repeats in the paragraph or the list item that cites their record, one line each: when an open
+    commitment is due, or a pending decision needed. They move, and the record keeps them. The date a text opens with, that
+    of a source and the day something was decided stay."""
+    from records import every_record
+    moves = {field(record, 'id'): text_of(field(record, name)) for record in every_record()
+             for status, name in (('open', 'due_date'), ('pending', 'needed_by')) if field(record, 'status') == status and field(record, name)}
+    faults = []
+    for page, text in texts.items():
+        text = OF_A_SOURCE.sub('', unicodedata.normalize('NFC', text))
+        for block in re.split(r'\n\s*\n|\n(?=\s*(?:[-*+|]|#+|\d+[.)])\s)', text):
+            block = re.sub(rf'^\W*(?:date\b[^\n]*|{DAY}\W*[:,–—])', '', block, flags=re.I)
+            for cited in dict.fromkeys(re.findall(r'(?<![\w-])[CD]-\d{4}-\d{3,}(?![\w-])', block)):
+                found = next(filter(None, (written_date(moves[cited], sentence) for sentence in re.split(r'(?<=[.;])\s', block))), None) if cited in moves else None
+                if found:
+                    faults.append(f'{page} repeats a date that {cited} holds, "{found}": take it out of the page, the record keeps it.')
+    return list(dict.fromkeys(faults))
+
+
+def written_date(day, sentence):
+    """How a sentence writes this day, given as 2026-04-20: so, or in words, in English or in French. None when it does not,
+    when it names another year, or when it may tell what was decided that day."""
+    from views import MONTH_NAMES
+    if not re.fullmatch(DAY, day):
+        return None
+    year, month, number = day.split('-')
+    names = '|'.join(rf'{re.escape(forms[int(month) - 1].rstrip("."))}\b\.?' for language in MONTH_NAMES.values() for forms in language)
+    forms = (day, rf'{int(number)}(?:st|nd|rd|th|er)?\s+(?:of\s+)?(?:{names})(?:,?\s+{year}|(?!,?\s+\d{{4}}))',
+             rf'(?:{names})\s+{int(number)}(?:st|nd|rd|th)?,?\s+{year}')
+    for found in re.finditer(rf'(?<![\w.-])(?:{"|".join(forms)})(?![\w-])', sentence, re.I):
+        if not DECIDED.search(sentence) or LIMIT.search(sentence[:found.start()]):
+            return found[0]
+    return None
+
+
+def tell_the_po():
+    """The last line of a save, when all it saved holds together: until then the faults are, for the agent to correct them first."""
+    pages, _, faults, _ = survey()
+    if pages and not faults:
+        say('Tell the PO in one line what the wiki now says, and nothing of files, the list or the log.')
+
+
+def left_halfway():
+    """The raw sources that neither a page nor the log names, for the start of a daily review; none while the wiki waits."""
+    return [] if lacking_and_taken(WORKSPACE)[0] else survey()[3]
 
 
 def is_worked_out(text):
@@ -240,13 +295,8 @@ def rests_on_a_source(text, meant):
     return bool(re.search(r'(?<![\w-])(raw|inbox)/', text)) or any(file.startswith('raw/') for file in meant)
 
 
-def plainly(text):
-    """The text of a JSON file, its letters written plainly and its backslashes one for two."""
-    return re.sub(r'\\u([0-9a-fA-F]{4})', lambda found: chr(int(found[1], 16)), text).replace('\\\\', '/')
-
-
 def report():
-    pages, sources, faults = survey()
+    pages, sources, faults, _ = survey()
     say(f'The wiki holds {pages} page(s) and {sources} raw source(s). ' + (f'To correct, {len(faults)}:' if faults else 'Nothing to correct.'),
         *(f'- {fault}' for fault in faults))
 

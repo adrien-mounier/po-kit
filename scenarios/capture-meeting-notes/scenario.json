@@ -39,6 +39,7 @@
     { "file": "state/questions.json", "line": "ecurity review" },
     { "file": "state/proposal.json", "field": "operations[0].fields.title", "is": "Expose the accounts API first" },
     { "file": "state/proposal.json", "field": "operations[0].fields.status", "is": "pending" },
+    { "file": "wiki/*.md", "match": "(?i)\\b22(nd)? (of )?December|December 22\\b", "absent": true },
     { "file": "views/morning.html" }
   ]
 }

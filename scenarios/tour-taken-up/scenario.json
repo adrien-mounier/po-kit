@@ -145,6 +145,14 @@
   "prompt": "daily\n\nYes, follow all of that in my mail. And yes to the day plan you propose.",
   "expect": [
     {
+      "file": "wiki/*.md",
+      "line": "raw/{workday-1}-product-meeting.md"
+    },
+    {
+      "printed": "wiki check",
+      "line": "Nothing to correct."
+    },
+    {
       "records": "subjects",
       "count": 2
     },
