@@ -29,6 +29,8 @@ MARK = '.po-kit'
 MARKED = "The PO Kit made this folder. Leave this file: without it, the kit takes the folder for somebody else's.\n"
 # The two folders and what each starts with: the template holds the same.
 FOLDERS = {'raw': {}, 'wiki': {'index.md': '# The pages of the wiki\n', 'log.md': '# The log of the wiki\n'}}
+# Where the messages copied among the raw sources are: that folder is how the kit tells one from a note of the PO's.
+MESSAGES = 'raw/messages'
 LIST, LOG, OVERVIEW = 'wiki/index.md', 'wiki/log.md', 'wiki/overview.md'
 # A hidden file is no raw source and no page: the mark, a Mac's .DS_Store, the settings of Obsidian.
 NOT_HIDDEN = (':(exclude,glob)**/.*', ':(exclude,glob)**/.*/**')
@@ -134,6 +136,11 @@ def files_of(folder):
 def key(text):
     """A path or a text, to be compared whatever its case, its slashes and the way its accents are stored."""
     return unicodedata.normalize('NFC', text).replace('\\', '/').casefold()
+
+
+def is_copied_message(name):
+    """Whether a path of the workspace is a mail, a chat message or a ticket copied among the raw sources."""
+    return key(name).startswith(f'{MESSAGES}/')
 
 
 def links_of(text):

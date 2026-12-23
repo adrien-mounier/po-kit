@@ -10,8 +10,8 @@ The workspace of the backup is rebuilt aside, in .git/po-kit-restore, brought to
 checked (tools/restore.py). The present state is then saved as a backup of its own kind, which the days
 kept never count, in the backup place or beside the workspace. Only then are the files that differ
 replaced, one move each, then the branches and tags, in one move; the history they leave stays in the
-workspace, under refs/po-kit/before-restore. What a backup leaves out, as exported messages and what
-.gitignore names, stays as it is.
+workspace, under refs/po-kit/before-restore. What a backup leaves out, as exported messages, copied ones
+while the PO was not told that backups hold them, and what .gitignore names, stays as it is.
 
 Before the first file is replaced, every file to replace is copied beside the rebuilt workspace, and
 journal.json there says what to put back: a failure puts it back at once. A run that was killed leaves the
@@ -95,6 +95,9 @@ class Present:
     def __init__(self, r, copy):
         self.exported = backup.exported_test(r.connections, copy.connections)
         self.installed = backup.installed_test()
+        # Copied messages the backup lacks would be taken for deleted, and those no backup may hold yet are not in the
+        # one made before the restore: either way the workspace has the only ones.
+        self.untold, self.copies_missing = backup.untold_test(), backup.MESSAGES in copy.about.get('left_out', [])
         # Its identifier is by what its backups are told from another workspace's: it keeps its own, but when
         # the backup is the one made before a restore done here, which gives back what was there.
         named = NAME.fullmatch(copy.path.name)
@@ -103,19 +106,21 @@ class Present:
         self.root = os.path.realpath(WORKSPACE)
         self.behind = {}
         names, self.messages, _ = backup.workspace_files(self.exported)
+        self.copies = any(backup.is_copied_message(name) and self.kept(name) for name in names)
         self.files = {name: sha256(WORKSPACE / name) for name in names if not self.kept(name)}
         self.head, self.refs, self.commit = head_of(WORKSPACE), refs_of(WORKSPACE), git(WORKSPACE, 'rev-parse', 'HEAD')
         everything = json.dumps([copy.fingerprint, self.head, self.commit, self.refs, self.files], sort_keys=True)
         self.fingerprint = hashlib.sha256(everything.encode('utf-8')).hexdigest()[:12]
 
     def kept(self, name):
-        """Whether a restore leaves this path as it is: an exported message, what the installer put there, the
+        """Whether a restore leaves this path as it is: an exported message, a copied one, what the installer put there, the
         lock that this run holds, the workspace's own identifier, or what lies behind a link, out of it."""
         parent = name.rpartition('/')[0]
         if parent not in self.behind:
             self.behind[parent] = same_name(os.path.realpath(WORKSPACE / parent)) != same_name(os.path.normpath(os.path.join(self.root, parent)))
         return (self.behind[parent] or name == 'state/operation.lock' or name == IDENTIFIER and self.keeps_identifier
-                or self.exported(name) or self.installed(name))
+                or self.exported(name) or self.installed(name)
+                or backup.is_copied_message(name) and (self.copies_missing or self.untold(name) and (WORKSPACE / name).exists()))
 
     def unsaved(self, copy):
         """The files that differ from the last commit and from the backup: what no history holds."""
@@ -139,16 +144,20 @@ def preview(r, copy, present):
         say(f'{many(len(unsaved), "file")} changed since then and never saved in the history {"disappears" if len(unsaved) == 1 else "disappear"} too: '
             + ', '.join(unsaved[:10]) + (f' and {len(unsaved) - 10} more' if len(unsaved) > 10 else ''))
     if not copy.about['history']:
-        say('This backup holds the files and not the history, in which exported messages had been saved. '
+        say('This backup holds the files and not the history, in which exported or copied messages had been saved. '
             + ('This workspace still has that history: it goes back to that day with the files.' if known else 'The history starts again from this backup.'))
     place, why = backup.place_or_beside(r.settings)
     say(f'{why} The present state is saved first, as a backup beside the workspace, in {place}: restoring that one undoes this restore.' if why else
         f'The present state is saved first, as a backup in {place}: restoring that one undoes this restore.')
-    if any(map(present.exported, backup.history_files())):
-        say('That backup cannot hold the present history, in which exported messages were saved. This workspace keeps that history, set aside, '
+    if any(present.exported(name) or present.untold(name) for name in backup.history_files()):
+        say('That backup cannot hold the present history, in which exported or copied messages were saved. This workspace keeps that history, set aside, '
             'and finds it again when that backup is restored here; on another computer it would be lost.')
     if present.messages:
         say(f'The exported mail, chat messages and tickets stay as they are, {many(present.messages, "file")}.')
+    if present.copies_missing:
+        say(restore.COPIES_MISSING)
+    if present.copies:
+        say(f'The messages copied in {backup.MESSAGES} in this workspace stay as they are.')
     named = copy.path.name if copy.path.parent in places(r) else f'"{copy.path.as_posix()}"'
     say('Nothing was changed. Once the PO said yes to what is lost, run:', f'  restore {named} {present.fingerprint}')
 

@@ -165,7 +165,7 @@ Done when the command says that the kit is installed, or the workspace is back.
 
 ## 7. Put the optional answers in place
 
-Not for the example. Read "The questions of the installation" and "The settings" in `<workspace>/AGENTS.md`, and do what they say for each of questions 5 to 7 that the PO answered. A skipped one needs nothing: the kit asks it once more, another day. The time zone is the computer's: do not ask the PO about it.
+Not for the example. Read "The questions of the installation" and "The settings" in `<workspace>/AGENTS.md`, and do what they say for each of questions 5 to 7 that the PO answered. When a command gives words to tell the PO about their backups, they open your next message, that of step 8. A skipped one needs nothing: the kit asks it once more, another day. The time zone is the computer's: do not ask the PO about it.
 
 **With a backup brought back**, their answers take the place of what it holds: they are newer than the backup. There, one they skipped changes nothing.
 

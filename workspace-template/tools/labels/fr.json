@@ -8,6 +8,9 @@
     "no_collect": "Aucune collecte n'a encore eu lieu : aucune source n'est couverte.",
     "client": "Filtrée sur le client {0} : ses sujets et ceux qui ne nomment aucun client."
   },
+  "backup": {
+    "holds_copies": "Désormais, vos sauvegardes contiennent aussi la copie entière des mails, des messages de chat et des tickets que je garde pour votre wiki, y compris ceux de vos collègues. Une sauvegarde n'est pas chiffrée, donc votre employeur doit accepter l'endroit où elle va pour de tels messages : si cet endroit ne convient pas, dites-le-moi et nous en choisirons un autre."
+  },
   "check": {
     "title": "Rapport de contrôle",
     "errors": "Erreurs",
@@ -197,6 +200,7 @@
     "backup_waits": "La copie de sauvegarde attend votre réponse : à qui sont les fichiers du dossier {0} ?",
     "backup_last": "Dernière copie : {0}",
     "backup_none_yet": "Il n'y en a encore aucune",
+    "backup_without_copies": "La copie de sauvegarde laisse de côté les messages copiés pour le wiki, jusqu'à votre prochain daily",
     "late_one": "1 jour de retard",
     "late_many": "{0} jours de retard",
     "this_week": "cette semaine",

@@ -8,6 +8,9 @@
     "no_collect": "No collect has run yet: no source is covered.",
     "client": "Filtered on the client {0}: its subjects and those that name no client."
   },
+  "backup": {
+    "holds_copies": "From now on, your backups also hold whole copies of the mails, chat messages and tickets I keep for your wiki, your colleagues' included. A backup is not encrypted, so your employer must accept the place it goes to for such messages: if that place is not right, tell me and we choose another."
+  },
   "check": {
     "title": "Check report",
     "errors": "Errors",
@@ -197,6 +200,7 @@
     "backup_waits": "Backup waiting for your answer: whose files are in the folder {0}?",
     "backup_last": "Last backup: {0}",
     "backup_none_yet": "There is none yet",
+    "backup_without_copies": "The backup leaves out the messages copied for the wiki, until your next daily",
     "late_one": "1 day late",
     "late_many": "{0} days late",
     "this_week": "this week",

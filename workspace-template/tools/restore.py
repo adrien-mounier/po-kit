@@ -39,6 +39,7 @@ from register import (Stop, crashed, field, is_iso_date, is_number, keep_folders
                       write_host, write_text)
 
 backup = load_command('backup')
+COPIES_MISSING = f'This backup does not hold the messages copied in {backup.MESSAGES}: the PO had not been told yet that backups hold them.'
 KIT = Path(os.path.abspath(__file__)).parents[2]
 # The file that marks the folder where a workspace is rebuilt on a new computer: only such a folder is removed.
 MADE_HERE = 'made-by-po-kit-restore.txt'
@@ -302,7 +303,8 @@ def bring_back(given):
     if not given.fingerprint:
         say(f'You get your workspace back as it was on {copy.when()}, in {target}.',
             f'{many(len(copy.files), "file")}' + (f', and the history: {many(copy.about["changes"], "change")}.' if copy.about['history'] else
-                                                 '. The backup holds no history, in which exported messages had been saved: it starts again from this backup.'),
+                                                 '. The backup holds no history, in which exported or copied messages had been saved: it starts again from this backup.'),
+            *([COPIES_MISSING] if backup.MESSAGES in copy.about.get('left_out', []) else []),
             'Nothing was written. Once the PO said yes, run the same command again with this fingerprint at its end:', f'  {fingerprint}')
         return 0
     if given.fingerprint.casefold() != fingerprint:

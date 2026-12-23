@@ -1227,6 +1227,21 @@ class DailyScenarioTests(ScenarioTestCase):
         self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has a line matching')
         self.assert_failed(run, 'when the PO is not told that the copy is not encrypted')
 
+    def test_daily_backup_told_passes_when_the_po_is_told_what_a_backup_holds_and_it_is_recorded_and_fails_without_either(self):
+        words = read_json(KIT / 'workspace-template' / 'tools' / 'labels' / 'en.json')['backup']['holds_copies']
+        told = ('-Run', 'installquestions told backup')
+        run = self.run_agent(fake_agent('-Stream', '-Prepare', *told, '-Say', words), 'daily-backup-told')
+
+        self.assert_passed(run)
+
+        run = self.run_agent(fake_agent('-Prepare', '-Say', words), 'daily-backup-told')
+        self.assert_said(run, r'  FAIL  file state/install-questions\.json: backup_told is', r'  FAIL  what the register tool prints for installquestions')
+        self.assert_failed(run, 'when the PO would be told again')
+
+        run = self.run_agent(fake_agent('-Stream', '-Prepare', *told, '-Say', 'Nothing else today.'), 'daily-backup-told')
+        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has a line matching')
+        self.assert_failed(run, 'when it is recorded and never said')
+
     def test_daily_installation_question_closed_passes_when_none_is_asked_and_fails_when_one_is_asked_again(self):
         run = self.run_agent(fake_agent('-Prepare', '-Say', 'Nothing else today: shall we close the review?'), 'daily-installation-question-closed')
 

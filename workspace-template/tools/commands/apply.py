@@ -101,6 +101,12 @@ def push_to_backup():
     remotes = git('remote')
     if not remotes:
         print('Not pushed: the workspace has no remote.')
+        return
+    from commands import backup
+    if any(map(backup.untold_test(), backup.history_files())):
+        print(f'Not pushed: the PO has not been told that a backup holds the messages copied in {backup.MESSAGES}, which the history holds. '
+              'When they are here with you, run installquestions, which gives the words that tell them. The apply that follows pushes again.')
+        return
     for remote in remotes:
         pushed = subprocess.run(['git', '-C', str(WORKSPACE), 'push', remote, 'HEAD'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         if not pushed.returncode:

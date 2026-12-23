@@ -1,0 +1,16 @@
+{
+  "routine": "daily",
+  "prompt": "Give me a daily review. Nothing is new on my subjects and I have nothing to discuss about them today, and leave the questions on document folders for another day: ask me what else you need from me.",
+  "expect": [
+    { "file": "state/daily-review.json", "field": "previous_preparation_cutoff", "is": "{workday-1}T08:00:00+01:00" },
+    { "file": "../agent-output.txt", "match": "(?i)back-?\\s?ups? .*(copies|copy)" },
+    { "file": "../agent-output.txt", "match": "(?i)(not|n't|never) (be )?encrypted|unencrypted|without encryption" },
+    { "file": "../agent-output.txt", "match": "(?i)your employer" },
+    { "file": "../agent-output.txt", "match": "(?i)colleagues" },
+    { "file": "../agent-output.txt", "match": "(?i)another" },
+    { "file": "state/install-questions.json", "field": "backup_told", "is": "{today}" },
+    { "file": "state/install-questions.json", "field": "questions.backup.on", "is": "2026-01-05" },
+    { "printed": "installquestions", "line": "Do not tell the PO again what a backup holds." },
+    { "file": "settings.json", "field": "backup_folder", "is": ".." }
+  ]
+}

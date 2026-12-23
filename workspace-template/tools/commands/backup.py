@@ -15,7 +15,8 @@ the PO's. The identifier is in state/workspace-id.json, which the first backup w
                    kit, its version; commit and branch, the last commit; changes, how many commits the
                    history holds; history, whether it is in the file; contents, for each file its sha256
                    and, for one of the workspace, when it was last modified, in seconds; left_out, the
-                   paths whose content is not in it, being a link or a folder with a history of its own;
+                   paths whose content is not in it, being a link, a folder with a history of its own, or
+                   raw/messages, as said below;
                    message_folders, what the kit remembers of the folders of exported messages
 
 What the folders named in connections.json hold is left out, those of the notes and the calendar aside:
@@ -25,6 +26,9 @@ path before the workspace moved. The kit never guesses: when a folder named is n
 as it knows, and one of the workspace has its last name, it makes no backup until the PO said whose files
 that one holds, once. What is said of a folder wins over what is said of one above it. When any commit of the
 history holds an exported file, the history is left out.
+
+The messages the kit copied among the raw sources, in raw/messages, are in the backups once the PO was told so
+(installquestions). Until then every copy of the workspace leaves them out, and the history that holds one.
 
 What the installer put in a skills folder inside the workspace is left out: another computer has its own.
 
@@ -53,7 +57,8 @@ import zipfile
 import zlib
 
 import backup_names
-from commands.wiki import FOLDERS, is_kits
+from commands.installquestions import told_of_the_copies
+from commands.wiki import FOLDERS, MESSAGES, is_copied_message, is_kits
 from machine import RECORD, is_in, put_in_place, read_record, skills_folder
 from register import (MESSAGE_FOLDERS, WORKSPACE, Stop, field, folders_remembered, git, is_iso_date, is_practice, keep_folders, message_folders, parse_day, read_json,
                       record_backup, say, stop, text_of, write_json)
@@ -78,7 +83,8 @@ LOOKING, LED = {}, {}
 
 def own_folders():
     """Where this workspace keeps its own files: a folder raw or wiki that the kit did not make may hold messages."""
-    return (*OWN_FOLDERS, *(folder for folder in FOLDERS if is_kits(WORKSPACE, folder)))
+    kits = [folder for folder in FOLDERS if is_kits(WORKSPACE, folder)]
+    return (*OWN_FOLDERS, *kits, *([MESSAGES] if 'raw' in kits else []))
 
 
 class Unsettled(Stop):
@@ -297,6 +303,12 @@ def under(folders, others=()):
     return is_under
 
 
+def untold_test():
+    """The test that says whether a path of the workspace is a copied message that no backup may hold yet: the PO has
+    not been told that backups hold them."""
+    return (lambda name: False) if told_of_the_copies(WORKSPACE) else is_copied_message
+
+
 def installation_record():
     skills = skills_folder(WORKSPACE)
     return read_record(skills) if skills else None
@@ -437,13 +449,15 @@ def save(r, place, name_of):
     """Makes one backup of the workspace in the place, under the name that name_of gives for its
     identifier: whole, read back, or absent. Gives its path, its list and how many exported messages it
     leaves out."""
-    exported = exported_test(r.connections)
+    exported, untold = exported_test(r.connections), untold_test()
     own = identifier()
     files, messages, left_out = workspace_files(exported)
+    if any(map(untold, files)):
+        files, left_out = [name for name in files if not untold(name)], [*left_out, MESSAGES]
     version = WORKSPACE / 'tools' / 'kit-version.txt'
     about = {'format': FORMAT, 'workspace': own, 'made_at': r.now, 'kit': version.read_text(encoding='utf-8').strip() if version.exists() else '',
              'commit': git('rev-parse', 'HEAD')[0], 'branch': ''.join(git('branch', '--show-current')),
-             'changes': int(git('rev-list', '--count', 'HEAD')[0]), 'history': not any(map(exported, history_files())), 'left_out': left_out,
+             'changes': int(git('rev-list', '--count', 'HEAD')[0]), 'history': not any(exported(name) or untold(name) for name in history_files()), 'left_out': left_out,
              'message_folders': remembered()}
     final = place / name_of(own)
     partial = place / f'{final.name}.partial'
@@ -530,8 +544,12 @@ def make_backup(r):
     if messages:
         say(f"Left out: {messages} file(s) of the exported mail, chat messages and tickets, which are other people's.")
     if not about['history']:
-        say('The history is left out too: a file of these exports was saved in it. The backup holds the workspace as it is now, not how it came there.')
+        say('The history is left out too: exported or copied messages were saved in it. The backup holds the workspace as it is now, not how it came there.')
     for name in about['left_out']:
+        if name == MESSAGES:
+            say(f'Left out until the PO has been told that backups hold them: the messages copied in {MESSAGES}, which stay in this workspace. '
+                'Tell the PO so. When they are here with you, run installquestions, which gives the words that tell them; the next daily does it otherwise.')
+            continue
         say(f'Left out: {name}, a link or a folder with a history of its own. Its content is not in the backup.')
     try:
         deleted = sort_out(place, about['workspace'], parse_day(r.today))

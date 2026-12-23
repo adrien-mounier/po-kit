@@ -35,7 +35,8 @@ review prepared and how far each source was read. Its blocks follow, in this ord
              agent's open questions of state/questions.json, each with its age in working days, as
              one count line that opens in place
 The bar at the top also says "No backup" while the PO has neither chosen a place nor said they want
-none, the date of the last good backup while the backup fails, and the folder it waits to hear of from the PO.
+none, the date of the last good backup while the backup fails, the folder it waits to hear of from the PO, and
+that it leaves out the copied messages while the PO was not told that backups hold them.
 The agent's file is verified as verify checks a view: one that cites a record missing or superseded
 is left off whole, and the blocks it feeds say they could not be written. An item has its button
 once, in its highest block; a lower block shows its line with a pointer to it. Each block is one
@@ -65,6 +66,8 @@ import re
 import sys
 import traceback
 
+from commands.installquestions import told_of_the_copies
+from commands.wiki import files_of, is_copied_message
 from register import (NEWLINE, SPACE, TOOLS, WORKSPACE, as_written, assert_register_committed, backup_status, backup_waits_for, compare, differs,
                       display_timestamp, each, field, git, holds, is_practice, matches, parse_day, piped, ps_format, ps_json, read_all_text, read_json,
                       read_timestamp, say, sort_object, stop, text_lines, text_of, trim, truthy, unique, workspace_moment, write_json)
@@ -401,7 +404,8 @@ class Morning:
             return {} if matches(field(answer, 'state'), 'declined', True) else {'text': self.say('no_backup'), 'failing': False}
         status = backup_status()
         if not status.get('failing'):
-            return {}
+            left_out = not told_of_the_copies(WORKSPACE) and any(map(is_copied_message, files_of('raw')))
+            return {'text': self.say('backup_without_copies'), 'failing': False} if left_out else {}
         last = status.get('last_good')
         asks_about = backup_waits_for(status)
         waits = [self.say('backup_waits', asks_about)] if asks_about else []

@@ -218,15 +218,17 @@ class Installed:
 
 
 def copy_first(r, version):
-    """The copy of the workspace before anything changes: its path, and why it is not in the backup place."""
+    """The copy of the workspace before anything changes: its path, then what to say of it, as why it is not in the backup place."""
     backup = load_command('backup')
     try:
         # ponytail: one per update, and nothing deletes them; sort them out if a PO ever has too many.
         place, why = backup.place_or_beside(r.settings)
-        copy, *_ = backup.save(r, place, lambda own: backup_names.before_update(own, r.today, version, place))
+        copy, about, _ = backup.save(r, place, lambda own: backup_names.before_update(own, r.today, version, place))
     except Stop as stopped:
         stop(*stopped.lines, 'The kit was not updated: a copy of the workspace comes first.')
-    return copy, why
+    return copy, [*([f'It is beside the workspace. {why}'] if why else []),
+                  *([f'It leaves out the messages copied in {backup.MESSAGES}, which stay in the workspace: the PO has not been told yet that backups hold them.']
+                    if backup.MESSAGES in about['left_out'] else [])]
 
 
 def update(r, record):
@@ -251,8 +253,8 @@ def update(r, record):
     if refused:
         stop(f'Version {version} was not installed: the clone of the kit, {kit}, is not as it was published: {refused}. Nothing was changed, there or here. '
              'Whoever made these changes decides what becomes of them: do not remove them yourself.')
-    copy, why = copy_first(r, version)
-    say(f'Copy of the workspace made before the update: {copy}', *([f'It is beside the workspace. {why}'] if why else []))
+    copy, said_of_it = copy_first(r, version)
+    say(f'Copy of the workspace made before the update: {copy}', *said_of_it)
 
     was_on = said(kit, 'symbolic-ref', '-q', '--short', 'HEAD') or said(kit, 'rev-parse', 'HEAD')
     present, output = None, []

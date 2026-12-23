@@ -118,6 +118,8 @@ A workspace made by an earlier kit, its settings older than format 2, is then mo
 
 From a workspace, the agent does the update itself, once the PO says yes: `update` copies the workspace first, brings the clone to the latest release and runs its installer. The daily looks for a release once a week at most, by asking this repository for its tags and nothing else, and offers it at its end, in one line. A clone that holds changes of its own is refused and left as it is; an update that fails is undone, in the clone, the workspace and the skills folder, and one that was stopped halfway is finished by the next.
 
+A backup, one file a day in the folder the PO chose, is not encrypted. It holds the whole workspace, the messages the agent copied for the wiki included, so the PO's employer must accept that folder; the PO is told so before the first copy goes in. The exported mailboxes, chats and trackers are left out.
+
 On a new computer, a workspace comes back from one of its backups with `workspace-template/tools/restore.py`, run from the clone: given the folder of the backups it lists them, given one it says what comes back, and it then creates the workspace and installs the routines. The head of that file gives the command.
 
 ## Tests
