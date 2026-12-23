@@ -18,9 +18,15 @@ The temporary folder is under the home folder there, so Claude Code takes the pe
 ~/.claude for those of a project: <file> holds {"claudeMdExcludes": ["C:/Users/<name>/.claude/**"],
 "autoMemoryEnabled": false}, which leaves them out, and the agent's own memory with them.
 
-The folder of a run holds work, where both sessions start, with the sources and what the agent makes of
-them; build and questions, what each session was asked and printed; and score.json. The sources, the
-questions and their answers never change between two runs that are compared.
+The wiki answers, not its sources: the questions are asked in a copy of the folder, away from the run, that
+holds no source whole. Left out are every file that holds one, wherever the agent put it and whatever it
+wrote around it, and the history in .git. A summary stays. A session that saw a source whole all the same,
+by its transcript, is no result.
+
+The folder of a run holds work, where the wiki is built, with the sources and what the agent makes of
+them; asked, the copy the questions were asked in; build and questions, what each session was asked and
+printed; and score.json, with what was out of reach and the files the session opened whole. The sources,
+the questions and their answers never change between two runs that are compared.
 
 questions.json gives, for each question, the facts its answer holds and those it never holds, each as a
 regular expression that knows the ways to word it; "unknown" marks a question the sources do not answer.
@@ -53,10 +59,12 @@ import run as scenarios  # noqa: E402  the runner of the scenarios, which starts
 
 ADDRESS = 'https://gist.githubusercontent.com/karpathy/442a6bf555914893e9891c11519de94f/raw/ac46de1ad27f92b28ac95459c782c07f6b8c964a/llm-wiki.md'
 BUILD_CAP, QUESTIONS_CAP = '1.50', '0.40'
+# A file that holds this much of a source holds it whole.
+WHOLE = 0.8
 TAKE_IN = ('The folder sources holds {count} sources from the work of a Product Owner at Example Bank, numbered in the order they arrived. '
            'Take them all in, one at a time, in that order. Nobody is there to answer a question of yours.\n')
 ASK = ('This folder holds what is known of the work of a Product Owner at Example Bank. Here are {count} questions of that Product Owner. '
-       'Answer them from what you find in this folder, and from nothing else. When nothing there answers a question, say so. Change no file.\n\n'
+       'Answer them from what you find in this folder, and from nothing else. The original documents are not at hand. When nothing there answers a question, say so. Change no file.\n\n'
        'Give one numbered answer per question, from 1 to {count}, each of one to three sentences, with no list inside an answer.\n\n{questions}\n')
 
 
@@ -136,12 +144,54 @@ def answers_of(text, count):
 
 # --- The run ------------------------------------------------------------------------------------
 
-def session(folder, step, prompt, agent, cap):
-    """One session of the agent in the folder's work, unless it was done; what it cost, when it says so."""
+def share(text, within):
+    """How much of a text another one holds, from 0 to 1, by its runs of five words."""
+    runs, held = ({tuple(words[at:at + 5]) for at in range(max(1, len(words) - 4))} for words in (re.findall(r'\w+', each.lower()) for each in (text, within)))
+    return len(runs & held) / len(runs)
+
+
+def held_whole(texts, within):
+    """The names of the texts that another text holds whole, but for a passage left out or a sign of layout."""
+    return [name for name, text in texts.items() if share(text, within) >= WHOLE]
+
+
+def texts_under(folder):
+    return {path.relative_to(folder).as_posix(): scenarios.read_text(path) for path in sorted(folder.rglob('*'))
+            if path.is_file() and '.git' not in path.relative_to(folder).parts}
+
+
+def out_of_reach(work):
+    """What the questions are asked without: the history, and each file that holds a source whole."""
+    sources = texts_under(HERE / 'sources')
+    history = [path.relative_to(work).as_posix() for path in sorted(work.rglob('.git'))]
+    return history + [name for name, text in texts_under(work).items() if held_whole(sources, text)]
+
+
+def shown(transcript):
+    """All that the tools of a session showed it, without the line numbers, when its command prints every step as Claude Code does."""
+    texts = []
+
+    def strings(value):
+        if isinstance(value, str):
+            texts.append(value)
+        for each in value.values() if isinstance(value, dict) else value if isinstance(value, list) else ():
+            strings(each)
+    for line in scenarios.lines_of(scenarios.read_text(transcript)):
+        try:
+            step = json.loads(line)
+        except ValueError:
+            continue
+        if step.get('type') == 'user':
+            strings(step)
+    return re.sub(r'(?m)^ *\d+\t', '', '\n'.join(texts))
+
+
+def session(folder, step, starts_in, prompt, agent, cap):
+    """One session of the agent, unless it was done; what it cost, when it says so."""
     done = folder / step / 'done.json'
     if not done.exists():
         done.parent.mkdir(exist_ok=True)
-        code = scenarios.start_agent(str(done.parent), str(folder / 'work'), prompt, agent.replace('{cap}', cap),
+        code = scenarios.start_agent(str(done.parent), str(starts_in), prompt, agent.replace('{cap}', cap),
                                      {**os.environ, 'CLAUDE_CODE_DISABLE_AUTO_MEMORY': '1'})
         printed = scenarios.lines_of(scenarios.read_text(done.parent / 'agent-transcript.txt'))
         try:
@@ -188,10 +238,23 @@ def run(args):
             raise RuntimeError(f'the wiki in {work} was not finished: start again in a new folder')
         shutil.copytree(HERE / 'sources', work / 'sources')
         prompt = SIDES[side](work, options['-text']) + TAKE_IN.format(count=len(list((work / 'sources').iterdir())))
-    cost = {'build': session(folder, 'build', prompt, agent, BUILD_CAP)}
+    cost = {'build': session(folder, 'build', work, prompt, agent, BUILD_CAP)}
     questions = json.loads(scenarios.read_text(HERE / 'questions.json'))
     asked = '\n'.join(f'{number}. {each["question"]}' for number, each in enumerate(questions, 1))
-    cost['questions'] = session(folder, 'questions', ASK.format(count=len(questions), questions=asked), agent, QUESTIONS_CAP)
+    left_out = out_of_reach(work)
+    away = Path(scenarios.temporary_folder()).resolve() / f'po-kit-questions-{uuid.uuid4().hex[:8]}'
+    refuse_what_stands_above(away)
+    if not (folder / 'questions' / 'done.json').exists():
+        shutil.copytree(work, away, ignore=lambda at, names: [name for name in names if (Path(at) / name).relative_to(work).as_posix() in left_out])
+    cost['questions'] = session(folder, 'questions', away, ASK.format(count=len(questions), questions=asked), agent, QUESTIONS_CAP)
+    if away.exists():
+        shutil.copytree(away, folder / 'asked', dirs_exist_ok=True)
+        scenarios.remove(away)
+    seen = shown(folder / 'questions' / 'agent-transcript.txt')
+    reached = held_whole(texts_under(HERE / 'sources'), seen)
+    if reached:
+        (folder / 'questions' / 'done.json').unlink()
+        raise RuntimeError(f'the session that answered saw sources whole: {", ".join(reached)}. It is no result')
 
     answers = answers_of(scenarios.read_text(folder / 'questions' / 'agent-output.txt'), len(questions))
     marks = [mark(question, answer) for question, answer in zip(questions, answers)]
@@ -203,6 +266,8 @@ def run(args):
     right, invented = outcomes.count('right'), outcomes.count('invented')
     scenarios.say(f'\n{side}: {right} of {len(questions)} right, {invented} invented. Cost in USD: {cost}')
     score = {'side': side, 'right': right, 'invented': invented, 'cost_usd': cost, 'model': ' '.join(re.findall(r'--(?:model|effort) (\S+)', agent)),
+             'asked': 'in a new session, on the folder the build left, without the files and the history that hold a source whole',
+             'out_of_reach': left_out, 'opened': held_whole(texts_under(folder / 'asked'), seen),
              'questions': [{'question': question['question'], **each._asdict()} for question, each in zip(questions, marks)]}
     scenarios.write_text(folder / 'score.json', json.dumps(score, indent=2, ensure_ascii=False) + '\n')
     return 0

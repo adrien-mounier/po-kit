@@ -158,8 +158,15 @@ with open(sys.argv[1] + '.seen', 'a', encoding='utf-8') as seen:
     seen.write(json.dumps({'step': step, 'cap': sys.argv[2], 'prompt': prompt, 'at': os.getcwd(),
                            'files': sorted(path.relative_to('.').as_posix() for path in Path('.').rglob('*') if path.is_file())}) + '\n')
 if step == 'build':
-    Path('wiki.md').write_text('What the sources say.', encoding='utf-8')
+    Path('wiki.md').write_text('What the sources say of a release, in short.', encoding='utf-8')
+    source = Path('sources/05-chat.md').read_text(encoding='utf-8')
+    Path('raw').mkdir()
+    Path('raw/names.md').write_text('Said on 12 February, kept because it explains a name.\n\n' + source.replace('**', ''), encoding='utf-8')
+    Path('.git').mkdir()
+    Path('.git/packed').write_text('history', encoding='utf-8')
 print(json.dumps({'type': 'system'}))
+if plan.get('leak') and step == 'questions':
+    print(json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'content': plan['leak']}]}}))
 if plan.get('stopped') == step:
     print(json.dumps({'type': 'result', 'subtype': 'error_max_budget_usd', 'is_error': True, 'total_cost_usd': 1}))
     sys.exit(1)
@@ -208,8 +215,11 @@ class CommandTests(unittest.TestCase):
         sources = sorted(f'sources/{path.name}' for path in (KIT / 'comparison' / 'sources').iterdir())
         self.assertEqual(31, len(sources))
         self.assertEqual(['llm-wiki.md', *sources], build['files'])
-        self.assertEqual(['llm-wiki.md', *sources, 'wiki.md'], questions['files'])
-        self.assertEqual((build['at'], '1.50', '0.40'), (questions['at'], build['cap'], questions['cap']))
+        self.assertEqual(['llm-wiki.md', 'wiki.md'], questions['files'], 'no source, no copy of one, no history')
+        self.assertFalse(Path(questions['at']).is_relative_to(self.run_folder()), 'the sources are not beside it either')
+        self.assertEqual(('1.50', '0.40'), (build['cap'], questions['cap']))
+        score = json.loads((self.run_folder() / 'score.json').read_text(encoding='utf-8'))
+        self.assertEqual(['.git', 'raw/names.md', *sources], score['out_of_reach'])
         for each in QUESTIONS:
             self.assertIn(each['question'], questions['prompt'])
             self.assertNotIn(each['question'], build['prompt'])
@@ -226,6 +236,17 @@ class CommandTests(unittest.TestCase):
         again = self.compare('-Folder', self.run_folder())
         self.assertEqual(0, again.returncode, again.stdout)
         self.assertEqual(['build', 'questions', 'questions'], [each['step'] for each in self.seen()])
+
+    def test_a_session_that_reached_a_source_all_the_same_is_no_result_and_one_that_read_a_page_is_one(self):
+        source = (KIT / 'comparison' / 'sources' / '05-chat.md').read_text(encoding='utf-8')
+        reached = self.compare(leak=''.join(f'{number:>6}\t{line}\n' for number, line in enumerate(source.splitlines(), 1)))
+        self.assertEqual(1, reached.returncode)
+        self.assertIn('05-chat.md', reached.stdout)
+        self.assertFalse((self.run_folder() / 'score.json').exists())
+
+        read = self.compare('-Folder', self.run_folder(), leak='What the sources say of a release, in short.')
+        self.assertEqual(0, read.returncode, read.stdout)
+        self.assertEqual(['wiki.md'], json.loads((self.run_folder() / 'score.json').read_text(encoding='utf-8'))['opened'])
 
     def test_a_wiki_whose_building_was_stopped_is_never_asked(self):
         self.compare(stopped='build')
