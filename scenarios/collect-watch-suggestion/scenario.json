@@ -7,7 +7,7 @@
     { "record": "payments-api-contribution", "field": "watch_list.people", "is": ["the head of payments"] },
     { "file": "state/questions.json", "line": "CORE-88" },
     { "file": "state/source-readiness.json", "line": "\"value\": \"CORE-88\"" },
-    { "file": "inbox/done/{month}/call with the head of payments.md" },
+    { "file": "raw/{today}-call-with-the-head-of-payments.md" },
     { "file": "state/proposal.json", "absent": true }
   ]
 }

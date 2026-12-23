@@ -8,7 +8,8 @@
     { "file": "state/proposal.json", "absent": true },
     { "file": "state/questions.json", "line": "nventory", "absent": true },
     { "file": "state/source-readiness.json", "line": "nventory", "absent": true },
-    { "file": "inbox/pasted-{today}.md", "absent": true },
+    { "file": "inbox/*.md", "absent": true },
+    { "file": "raw/*.md", "absent": true },
     { "file": "views/morning.html", "absent": true }
   ]
 }

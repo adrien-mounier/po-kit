@@ -19,7 +19,7 @@ class PendingProvenanceTests(unittest.TestCase):
         succeeded(self, workspace, 'apply', 'plain', '-Today', '2026-03-10')
 
         waiting = read_json(workspace / 'state' / 'proposal.json')['operations'][0]['fields']['source']['where']
-        self.assertEqual('inbox/done/2026-03/shared.md', waiting, 'source of the line that waits')
+        self.assertEqual('raw/2026-03-10-shared.md', waiting, 'source of the line that waits')
         self.assertTrue((workspace / waiting).exists(), 'the source of the line that waits is not there')
 
         succeeded(self, workspace, 'apply', '-Today', '2026-03-10')

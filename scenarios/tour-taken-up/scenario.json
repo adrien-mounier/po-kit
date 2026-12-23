@@ -16,7 +16,7 @@
       "chat"
     ],
     "notes_processed": [
-      "pasted-{workday-1}.md"
+      "{workday-1}-product-meeting.md"
     ],
     "operations": [
       {
@@ -29,7 +29,7 @@
           "horizon": "now",
           "evidence_level": "fact",
           "source": {
-            "where": "inbox/pasted-{workday-1}.md",
+            "where": "inbox/{workday-1}-product-meeting.md",
             "read_on": "{workday-1}"
           }
         }
@@ -44,7 +44,7 @@
           "horizon": "now",
           "evidence_level": "fact",
           "source": {
-            "where": "inbox/pasted-{workday-1}.md",
+            "where": "inbox/{workday-1}-product-meeting.md",
             "read_on": "{workday-1}"
           }
         }
@@ -61,7 +61,7 @@
           "date_of_fact": "{workday-1}",
           "evidence_level": "fact",
           "source": {
-            "where": "inbox/pasted-{workday-1}.md",
+            "where": "inbox/{workday-1}-product-meeting.md",
             "read_on": "{workday-1}"
           }
         }
@@ -79,7 +79,7 @@
           "date_of_fact": "{workday-1}",
           "evidence_level": "fact",
           "source": {
-            "where": "inbox/pasted-{workday-1}.md",
+            "where": "inbox/{workday-1}-product-meeting.md",
             "read_on": "{workday-1}"
           }
         }
@@ -97,7 +97,7 @@
           "date_of_fact": "{workday-1}",
           "evidence_level": "fact",
           "source": {
-            "where": "inbox/pasted-{workday-1}.md",
+            "where": "inbox/{workday-1}-product-meeting.md",
             "read_on": "{workday-1}"
           }
         }
@@ -115,7 +115,7 @@
           "date_of_fact": "{workday-1}",
           "evidence_level": "fact",
           "source": {
-            "where": "inbox/pasted-{workday-1}.md",
+            "where": "inbox/{workday-1}-product-meeting.md",
             "read_on": "{workday-1}"
           }
         }

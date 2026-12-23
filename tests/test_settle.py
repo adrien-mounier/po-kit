@@ -26,8 +26,8 @@ def collect_state(workspace):
     return read_json(workspace / 'state' / 'last-collect.json')
 
 
-def filed(workspace, note, month='2026-03'):
-    return workspace / 'inbox' / 'done' / month / note
+def filed(workspace, name):
+    return workspace / 'raw' / name
 
 
 class SettleTests(unittest.TestCase):
@@ -96,7 +96,7 @@ class SettleTests(unittest.TestCase):
         self.assertEqual('branch-appointment-booking', read_json(workspace / 'register' / 'risks' / 'R-2026-001.json')['subject'], 'subject of the risk')
         self.assertRegex(run.stdout, r'(?i)Dropped: line 1, 2\.', 'output')
 
-    def test_apply_files_the_notes_listed_as_processed_in_the_done_folder_of_the_current_month_content_unchanged(self):
+    def test_apply_files_the_notes_listed_as_processed_with_the_raw_sources_content_unchanged(self):
         workspace = new_workspace(self)
         add_inbox_note(workspace, 'steering committee.md')
         add_inbox_note(workspace, 'call with the sponsor.txt', 'The sponsor asks for a date.\r\n\r\nNo date is confirmed.\n')
@@ -109,26 +109,56 @@ class SettleTests(unittest.TestCase):
 
         succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
-        for note, content in zip(notes, contents):
-            self.assertTrue(filed(workspace, note).exists(), f'{note} is not in the done folder of March 2026')
-            self.assertEqual(content, filed(workspace, note).read_bytes(), f'content of {note}')
+        for note, content, name in zip(notes, contents, ('2026-03-02-steering-committee.md', '2026-03-02-call-with-the-sponsor.txt')):
+            self.assertEqual(content, filed(workspace, name).read_bytes(), f'content of {note}')
             self.assertFalse((workspace / 'inbox' / note).exists(), f'{note} is still in the inbox')
         self.assertTrue((workspace / 'inbox' / 'not read yet.md').exists(), 'a note the proposal does not list left the inbox')
+        self.assertFalse((workspace / 'inbox' / 'done').exists(), 'a processed note has one place')
 
-    def test_a_note_with_the_name_of_a_note_already_filed_this_month_is_filed_beside_it_no_note_is_ever_replaced(self):
+    def test_a_note_is_filed_under_its_date_then_its_own_name_without_what_would_break_a_link_to_it(self):
+        workspace = new_workspace(self)
+        names = {'2026-02-27 tech lead.md': '2026-02-27-tech-lead.md',
+                 'Supplier meeting 2026-02-18.md': '2026-02-18-Supplier-meeting.md',
+                 '2026-02-26.md': '2026-02-26.md',
+                 # A day still to come is what the note is about, not when it was written.
+                 'launch of 2026-06-01.md': '2026-03-02-launch-of-2026-06-01.md',
+                 'visit 2026-02-31.md': '2026-03-02-visit-2026-02-31.md',
+                 'Plan #3 (v1.2) - 100%.txt': '2026-03-02-Plan-3-v1.2-100.txt',
+                 '2026-02-25. Team meeting v. final.md': '2026-02-25-Team-meeting-v.-final.md',
+                 'no ending': '2026-03-02-no-ending'}
+        for name in names:
+            add_inbox_note(workspace, name, name)
+        set_proposal(workspace, collect_proposal(notes_processed=list(names)))
+
+        run = succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
+
+        self.assertEqual({filed: name.encode('utf-8') for name, filed in names.items()},
+                         {name: data for name, data in snapshot(workspace / 'raw').items() if name != '.po-kit'})
+        for name, new in names.items():
+            self.assertIn(f'- file note {name} as raw/{new}', run.stdout.splitlines())
+
+    def test_a_note_with_the_name_of_a_raw_source_is_filed_beside_it_and_none_is_ever_replaced(self):
         workspace = new_workspace(self)
         add_inbox_note(workspace, 'notes.md', 'Monday: the sponsor asks for a date.')
         set_proposal(workspace, collect_proposal(notes_processed=['notes.md']))
         succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
         add_inbox_note(workspace, 'notes.md', 'Tuesday: no date is confirmed.')
-        set_proposal(workspace, collect_proposal(collected_at='2026-03-03T08:30:00+01:00', notes_processed=['notes.md']))
+        set_proposal(workspace, collect_proposal(notes_processed=['notes.md']))
 
-        run = succeeded(self, workspace, 'apply', '-Today', '2026-03-03')
+        run = succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
-        self.assertEqual('Monday: the sponsor asks for a date.', filed(workspace, 'notes.md').read_text(encoding='utf-8'), 'note filed on Monday')
-        self.assertEqual('Tuesday: no date is confirmed.', filed(workspace, 'notes-2.md').read_text(encoding='utf-8'), 'note filed on Tuesday')
-        self.assertRegex(run.stdout, r'(?i)file note notes\.md as notes-2\.md', 'output')
+        self.assertEqual('Monday: the sponsor asks for a date.', filed(workspace, '2026-03-02-notes.md').read_text(encoding='utf-8'), 'first note filed')
+        self.assertEqual('Tuesday: no date is confirmed.', filed(workspace, '2026-03-02-notes-2.md').read_text(encoding='utf-8'), 'second note filed')
+        self.assertIn('file note notes.md as raw/2026-03-02-notes-2.md', run.stdout, 'output')
         self.assertFalse((workspace / 'inbox' / 'notes.md').exists(), 'the note is still in the inbox')
+
+        # One deleted by hand is still to be put back: its name stays taken.
+        filed(workspace, '2026-03-02-notes.md').unlink()
+        add_inbox_note(workspace, 'notes.md', 'Wednesday: the date is confirmed.')
+        set_proposal(workspace, collect_proposal(notes_processed=['notes.md']))
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
+        self.assertTrue(filed(workspace, '2026-03-02-notes-3.md').exists())
+        self.assertIn('raw/2026-03-02-notes.md was deleted since it was saved.', po(workspace, 'wiki', 'check').stdout)
 
     @unittest.skipUnless(sys.platform == 'win32', 'only Windows keeps a file that another program holds open from being moved')
     def test_when_a_note_cannot_be_filed_apply_writes_nothing_and_every_note_stays_in_the_inbox(self):
@@ -177,7 +207,7 @@ class SettleTests(unittest.TestCase):
 
         self.assertEqual('next', read_json(workspace / 'register' / 'subjects' / 'mobile-onboarding.json')['horizon'], 'horizon of the subject')
         self.assertTrue((workspace / 'register' / 'commitments' / '2026' / 'C-2026-001.json').exists(), 'the commitment was not recorded')
-        self.assertTrue(filed(workspace, 'steering committee.md').exists(), 'the note is not filed')
+        self.assertTrue(filed(workspace, '2026-03-10-steering-committee.md').exists(), 'the note is not filed')
         self.assertEqual([], unsaved(workspace), 'changes left out of the commit')
 
     def test_a_note_listed_as_processed_that_is_not_in_the_inbox_makes_the_proposal_refused_before_any_write(self):
@@ -297,7 +327,7 @@ class SettleTests(unittest.TestCase):
 
         self.assertEqual(0, preview.returncode, f'exit code of preview, with output: {preview.stdout}')
         self.assertEqual(0, run.returncode, f'exit code of apply, with output: {run.stdout}')
-        self.assertTrue(filed(workspace, 'steering committee.md').exists(), 'the note is not filed')
+        self.assertTrue(filed(workspace, '2026-03-02-steering-committee.md').exists(), 'the note is not filed')
         self.assertEqual(14, collect_state(workspace)['sources']['mail']['items'], 'items read from the mail')
         self.assertIn('a possible merger of two branches', (workspace / 'state' / 'unclassified.md').read_text(encoding='utf-8'), 'unclassified list')
         self.assertEqual([], list((workspace / 'register').rglob('*.json')), 'records written')
@@ -334,8 +364,8 @@ class SettleTests(unittest.TestCase):
 
         self.assertEqual(head, git(workspace, 'rev-parse', 'HEAD~1'), 'the commit before the last one')
         last = committed(workspace)
-        for path in ('register/subjects/mobile-onboarding.json', 'inbox/done/2026-03/steering committee.md',
-                     'inbox/done/2026-03/call with the sponsor.txt', 'state/last-collect.json', 'state/unclassified.md'):
+        for path in ('register/subjects/mobile-onboarding.json', 'raw/2026-03-02-steering-committee.md',
+                     'raw/2026-03-02-call-with-the-sponsor.txt', 'state/last-collect.json', 'state/unclassified.md'):
             self.assertIn(path, last, 'the last commit lacks a file')
         self.assertNotIn('state/proposal.json', last, 'the proposal was committed')
         self.assertEqual([], unsaved(workspace), 'changes left out of the commit')
@@ -420,7 +450,7 @@ class SettleTests(unittest.TestCase):
 
         self.assertIn(f'- {note}', preview.stdout, 'note shown by preview')
         self.assertIn(f"- {item['source']} | {item['text']}", preview.stdout, 'unclassified item shown by preview')
-        self.assertTrue(filed(workspace, note).exists(), 'the note is not filed')
+        self.assertTrue(filed(workspace, '2026-03-02-comité-de-pilotage.md').exists(), 'the note is not filed')
         for name in ('unclassified.md', 'last-collect.json'):
             written = (workspace / 'state' / name).read_bytes()
             self.assertFalse(written.startswith(b'\xef\xbb\xbf'), f'{name} starts with a byte order mark')

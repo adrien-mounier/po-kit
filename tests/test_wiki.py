@@ -4,8 +4,8 @@ import os
 import subprocess
 import unittest
 
-from helpers import (IDENTITY, KIT, MESSAGE, committed, edit_json, git, install, new_workspace, po, read_json, record_operation, set_proposal, snapshot,
-                     subject_operation, succeeded, temporary_folder, unsaved, write_file)
+from helpers import (IDENTITY, KIT, MESSAGE, add_inbox_note, committed, edit_json, git, install, new_workspace, po, read_check_report, read_json,
+                     record_operation, set_proposal, snapshot, subject_operation, succeeded, temporary_folder, unsaved, write_file)
 from test_backup import exports, names, unpacked, with_place
 
 NOW = '2026-04-01T10:00:00+01:00'
@@ -33,6 +33,16 @@ def workspace_with_wiki(test):
     write_file(workspace / 'wiki' / 'log.md', '# The log of the wiki\n\n## [2026-04-01] source | Access delay\nChanged: supplier-access.md, security-team.md\n')
     succeeded(test, workspace, 'wiki', 'save')
     return workspace
+
+
+def collected(*notes):
+    """The proposal of a collect that read these notes: a subject, and a commitment for each note."""
+    return {'collected_at': NOW, 'notes_processed': list(notes), 'operations': [subject_operation(), *(
+        record_operation('commitment', subject='line 1', source={'where': f'inbox/{note}', 'read_on': '2026-04-01'}) for note in notes)]}
+
+
+def source_of(workspace, number):
+    return read_json(workspace / 'register' / 'commitments' / '2026' / f'C-2026-{number:03d}.json')['source']['where']
 
 
 def add(path, text):
@@ -141,6 +151,34 @@ class WikiSaveTests(unittest.TestCase):
         self.assertEqual(staged, git(workspace, 'diff', '--cached', '--name-only'))
         git(workspace, 'reset', '-q')
         succeeded(self, workspace, 'apply', '-Now', NOW)
+
+    def test_the_note_of_a_collect_is_a_raw_source_from_the_moment_it_is_applied_and_no_other_raw_source_is_saved_with_it(self):
+        workspace = new_workspace(self)
+        edit_json(workspace / 'settings.json', lambda settings: settings.update(
+            project_folders=[{'folder': str(workspace.parent / 'mobile-onboarding'), 'subject': 'mobile-onboarding'}]))
+        place = with_place(self, workspace)
+        add_inbox_note(workspace, 'sponsor call.log', 'Five days.\n')
+        write_file(workspace / 'raw' / '2026-04-01-halfway.md', 'Not saved yet.\n')
+        # A name that git is told to ignore on this machine is a note like any other.
+        write_file(workspace / '.git' / 'info' / 'exclude', '*.log\n')
+        set_proposal(workspace, collected('sponsor call.log'))
+
+        succeeded(self, workspace, 'apply', '-Now', NOW)
+
+        note = 'raw/2026-04-01-sponsor-call.log'
+        self.assertEqual(note, source_of(workspace, 1))
+        self.assertEqual([note], [name for name in committed(workspace) if name.startswith('raw/')])
+        self.assertEqual(['?? raw/2026-04-01-halfway.md'], unsaved(workspace, 'raw'))
+        # In the workspace, though its subject has a project folder: so in the backup too.
+        self.assertIn(f'files/{note}', unpacked(self, next(place.iterdir()))[0]['contents'])
+        said = succeeded(self, workspace, 'wiki', 'check').stdout
+        self.assertIn('raw/2026-04-01-halfway.md is named by no page', said)
+        self.assertNotIn('sponsor-call', said)
+
+        write_file(workspace / note, 'Ten days.\n')
+        run = po(workspace, 'wiki', 'save')
+        self.assertEqual(1, run.returncode, run.stdout)
+        self.assertIn(f'{note} was changed since it was saved.', run.stdout)
 
     def test_a_save_makes_the_backup_of_the_day_which_waits_for_the_morning_during_a_daily(self):
         workspace = workspace_with_wiki(self)
@@ -324,6 +362,49 @@ class WikiFoldersTests(unittest.TestCase):
         self.assertIn('Made: raw and wiki.', succeeded(self, workspace, 'wiki', 'save').stdout)
         self.assertEqual(['raw/.po-kit', 'wiki/.po-kit', 'wiki/index.md', 'wiki/log.md'], saved_files(workspace))
         self.assertEqual([], unsaved(workspace, 'raw', 'wiki'))
+
+    def test_a_workspace_with_notes_filed_before_the_wiki_updates_with_its_records_and_its_check_as_before_and_files_the_next_note_with_the_raw_sources(self):
+        workspace, skills = self.older_workspace()
+        old = 'inbox/done/2026-03/supplier meeting.md'
+        write_file(workspace / old, 'The buyer asks for the access.\n')
+        set_proposal(workspace, {'operations': [subject_operation(), record_operation('commitment', subject='line 1', source={'where': old, 'read_on': '2026-03-31'})]})
+        succeeded(self, workspace, 'apply', '-Now', NOW)
+        succeeded(self, workspace, 'check', '-Now', NOW)
+        before, report = snapshot(workspace / 'register'), read_check_report(workspace)
+
+        self.installed(workspace, skills)
+
+        succeeded(self, workspace, 'check', '-Now', NOW)
+        self.assertEqual((before, report), (snapshot(workspace / 'register'), read_check_report(workspace)))
+        self.assertIn('Nothing to correct.', succeeded(self, workspace, 'wiki', 'check').stdout)
+        add_inbox_note(workspace, 'supplier meeting.md')
+        set_proposal(workspace, collected('supplier meeting.md'))
+        succeeded(self, workspace, 'apply', '-Now', NOW)
+        self.assertEqual([old, 'raw/2026-04-01-supplier-meeting.md'], [source_of(workspace, number) for number in (1, 2)])
+        self.assertEqual('The buyer asks for the access.\n', (workspace / old).read_text(encoding='utf-8'))
+
+    def test_a_collect_is_settled_while_a_folder_of_the_pos_own_has_the_name_of_the_raw_sources_and_nothing_is_written_there(self):
+        workspace, skills = self.older_workspace()
+        write_file(workspace / 'Raw' / 'photo.md', 'My own.\n')
+        self.installed(workspace, skills)
+        add_inbox_note(workspace, 'supplier meeting.md')
+        set_proposal(workspace, collected('supplier meeting.md'))
+
+        run = succeeded(self, workspace, 'apply', '-Now', NOW)
+
+        old = 'inbox/done/2026-04/supplier meeting.md'
+        self.assertIn(f'file note supplier meeting.md as {old}, as the wiki waits: wiki check says why', run.stdout)
+        self.assertEqual(old, source_of(workspace, 1))
+        self.assertIn(old, committed(workspace))
+        self.assertEqual({'photo.md': b'My own.\n'}, snapshot(workspace / 'Raw'))
+
+        # Renamed: the next collect makes the folders, without waiting for a save of the wiki.
+        (workspace / 'Raw').rename(workspace / 'my photos')
+        add_inbox_note(workspace, 'supplier meeting.md')
+        set_proposal(workspace, collected('supplier meeting.md'))
+        succeeded(self, workspace, 'apply', '-Now', NOW)
+        self.assertEqual('raw/2026-04-01-supplier-meeting.md', source_of(workspace, 2))
+        self.assertEqual([], unsaved(workspace, 'raw', 'wiki', 'inbox'))
 
     def test_a_folder_raw_of_the_pos_own_that_holds_exported_mail_is_still_left_out_of_the_backups(self):
         workspace, skills = self.older_workspace()

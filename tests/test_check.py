@@ -90,6 +90,13 @@ def workspace_with_cleared_subject(test):
 
 
 class CheckTests(unittest.TestCase):
+    def test_a_hidden_file_of_the_inbox_is_no_note_that_waits(self):
+        workspace = checked_workspace(self)
+        for name in ('.gitkeep', '.DS_Store'):
+            add_dated_note(workspace, name, '2026-01-05')
+
+        self.assertRegex(check(workspace)[0].stdout, r'(?m)^Check: 0 error\(s\), 0 warning\(s\)\.')
+
     def test_check_on_a_register_in_order_writes_the_check_report_under_its_stamp_with_no_error_and_no_warning_and_succeeds(self):
         workspace = checked_workspace(self)
 

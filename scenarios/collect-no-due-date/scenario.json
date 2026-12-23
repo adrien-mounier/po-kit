@@ -9,7 +9,7 @@
     { "records": "commitments", "count": 2 },
     { "file": "views/check-report.md", "line": "### Open commitment without due date" },
     { "file": "views/check-report.md", "line": "[C-{year}-002] (owner: the architect)" },
-    { "file": "inbox/done/{month}/call-with-the-architect.md" },
+    { "file": "raw/{today}-call-with-the-architect.md" },
     { "file": "state/proposal.json", "absent": true }
   ]
 }

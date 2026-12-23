@@ -93,7 +93,9 @@ An expected fact is one of:
                                                                   "PO Kit example", in this folder beside the scenario's,
                                                                   or "home/PO workspace" on a new computer
 A file is named from the workspace: the pending proposal is state/proposal.json, the portfolio view
-is views/portfolio.md. The final answer of the agent is ../agent-output.txt, beside the workspace:
+is views/portfolio.md. A name with a *, as raw/*.md for a file whose name the agent chose, stands for
+every file it matches: their lines are read together, and absent says that there is none. The final
+answer of the agent is ../agent-output.txt, beside the workspace:
 the "result" of the last line the command printed when that line is JSON that gives one, as Claude
 Code prints with --output-format json or stream-json, or else all it printed. All it printed is
 ../agent-transcript.txt, and it is the transcript when the command prints every step as a line of
@@ -105,10 +107,10 @@ the last: watch_list.people, history[0].field, history[-1].new. A value or a tex
 exactly: a text with its case, a list with its order. Name the fields of a group one by one.
 
 The register tool numbers a commitment, a decision or a risk in the year it is recorded, and files a
-note under the month it is processed. Anywhere in scenario.json, in the files of the scenario's
-workspace folder, in their names and in example-bank/register.proposal.json, {year}, {month} and
+note with the raw sources under the day it is processed. Anywhere in scenario.json, in the files of
+the scenario's workspace folder, in their names and in example-bank/register.proposal.json, {year}, {month} and
 {today} stand for those of the day of the run, as 2026, 2026-03 and 2026-03-02: the record
-C-{year}-002, the file inbox/done/{month}/workshop.md, a meeting of the calendar that starts at
+C-{year}-002, the file raw/{today}-workshop.md, a meeting of the calendar that starts at
 {today}T14:00:00+01:00. {workday+N} stands for the Nth working day, Monday to Friday, after the day
 of the run: a due date of {workday+3}; {workday-N} for the Nth before it: yesterday's meeting at
 {workday-1}T10:00:00+01:00.
@@ -594,17 +596,19 @@ def check(fact, workspace):
         name = f'record {text_of(field(fact, "record"))}'
         wanted = f'{text_of(field(fact, "record"))}.json'.lower()
         path = next((file for file in files_under(os.path.join(workspace, 'register')) if os.path.basename(file).lower() == wanted), None)
+        matched = [path] if path else []
     elif truthy(field(fact, 'file')):
         name = f'file {text_of(field(fact, "file"))}'
         # Without its "..": a new computer has no folder "workspace" to go up from, which only Windows forgives.
         path = os.path.normpath(os.path.join(workspace, text_of(field(fact, 'file')).lstrip('\\/')))
-        if not os.path.isfile(path):
-            path = None
+        matched = sorted(map(str, Path(workspace).glob(text_of(field(fact, 'file'))))) if '*' in path else [path]
+        matched = [each for each in matched if os.path.isfile(each)]
+        path = matched[0] if matched else None
     else:
         raise RuntimeError('an expected fact names a record, a file, records, a view to verify, a view against the export, a command '
                            f'whose output to read, a text of the transcript or facts of which one must hold: {json_text(fact)}')
 
-    every = lines_of(read_text(path)) if path else []
+    every = [line for each in matched for line in lines_of(read_text(each))]
     if has(fact, 'field'):
         expected = json_text(field(fact, 'is'))
         found = field_json(read_json(read_text(path)), text_of(field(fact, 'field'))) if path else 'nothing: it is absent'

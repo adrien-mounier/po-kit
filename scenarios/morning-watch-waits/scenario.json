@@ -5,7 +5,7 @@
     { "record": "payments-api-contribution", "field": "watch_list.tracker_tickets", "is": [] },
     { "file": "state/questions.json", "line": "CORE-88" },
     { "file": "state/proposal.json", "line": "CORE-88", "absent": true },
-    { "file": "inbox/done/{month}/call with the head of payments.md" },
+    { "file": "raw/{today}-call-with-the-head-of-payments.md" },
     { "file": "views/morning.html" }
   ]
 }

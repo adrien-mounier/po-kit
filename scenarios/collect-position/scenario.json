@@ -9,7 +9,7 @@
     { "records": "risks", "count": 2 },
     { "records": "commitments", "count": 1 },
     { "records": "decisions", "count": 0 },
-    { "file": "inbox/done/{month}/call-with-the-head-of-payments.md" },
+    { "file": "raw/{today}-call-with-the-head-of-payments.md" },
     { "file": "state/proposal.json", "absent": true }
   ]
 }

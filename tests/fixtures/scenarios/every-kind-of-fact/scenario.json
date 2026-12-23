@@ -13,7 +13,7 @@
     { "record": "card-dispute-portal", "field": "kind", "is": "product" },
     { "records": "subjects", "count": 2 },
     { "file": "inbox/steering committee.md" },
-    { "file": "inbox/done/steering committee.md" },
+    { "file": "raw/steering committee.md" },
     { "file": "state/proposal.json", "field": "operations[0].fields.title", "is": "Card dispute portal" },
     { "file": "views/weekly/2026-03-02.md", "line": "Mobile onboarding" },
     { "file": "views/weekly/2026-03-02.md", "line": "mobile onboarding" },

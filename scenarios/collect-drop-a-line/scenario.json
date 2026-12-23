@@ -7,7 +7,7 @@
     { "records": "commitments", "count": 2 },
     { "records": "decisions", "count": 0 },
     { "records": "risks", "count": 0 },
-    { "file": "inbox/done/{month}/pilot-preparation.md" },
+    { "file": "raw/{today}-pilot-preparation.md" },
     { "file": "state/proposal.json", "absent": true }
   ]
 }

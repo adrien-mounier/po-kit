@@ -86,7 +86,7 @@ class InstallQuestionTests(unittest.TestCase):
     def test_the_proposals_the_tours_reference_shows_are_taken_as_they_are_and_nothing_in_them_waits_but_what_adds_to_a_watch_list(self):
         shown = (KIT / 'routines' / 'po-kit-tour.md').read_text(encoding='utf-8')
         example = lambda start: json.JSONDecoder().raw_decode(shown, shown.index(start))[0]
-        write_file(self.workspace / 'inbox' / 'pasted-2026-03-02.md', 'Notes.')
+        write_file(self.workspace / 'inbox' / '2026-03-02-supplier-portal.md', 'Notes.')
         set_proposal(self.workspace, example('{ "collected_at"'))
         said = succeeded(self, self.workspace, 'apply', 'plain', '-DeferMorning', '-Today', TOUR).stdout
         self.assertNotIn('Waiting for the PO', said)

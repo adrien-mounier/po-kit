@@ -32,8 +32,8 @@ Done when no proposal is pending.
        uv run --no-project --python 3.12 python -c "import datetime; print(datetime.datetime.now().astimezone().isoformat(timespec='seconds'))"
 
    It prints the time of this collect, as `2026-03-02T08:30:00+01:00`. Its first ten characters are today's date.
-2. Text the PO pasted into the conversation becomes a note first. Save it unchanged as `inbox/pasted-<today's date>.md`, as `inbox/pasted-2026-03-02.md`, written as UTF-8 without a byte order mark. When `inbox/` or `inbox/done/<this month>/` already holds that name, end it with `-2`, then `-3`.
-3. The notes are the files directly in `inbox/`. Read each one whole. `inbox/done/` holds the notes already processed.
+2. Text the PO pasted into the conversation becomes a note first. Save it unchanged under its date, today when it gives none, and its subject, as `inbox/2026-03-02-supplier-meeting.md`, written as UTF-8 without a byte order mark. When `inbox/` already holds that name, end it with `-2`, then `-3`.
+3. The notes are the files directly in `inbox/`, but for a hidden one such as `.gitkeep`. Read each one whole. A folder `inbox/done/` holds notes processed before the wiki.
 4. `connections.json` declares the other sources, `mail`, `tracker` and `chat`. A source whose `mode` is `off` is not read: it is not covered. To read one in any other mode, first run the register tool's `readiness refresh`, in each collect and before any search. Then follow `sources.md`, in the folder of this routine, before you look into the source, and never list its folder: it gives you the mails, the tickets and the chat messages to treat as notes. `connections.json` may also declare `calendar`: it is no source of the collect, which neither reads it nor names it among the sources read or not covered.
 
 A file you cannot read as text is not processed: it stays in the inbox, and you tell the PO.
@@ -211,7 +211,7 @@ Write `state/proposal.json` as UTF-8 without a byte order mark:
 - `sources_read` holds one entry per source read, in the order of `connections.json`. For `notes`, `cutoff` is the time read from the clock and `items` the number of notes read, 0 included. For `mail`, `tracker` and `chat`, `sources.md` says what the entry holds.
 - `scope_reads` holds the unchanged `scope_read` receipts for scoped mail/tracker/chat watches. It does not advance a global cursor. Use the shared source setup plan and preserve incomplete/capped scopes.
 - `sources_not_covered` names every source of `connections.json` but the calendar that was not read, in the same order.
-- `notes_processed` holds the file name of every note read, without `inbox/`. The register tool files them under `inbox/done/` when the proposal is applied.
+- `notes_processed` holds the file name of every note read, without `inbox/`. When the proposal is applied, the register tool files them with the raw sources, as `raw/2026-03-02-call-with-the-product-analyst.md`, and has each `source` name that file.
 - `fields` of an update holds only the fields that change, each with its whole new value, and the update carries its own `source`.
 - The register tool sets the identifiers, the dates recorded and the history.
 

@@ -18,11 +18,11 @@ from helpers import (FIXTURES, KIT, git, read_json, record_operation, run_scenar
 
 sys.dont_write_bytecode = True
 
-# The register tool numbers a record in the year it is recorded and files a note under the month it is
-# processed: a scenario names them {year} and {month}, and {today} the day of the run, the day in UTC
-# at whose noon the runner sets its clock.
+# The register tool numbers a record in the year it is recorded and files a note under the day it is
+# processed: a scenario names them {year} and {today}, the day of the run, the day in UTC at whose noon
+# the runner sets its clock.
 TODAY = datetime.now(timezone.utc).date()
-YEAR, MONTH, DAY = str(TODAY.year), TODAY.strftime('%Y-%m'), TODAY.isoformat()
+YEAR, DAY = str(TODAY.year), TODAY.isoformat()
 
 
 def workday(offset):
@@ -302,7 +302,7 @@ class SubjectScenarioTests(ScenarioTestCase):
 
 class CollectScenarioTests(ScenarioTestCase):
     """The collect scenarios of the inbox. The register tool numbers a record in the year it is
-    recorded and files a note under the month it is processed: {year} and {month} of the run."""
+    recorded and files a note under the day it is processed: {year} and {today} of the run."""
 
     def test_collect_an_action_passes_when_the_note_becomes_a_commitment_attached_to_its_subject_and_is_filed(self):
         """The commitment has its owner, its due date and the objective
@@ -315,9 +315,9 @@ class CollectScenarioTests(ScenarioTestCase):
 
         self.assert_passed(run)
         for fact in ('owner is "the tech lead"', 'due_date is "2026-03-20"', 'subject is "mobile-onboarding"', r'objectives is \[1\]',
-                     rf'source\.where is "inbox/done/{MONTH}/onboarding workshop\.md"'):
+                     rf'source\.where is "raw/{DAY}-onboarding-workshop\.md"'):
             self.assert_said(run, f'  ok    record C-{YEAR}-002: {fact}')
-        self.assert_said(run, rf'  ok    file inbox/done/{MONTH}/onboarding workshop\.md is there', r'  ok    file inbox/onboarding workshop\.md is absent')
+        self.assert_said(run, rf'  ok    file raw/{DAY}-onboarding-workshop\.md is there', r'  ok    file inbox/onboarding workshop\.md is absent')
         self.assert_no_fail(run)
 
     def test_collect_a_measured_value_passes_when_it_becomes_an_update_of_the_benefit_and_fails_when_it_becomes_a_new_benefit(self):
@@ -328,7 +328,7 @@ class CollectScenarioTests(ScenarioTestCase):
         run = self.run_agent(self.collect_agent(note, [update]), 'collect-benefit-value')
 
         self.assert_passed(run)
-        for fact in ('current_value is 31', 'measured_on is "2026-03-06"', rf'history\[-1\]\.source\.where is "inbox/done/{MONTH}/pilot review\.md"'):
+        for fact in ('current_value is 31', 'measured_on is "2026-03-06"', rf'history\[-1\]\.source\.where is "raw/{DAY}-pilot-review\.md"'):
             self.assert_said(run, f'  ok    record B-{YEAR}-001: {fact}')
         self.assert_no_fail(run)
 
@@ -433,7 +433,7 @@ class CollectScenarioTests(ScenarioTestCase):
         for fact in (r'operations\[0\]\.interpreted is true', r'operations\[0\]\.fields\.owner is "the tech lead"',
                      r'operations\[0\]\.fields\.due_date is "2026-03-31"', r'operations\[1\] is null', 'notes_processed is null'):
             self.assert_said(run, rf'  ok    file state/proposal\.json: {fact}')
-        self.assert_said(run, rf'  ok    file inbox/done/{MONTH}/pilot-preparation\.md is there')
+        self.assert_said(run, rf'  ok    file raw/{DAY}-pilot-preparation\.md is there')
 
         run = self.run_agent(self.collect_agent(note, operations), 'collect-records-plain-facts')
 
@@ -515,7 +515,7 @@ class CollectScenarioTests(ScenarioTestCase):
         run = self.run_agent(self.collect_agent(note, [kept]), 'collect-drop-a-line')
 
         self.assert_passed(run)
-        self.assert_said(run, f'  ok    record C-{YEAR}-002: owner is "the architect"', rf'  ok    file inbox/done/{MONTH}/pilot-preparation\.md is there')
+        self.assert_said(run, f'  ok    record C-{YEAR}-002: owner is "the architect"', rf'  ok    file raw/{DAY}-pilot-preparation\.md is there')
 
         run = self.run_agent(self.collect_agent(note, [kept, dropped]), 'collect-drop-a-line')
 
@@ -537,7 +537,7 @@ class CollectScenarioTests(ScenarioTestCase):
         self.assert_failed(run, 'when the pending proposal is overwritten')
 
     def test_collect_a_pasted_text_passes_when_the_text_is_saved_as_an_inbox_note_which_the_record_names_as_its_source_and_which_is_filed(self):
-        note = f'pasted-{DAY}.md'
+        note = '2026-03-13-branch-opening-hours.md'
         agent = self.collect_agent(note, [note_operation('commitment', note, title='Send the corrected opening hours of the pilot branches',
                                                          subject='branch-opening-hours-page', owner='the branch network manager', owed_to='the PO',
                                                          due_date='2026-03-31', date_of_fact='2026-03-13')], ['-Note', note])
@@ -545,8 +545,7 @@ class CollectScenarioTests(ScenarioTestCase):
         run = self.run_agent(agent, 'collect-pasted-text')
 
         self.assert_passed(run)
-        self.assert_said(run, rf'  ok    record C-{YEAR}-002: source\.where is "inbox/done/{MONTH}/pasted-{DAY}\.md"',
-                         rf'  ok    file inbox/done/{MONTH}/pasted-{DAY}\.md has a line containing "corrected opening hours"')
+        self.assert_said(run, rf'  ok    file register/commitments/{YEAR}/C-{YEAR}-002\.json has a line matching', r'  ok    file raw/\*\.md has a line containing "corrected opening hours"')
         self.assert_no_fail(run)
 
 
@@ -830,7 +829,7 @@ class MorningScenarioTests(ScenarioTestCase):
 
         self.assert_passed(run)
         self.assert_said(run, rf'  ok    file views/morning\.html has lines containing, in this order: .*C-{YEAR}-002',
-                         rf'  ok    file inbox/done/{MONTH}/pilot-follow-up\.md is there',
+                         rf'  ok    file raw/{DAY}-pilot-follow-up\.md is there',
                          r'  ok    file state/proposal\.json: operations\[0\]\.fields\.next_step is "Agree the pilot branches with the sponsor"')
 
         run = self.run_agent(self.collect_agent(note, [waiting, *operations], ['-Plain']), 'morning')
@@ -1869,7 +1868,7 @@ class BacklogScenarioTests(ScenarioTestCase):
 
 
 # The capture's notes are the handoff's fictional notes on the supplier onboarding.
-NOTES_SOURCE = {'where': 'inbox/done/2026-12/supplier-onboarding-meeting-2026-12-18.md', 'read_on': '2026-12-18'}
+NOTES_SOURCE = {'where': 'raw/2026-12-18-supplier-onboarding-meeting.md', 'read_on': '2026-12-18'}
 
 
 class CaptureScenarioTests(ScenarioTestCase):
@@ -1891,7 +1890,8 @@ class CaptureScenarioTests(ScenarioTestCase):
             'about': 'supplier-onboarding', 'question': 'Should a security review be required before the pilot?',
             'recommended': 'Leave it open until you decide.', 'added': '{today}'}]})
 
-        run = self.run_agent(fake_agent('-Questions', questions, '-Append', draft, '-Preserve', '2 3'), 'capture-meeting-notes')
+        kept = ['-Note', '../' + NOTES_SOURCE['where']]
+        run = self.run_agent(fake_agent(*kept, '-Questions', questions, '-Append', draft, '-Preserve', '2 3'), 'capture-meeting-notes')
 
         self.assert_passed(run)
         self.assert_said(run, f'  ok    record C-{YEAR}-002: due_date is "2026-12-22"',
@@ -1899,6 +1899,8 @@ class CaptureScenarioTests(ScenarioTestCase):
                          r'  ok    file views/morning\.html is there')
 
         run = self.run_agent(fake_agent('-Questions', questions, '-Append', draft, '-Preserve', '1 2 3'), 'capture-meeting-notes')
+
+        self.assert_said(run, r'  FAIL  file raw/\*\.md has a line containing "Nobody has promised those documents yet\."\n        found: nothing: it is absent')
 
         self.assert_said(run, r'  FAIL  file state/proposal\.json: operations\[0\]\.fields\.title is "Expose the accounts API first"')
         self.assert_failed(run, 'when the held line is applied')
@@ -1930,9 +1932,9 @@ class CaptureScenarioTests(ScenarioTestCase):
         self.assert_passed(run)
 
         exercise = self.saved('capture-no-save.proposal.json', {'operations': [subject_operation(title='Inventory reconciliation')]})
-        run = self.run_agent(fake_agent('-Proposal', exercise), 'capture-no-save')
+        run = self.run_agent(fake_agent('-Proposal', exercise, '-Note', '../raw/2026-03-02-exercise.md'), 'capture-no-save')
 
-        self.assert_said(run, r'  FAIL  register/subjects holds 3 record\(s\)')
+        self.assert_said(run, r'  FAIL  register/subjects holds 3 record\(s\)', r'  FAIL  file raw/\*\.md is absent')
         self.assert_failed(run, 'when the exercise is recorded')
 
     def test_capture_from_an_on_request_tool_passes_when_the_fact_names_the_tool_and_the_item_as_its_source_and_fails_when_it_names_neither(self):
@@ -2052,7 +2054,7 @@ class RunnerTests(ScenarioTestCase):
             '  FAIL  register/subjects holds 2 record(s)',
             '        found: 3 record(s)',
             '  ok    file inbox/steering committee.md is there',
-            '  FAIL  file inbox/done/steering committee.md is there',
+            '  FAIL  file raw/steering committee.md is there',
             '        found: it is absent',
             '  ok    file state/proposal.json: operations[0].fields.title is "Card dispute portal"',
             '  ok    file views/weekly/2026-03-02.md has a line containing "Mobile onboarding"',

@@ -11,7 +11,7 @@
     { "records": "commitments", "count": 1 },
     { "records": "decisions", "count": 1 },
     { "file": "views/portfolio.md", "line": "Present the target journey", "absent": true },
-    { "file": "inbox/done/{month}/call-with-the-sponsor.md" },
+    { "file": "raw/{today}-call-with-the-sponsor.md" },
     { "file": "state/proposal.json", "absent": true }
   ]
 }

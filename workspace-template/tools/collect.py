@@ -17,8 +17,9 @@ as readiness refresh plans them: its reads are scope_reads, each from its own cu
 
 apply settles the collect, whichever lines are kept. It does so once: the lines that "apply plain"
 leaves pending are a proposal that no longer holds a collect. To settle it:
-- the notes processed move to inbox/done/yyyy-mm, the month of the run. No note is ever deleted
-  or replaced.
+- the notes processed are filed with the raw sources of the wiki, as raw/2026-03-02-steering-committee.md:
+  see filed_name. No note is ever deleted or replaced. While the folder raw is the PO's own, they
+  move to inbox/done/yyyy-mm, the month of the run, where they all went before the wiki.
 - state/last-collect.json, the collect state, says how far each source was read:
     { "collected_at": "2026-03-02T08:30:00+01:00",
       "sources": { "mail": { "cutoff": "2026-03-02T08:12:00+01:00", "items": 14,
@@ -36,7 +37,8 @@ A command imports it after register: import collect. Standard library only.
 import os
 import re
 
-from register import (NEWLINE, SPACE, WORKSPACE, assign, compare, differs, each, field, group_object, holds, matches, piped, ps_json,
+from commands import wiki
+from register import (NEWLINE, SPACE, WORKSPACE, assign, compare, differs, each, field, group_object, holds, is_iso_date, matches, piped, ps_json,
                       read_all_text, read_json, sort_object, stop, text_of, trim, truthy, unique, write_json)
 import records
 import views
@@ -166,6 +168,28 @@ def check_scope_collect(r, collect):
     return found
 
 
+def filed_name(note, today):
+    """The name a note gets among the raw sources: its date, then the name the PO gave it, without the
+    spaces and the signs that break a link. Its date is the one its name gives, unless it is still to
+    come and so what the note is about; otherwise the day it is filed."""
+    stem, extension = re.fullmatch(r'(?s)(.*?)(\.\w{1,5})?', note).groups('')
+    dated = next((found for found in re.findall(r'(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)', stem) if is_iso_date(found) and found <= today), None)
+    if dated:
+        stem = stem.replace(dated, ' ', 1)
+    stem = re.sub(r'[\s#%()\[\]<>|`-]+', '-', stem).strip('-_.')
+    return '-'.join(part for part in (dated or today, stem) if part) + extension
+
+
+def place_of_notes(r):
+    """The folder the notes are filed in: raw, made when the workspace lacks it, or the folder they went
+    to before the wiki while raw, or wiki, is the PO's own."""
+    if not wiki.is_kits(WORKSPACE, 'raw'):
+        made, _ = wiki.give_folders(WORKSPACE)
+        if made:
+            wiki.commit('Make the folders of the wiki', made)
+    return 'raw' if wiki.is_kits(WORKSPACE, 'raw') else f'inbox/done/{r.today[:7]}'
+
+
 def save_collect(r):
     """Settles the collect of the pending proposal, and says what it did, one line per thing:
     nothing when the proposal comes from no collect. r.filed_notes keeps where each note filed by
@@ -182,19 +206,22 @@ def save_collect(r):
     said = [f"settle the collect of {collect['collected_at']}"]
 
     inbox = os.path.join(WORKSPACE, 'inbox')
-    done = os.path.join(inbox, 'done', r.today[:7])
-    os.makedirs(done, exist_ok=True)
     notes = sort_object(collect['notes_processed'], lambda note: note)
+    place = place_of_notes(r) if notes else ''
+    done = os.path.join(WORKSPACE, *place.split('/'))
+    os.makedirs(done, exist_ok=True)
+    # A raw source deleted since it was saved is to be put back: its name is not free.
+    saved = {wiki.key(name) for name in wiki.listed('ls-files', '-z', '--', 'raw')}
     for at, note in enumerate(notes):
         # Sort-Object -Unique: a note listed twice, whatever the case, is filed once.
         if at and compare(note, notes[at - 1]) == 0:
             continue
-        # A note already filed this month under the same name stays: the new one is filed beside it.
-        name = note
-        dot = note.rfind('.')
-        stem, extension = (note, '') if dot < 0 else (note[:dot], note[dot:] if dot < len(note) - 1 else '')
+        # A note already filed under the same name stays: the new one is filed beside it.
+        name = filed_name(note, r.today) if place == 'raw' else note
+        dot = name.rfind('.')
+        stem, extension = (name, '') if dot < 0 else (name[:dot], name[dot:] if dot < len(name) - 1 else '')
         n = 2
-        while os.path.exists(os.path.join(done, name)):
+        while os.path.exists(os.path.join(done, name)) or wiki.key(f'{place}/{name}') in saved:
             name = f'{stem}-{n}{extension}'
             n += 1
         original = os.path.abspath(os.path.join(inbox, note))
@@ -213,7 +240,7 @@ def save_collect(r):
             stop(f"The note '{note}' could not be filed, so nothing was written: {move_failure(failed, original)} "
                  'Close it if it is open in another program, then apply again.')
         r.filed_notes[original.casefold()] = (original, archived)
-        said.append(f'file note {note}' + (f' as {name}' if name.casefold() != note.casefold() else ''))
+        said.append(f'file note {note} as {place}/{name}' + ('' if place == 'raw' else ', as the wiki waits: wiki check says why'))
 
     for read in collect['sources_read']:
         prior = field(state['sources'], read['source'])
@@ -302,6 +329,15 @@ def save_scope_collect(r, collect):
 
 # --- Where a note filed by this run now is --------------------------------------------------------
 
+def from_workspace(path):
+    return path[len(str(WORKSPACE)) + 1:].replace('\\', '/')
+
+
+def raw_sources_filed(r):
+    """The notes this run filed with the raw sources, by their path from the workspace."""
+    return [path for path in (from_workspace(archived) for _, archived in r.filed_notes.values()) if path.startswith('raw/')]
+
+
 def resolve_archived_source_path(r, where):
     """The path a source names, moved to where this run filed its note when it names a note of the
     inbox; as given otherwise."""
@@ -311,7 +347,7 @@ def resolve_archived_source_path(r, where):
         original = os.path.abspath(os.path.join(WORKSPACE, path))
         filed = getattr(r, 'filed_notes', {}).get(original.casefold())
         if filed:
-            return filed[1][len(str(WORKSPACE)) + 1:].replace('\\', '/')
+            return from_workspace(filed[1])
     return where
 
 

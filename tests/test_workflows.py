@@ -192,7 +192,7 @@ class Workflows(unittest.TestCase):
         self.assertEqual(2, len(self.pending()['operations']))
 
     def test_apply_preserve_applies_a_line_whose_source_is_a_note_already_filed_in_the_inbox(self):
-        # The capture keeps the PO's notes as a note already processed and cites it as the source.
+        # As the capture kept the PO's notes before the wiki.
         notes = 'inbox/done/2026-11/supplier-onboarding-meeting.md'
         (self.ws / notes).parent.mkdir(parents=True)
         (self.ws / notes).write_text('I will prepare the pilot brief by 22 December 2026.\n', encoding='utf-8')

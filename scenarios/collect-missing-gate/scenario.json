@@ -10,7 +10,7 @@
     { "record": "mobile-onboarding", "field": "horizon", "is": "now" },
     { "records": "subjects", "count": 3 },
     { "file": "views/portfolio.md", "line": "**Missing gate**" },
-    { "file": "inbox/done/{month}/security-review.md" },
+    { "file": "raw/{today}-security-review.md" },
     { "file": "state/proposal.json", "absent": true }
   ]
 }

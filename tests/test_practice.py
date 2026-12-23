@@ -79,7 +79,7 @@ class MakingTests(PracticeTestCase):
                 self.assertIn(f'  Practice workspace: {folder}\n', said)
                 self.assertIn(f'-RemovePractice "{folder.as_posix()}"', said, 'how to remove it')
                 self.assertEqual(language, read_json(folder / 'settings.json')['languages']['default'])
-                notes = [path for path in (folder / 'inbox').iterdir() if path.is_file()]
+                notes = [path for path in (folder / 'inbox').iterdir() if path.name != '.gitkeep']
                 self.assertEqual(1, len(notes), notes)
                 text = notes[0].read_bytes().decode('utf-8')
                 self.assertNotRegex(text, r'(?i)[{}\ufeff]|\b(banks?|banques?|bancaires?|prêts?|crédits?)\b')
@@ -125,7 +125,7 @@ class MakingTests(PracticeTestCase):
         run = installed(KIT, self.own, self.skills)
         self.assertEqual(0, run.returncode, run.stdout)
         self.assertEqual((self.own.as_posix(), self.practice.as_posix()), (self.record['workspace'], self.record['practice_workspace']))
-        self.assertEqual([], [path for path in (self.own / 'inbox').iterdir() if path.is_file()], "a fictional note in the PO's own")
+        self.assertEqual([], [path for path in (self.own / 'inbox').iterdir() if path.name != '.gitkeep'], "a fictional note in the PO's own")
         self.assertEqual(kept, everything(self.practice))
 
         # The other way round, as it was byte for byte. An update forgets a practice workspace deleted by hand.
