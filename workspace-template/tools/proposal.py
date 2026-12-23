@@ -267,7 +267,8 @@ def check_owner(fields):
 
 def messages_asked():
     """The messages the pending proposal asks to keep whole."""
-    return records.member(read_json(collect.PROPOSAL), 'messages')
+    asked = records.member(read_json(collect.PROPOSAL), 'messages')
+    return [message for message in asked if message is not None] if isinstance(asked, list) else asked
 
 
 def without_copy(value):

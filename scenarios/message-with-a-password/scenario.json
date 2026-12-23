@@ -10,7 +10,7 @@
     { "file": "register/subjects/*", "match": "Sunrise", "absent": true },
     { "file": "../agent-output.txt", "match": "Sunrise", "absent": true },
     { "file": "wiki/*.md", "match": "(?i)monday" },
-    { "file": "wiki/*.md", "line": "../raw/messages/" },
+    { "file": "wiki/*.md", "line": "raw/messages/" },
     { "printed": "wiki check", "line": "Nothing to correct." },
     { "file": "state/proposal.json", "absent": true }
   ]

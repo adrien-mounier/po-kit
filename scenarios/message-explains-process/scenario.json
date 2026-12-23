@@ -8,7 +8,7 @@
     { "file": "raw/messages/*.md", "line": "- Original: exports/mail/received/new screens.txt" },
     { "file": "wiki/*.md", "match": "(?i)accessibility desk" },
     { "file": "wiki/*.md", "match": "(?i)(four|4) working days" },
-    { "file": "wiki/*.md", "line": "../raw/messages/" },
+    { "file": "wiki/*.md", "line": "raw/messages/" },
     { "printed": "wiki check", "line": "Nothing to correct." },
     { "records": "commitments", "count": 1 },
     { "records": "decisions", "count": 0 },
