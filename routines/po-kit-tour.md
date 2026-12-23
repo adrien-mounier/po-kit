@@ -12,7 +12,7 @@ An answer the PO gave ahead counts, a yes to what you will propose included. A q
 
 Keep each question through `dialogue waiting`, and each answer through `dialogue discussing --resolution "<the step>: <the answer>"`, as [day preparation](po-kit-day-preparation.md#fast-preparation-and-checkpoints) says: it is how an interrupted tour is taken up.
 
-Give a date as the PO or a program gave it, without a day of the week you worked out yourself. Speak the language the PO writes in. The day page and the help card are in the workspace's, `languages.default` in `settings.json`.
+Give a date as the PO or a program gave it, without a day of the week you worked out yourself: the receipt of `prepare` names those of `today` and of the `next_days`. Speak the language the PO writes in. The day page and the help card are in the workspace's, `languages.default` in `settings.json`.
 
 ## Taken up after an interruption
 
