@@ -43,7 +43,7 @@ class PageTests(unittest.TestCase):
         self.assertIn('Nothing was done', run.stderr)
 
     def test_on_each_system_a_machine_without_uv_gets_it_from_its_publisher_and_finds_it_before_the_first_command_that_needs_it(self):
-        for windows, official in ((True, 'powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"'),
+        for windows, official in ((True, 'powershell -ExecutionPolicy ByPass -c \'$env:PSModulePath = $null; irm https://astral.sh/uv/install.ps1 | iex\''),
                                   (False, 'curl -LsSf https://astral.sh/uv/install.sh | sh')):
             with self.subTest(windows=windows):
                 lines = install_page.steps('C:/home', True, 'v1.0', windows)

@@ -112,7 +112,7 @@ class NewComputerTests(unittest.TestCase):
                         f'uv run --no-project --python 3.12 python "{self.home}/PO Kit/workspace-template/tools/install.py" -Workspace "{self.home}/PO workspace" '
                         f'-SkillsFolder "{self.home}/.claude/skills" -Language en',
                         f'uv run --no-project --python 3.12 python "{self.home}/PO workspace/tools/po.py" check', f'rm -r "{self.home}/.claude/skills/po-kit-install"',
-                        'export PATH="$HOME/.local/bin:$PATH"; uv --version', 'powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"',
+                        'export PATH="$HOME/.local/bin:$PATH"; uv --version', 'powershell -ExecutionPolicy ByPass -c \'$env:PSModulePath = $null; irm https://astral.sh/uv/install.ps1 | iex\'',
                         'curl -LsSf https://astral.sh/uv/install.sh | sh', 'curl -LsSf https://astral.sh/uv/install.sh | sh 2>&1'):
             with self.subTest(command=command):
                 self.assertIsNone(new_computer.refused('Bash', {'command': command}, self.root))

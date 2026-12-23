@@ -79,10 +79,10 @@ Read https://raw.githubusercontent.com/adrien-mounier/po-kit/main/INSTALL.md who
 
 Only after their yes, and only what is missing.
 
-- **uv, on Windows**, in any shell:
+- **uv, on Windows**, from PowerShell or Git Bash. It is uv's own line; what comes before `irm` lets it run when you were started from PowerShell 7.
 
   ```powershell
-  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+  powershell -ExecutionPolicy ByPass -c '$env:PSModulePath = $null; irm https://astral.sh/uv/install.ps1 | iex'
   ```
 
 - **uv, on a Mac**:
