@@ -3,11 +3,18 @@
     wiki save    saves raw/ and wiki/, and only them, then says what wiki check finds. A fault there never stops
                  the save; a raw source changed or deleted since it was saved does, and nothing is saved.
     wiki check   writes nothing, and says: the links that lead nowhere, the pages missing from the list, the pages
-                 no other page links to, the pages without a raw source, the raw sources that neither a page nor the
-                 log names, which are items left halfway, the dates a page repeats from a record it cites, and the raw
-                 sources changed or deleted since they were saved. It ends with a failure code for these last only.
+                 no other page links to, two pages whose names hold the same words, the pages without a raw source, the
+                 raw sources that neither a page nor the log names, which are items left halfway, the
+                 dates a page repeats from a record it cites, and the raw sources changed or deleted since they were
+                 saved. It ends with a failure code for these last only.
+                 It says too when the weekly check, which the agent makes, is due: a week after the last entry
+                 "check" of the log, or after its first entry when it has none.
     wiki forget  shows what the PO takes back, by the request state/forget.json, and writes nothing; followed by the
                  fingerprint it printed, takes it out of the raw sources for good (tools/forget.py).
+
+The first two say what the pages lost since the last save, which is where a merge or a check of the wiki goes wrong: a raw
+source that a page named and none names any more, and, when a page is gone or a check was made, each statement that no
+page makes in the same words. These last are no fault, for the agent may have worded them better: it looks at each.
 
 It reads the form that po-kit-wiki.md shows, and lets pass what it is not sure of: the agent would repair what is
 right. It judges no meaning, which is the agent's part.
@@ -17,6 +24,7 @@ The two folders are the kit's by the mark each holds, .po-kit, which goes with t
 backups. One of the same name without it is the PO's: nothing is written there, and the wiki waits until it is
 renamed. wiki save then makes the kit's own, as the installer does in a workspace that lacks them.
 """
+from datetime import date, timedelta
 import os
 from pathlib import Path
 import posixpath
@@ -25,7 +33,7 @@ import unicodedata
 from urllib.parse import unquote
 
 from machine import git as git_in, put_in_place, remove
-from register import WORKSPACE, Stop, field, git, read_all_text, say, stop, text_of, write_text
+from register import WORKSPACE, Stop, field, git, is_iso_date, read_all_text, say, stop, text_of, write_text
 
 MARK = '.po-kit'
 MARKED = "The PO Kit made this folder. Leave this file: without it, the kit takes the folder for somebody else's.\n"
@@ -34,6 +42,8 @@ FOLDERS = {'raw': {}, 'wiki': {'index.md': '# The pages of the wiki\n', 'log.md'
 # Where the messages copied among the raw sources are: that folder is how the kit tells one from a note of the PO's.
 MESSAGES = 'raw/messages'
 LIST, LOG, OVERVIEW = 'wiki/index.md', 'wiki/log.md', 'wiki/overview.md'
+# The words of a page's name that say nothing of what it is about, in English and in French.
+SMALL_WORDS = set('a an and by for from in of on the to with au aux d de des du en et l la le les ou par pour sur un une'.split())
 # What the PO asked to forget, while it is not done.
 REQUEST = 'state/forget.json'
 # A hidden file is no raw source and no page: the mark, a Mac's .DS_Store, the settings of Obsidian.
@@ -94,6 +104,8 @@ def commit(message, folders, *but):
 
 
 def save():
+    """Saves the two folders, and gives the commit they were in before."""
+    since = ''.join(git('rev-parse', 'HEAD'))
     made, taken = give_folders(WORKSPACE)
     if taken:
         stop('Nothing was saved.', waiting(taken))
@@ -106,10 +118,11 @@ def save():
     changed = not_saved()
     if not any(changed.values()):
         say('Nothing new to save.')
-        return
+        return since
     sources, pages = map(len, changed.values())
     commit(f'Save the wiki: {sources} raw source(s), {pages} file(s) of the wiki', [folder for folder, names in changed.items() if names], *NOT_HIDDEN)
     say(f'Saved: {sources} raw source(s) and {pages} file(s) of the wiki.')
+    return since
 
 
 def not_saved():
@@ -203,8 +216,9 @@ class Files:
         return named in text and bool(re.search(rf'(?<![\w-]){re.escape(named)}(?![\w-])', text))
 
 
-def survey():
-    """How many pages and raw sources there are, what does not hold together, one line each, then the raw sources left halfway."""
+def survey(since='HEAD'):
+    """How many pages and raw sources there are, what does not hold together, one line each, then the raw sources left halfway.
+    What the pages lost is counted from the commit given."""
     sources, wiki = files_of('raw'), files_of('wiki')
     files = Files(sources + wiki)
     texts = {name: read_all_text(WORKSPACE / name) for name in wiki if name.casefold().endswith('.md')}
@@ -229,12 +243,26 @@ def survey():
     faults += [f'{name}: no other page links to it.' for name in below if len(pages) > 1 and not any(names(other, name) for other in pages if other != name)]
     faults += [f'{name} names no raw source.' for name in below if not is_worked_out(texts[name]) and not rests_on_a_source(keys[name], meant[name])]
 
+    same = {}
+    for name in below:
+        words = frozenset(word.rstrip('s') for word in re.findall(r'\w+', key(posixpath.basename(name)[:-3]).replace('_', ' ')) if word not in SMALL_WORDS)
+        same.setdefault(words, []).append(name)
+    faults += [f'{" and ".join(pair)} are two pages on the same thing, by their names: make them one, with every statement of both.'
+               for words, pair in same.items() if words and len(pair) > 1]
+
     # A record that names one says only that what moves in it is saved. An attachment is named by the message it came with.
     named_by = list(keys.values())
     messages = [key(read_all_text(WORKSPACE / name)) for name in sources if name.casefold().endswith('.md')]
     halfway = [name for name in sources if not any(name in found for found in meant.values())
                and not any(files.written_in(name, text) for text in (named_by if name.casefold().endswith('.md') else named_by + messages))]
     faults += [f'{name} is named neither by a page nor by the log: an item left halfway. Finish it, or say in {LOG}, by its name, that nothing in it lasts.' for name in halfway]
+
+    # The log may name a source that the pages lost: only an entry added since then says that this was meant.
+    before, log_before = [key(unquote(text)) for text in pages_before(since).values()], key(unquote(text_before(LOG, since)))
+    faults += [f'{name}: a page named it at the last save, and none does any more. Put back what it says, with its link, or say in {LOG}, by its name, that nothing in it lasts.'
+               for name in sources if name not in halfway and any(files.written_in(name, text) for text in before)
+               and not any(names(page, name) for page in pages)
+               and keys.get(LOG, '').count(key(posixpath.basename(name))) <= log_before.count(key(posixpath.basename(name)))]
     faults += repeated_dates({name: text for name, text in texts.items() if name != LOG}, files)
     if (WORKSPACE / REQUEST).exists():
         faults.append(f'{REQUEST} is still there: the PO asked to forget something. Finish it, by the routine wiki, or delete that file if they said no.')
@@ -294,16 +322,74 @@ def written_date(day, sentence):
     return None
 
 
-def tell_the_po():
+def text_before(name, since):
+    """A file of the workspace as a commit holds it; nothing when it holds none."""
+    return '\n'.join(git('show', f'{since}:{name}')) if git('ls-tree', '--name-only', since, '--', name) else ''
+
+
+def pages_before(since):
+    """The pages changed or deleted since a commit, as it holds them; none while the PO takes something back, for what goes
+    then must neither be asked back nor quoted."""
+    if (WORKSPACE / REQUEST).exists():
+        return {}
+    found = listed('diff', '--name-status', '--no-renames', '-z', since, '--', 'wiki', *NOT_HIDDEN)
+    return {name: text_before(name, since) for happened, name in zip(found[::2], found[1::2])
+            if happened != 'A' and name.casefold().endswith('.md') and name not in (LIST, LOG)}
+
+
+def statements_gone(since):
+    """The statements of the pages of a commit that no page makes in the same words now, when a page is gone or a check of the
+    wiki entered the log since: two pages made one, or a repair, may lose one that nobody asked to take out."""
+    def checks(log):
+        return len(re.findall(rf'(?mi)^## \[{DAY}\] *check\b', log))
+
+    def words(text):
+        return ' '.join(re.findall(r'\w+', key(text)))
+
+    def plain(text):
+        """A text without its links to the raw sources, and with the words alone of its other links."""
+        return re.sub(r'\s*\([\s,;]*\)', '', re.sub(r'\[([^\[\]\n]*)\]\([^()\n]*\)', r'\1', OF_A_SOURCE.sub('', text)))
+
+    before = pages_before(since)
+    log = read_all_text(WORKSPACE / LOG) if (WORKSPACE / LOG).exists() else ''
+    if all((WORKSPACE / name).exists() for name in before) and checks(log) <= checks(text_before(LOG, since)):
+        return []
+    now = [f' {words(plain(read_all_text(WORKSPACE / name)))} ' for name in pages_there()]
+    gone = []
+    for text in before.values():
+        for block in re.split(r'\n\s*\n|\n(?=\s*(?:[-*+|]|#+|\d+[.)])\s)', plain(text)):
+            if not re.match(r'\s*(#|\W*date\b)', block, re.I):
+                gone += [' '.join(sentence.split()).strip('-*. ') for sentence in re.split(r'(?<=[.!?])\s+', block)
+                         if len(words(sentence).split()) > 3 and not any(f' {words(sentence)} ' in page for page in now)]
+    return list(dict.fromkeys(gone))
+
+
+def tell_the_po(since):
     """The last line of a save, when all it saved holds together: until then the faults are, for the agent to correct them first."""
-    pages, _, faults, _ = survey()
-    if pages and not faults:
+    pages, _, faults, _ = survey(since)
+    if pages and not faults and not statements_gone(since):
         say('Tell the PO in one line what the wiki now says, and nothing of files, the list or the log.')
 
 
 def left_halfway():
     """The raw sources that neither a page nor the log names, for the start of a daily review; none while the wiki waits."""
     return [] if lacking_and_taken(WORKSPACE)[0] else survey()[3]
+
+
+def pages_there():
+    """The pages of the wiki, by their path: neither its list nor its log."""
+    return [name for name in files_of('wiki') if name.casefold().endswith('.md') and name not in (LIST, LOG)]
+
+
+def weekly_check(today):
+    """The day the weekly check of the wiki falls due, or fell; None for a wiki of two pages or none, or while it waits.
+    A date still to come, or that is none, is a slip of the log, which must not put the check off."""
+    if lacking_and_taken(WORKSPACE)[0] or len(pages_there()) < 3:
+        return None
+    log = read_all_text(WORKSPACE / LOG) if (WORKSPACE / LOG).exists() else ''
+    entries = [(day, kind.casefold()) for day, kind in re.findall(rf'(?m)^## \[({DAY})\] *(\w*)', log) if is_iso_date(day) and day <= today]
+    last = max((day for day, kind in entries if kind == 'check'), default=None) or min(entries, default=[None])[0]
+    return (date.fromisoformat(last) + timedelta(days=7)).isoformat() if last else today
 
 
 def is_worked_out(text):
@@ -317,10 +403,14 @@ def rests_on_a_source(text, meant):
     return bool(re.search(r'(?<![\w-])(raw|inbox)/', text)) or any(file.startswith('raw/') for file in meant)
 
 
-def report():
-    pages, sources, faults, _ = survey()
+def report(since='HEAD'):
+    pages, sources, faults, _ = survey(since)
     say(f'The wiki holds {pages} page(s) and {sources} raw source(s). ' + (f'To correct, {len(faults)}:' if faults else 'Nothing to correct.'),
         *(f'- {fault}' for fault in faults))
+    gone = statements_gone(since)
+    if gone:
+        say('No page says this in the same words any more, since the last save. Look for each: it must still stand on a page, in full and with the link '
+            'to its raw source, unless a later source or the PO overtook it. Another wording is right as it is: put back only what is lost, both sides of a disagreement included.', *(f'- "{statement}"' for statement in gone))
 
 
 def assert_folders():
@@ -331,22 +421,29 @@ def assert_folders():
         stop('The folders of the wiki are not there: run wiki save, which makes them.')
 
 
-def check():
+def check(today):
     assert_folders()
     changed = rewritten()
     if changed:
         say(*(f'- {line}' for line in changed), *how_to_put_back())
+    due = weekly_check(today)
+    if due and due <= today:
+        # First, and with the number of pages: an agent took the faults below for the whole check, and read no other page.
+        pages = len(pages_there())
+        say(f'The weekly check of the wiki is due, since {due}, for the end of a daily or when the PO asks. What follows is only what a program sees: '
+            f'to find what pages contradict, you read all {pages}, side by side. Its entry in the log opens with `## [{today}] check | `.')
     report()
+    if due and due > today:
+        say(f'The next weekly check of the wiki is due on {due}.')
     return 1 if changed else 0
 
 
 def run(r):
     if r.arguments == ['check']:
-        return check()
+        return check(r.today)
     if r.arguments[:1] == ['forget'] and len(r.arguments) < 3:
         from forget import forget
         return forget(r, *r.arguments[1:])
     if r.arguments != ['save']:
         stop('wiki takes save, check, or forget, alone or with the fingerprint it printed. Nothing was done.')
-    save()
-    report()
+    report(save())

@@ -127,6 +127,20 @@ class WikiForgetTests(unittest.TestCase):
         (workspace / 'state' / 'proposal.json').unlink()
         self.assertIn('Removed for good', succeeded(self, workspace, 'wiki', 'forget', code, *NOW).stdout)
 
+    def test_what_the_pages_lost_is_never_asked_back_nor_quoted_while_the_po_takes_it_back(self):
+        workspace = workspace_with_a_figure(self)
+        ask(workspace, PASSAGE, WHOLE)
+        code = fingerprint(self.shown(workspace))
+        correct_by_hand(workspace)
+        (workspace / 'wiki' / 'access.md').unlink()  # a page gone: the check of what the pages lost looks at every statement
+
+        said = succeeded(self, workspace, 'wiki', 'check', *NOW).stdout
+
+        self.assertIn('state/forget.json is still there', said)
+        self.assertNotRegex(said, '40,000|forty|Put back|in the same words')
+        done = succeeded(self, workspace, 'wiki', 'forget', code, *NOW).stdout
+        self.assertNotRegex(done + succeeded(self, workspace, 'wiki', 'check', *NOW).stdout, '40,000|forty|Put back|in the same words')
+
     def test_only_what_was_shown_is_removed(self):
         workspace = workspace_with_a_figure(self)
         ask(workspace, PASSAGE, WHOLE)

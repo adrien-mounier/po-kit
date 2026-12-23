@@ -281,6 +281,17 @@ class WikiCheckTests(unittest.TestCase):
         (workspace / 'wiki' / 'index.md').unlink()
         self.assertEqual(['wiki/index.md, the list of the pages, is not there.'], self.faults(workspace))
 
+    def test_two_pages_whose_names_say_the_same_thing_and_not_two_that_share_a_word(self):
+        workspace = workspace_with_wiki(self)
+        for name in ('access-for-suppliers', 'it-team', 'hr-team', 'release-1', 'release-2', 'équipe-de-sécurité', 'sécurité-des-équipes'):
+            write_file(workspace / 'wiki' / f'{name}.md', page(name, f'It ([note](../raw/{MAIL})).'))
+
+        said = succeeded(self, workspace, 'wiki', 'check').stdout
+
+        self.assertIn('wiki/access-for-suppliers.md and wiki/supplier-access.md are two pages on the same thing, by their names: ', said)
+        self.assertIn('wiki/sécurité-des-équipes.md and wiki/équipe-de-sécurité.md are two pages', said)
+        self.assertEqual(2, said.count('are two pages on the same thing'), said)
+
     def test_the_first_page_of_a_wiki_has_no_other_to_link_to_it(self):
         workspace = new_workspace(self)
         write_file(workspace / 'raw' / MAIL, 'Five days.\n')
@@ -390,6 +401,83 @@ class WikiCheckTests(unittest.TestCase):
         self.assertEqual([], self.faults(workspace))
 
 
+class WeeklyCheckTests(unittest.TestCase):
+    """When the check of the wiki is due, and what one may not undo without the agent being told."""
+
+    def due(self, workspace, day):
+        line, = [line for line in succeeded(self, workspace, 'wiki', 'check', '-Today', day).stdout.splitlines() if 'weekly check' in line] or [None]
+        return line
+
+    def test_the_check_is_due_a_week_after_the_last_one_or_after_the_first_entry_of_a_log_that_has_none(self):
+        workspace = workspace_with_wiki(self)
+        self.assertEqual('The next weekly check of the wiki is due on 2026-04-08.', self.due(workspace, '2026-04-07'))
+        self.assertRegex(self.due(workspace, '2026-04-08'), r'^The weekly check of the wiki is due, since 2026-04-08,.* read all 3,.*`## \[2026-04-08\] check \| `')
+        self.assertTrue(succeeded(self, workspace, 'wiki', 'check', '-Today', '2026-04-08').stdout.startswith('The weekly check'), 'an agent cuts a long output')
+
+        add(workspace / 'wiki' / 'log.md', '\n## [2026-04-09] Check | 1 link added\nChanged: overview.md\n\n## [2026-04-15] source | Badges\nChanged: overview.md\n')
+        self.assertEqual('The next weekly check of the wiki is due on 2026-04-16.', self.due(workspace, '2026-04-15'))
+        self.assertIn('is due, since 2026-04-16,', self.due(workspace, '2026-05-02'))
+
+    def test_a_date_the_log_gets_wrong_never_puts_the_check_off_for_good(self):
+        workspace = workspace_with_wiki(self)
+        add(workspace / 'wiki' / 'log.md', '\n## [2062-04-02] check | nothing\n\n## [2026-04-31] check | nothing\n')
+        self.assertIn('is due, since 2026-04-08,', self.due(workspace, '2026-04-20'))
+        write_file(workspace / 'wiki' / 'log.md', '# The log of the wiki\n')
+        self.assertIn('is due, since 2026-04-20,', self.due(workspace, '2026-04-20'))
+
+    def test_a_wiki_of_two_pages_or_none_has_nothing_to_check(self):
+        self.assertIsNone(self.due(new_workspace(self), '2026-04-20'))
+        workspace = workspace_with_wiki(self)
+        (workspace / 'wiki' / 'overview.md').unlink()
+        self.assertIsNone(self.due(workspace, '2026-04-20'))
+
+    def merged(self, kept):
+        """A wiki whose page on the supplier access was merged into the security team's, which now says this; not saved."""
+        workspace = workspace_with_wiki(self)
+        add(workspace / 'wiki' / 'log.md', f'Read: raw/{MEETING}, raw/{MAIL}\n')
+        succeeded(self, workspace, 'wiki', 'save')
+        wiki = workspace / 'wiki'
+        (wiki / 'supplier-access.md').unlink()
+        write_file(wiki / 'security-team.md', page('Security team', f'It opens a supplier access within five days ([mail of the security lead, 2026-04-01](../raw/{MAIL})). {kept}'))
+        write_file(wiki / 'overview.md', page('Overview', 'Who opens what: [Security team](security-team.md).'))
+        write_file(wiki / 'index.md', '- [Overview](overview.md)\n- [Security team](security-team.md)\n')
+        return workspace
+
+    def test_a_merge_that_drops_a_raw_source_is_told_before_and_after_the_save_even_when_the_log_names_that_source(self):
+        workspace = self.merged('')
+        lost = f'raw/{MEETING}: a page named it at the last save, and none does any more.'
+        self.assertIn(lost, succeeded(self, workspace, 'wiki', 'check').stdout)
+        said = succeeded(self, workspace, 'wiki', 'save').stdout
+        self.assertIn(lost, said)
+        self.assertNotIn(f'raw/{MAIL}: a page', said)
+        self.assertNotIn('Tell the PO', said)
+
+    def test_a_raw_source_the_log_says_nothing_lasts_of_may_leave_the_pages(self):
+        workspace = self.merged('')
+        add(workspace / 'wiki' / 'log.md', f'\n## [2026-04-08] check | 2 pages made one\nNothing that lasts: raw/{MEETING}\n')
+        self.assertNotIn('none does any more', succeeded(self, workspace, 'wiki', 'save').stdout)
+
+    def test_a_merge_names_each_statement_that_no_page_makes_in_the_same_words_and_none_that_only_moved(self):
+        asks = f'The buyer asks for it ([supplier meeting, 2026-03-02](../raw/{MEETING})).'
+        said = succeeded(self, self.merged(asks), 'wiki', 'save').stdout
+        self.assertIn('"The security team opens it within five days"', said)
+        self.assertNotIn('The buyer asks', said)
+        self.assertNotIn('Tell the PO', said)
+
+    def test_a_check_names_the_statements_it_reworded_and_an_ordinary_correction_does_not(self):
+        workspace = workspace_with_wiki(self)
+        team = workspace / 'wiki' / 'supplier-access.md'
+        write_file(team, team.read_text(encoding='utf-8').replace('within five days', 'within eight days'))
+        said = succeeded(self, workspace, 'wiki', 'save').stdout
+        self.assertNotIn('within five days', said)
+        self.assertIn('Tell the PO', said)
+
+        write_file(team, team.read_text(encoding='utf-8').replace('within eight days', 'within nine days'))
+        add(workspace / 'wiki' / 'log.md', '\n## [2026-04-08] check | 1 page repaired\nChanged: supplier-access.md\n')
+        self.assertIn('"The security team opens it within eight days"', succeeded(self, workspace, 'wiki', 'save').stdout)
+        self.assertNotIn('within eight days', succeeded(self, workspace, 'wiki', 'save').stdout)
+
+
 class WikiTakingInTests(unittest.TestCase):
     """Where the kit's programs tell the agent of a raw source that is still to be taken in."""
 
@@ -407,6 +495,21 @@ class WikiTakingInTests(unittest.TestCase):
 
         self.assertEqual(['raw/2026-04-02-architects.md'], receipt['left_halfway'])
         self.assertRegex(receipt['next'], r'^First .*left_halfway.*po-kit-wiki\.md')
+
+    def test_a_daily_is_told_of_the_weekly_check_for_its_end_when_it_is_due_and_not_otherwise(self):
+        workspace = workspace_with_wiki(self)
+        self.assertNotIn('wiki_check_due_since', self.prepared(workspace), 'the tour of a new PO')
+        write_file(workspace / 'state' / 'daily-review.json', json.dumps({
+            'format_version': 1, 'id': 'tour', 'status': 'complete', 'scope': [], 'preparation_cutoff': NOW, 'completed_at': NOW,
+            'register_commit': None, 'coverage': [], 'outcome_refs': []}))
+        receipt = self.prepared(workspace)
+        self.assertRegex(receipt['next'], r'(?s)^Read the context.*At the end.*weekly check of the wiki.*"Check the wiki" in po-kit-wiki\.md')
+        self.assertEqual('2026-04-08', receipt['wiki_check_due_since'])
+
+        add(workspace / 'wiki' / 'log.md', f'\n## [{receipt["today"].split()[1]}] check | nothing to repair\n')
+        receipt = self.prepared(workspace)
+        self.assertNotIn('wiki_check_due_since', receipt)
+        self.assertNotIn('weekly check', receipt['next'])
 
     def test_a_daily_starts_as_before_while_a_folder_of_the_pos_own_has_the_name_of_the_wiki(self):
         workspace = workspace_with_wiki(self)
