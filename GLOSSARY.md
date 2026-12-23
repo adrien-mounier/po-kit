@@ -114,7 +114,7 @@ _Avoid_: goal, KPI, target
 
 **Sponsor**:
 The person the PO reports to, and the recipient of the weekly synthesis.
-_Avoid_: manager, boss, stakeholder
+_Avoid_: manager, stakeholder; boss, but on the help card, as the PO's own word
 
 ### What a record says about itself
 

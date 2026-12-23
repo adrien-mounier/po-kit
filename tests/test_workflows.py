@@ -291,7 +291,7 @@ class Workflows(unittest.TestCase):
         self.assertEqual([(first['id'], 'complete')], [(a['id'], a['status']) for a in archived], 'the previous preparation is archived')
 
     def test_a_command_of_the_dailys_helper_given_to_the_launcher_is_sent_to_the_helper(self):
-        for command in ('prepare', 'dialogue', 'finish'):
+        for command in ('begin', 'prepare', 'dialogue', 'finish', 'calendar-window'):
             done = subprocess.run([sys.executable, '-B', str(self.ws / 'tools/po.py'), command], capture_output=True)
             said = (done.stdout + done.stderr).decode('utf-8')
             self.assertEqual(1, done.returncode, said)
