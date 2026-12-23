@@ -7,10 +7,12 @@
                  raw sources that neither a page nor the log names, which are items left halfway, the
                  dates a page repeats from a record it cites, and the raw sources changed or deleted since they were
                  saved. It ends with a failure code for these last only.
-                 It says too when the weekly check, which the agent makes, is due: a week after the last entry
+                 It says too when the weekly check, which the agent makes when the PO asks, is due: a week after the last entry
                  "check" of the log, or after its first entry when it has none.
     wiki forget  shows what the PO takes back, by the request state/forget.json, and writes nothing; followed by the
                  fingerprint it printed, takes it out of the raw sources for good (tools/forget.py).
+    wiki older   says how many notes filed before the wiki are left to take in, and gives the next ones; followed by the
+                 folder of an older wiki, copies its text among the raw sources and gives its first ones (tools/older.py).
 
 The first two say what the pages lost since the last save, which is where a merge or a check of the wiki goes wrong: a raw
 source that a page named and none names any more, and, when a page is gone or a check was made, each statement that no
@@ -41,11 +43,15 @@ MARKED = "The PO Kit made this folder. Leave this file: without it, the kit take
 FOLDERS = {'raw': {}, 'wiki': {'index.md': '# The pages of the wiki\n', 'log.md': '# The log of the wiki\n'}}
 # Where the messages copied among the raw sources are: that folder is how the kit tells one from a note of the PO's.
 MESSAGES = 'raw/messages'
+# Where the older wikis are copied: what is left of them waits for the PO's word, and is no item left halfway.
+OLDER = 'raw/older'
 LIST, LOG, OVERVIEW = 'wiki/index.md', 'wiki/log.md', 'wiki/overview.md'
 # The words of a page's name that say nothing of what it is about, in English and in French.
 SMALL_WORDS = set('a an and by for from in of on the to with au aux d de des du en et l la le les ou par pour sur un une'.split())
 # What the PO asked to forget, while it is not done.
 REQUEST = 'state/forget.json'
+# What the commit that does it is called, by which copies.py knows a message the PO had forgotten.
+FORGET = 'Forget what the PO took back'
 # A hidden file is no raw source and no page: the mark, a Mac's .DS_Store, the settings of Obsidian.
 NOT_HIDDEN = (':(exclude,glob)**/.*', ':(exclude,glob)**/.*/**')
 
@@ -127,9 +133,9 @@ def save():
 
 def not_saved():
     """What changed in each of the two folders since they were saved."""
-    # Beside a path left out, git lists the folders it ignores elsewhere too, as state/daily-review.
+    # Beside a path left out, git lists the folders it ignores too, as state/daily-review elsewhere, and a hidden one.
     return {folder: [name for name in listed('status', '--porcelain', '--untracked-files=all', '--ignored=matching', '--no-renames', '-z', '--', folder, *NOT_HIDDEN)
-                     if name[3:].startswith(f'{folder}/')] for folder in FOLDERS}
+                     if name[3:].startswith(f'{folder}/') and '/.' not in name[3:]] for folder in FOLDERS}
 
 
 def rewritten():
@@ -253,7 +259,7 @@ def survey(since='HEAD'):
     # A record that names one says only that what moves in it is saved. An attachment is named by the message it came with.
     named_by = list(keys.values())
     messages = [key(read_all_text(WORKSPACE / name)) for name in sources if name.casefold().endswith('.md')]
-    halfway = [name for name in sources if not any(name in found for found in meant.values())
+    halfway = [name for name in sources if not name.startswith(f'{OLDER}/') and not any(name in found for found in meant.values())
                and not any(files.written_in(name, text) for text in (named_by if name.casefold().endswith('.md') else named_by + messages))]
     faults += [f'{name} is named neither by a page nor by the log: an item left halfway. Finish it, or say in {LOG}, by its name, that nothing in it lasts.' for name in halfway]
 
@@ -271,7 +277,7 @@ def survey(since='HEAD'):
 
 DAY = r'\d{4}-\d{2}-\d{2}'
 # A link to a raw source, or its bare path: the date in it is the source's.
-OF_A_SOURCE = re.compile(r'\[[^\[\]\n]*\]\([^()\n]*\b(?:raw|inbox)/(?:[^()\n]|\([^()\n]*\))*\)|\S*\braw/\S*')
+OF_A_SOURCE = re.compile(r'\[[^\[\]\n]*\]\([^()\n]*\b(?:raw|inbox|documentation)/(?:[^()\n]|\([^()\n]*\))*\)|\S*\braw/\S*')
 DECIDED = re.compile(r'\b(decided|agreed|approved|décidée?s?|convenue?s?|approuvée?s?|validée?s?)\b', re.I)
 LIMIT = re.compile(r"\b(by|before|until|due|avant|pour|d['’]ici|au plus tard)( (on|the|le|au))?\s*$", re.I)
 
@@ -400,7 +406,7 @@ def is_worked_out(text):
 
 def rests_on_a_source(text, meant):
     """Whether a page, given by its key, names a raw source, there or not, or a note filed in the inbox before the wiki."""
-    return bool(re.search(r'(?<![\w-])(raw|inbox)/', text)) or any(file.startswith('raw/') for file in meant)
+    return bool(re.search(r'(?<![\w-])(raw|inbox|documentation)/', text)) or any(file.startswith('raw/') for file in meant)
 
 
 def report(since='HEAD'):
@@ -430,7 +436,7 @@ def check(today):
     if due and due <= today:
         # First, and with the number of pages: an agent took the faults below for the whole check, and read no other page.
         pages = len(pages_there())
-        say(f'The weekly check of the wiki is due, since {due}, for the end of a daily or when the PO asks. What follows is only what a program sees: '
+        say(f'The weekly check of the wiki is due, since {due}, for when the PO says "check the wiki". What follows is only what a program sees: '
             f'to find what pages contradict, you read all {pages}, side by side. Its entry in the log opens with `## [{today}] check | `.')
     report()
     if due and due > today:
@@ -444,6 +450,9 @@ def run(r):
     if r.arguments[:1] == ['forget'] and len(r.arguments) < 3:
         from forget import forget
         return forget(r, *r.arguments[1:])
+    if r.arguments[:1] == ['older'] and len(r.arguments) < 3:
+        from older import older
+        return older(r, *r.arguments[1:])
     if r.arguments != ['save']:
-        stop('wiki takes save, check, or forget, alone or with the fingerprint it printed. Nothing was done.')
+        stop('wiki takes save, check, forget, alone or with the fingerprint it printed, or older, alone or with the folder of an older wiki. Nothing was done.')
     report(save())

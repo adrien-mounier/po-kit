@@ -17,7 +17,7 @@ Run the maintained `prepare` command on invocation. It reads no source itself: t
 
 Before the first brief, do steps 1 and 2 of the morning routine, `SKILL.md` in the folder `morning`, beside the folder of this routine, without asking. A morning or review earlier in this conversation that did them stands instead, with its actual cutoffs and coverage.
 
-1. Collect what arrived since the last collect: follow the collect routine, `SKILL.md` in the folder `collect`, from its step 2 to point 2 of its step 6, with the morning's differences. Its proposal, `state/proposal.json`, holds `collected_at`, the notes' entry in `sources_read`, the unchanged `scope_read` receipt of each `select` in `scope_reads`, and one operation for each fact the messages establish. Under `Validation mode: interpreted.` run `apply plain` on it: it records the plain facts, settles the collect and leaves the other lines waiting for this review. Under `Validation mode: all.` every line waits.
+1. Collect what arrived since the last collect: follow the collect routine, `SKILL.md` in the folder `collect`, from its step 2 to point 2 of its step 6, with the morning's differences. Its proposal, `state/proposal.json`, holds `collected_at`, the notes' entry in `sources_read`, the unchanged `scope_read` receipt of each `select` in `scope_reads`, one operation for each fact the messages establish, and `messages`, those to keep whole. Under `Validation mode: interpreted.` run `apply plain` on it: it records the plain facts, settles the collect and leaves the other lines waiting for this review. Under `Validation mode: all.` every line waits.
 2. Read the calendar into the calendar snapshot `state/calendar.json`, as the morning's step 2 says.
 
 A message you found and read is in neither the register nor the review until the collect's proposal holds it. Done when `state/proposal.json` holds every line of the collect, or `apply plain` settled it and `state/last-collect.json` carries its time, and the snapshot is written.
@@ -74,9 +74,9 @@ Preview the exact plan and save it only after the PO accepts those task times. K
 
 After saving an agreed PO-agent working-session block, automatically book its PO-only calendar appointment through the [day-plan booking rule](../po-kit-day-plan.md#book-agreed-po-agent-sessions). Report the verified booking, or that the calendar connection cannot write it, and return to the pending review discussion; booking is an intermediate task.
 
-## At the end, the weekly check of the wiki
+## At the end, the offer of the weekly check of the wiki
 
-Only when the receipt of `prepare` gives `wiki_check_due_since`: once the day is agreed, or left without a plan, and before you close the review, do "Check the wiki" of [the wiki](../po-kit-wiki.md). Its repairs need no word from the PO. Its doubts are asked as your other questions, one at a time. When the PO leaves them for later, put them in your open questions. A review the PO stops before then leaves the whole check to the next one.
+Only when the receipt of `prepare` gives `wiki_check_due_since`: end your final summary with one line, `The wiki's weekly check is due: say "check the wiki".` Leave the check itself to that request, which the routine `wiki` follows once the review is closed.
 
 ## Last, a new version of the kit
 

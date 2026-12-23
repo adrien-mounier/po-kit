@@ -21,7 +21,7 @@ All PO commands use the workspace's launcher, `<workspace>/tools/po.py`, by its 
 
 ## Preserve pending operations
 
-Prepare new conversation operations in an operations-only JSON draft, `state/capture-draft.json` in the workspace, and delete it once `append` has merged it. The draft's `line N` references name earlier creates within that draft. Merge with the hash returned by context:
+Prepare new conversation operations in an operations-only JSON draft, `state/capture-draft.json` in the workspace, and delete it once `append` has merged it. The draft's `line N` references name earlier creates within that draft. A mail, a ticket or a chat message its lines rest on is named in `messages`, beside `operations`, as step 4 of [reading the sources](collect/sources.md) says, so that it is kept whole. Merge with the hash returned by context:
 
 ```
 uv run --no-project --python 3.12 python <workspace>/tools/review.py append <workspace>/state/capture-draft.json --expected-proposal-hash <hash-or-absent>

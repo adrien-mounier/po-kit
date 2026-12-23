@@ -8,6 +8,8 @@
     { "records": "commitments", "count": 2 },
     { "file": "state/last-collect.json", "field": "not_covered", "is": ["tracker"] },
     { "file": "views/portfolio.md", "line": "> Sources not covered by the last collect: tracker." },
-    { "file": "state/proposal.json", "absent": true }
+    { "file": "state/proposal.json", "absent": true },
+    { "file": "register/commitments/{year}/C-{year}-002.json", "line": "\"copy\": \"raw/messages/" },
+    { "file": "raw/messages/*.md", "line": "I will send you the sequence diagrams of the onboarding journey by {workday+9}." }
   ]
 }

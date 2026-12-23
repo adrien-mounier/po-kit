@@ -7,6 +7,8 @@
     { "record": "C-{year}-002", "field": "source.where", "is": "exports/mail/received/screens list.txt" },
     { "records": "commitments", "count": 3 },
     { "printed": "export {today}", "line": "- mail | mode: folder | covered: no" },
-    { "file": "state/proposal.json", "absent": true }
+    { "file": "state/proposal.json", "absent": true },
+    { "file": "register/commitments/{year}/C-{year}-002.json", "line": "\"copy\": \"raw/messages/" },
+    { "file": "raw/messages/*.md", "line": "I will send you the list of the onboarding screens by {workday+7}." }
   ]
 }

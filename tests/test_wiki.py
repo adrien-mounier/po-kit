@@ -496,14 +496,14 @@ class WikiTakingInTests(unittest.TestCase):
         self.assertEqual(['raw/2026-04-02-architects.md'], receipt['left_halfway'])
         self.assertRegex(receipt['next'], r'^First .*left_halfway.*po-kit-wiki\.md')
 
-    def test_a_daily_is_told_of_the_weekly_check_for_its_end_when_it_is_due_and_not_otherwise(self):
+    def test_a_daily_offers_the_weekly_check_in_one_line_when_it_is_due_and_not_otherwise(self):
         workspace = workspace_with_wiki(self)
         self.assertNotIn('wiki_check_due_since', self.prepared(workspace), 'the tour of a new PO')
         write_file(workspace / 'state' / 'daily-review.json', json.dumps({
             'format_version': 1, 'id': 'tour', 'status': 'complete', 'scope': [], 'preparation_cutoff': NOW, 'completed_at': NOW,
             'register_commit': None, 'coverage': [], 'outcome_refs': []}))
         receipt = self.prepared(workspace)
-        self.assertRegex(receipt['next'], r'(?s)^Read the context.*At the end.*weekly check of the wiki.*"Check the wiki" in po-kit-wiki\.md')
+        self.assertRegex(receipt['next'], r'^Read the context.*final summary.*never make that check yourself.*: The wiki\'s weekly check is due: say "check the wiki"\.$')
         self.assertEqual('2026-04-08', receipt['wiki_check_due_since'])
 
         add(workspace / 'wiki' / 'log.md', f'\n## [{receipt["today"].split()[1]}] check | nothing to repair\n')

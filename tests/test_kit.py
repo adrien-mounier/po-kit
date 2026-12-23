@@ -137,12 +137,12 @@ Look after the kit     "update" · "backup" · "restore" · "report a problem"
                            for request in map(''.join, requests)}
                 self.assertEqual(11, len(started), started)
                 self.assertEqual({}, {request: names for request, names in started.items() if len(names) != 1}, 'requests that start no routine, or two')
-                # capture is that line; collect and morning are what "daily" does first and last, and wiki is for what the PO asks of it by name.
+                # capture is that line; collect and morning are what "daily" does first and last, and wiki is for what the PO asks of it by name, as the daily tells them to.
                 self.assertEqual(set(said), {name for names in started.values() for name in names} | {'capture', 'collect', 'morning', 'wiki'})
         daily = text_of(KIT / 'routines' / 'daily' / 'SKILL.md')
         self.assertIn('follow the collect routine', daily)
         self.assertIn('do steps 1 and 2 of the morning routine', daily)
-        self.assertIn('do "Check the wiki" of [the wiki]', daily)
+        self.assertIn('say "check the wiki"', daily)
         self.assertIn('check the wiki', said['wiki'])
 
     def test_the_tour_opens_the_day_page_with_one_line_the_same_in_each_shell_wherever_the_workspace_is(self):

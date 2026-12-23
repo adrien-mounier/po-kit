@@ -1,0 +1,12 @@
+{
+  "notes": {
+    "mode": "folder"
+  },
+  "mail": {
+    "mode": "folder",
+    "folder": "exports/mail"
+  },
+  "tracker": {
+    "mode": "off"
+  }
+}

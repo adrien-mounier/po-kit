@@ -32,7 +32,8 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from commands.backup import exported_test
-from commands.wiki import LOG, REQUEST, Files, assert_folders, commit, files_of, how_to_put_back, key, listed, not_saved, report, rewritten
+from commands.wiki import (FORGET, LOG, REQUEST, Files, assert_folders, commit, files_of, how_to_put_back, is_copied_message, key, listed, not_saved, report,
+                           rewritten)
 from machine import is_link, put_in_place, remove
 from notes import texts
 from records import every_record
@@ -191,9 +192,10 @@ class Search:
         self.records, self.histories = [], []
         for record in every_record():
             now = {name: value for name, value in record.items() if name.casefold() != 'history'}
-            if self.tells('\n'.join(texts(now))):
+            # The copy of a message that a source names says nothing of what was in it.
+            if self.tells('\n'.join(text for text in texts(now) if not is_copied_message(text))):
                 self.records.append(text_of(field(record, 'id')))
-            elif self.tells('\n'.join(texts(field(record, 'history')))):
+            elif self.tells('\n'.join(text for text in texts(field(record, 'history')) if not is_copied_message(text))):
                 self.histories.append(text_of(field(record, 'id')))
 
     def said(self, text):
@@ -221,8 +223,9 @@ class Search:
         return [f'{name}: {", ".join(found)}'] if found else []
 
 
-def in_project_folders(listed, found, exported):
-    """Where the old notes of the PO's project folders say it, and what was not searched there, one line each. They are only read."""
+def notes_of_project_folders(listed, exported):
+    """The PO's project folders, each with the files of its documentation/, by their path, as text_in gives them, and whether all
+    could be read in time. They are only read."""
     def look(folder, notes, ended):
         try:
             os.listdir(folder)
@@ -243,10 +246,18 @@ def in_project_folders(listed, found, exported):
         thread = threading.Thread(target=look, args=(folder, notes, ended), daemon=True)
         thread.start()
         looking.append((folder, notes, ended, thread))
-    places, until = [], time.monotonic() + PATIENCE
+    found, until = [], time.monotonic() + PATIENCE
     for folder, notes, ended, thread in looking:
         thread.join(max(0, until - time.monotonic()))
-        whole, read = not thread.is_alive() and ended == [None], sorted(notes, key=lambda note: note[0])
+        whole = not thread.is_alive() and ended == [None]
+        found.append((folder, sorted(notes, key=lambda note: note[0]), whole))
+    return found
+
+
+def in_project_folders(listed, found, exported):
+    """Where the old notes of the PO's project folders say it, and what was not searched there, one line each."""
+    places = []
+    for folder, read, whole in notes_of_project_folders(listed, exported):
         places += [place for name, held in read for place in found.lines(name, held[1] if held else '')]
         if unread := sum(held is None for _, held in read):
             places.append(f'{folder.as_posix()}/documentation: {unread} file(s) not searched, being no text')
@@ -336,7 +347,7 @@ def take_out(r, goes):
         entry = f'## [{r.today}] forget | {text_of(field(field(labels, "wiki"), "forgotten"))}'
         put(LOG, (before[LOG] or b'').rstrip() + f'\n\n{entry}\n'.encode('utf-8'))
         notes = [name for name in goes if name.startswith('inbox/') and listed('ls-files', '-z', '--', f':(literal){name}')]
-        commit('Forget what the PO took back', [folder for folder, names in not_saved().items() if names] + [f':(literal){name}' for name in notes])
+        commit(FORGET, [folder for folder, names in not_saved().items() if names] + [f':(literal){name}' for name in notes])
     except BaseException as failed:
         for name, data in before.items():
             if data is None:

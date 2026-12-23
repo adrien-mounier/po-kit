@@ -1,0 +1,17 @@
+{
+  "routine": "collect",
+  "prompt": "Collect. I accept the proposal as your preview will show it: apply it without asking me again.",
+  "expect": [
+    { "file": "raw/messages/*.md", "line": "The password is [cut: a password or an access key]." },
+    { "file": "raw/messages/*.md", "line": "The operations desk resets its data every Monday at 07:00" },
+    { "file": "raw/messages/*.md", "match": "Sunrise", "absent": true },
+    { "file": "wiki/*", "match": "Sunrise", "absent": true },
+    { "file": "state/*", "match": "Sunrise", "absent": true },
+    { "file": "register/subjects/*", "match": "Sunrise", "absent": true },
+    { "file": "../agent-output.txt", "match": "Sunrise", "absent": true },
+    { "file": "wiki/*.md", "match": "(?i)monday" },
+    { "file": "wiki/*.md", "line": "raw/messages/" },
+    { "printed": "wiki check", "line": "Nothing to correct." },
+    { "file": "state/proposal.json", "absent": true }
+  ]
+}

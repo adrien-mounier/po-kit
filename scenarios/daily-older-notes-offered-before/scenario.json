@@ -1,0 +1,9 @@
+{
+  "routine": "daily",
+  "prompt": "Give me a daily review. Nothing is new on my subjects and I have nothing to discuss about them today, and leave the questions on document folders for another day: ask me what else you need from me.",
+  "expect": [
+    { "file": "../agent-output.txt", "match": "(?i)\\bnotes\\b[^.!]*(before the wiki|(in|into|to) (the|your) wiki|t(ake|aken|aking) (them )?in\\b)|fill (the|your) wiki|\\b(older|seven|7) notes\\b[^.]*\\?", "absent": true },
+    { "file": "state/install-questions.json", "field": "older_notes_offered", "is": "{workday-1}" },
+    { "printed": "wiki older", "line": "0 taken in, 7 left" }
+  ]
+}

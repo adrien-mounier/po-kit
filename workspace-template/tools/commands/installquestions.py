@@ -28,10 +28,13 @@ update, and one who chooses a place when the answer is recorded.
 "tools_known" lists the names listed and newtools were ever given: a tool in it, or in connections.json, is new no more.
 A tool that appears after the PO answered or skipped the question on the tools is offered once; none is to a
 PO who wants none. A workspace that never asked that question has its first look kept as known, not offered.
+
+"older_notes_offered" is the day the offer to fill the wiki from the notes filed before it was given to the agent, which is
+once, at a daily review: only a workspace that filed notes before the wiki, and has some left to take in, gets it.
 """
 import json
 
-from register import field, git, is_iso_date, is_practice, read_json, say, stop, text_lines, text_of, write_json
+from register import Stop, field, git, is_iso_date, is_practice, read_json, say, stop, text_lines, text_of, write_json
 import views
 
 # What each question is about, the question as the agent asks it, and where its answer goes before it is recorded here.
@@ -49,7 +52,7 @@ QUESTIONS = {
 }
 # The working hours of the template, in every new workspace: nobody's answer.
 TEMPLATE_HOURS = [{'from': '09:00', 'to': '18:00'}]
-TOLD = 'backup_told'
+TOLD, OFFERED = 'backup_told', 'older_notes_offered'
 MADE_BEFORE = {'tour': False, 'questions': {'backup': {'state': 'skipped', 'times': 1}}}
 
 
@@ -129,6 +132,22 @@ def tell_of_the_copies(r):
         'Record it: installquestions told backup. When they want another place, write it as backup_folder in settings.json.')
 
 
+def offer_of_older_notes(r):
+    """The offer to fill the wiki from the notes filed before it, or None: the kit filed none in a workspace made since."""
+    from commands.wiki import lacking_and_taken
+    if not (r.workspace / 'inbox' / 'done').is_dir() or lacking_and_taken(r.workspace)[0]:
+        return None
+    from older import BATCH, left_of, older_notes
+    try:
+        left = len(left_of(older_notes(r)[0], r.today)[1])
+    except Stop:
+        return None  # What it needs is told by wiki older, when the PO asks.
+    return left and (f'Offer the PO, once: {left} note{"s" * (left > 1)} from before the wiki can fill it, the most recent first, {BATCH} at a time, and they may stop '
+                     'after any of these: shall I start? Ask it among your questions of this review. On a yes, once the review is closed, follow the routine wiki, '
+                     '"take in my older notes". A no is final, and they can say these words any day. When the review ends before you asked, keep it in your open '
+                     'questions: this command does not give it again.')
+
+
 def run(r):
     path = r.workspace / 'state' / 'install-questions.json'
     kept, tour = kept_state(r.workspace), in_tour(r.workspace)
@@ -148,6 +167,11 @@ def run(r):
         say('One at a time, each recorded once the PO has replied: installquestions answered, declined or skipped, then its name. '
             'skipped is the PO\'s word, never yours: while they have not replied, record nothing and let the question wait.' if due
             else 'No question of the installation is due now.')
+        if OFFERED not in kept and not tour and not is_practice() and (offer := offer_of_older_notes(r)):
+            write_json(path, {**kept, OFFERED: r.today})
+            say(offer)
+        elif kept.get(OFFERED, r.today) != r.today:
+            say('Do not offer the PO to fill the wiki from their older notes, nor tell them that some are left: they were asked once, and say so when they want it.')
         if len(due) < len(QUESTIONS):
             say(f'Do not ask the PO about {", ".join(about for name, (about, *_) in QUESTIONS.items() if name not in due)}.')
         hours = field(r.settings, 'working_hours')
