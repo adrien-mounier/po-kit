@@ -6,6 +6,8 @@
                  no other page links to, the pages without a raw source, the raw sources that neither a page nor the
                  log names, which are items left halfway, the dates a page repeats from a record it cites, and the raw
                  sources changed or deleted since they were saved. It ends with a failure code for these last only.
+    wiki forget  shows what the PO takes back, by the request state/forget.json, and writes nothing; followed by the
+                 fingerprint it printed, takes it out of the raw sources for good (tools/forget.py).
 
 It reads the form that po-kit-wiki.md shows, and lets pass what it is not sure of: the agent would repair what is
 right. It judges no meaning, which is the agent's part.
@@ -32,6 +34,10 @@ FOLDERS = {'raw': {}, 'wiki': {'index.md': '# The pages of the wiki\n', 'log.md'
 # Where the messages copied among the raw sources are: that folder is how the kit tells one from a note of the PO's.
 MESSAGES = 'raw/messages'
 LIST, LOG, OVERVIEW = 'wiki/index.md', 'wiki/log.md', 'wiki/overview.md'
+# What the PO asked to forget, while it is not done.
+REQUEST = 'state/forget.json'
+# What the commit that does it is called, by which copies.py knows a message the PO had forgotten.
+FORGET = 'Forget what the PO took back'
 # A hidden file is no raw source and no page: the mark, a Mac's .DS_Store, the settings of Obsidian.
 NOT_HIDDEN = (':(exclude,glob)**/.*', ':(exclude,glob)**/.*/**')
 
@@ -99,15 +105,20 @@ def save():
     refused = rewritten()
     if refused:
         stop('Nothing was saved.', *(f'- {line}' for line in refused), *how_to_put_back(), 'Then run wiki save again.')
-    # Beside a path left out, git lists the folders it ignores too, as state/daily-review elsewhere, and a hidden one.
-    changed = {folder: [name for name in listed('status', '--porcelain', '--untracked-files=all', '--ignored=matching', '--no-renames', '-z', '--', folder, *NOT_HIDDEN)
-                        if name[3:].startswith(f'{folder}/') and '/.' not in name[3:]] for folder in FOLDERS}
+    changed = not_saved()
     if not any(changed.values()):
         say('Nothing new to save.')
         return
     sources, pages = map(len, changed.values())
     commit(f'Save the wiki: {sources} raw source(s), {pages} file(s) of the wiki', [folder for folder, names in changed.items() if names], *NOT_HIDDEN)
     say(f'Saved: {sources} raw source(s) and {pages} file(s) of the wiki.')
+
+
+def not_saved():
+    """What changed in each of the two folders since they were saved."""
+    # Beside a path left out, git lists the folders it ignores too, as state/daily-review elsewhere, and a hidden one.
+    return {folder: [name for name in listed('status', '--porcelain', '--untracked-files=all', '--ignored=matching', '--no-renames', '-z', '--', folder, *NOT_HIDDEN)
+                     if name[3:].startswith(f'{folder}/') and '/.' not in name[3:]] for folder in FOLDERS}
 
 
 def rewritten():
@@ -227,6 +238,8 @@ def survey():
                and not any(files.written_in(name, text) for text in (named_by if name.casefold().endswith('.md') else named_by + messages))]
     faults += [f'{name} is named neither by a page nor by the log: an item left halfway. Finish it, or say in {LOG}, by its name, that nothing in it lasts.' for name in halfway]
     faults += repeated_dates({name: text for name, text in texts.items() if name != LOG}, files)
+    if (WORKSPACE / REQUEST).exists():
+        faults.append(f'{REQUEST} is still there: the PO asked to forget something. Finish it, by the routine wiki, or delete that file if they said no.')
     return len(pages), len(sources), faults, halfway
 
 
@@ -312,12 +325,16 @@ def report():
         *(f'- {fault}' for fault in faults))
 
 
-def check():
+def assert_folders():
     lacking, taken = lacking_and_taken(WORKSPACE)
     if taken:
         stop(waiting(taken))
     if lacking:
         stop('The folders of the wiki are not there: run wiki save, which makes them.')
+
+
+def check():
+    assert_folders()
     changed = rewritten()
     if changed:
         say(*(f'- {line}' for line in changed), *how_to_put_back())
@@ -328,7 +345,10 @@ def check():
 def run(r):
     if r.arguments == ['check']:
         return check()
+    if r.arguments[:1] == ['forget'] and len(r.arguments) < 3:
+        from forget import forget
+        return forget(r, *r.arguments[1:])
     if r.arguments != ['save']:
-        stop('wiki takes one word: save, or check. Nothing was done.')
+        stop('wiki takes save, check, or forget, alone or with the fingerprint it printed. Nothing was done.')
     save()
     report()

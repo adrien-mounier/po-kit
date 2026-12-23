@@ -578,7 +578,7 @@ def check_findings(r, labels):
         # A copy is proof whatever became of the record: that of its source, and of each change in its history.
         sources = [get('source'), *(field(entry, 'source') for entry in piped(get('history')))]
         for copy in dict.fromkeys(trim(text_of(field(source, 'copy'))) for source in sources):
-            if copy and not copies.is_there(copy):
+            if copy and not copies.is_there(copy) and not copies.is_forgotten(copy):
                 findings.append({'rule': 'copy_gone', 'about': about, 'detail': copy})
 
         # The warnings are about the records still in play, and read fields that must be valid.

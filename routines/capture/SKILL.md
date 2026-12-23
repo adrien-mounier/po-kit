@@ -7,7 +7,7 @@ description: Automatically capture new PO meeting notes and corrections, includi
 
 ## Meeting notes: automatic capture
 
-When the PO supplies actual new meeting notes, a debrief, minutes, a transcript, a document or a correction, or says in passing how something works, who decides what or what a term means, run this capture in the same turn without a separate save request. This applies with or without a named skill, including after `context`. Respect an explicit instruction not to save. A question about an existing meeting or a fictional/quoted example alone supplies no new meeting evidence.
+When the PO supplies actual new meeting notes, a debrief, minutes, a transcript, a document or a correction, or says in passing how something works, who decides what or what a term means, run this capture in the same turn without a separate save request. This applies with or without a named skill, including after `context`. **"Do not save" holds for the message and for all that follows on its topic**, as "The wiki" in the workspace's `AGENTS.md` says: answer, and capture none of it, neither as a question nor as a suggestion. A question about an existing meeting or a fictional/quoted example alone supplies no new meeting evidence.
 
 Preserve the original supplied wording or attached source identity alongside the dated working synthesis. Compare the source and meaningful outcomes with existing notes, records and pending operations before writing: unchanged notes require no duplicate capture; a correction is a source of its own, which updates only the affected claims and leaves the source it corrects as it was. Preserve unknown subject association as a question instead of inventing a project identity.
 

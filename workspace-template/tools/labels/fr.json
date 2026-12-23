@@ -21,6 +21,9 @@
     "cut": "[coupé : {0}]",
     "secret": "un mot de passe ou une clé d'accès"
   },
+  "wiki": {
+    "forgotten": "Quelque chose a été retiré, à la demande du PO"
+  },
   "check": {
     "title": "Rapport de contrôle",
     "errors": "Erreurs",

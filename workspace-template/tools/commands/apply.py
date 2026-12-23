@@ -262,7 +262,7 @@ def run(r):
         planned = copies.plan(r, copying)
         for operation in operations:
             for message, path, _ in planned:
-                if copies.led_to(message, operation):
+                if path and copies.led_to(message, operation):
                     copies.name_copy(operation, path)
 
         # A line keeps the number preview gave it, whatever the selection.
@@ -386,6 +386,9 @@ def run(r):
         print(f"Dropped: line {', '.join(map(str, dropped))}.")
     if uncopied:
         print(f'{len(uncopied)} message(s) not kept whole, as the wiki waits: wiki check says why.')
+    for message, path, _ in planned:
+        if not path:
+            print(f"Not kept again: {text_of(field(message, 'where'))}, as the PO had it forgotten. Write nothing of it in the wiki.")
     filed = [*collect.raw_sources_filed(r), *r.copied]
     if filed:
         print(f"Take what lasts in {', '.join(filed)} into the wiki now, one at a time: po-kit-wiki.md, beside the routines, says how."

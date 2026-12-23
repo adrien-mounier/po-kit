@@ -21,6 +21,9 @@
     "cut": "[cut: {0}]",
     "secret": "a password or an access key"
   },
+  "wiki": {
+    "forgotten": "Something was removed, at the PO's request"
+  },
   "check": {
     "title": "Check report",
     "errors": "Errors",

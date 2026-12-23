@@ -1,6 +1,7 @@
 """A mail, a chat message or a ticket that led to something is kept whole among the raw sources, with who said it and why;
 one that led to nothing is not. Driven as the agent does, on the fictional work of Example Bank."""
 import json
+import re
 import subprocess
 import sys
 import unittest
@@ -278,6 +279,38 @@ class ProtectionTests(KeptMessageCase):
         self.received(private, 'The onboarding figures are ready.\n')
         self.apply(collect([line(private)], message(private)))
         self.assertEqual([COPY], copies(self.workspace))
+
+
+class ForgottenTests(KeptMessageCase):
+    """What the PO took back does not come back with the next collect that sees the message again."""
+    def forget(self, words, **what):
+        write_file(self.workspace / 'state' / 'forget.json', json.dumps({'words': [words], 'remove': [{'file': COPY, **what}]}))
+        shown = succeeded(self, self.workspace, 'wiki', 'forget', '-Now', NOW).stdout
+        self.assertNotIn('Records of the register', shown)
+        succeeded(self, self.workspace, 'wiki', 'forget', re.search(r'wiki forget ([0-9a-f]+)', shown)[1], '-Now', NOW)
+
+    def setUp(self):
+        super().setUp()
+        self.apply(collect([line()], message()))
+
+    def test_a_passage_the_po_had_cut_from_a_copy_stays_out(self):
+        self.forget('five days', passage='An access is opened within five days,')
+
+        self.apply(collect([line(title='Again')], message()))
+
+        self.assertEqual([COPY], copies(self.workspace))
+        self.assertNotIn('five days', body(self.workspace / COPY))
+        self.assertEqual(COPY, self.source(SECOND)['copy'])
+
+    def test_a_copy_the_po_had_deleted_is_not_made_again_and_check_does_not_miss_it(self):
+        self.forget('five days', whole=True)
+
+        said = self.apply(collect([line(title='Again')], message()))
+
+        self.assertEqual([], copies(self.workspace))
+        self.assertEqual({'where': MAIL, 'read_on': '2026-04-01'}, self.source(SECOND))
+        self.assertIn('the PO had it forgotten', said)
+        self.assertNotIn('Copy of a message', read_check_report(self.workspace))
 
 
 class AskedTests(KeptMessageCase):

@@ -22,15 +22,17 @@ says. A copy is thus the message with nothing else changed: same_message tells a
 
 apply copies a message once a line that names it is recorded or, when it gives why, once its collect is settled; every
 line that names it then names the copy too, as "copy" in its source. One that led to nothing is not copied. A message whose copy is there
-already is not copied again; one that reads otherwise since, as a ticket, gets a second copy, and the first stays.
+already is not copied again; one that reads otherwise since, as a ticket, gets a second copy, and the first stays. What
+the PO had taken out of a copy, by wiki forget, does not come back with the message.
 
 Standard library only.
 """
 import os
 import re
+import subprocess
 
 from commands import wiki
-from register import WORKSPACE, each, field, matches, message_folders, ps_format, read_all_text, text_of, trim, write_text
+from register import WORKSPACE, each, field, git, matches, message_folders, ps_format, read_all_text, text_of, trim, write_text
 import records
 import views
 
@@ -253,26 +255,42 @@ def is_there(copy):
 
 def there_already():
     """The copies there are: the place of the original, the text and the path of each."""
+    return [copy for name in wiki.files_of(wiki.MESSAGES) if (copy := parts_of(name, read_all_text(WORKSPACE / name)))]
+
+
+def parts_of(name, copy):
+    note, _, text = copy.partition(RULE)
+    lines = note.split('\n')
+    return (place(lines[2].partition(': ')[2]), text, name) if text and len(lines) > 2 else None
+
+
+def forgotten():
+    """The copies the PO had something taken out of, or deleted, as they were before: as there_already gives them."""
     found = []
-    for name in wiki.files_of(wiki.MESSAGES):
-        note, _, text = read_all_text(WORKSPACE / name).partition(RULE)
-        lines = note.split('\n')
-        if text and len(lines) > 2:
-            found.append((place(lines[2].partition(': ')[2]), text, name))
+    for commit in git('log', '--format=%H', f'--grep=^{wiki.FORGET}$', '--', wiki.MESSAGES):
+        for name in wiki.listed('diff-tree', '-r', '--no-commit-id', '--name-only', '--diff-filter=MD', '-z', commit, '--', wiki.MESSAGES):
+            before = subprocess.run(['git', '-C', str(WORKSPACE), 'show', f'{commit}^:{name}'], stdout=subprocess.PIPE, check=True).stdout
+            found += [copy for copy in [parts_of(name, before.decode('utf-8', 'replace'))] if copy]
     return found
 
 
+def is_forgotten(copy):
+    """Whether a copy that is not there was deleted because the PO took it back, and not by mistake."""
+    return not wiki.listed('ls-files', '-z', '--', f':(literal){copy}') and any(wiki.key(name) == wiki.key(copy) for _, _, name in forgotten())
+
+
 def plan(r, messages):
-    """Where each message is copied: the message, the path, and the text to write, None when its copy is there already."""
-    held = there_already()
+    """Where each message is copied: the message, the path, and the text to write, None when its copy is there already. No
+    path when the PO had its copy deleted."""
+    held, gone = there_already(), forgotten() if messages else []
     # One deleted since it was saved is to be put back: its name is not free.
     taken = {wiki.key(name) for name in wiki.listed('ls-files', '-z', '--', wiki.MESSAGES)}
     planned = []
     for message in messages:
         text = without_cuts(message, received(r, message), words_of(r))
-        path = next((name for where, copy, name in held if where == place(field(message, 'where')) and same_message(copy, text)), None)
+        path = next((name for where, copy, name in [*held, *gone] if where == place(field(message, 'where')) and same_message(copy, text)), None)
         if path:
-            planned.append((message, path, None))
+            planned.append((message, path if is_there(path) else None, None))
             continue
         about = re.sub(r'[\W_]+', '-', text_of(field(message, 'about')).lower())[:60].strip('-')
         name, n = f"{wiki.MESSAGES}/{field(message, 'said_on')}-{about or 'message'}", 2
