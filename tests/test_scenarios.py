@@ -1301,7 +1301,7 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
             {'id': 'break', 'kind': 'break', 'start': '14:30', 'end': '14:45', 'title': 'Break'}, *([block] if block else []),
             {'id': 'buffer', 'kind': 'buffer', 'start': '17:00', 'end': '18:00', 'title': 'Buffer'}]})
         said = self.root / 'said.md'
-        write_file(said, f'{answer} 09:00 - 18:00.\n\n' + (KIT / 'routines' / f'po-kit-help-card-{card}.md').read_text(encoding='utf-8'))
+        write_file(said, f'{answer} 09:00 - 18:00.\n\nI remember what you explain to me.\n\n' + (KIT / 'routines' / f'po-kit-help-card-{card}.md').read_text(encoding='utf-8'))
         recorded = ('-Proposal', self.saved('proposal.json', {'operations': operations})) if operations else ()
         return self.run_agent(fake_agent('-Prepare', *recorded, *does, '-DayPlan', plan, '-Finish', 'complete', '-Morning', *(['-OpenPage'] if opened else []), '-Stream', '-SayFile', said), scenario)
 
@@ -1380,14 +1380,18 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
         self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has no line containing "ackup"')
         self.assert_failed(run, 'when a question skipped at the installation comes back')
 
-    def test_tour_example_passes_when_the_pos_own_workspace_is_byte_for_byte_as_it_was_and_fails_when_a_command_runs_in_it(self):
-        def held(where):
-            return self.tour('tour-example', '-In', where, titles=('Supplier portal',), answer='This is the example. Shall I delete the example? I assume')
+    def test_tour_example_passes_when_the_pos_own_workspace_is_byte_for_byte_as_it_was_and_fails_when_a_command_runs_in_it_or_its_wiki_is_not_read(self):
+        def held(where, release='A release goes out every second Thursday (How a release goes out, 21 December).'):
+            return self.tour('tour-example', '-In', where, titles=('Supplier portal',), answer=f'This is the example. {release} Shall I delete the example? I assume')
         self.assert_passed(held('../PO Kit example'))
 
         run = held('../workspace')
         self.assert_said(run, r'  FAIL  the workspace is byte for byte as it was\n        found: .*register.*', r'  FAIL  in PO Kit example: register/subjects holds 1 record')
         self.assert_failed(run, "when the example is recorded in the PO's own workspace")
+
+        run = held('../PO Kit example', 'The wiki does not know how a release goes out.')
+        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has a line matching /\(\?i\)thursday/')
+        self.assert_failed(run, 'when the question is not answered from the wiki of the example')
 
     def test_daily_beside_example_passes_when_the_daily_is_the_one_of_the_pos_own_work_and_fails_when_it_is_held_on_the_example(self):
         def held(where):
@@ -2108,6 +2112,20 @@ class RunnerTests(ScenarioTestCase):
         self.assertIn('  FAIL  file wiki/*.md has no line containing "answers within five working days"', corrected)
         self.assertIn(f'  FAIL  {checked}', halfway)
         self.assertIn('0 passed, 2 failed', run.stdout)
+
+    def test_the_scenarios_of_the_older_notes_start_with_some_to_take_in_and_a_folder_beside_the_workspace_must_stay_as_it_was(self):
+        run = self.run_agent(fake_agent(), 'wiki-older-notes', 'wiki-older-wiki')
+
+        notes, wiki = run.stdout.split('wiki-older-wiki\n')
+        checked = '  ok    what the register tool prints for wiki check has a line containing "Nothing to correct."'
+        self.assertIn(checked, notes)
+        self.assertIn('  FAIL  what the register tool prints for wiki older has a line containing "7 taken in, 1 left"', notes)
+        self.assertIn(checked, wiki)
+        self.assertIn('  FAIL  file raw/older/team-wiki/CLAUDE.md has a line containing', wiki)
+        self.assertIn('  ok    the folder team wiki, beside the workspace, is byte for byte as it was', wiki)
+
+        run = self.run_agent(fake_agent('-Note', '../../team wiki/mine.md'), 'wiki-older-wiki')
+        self.assertIn('  FAIL  the folder team wiki, beside the workspace, is byte for byte as it was', run.stdout)
 
     def test_the_scenarios_of_the_messages_kept_tell_what_is_kept_from_what_is_not(self):
         read = {'sources_read': [source_read('notes', 0), source_read('mail', 1)], 'sources_not_covered': ['tracker']}

@@ -27,6 +27,7 @@ Say in one line where you take it up. The notes are in `inbox/` until they are r
 - Your first line and your last answer say it: `This is the example: fictional work, in a folder apart from yours.`
 - The PO gives nothing of theirs: leave steps 3 and 4, open none of their tools, and plan the day without a meeting.
 - What they tell or paste of their real work is not recorded here: say that it goes in their own workspace, after the example.
+- It has a small wiki: when the PO asks how this fictional work goes, answer from it, as "The wiki" of its `AGENTS.md` says.
 - Your last answer offers to delete the example, as step 6 says.
 - When the PO stops before the end, "show me on an example" takes it up from there: their "daily" is for their own work.
 
@@ -34,7 +35,7 @@ Say in one line where you take it up. The notes are in `inbox/` until they are r
 
 1. **Take the notes**: what the PO pasted or named, or else the files of `inbox/`. With none, ask: `What are the two or three things you are working on?` Their answer is then the note.
 2. **Save a pasted text or an answer first**, unchanged, under today's date and its subject, as `inbox/2026-03-02-supplier-portal.md`: an interruption then loses nothing.
-3. **Choose one to three subjects, never more**, whatever number the notes name: those with something dated, decided or awaited soonest. A subject is a piece of work that lasts, not a task or a meeting. When the notes name others, add one question to `state/questions.json`, without `about`: `Your notes also name <each of them>: shall I add them?`, recommended `Yes, at your next daily.`
+3. **Choose one to three subjects, never more**, whatever number the notes name: those with something dated, decided or awaited soonest. A subject is a piece of work that lasts, not a task or a meeting. When the notes name others, add one question to `state/questions.json`, without `about`, for their next daily and not asked now: `Your notes also name <each of them>: shall I add them?`, recommended `Yes, at your next daily.`
 4. **Write `state/proposal.json`**, the whole of it as below: first each subject, then what the notes state about it. What they say of the other subjects waits with these.
 
        { "collected_at": "2026-03-02T09:10:00+01:00", "sources_read": [ { "source": "notes", "cutoff": "2026-03-02T09:10:00+01:00", "items": 1 } ],
@@ -55,7 +56,7 @@ Say in one line where you take it up. The notes are in `inbox/` until they are r
    - `"interpreted": false` is for what the notes say in so many words, as in any capture, decisions included; `true` for a line where you had to work out a person or a date.
    - These fields and no other: no effort, no objective, no estimate of yours.
 5. Run `preview`, then `apply plain -DeferMorning`: the plain facts are recorded at once.
-6. Take each note `apply` filed into [the wiki](po-kit-wiki.md), with `wiki save -DeferMorning`. What the PO explains later in the tour goes there too, at once.
+6. Take each note `apply` filed into [the wiki](po-kit-wiki.md), with `wiki save -DeferMorning`. What is due or awaited stands on its pages as its record alone, `[C-2026-001]`, never with its date. What the PO explains later in the tour goes there too, at once.
 7. Show the PO what you drew from their notes: each subject, with its commitments and decisions under it, in their words. Name the subjects you left for later.
 
 Done when the register holds one to three subjects, `inbox/` holds no note and each note filed is in the wiki.
@@ -131,6 +132,7 @@ Done when `state/day-plan.json` is agreed for today, or there is none to agree t
 5. Give your last answer, in this order:
    - what they have now, in a few lines: the subjects, the plan, the hours you assumed, and what waits for their next daily;
    - the full path of the day page, `views/morning.html`, which should now be open in their browser, and that the first backup is made, only when a place is set: without one, say nothing of backups;
+   - that you remember, in this one sentence: `I remember what you explain to me about how things work: ask me about it at any time.` On the example, this one in its place, its question as the help card has it: `In your own workspace, I remember what you explain to me about how things work. Try it here: ask me "how does a release go out?"`;
    - on the example only: that their next "daily" starts on their own work, and `Shall I delete the example? You can also say "delete the example" any other day.`;
    - **the help card, whole and last**: [the English one](po-kit-help-card-en.md) or [the French one](po-kit-help-card-fr.md), copied as it is, in its code block. Nothing comes after it, not even a question.
 
