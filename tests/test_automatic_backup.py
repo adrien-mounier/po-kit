@@ -1,11 +1,12 @@
 """The backup the PO never has to think of: the launcher makes or refreshes the one of the day after each
 verified save and each writing of the day page, and says when it could not, on the day page too."""
 import re
+import time
 import unittest
 
 from helpers import (new_workspace, po, read_json, read_page, set_proposal, start, subject_operation, succeeded, text,
                      workspace_with_subject, write_file, write_json)
-from test_backup import DAY, names, unpacked, with_place
+from test_backup import DAY, exports, names, unpacked, with_place
 
 STATUS = 'state/backup-status.json'
 RECEIPT = 'state/morning-update.json'
@@ -66,6 +67,62 @@ class AutomaticBackupTests(unittest.TestCase):
         self.save(workspace, 'Loan simulator', time='11:00')
         self.assertEqual('', self.line(workspace), 'the place is back')
         self.assertEqual(['2026-03-10', DAY], [name[-14:-4] for name in names(place)])
+
+    def test_the_page_says_that_the_backup_waits_for_an_answer_until_it_is_given_in_english_and_in_french(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        write_file(workspace / 'documents' / 'plan.md', 'My own plan')
+        exports(workspace, mail=place.parent / 'old' / 'documents')
+        self.save(workspace, 'Branch finder', day='2026-03-10')
+        self.assertEqual('Backup waiting for your answer: whose files are in the folder documents? There is none yet', self.line(workspace))
+        succeeded(self, workspace, 'backup', 'own', 'documents', '-Now', '2026-03-10T11:00:00+01:00')
+
+        # The place goes away, then comes back once another folder is in question: the page follows the reason.
+        away = place.rename(place.with_name('unplugged'))
+        self.save(workspace, 'Card limits')
+        self.assertEqual('Backup not made. Last backup: 10 Mar 2026', self.line(workspace))
+        away.rename(place)
+        write_file(workspace / 'archive' / 'mail' / '1.md', 'Whose?')
+        exports(workspace, mail=place.parent / 'old' / 'mail')
+        self.save(workspace, 'Loan simulator', time='11:00')
+        self.assertEqual('Backup waiting for your answer: whose files are in the folder archive/mail? Last backup: 10 Mar 2026', self.line(workspace))
+        succeeded(self, workspace, 'morning', 'fr', '-Now', f'{DAY}T11:30:00+01:00')
+        self.assertEqual('La copie de sauvegarde attend votre réponse : à qui sont les fichiers du dossier archive/mail ? Dernière copie : 10 mars 2026',
+                         self.line(workspace))
+
+        succeeded(self, workspace, 'backup', 'exported', 'archive/mail', '-Now', f'{DAY}T11:40:00+01:00')
+        self.save(workspace, 'Travel notice', time='12:00')
+        self.assertEqual('', self.line(workspace))
+
+    def test_shares_that_do_not_answer_are_waited_for_together_and_never_take_the_backup_past_its_limit(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        write_file(workspace / 'documents' / 'plan.md', 'My own plan')
+        shares = workspace.parent / 'does-not-answer'
+        exports(workspace, mail=shares / 'a' / 'post', chat=shares / 'b' / 'talk', tracker=shares / 'c' / 'tickets')
+        write_json(workspace / '.git' / 'po-kit-message-folders.json', {'folders': [], 'places': [str(workspace.parent / f'place {n}') for n in range(3)]})
+        # As a share whose server is off: the system answers, by an error, after a long while.
+        command = workspace / 'tools' / 'commands' / 'backup.py'
+        kit = command.read_bytes().decode('utf-8')
+        self.assertIn('PATIENCE = 10', kit)
+        write_file(command, kit.replace('PATIENCE = 10', 'PATIENCE = 1') + '''
+
+import time
+real = os.path.realpath
+
+
+def slow(path, **options):
+    if 'does-not-answer' in os.fspath(path):
+        time.sleep(20)
+    return real(path, **options)
+
+
+os.path.realpath = slow
+''')
+        started = time.monotonic()
+        self.save(workspace, 'Branch finder')
+        self.assertLess(time.monotonic() - started, 18, 'less than one share takes to fail')
+        self.assertIn('files/documents/plan.md', self.only_copy(place)[0]['contents'])
 
     def test_a_backup_too_slow_or_that_breaks_never_changes_the_save_nor_its_exit_code(self):
         workspace = new_workspace(self)

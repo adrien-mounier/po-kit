@@ -4,9 +4,12 @@ from datetime import date, timedelta
 import hashlib
 import json
 import os
+from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess
+import sys
 import unittest
 import zipfile
 
@@ -159,7 +162,8 @@ class BackupTests(unittest.TestCase):
                 self.assertIn('Left out: 1 file(s) of the exported mail', said)
 
     def test_a_folder_that_has_the_name_of_an_outside_one_is_asked_about_once_and_the_answer_is_kept(self):
-        for name in ('mail', 'inbox/mail', 'exports/mail', 'documents'):
+        # The last one is known by its last name alone: exported as archive/post there, kept in documents/post here.
+        for name, there in (('mail', 'mail'), ('inbox/mail', 'inbox/mail'), ('exports/mail', 'exports/mail'), ('documents/post', 'archive/Post')):
             for whose in ('own', 'exported'):
                 with self.subTest(name, whose=whose):
                     # Moved before the kit kept where a workspace has been, or a name that is alike by chance: it cannot tell.
@@ -168,8 +172,8 @@ class BackupTests(unittest.TestCase):
                     self.backup(workspace)
                     first = self.only_copy(place).read_bytes()
                     write_file(workspace / name / '1.md', MESSAGE)
-                    write_file(elsewhere / name / '1.md', MESSAGE)
-                    exports(workspace, mail=elsewhere / name)
+                    write_file(elsewhere / there / '1.md', MESSAGE)
+                    exports(workspace, mail=elsewhere / there)
 
                     said = self.refused(workspace, f"the folder '{name}' of this workspace", 'Ask the PO', f'backup own "{name}"', f'backup exported "{name}"')
                     self.assertNotIn(MESSAGE, said or '')
@@ -183,13 +187,70 @@ class BackupTests(unittest.TestCase):
                     self.backup(workspace)
                     self.assertEqual(whose == 'own', f'files/{name}/1.md' in carried(self, self.only_copy(place))[1]['contents'])
 
-    def test_an_outside_folder_named_as_one_of_the_kits_own_never_stops_a_backup(self):
+    def answer(self, workspace, whose, folder):
+        return succeeded(self, workspace, 'backup', whose, folder, '-Now', f'{DAY}T18:10:00+01:00').stdout
+
+    def held(self, place):
+        """The files of the workspace that the one backup of the place holds."""
+        return {name.removeprefix('files/') for name in unpacked(self, self.only_copy(place))[0]['contents']}
+
+    def test_the_most_precise_answer_wins_whichever_was_given_first(self):
+        for order in ((('exported', 'documents'), ('own', 'documents/retail')), (('own', 'documents/retail'), ('exported', 'documents'))):
+            with self.subTest(order):
+                workspace = new_workspace(self)
+                place = with_place(self, workspace)
+                write_file(workspace / 'documents' / '1.md', MESSAGE)
+                write_file(workspace / 'documents' / 'retail' / 'plan.md', 'My own plan')
+                write_file(workspace / 'documents' / 'retail' / 'mail' / '2.md', MESSAGE)
+                for whose, folder in (*order, ('exported', 'documents/retail/mail')):
+                    said = self.answer(workspace, whose, folder)
+                    if folder == 'documents' and order[0][0] == 'own':
+                        self.assertIn('documents/retail stays in the backups', said)
+
+                self.assertIn('documents/retail/plan.md', self.held(place))
+                self.assertNotIn(MESSAGE, carried(self, self.only_copy(place))[0])
+
+    def test_the_line_the_question_gives_names_the_folder_when_it_is_pasted_in_the_shell_of_the_machine(self):
+        workspace, old = new_workspace(self), temporary_folder(self) / 'old'
+        place = with_place(self, workspace)
+        windows = shutil.which('powershell')
+        for name in ('team $q mail', 'a`b', "Dana's mail", "l\u2019\u00e9quipe", "Dana's $q `mail`", "l\u2019\u00e9quipe $q"):
+            write_file(workspace / name / 'plan.md', 'My own plan')
+            exports(workspace, mail=old / name)
+            line = re.search('then run: (backup own .+?) when they are', self.refused(workspace, 'Ask the PO'))[1]
+            command = f'{"& " if windows else ""}"{Path(sys.executable).as_posix()}" -B "{(workspace / "tools" / "po.py").as_posix()}" {line} -Now {DAY}T18:10:00+01:00'
+            with self.subTest(command):
+                run = subprocess.run([*((windows, '-NoProfile', '-Command') if windows else ('sh', '-c')), command], stdin=subprocess.DEVNULL,
+                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding='utf-8', errors='replace')
+                self.assertIn('Backup made', run.stdout)
+                self.assertIn(f'{name}/plan.md', self.held(place))
+
+    def test_an_outside_folder_that_has_the_name_of_one_below_a_folder_of_the_pos_is_asked_about(self):
+        workspace, old = new_workspace(self), temporary_folder(self) / 'old'
+        place = with_place(self, workspace)
+        write_file(workspace / 'documents' / 'plan.md', 'My own plan')
+        exports(workspace, mail=old / 'documents')
+        self.answer(workspace, 'own', 'documents')
+        write_file(workspace / 'documents' / 'mail' / '1.md', MESSAGE)
+        exports(workspace, mail=old / 'documents' / 'mail')
+
+        self.refused(workspace, "the folder 'documents/mail' of this workspace")
+
+        self.answer(workspace, 'exported', 'documents/mail')
+        self.assertIn('documents/plan.md', self.held(place))
+        self.assertNotIn(MESSAGE, carried(self, self.only_copy(place))[0])
+
+    def test_an_outside_folder_named_as_one_that_the_kit_makes_never_stops_a_backup(self):
         workspace = new_workspace(self)
         place = with_place(self, workspace)
-        write_file(workspace / 'inbox' / 'mine.md', 'My own note')
-        exports(workspace, mail=temporary_folder(self) / 'away' / 'Inbox', chat=temporary_folder(self) / 'away' / 'Mail')
+        for file in ('inbox/mine.md', 'outbox/tracker/1.md', 'views/intake/mobile-onboarding.md', 'views/steering/2026-03-09.html', 'templates/steering.html'):
+            write_file(workspace / file, 'My own')
+        made = {folder.name for folder in workspace.rglob('*') if folder.is_dir() and '.git' not in folder.parts}
+        self.assertTrue({'Inbox'.lower(), 'done', 'tracker', 'weekly', 'intake', 'commands'} <= made)
+        exports(workspace, mail=temporary_folder(self) / 'away' / 'Mail',
+                **{f'source {name}': temporary_folder(self) / 'away' / name.title() for name in made})
         self.backup(workspace)
-        self.assertIn('files/inbox/mine.md', carried(self, self.only_copy(place))[1]['contents'])
+        self.assertIn('inbox/mine.md', self.held(place))
 
     def test_what_the_po_says_of_a_folder_can_be_changed_and_names_a_folder_of_the_workspace(self):
         workspace = new_workspace(self)
@@ -204,10 +265,63 @@ class BackupTests(unittest.TestCase):
         for whose, inside in (('own', True), ('exported', False), ('own', True)):
             succeeded(self, workspace, 'backup', whose, 'documents', '-Now', f'{DAY}T18:10:00+01:00')
             self.assertEqual(inside, 'files/documents/plan.md' in carried(self, self.only_copy(place))[1]['contents'])
-        for words in (('own', '../elsewhere'), ('own', str(place)), ('own', '.'), ('own', ''), ('exported', 'inbox'), ('exported', '.'), ('own',), ('other', 'documents')):
+        for words in (('own', '../elsewhere'), ('own', str(place)), ('own', '.'), ('own', ''), ('exported', 'inbox'), ('exported', '.'), ('own',), ('other', 'documents'),
+                      ('own', 'no such folder'), ('exported', 'documents/no such folder')):
             run = po(workspace, 'backup', *words, '-Now', f'{DAY}T18:10:00+01:00')
             self.assertEqual(1, run.returncode, (words, run.stdout))
             self.assertIn('Nothing was done.', run.stdout)
+        self.assertIn("There is no folder 'documents/no such folder' in this workspace", run.stdout)
+        # With the place away, the answer is kept all the same, and the PO told so.
+        place.rename(place.with_name('unplugged'))
+        run = po(workspace, 'backup', 'exported', 'documents')
+        self.assertEqual(1, run.returncode, run.stdout)
+        self.assertIn("The answer is kept: 'documents' holds exported messages.", run.stdout)
+
+    def test_a_folder_that_only_the_history_holds_is_asked_about_and_its_answer_taken(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        write_file(workspace / 'mail' / '1.md', MESSAGE)
+        git(workspace, 'add', 'mail')
+        commit_all(workspace, 'By hand')
+        shutil.rmtree(workspace / 'mail')
+        exports(workspace, mail=temporary_folder(self) / 'old' / 'mail')
+        self.refused(workspace, "the folder 'mail' of this workspace")
+        self.answer(workspace, 'exported', 'mail')
+        held, listed = carried(self, self.only_copy(place))
+        self.assertNotIn(MESSAGE, held)
+        self.assertFalse(listed['history'])
+
+    def test_a_folder_the_connections_name_now_is_not_the_pos_until_they_are_corrected_and_one_named_after_an_answer_holds_messages(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        write_file(workspace / 'documents' / 'plan.md', 'My own plan')
+        self.answer(workspace, 'own', 'documents')
+        exports(workspace, mail='documents')
+        run = po(workspace, 'backup', 'own', 'documents', '-Now', f'{DAY}T18:10:00+01:00')
+        self.assertEqual(1, run.returncode, run.stdout)
+        self.assertIn("connections.json names 'documents' for mail", run.stdout)
+        self.assertIn('Nothing was done.', run.stdout)
+
+        # The messages exported there since stay out once the mail is read another way.
+        write_file(workspace / 'documents' / '1.md', MESSAGE)
+        self.backup(workspace)
+        exports(workspace, mail='exports/mail')
+        self.assertIn('Left out: 2 file(s)', self.backup(workspace))
+        self.assertNotIn(MESSAGE, carried(self, self.only_copy(place))[0])
+
+    def test_an_answer_corrected_to_exported_says_that_the_backups_of_earlier_days_still_hold_the_messages(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        write_file(workspace / 'documents' / 'mail' / '1.md', MESSAGE)
+        warned = 'The backups of earlier days'
+        self.assertNotIn(warned, self.answer(workspace, 'exported', 'documents/mail'))
+        self.assertNotIn(warned, self.answer(workspace, 'own', 'documents/mail'))
+        self.assertIn(warned, self.answer(workspace, 'exported', 'documents/mail'))
+        # Said of a folder that is in one said to be the PO's.
+        self.answer(workspace, 'own', 'documents')
+        write_file(workspace / 'documents' / 'chat' / '1.md', MESSAGE)
+        self.assertIn(warned, self.answer(workspace, 'exported', 'documents/chat'))
+        self.assertNotIn(MESSAGE, carried(self, self.only_copy(place))[0])
 
     def test_a_backup_that_the_place_did_not_keep_as_written_is_refused_and_the_first_stays(self):
         workspace = new_workspace(self)
@@ -257,6 +371,24 @@ def write_archive(path, about, files):
 
         self.backup(workspace)
 
+        self.assertNotIn(MESSAGE, carried(self, self.only_copy(place))[0])
+
+    def test_a_share_slow_to_answer_is_waited_for_when_a_link_in_the_workspace_may_lead_to_it(self):
+        workspace = new_workspace(self)
+        place = with_place(self, workspace)
+        outside = temporary_folder(self) / 'post'
+        write_file(outside / '1.md', MESSAGE)
+        link(outside, workspace / 'archive')
+        # The share, named another way than the link names it.
+        link(outside, outside.with_name('slow share'))
+        exports(workspace, mail=outside.with_name('slow share'))
+        command = workspace / 'tools' / 'commands' / 'backup.py'
+        write_file(command, command.read_bytes().decode('utf-8').replace('PATIENCE = 10', 'PATIENCE = 0.2') + '''
+
+real = os.path.realpath
+os.path.realpath = lambda path, **options: ('slow share' in os.fspath(path) and time.sleep(2)) or real(path, **options)
+''')
+        self.backup(workspace)
         self.assertNotIn(MESSAGE, carried(self, self.only_copy(place))[0])
 
     def test_a_folder_of_exported_mail_the_connections_no_longer_name_is_still_left_out(self):

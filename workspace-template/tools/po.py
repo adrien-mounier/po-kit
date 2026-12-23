@@ -31,7 +31,7 @@ import sys
 
 sys.dont_write_bytecode = True
 from operation_lock import follow_parent, operation_lock
-from register import (backup_status, crashed, field, print_utf8, read_json, record_backup, remember_message_folders, text_of,
+from register import (backup_status, backup_waits_for, crashed, field, print_utf8, read_json, record_backup, remember_message_folders, text_of,
                       through_windows_powershell, write_host)
 
 TOOLS = Path(os.path.abspath(__file__)).parent
@@ -124,11 +124,11 @@ def operation(command, forward, clock, is_save, defer_morning, env):
 
 def back_up(clock, page, env):
     """The backup of the day, when a place is set. page is the command that wrote the day page, if it was
-    written: it is run again when the backup starts or stops failing, which the page says."""
+    written: it is run again when the backup starts or stops failing, or waiting for an answer, which the page says."""
     try:
         if not text_of(field(read_json(WORKSPACE / 'settings.json'), 'backup_folder')).strip():
             return
-        was_failing = backup_status().get('failing', False)
+        before = backup_status()
         failure = None
         try:
             code = subprocess.run([*REGISTER, 'backup', *through_windows_powershell(clock, 'git')], env=env, timeout=BACKUP_SECONDS).returncode
@@ -144,7 +144,7 @@ def back_up(clock, page, env):
             last = f"The last good one is of {status['last_good']}." if status.get('last_good') else 'There is none yet.'
             write_host(f'Only the backup is missing: everything else stands. {last} Tell the PO, and carry on.')
         subprocess.run([*MODEL, 'backup-ended'], stdout=subprocess.DEVNULL, env=env)
-        if page and status.get('failing', False) != was_failing:
+        if page and any(said(status) != said(before) for said in (lambda of: of.get('failing', False), backup_waits_for)):
             subprocess.run([*REGISTER, *page], stdout=subprocess.DEVNULL, env=env)
     except Exception as error:
         write_host(f'The backup could not be made: {error}. Everything else stands. Tell the PO, and carry on.')

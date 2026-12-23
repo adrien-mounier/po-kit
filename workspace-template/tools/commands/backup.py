@@ -22,8 +22,9 @@ What the folders named in connections.json hold is left out, those of the notes 
 the mail, the chat messages and the tickets exported there are other people's. A folder it named once,
 in an earlier commit or when a command of the launcher ran, counts too, and so does one named by a full
 path before the workspace moved. The kit never guesses: when a folder named is not in the workspace, as far
-as it knows, and one of the workspace has its name, it makes no backup until the PO said whose files that
-one holds, once. When any commit of the history holds an exported file, the history is left out.
+as it knows, and one of the workspace has its last name, it makes no backup until the PO said whose files
+that one holds, once. What is said of a folder wins over what is said of one above it. When any commit of the
+history holds an exported file, the history is left out.
 
 What the installer put in a skills folder inside the workspace is left out: another computer has its own.
 
@@ -35,13 +36,17 @@ The launcher runs it too, after each verified save and each writing of the day p
 backup was made, and why one failed, is kept in state/backup-status.json.
 """
 from datetime import date, timedelta
+import functools
 import hashlib
 import json
+import math
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
+import threading
+import time
 import unicodedata
 import uuid
 import zipfile
@@ -59,6 +64,22 @@ HISTORY = 'history.bundle'
 REFS = ('HEAD', '--branches', '--tags')
 # Where a workspace keeps its own files: a folder that holds one of them is no folder of messages.
 OWN_FOLDERS = ('register', 'inbox', 'state', 'views', 'tools')
+# The folders the kit makes in a workspace: one that has the name of an outside folder is never asked about.
+KIT_FOLDERS = (*OWN_FOLDERS, *(f'register/{kind}' for kind in ('benefits', 'commitments', 'decisions', 'risks', 'subjects')), 'inbox/done',
+               'outbox', 'outbox/tracker', 'templates', *(f'views/{kind}' for kind in ('intake', 'steering', 'weekly')),
+               *(f'tools/{part}' for part in ('commands', 'definitions', 'labels', 'morning', 'moves', 'templates', 'weekly', 'weekly/labels')))
+
+# How many seconds the folders named are waited for, all together: a share whose server is off takes 20 or more to say so.
+PATIENCE = 10
+# The folders looked at, each with the thread that looks, what it finds and since when, and where each leads: None without an answer in time.
+LOOKING, LED = {}, {}
+
+
+class Unsettled(Stop):
+    """No backup until the PO said whose files a folder holds."""
+    def __init__(self, asks_about, *lines):
+        super().__init__(*lines)
+        self.asks_about = asks_about
 
 
 class Fingerprint:
@@ -100,20 +121,51 @@ def zero_ended(*args):
     return [path for path in dict.fromkeys(done.stdout.decode('utf-8', 'surrogateescape').split('\0')) if path]
 
 
+def written(path):
+    """A path as it is written, to be compared whatever its case, its slashes and the way its accents are stored."""
+    return unicodedata.normalize('NFC', os.path.abspath(path)).replace('\\', '/').casefold().rstrip('/')
+
+
 def spellings(path):
-    """The ways a path is known: as it is written, and where its links lead. Compared whatever its
-    case, its slashes and the way its accents are stored."""
-    return {unicodedata.normalize('NFC', os.path.abspath(found)).replace('\\', '/').casefold().rstrip('/')
-            for found in (path, os.path.realpath(path))}
+    """The ways a path is known: as it is written, and where its links lead."""
+    full = os.path.abspath(path)
+    leads = LED[full] if full in LED else os.path.realpath(path)
+    return {written(path)} | ({written(leads)} if leads else set())
+
+
+def look_at(folders, places=(), patience=PATIENCE):
+    """Finds where the folders named lead, seen from the workspace and from the places it has been in, all at the
+    same time: shares that do not answer are waited for once, together, then known as they are written. Gives
+    whether each answered."""
+    def look(path, found):
+        found.append(os.path.realpath(path))
+
+    paths = {os.path.abspath(path) for place in (WORKSPACE, *places) for path in (place, *(named_from(place, folder) for folder in folders))}
+    for path in paths - LOOKING.keys():
+        found = []
+        # Left behind when the program ends.
+        thread = threading.Thread(target=look, args=(path, found), daemon=True)
+        LOOKING[path] = thread, found, time.monotonic()
+        thread.start()
+    for path in paths:
+        thread, found, since = LOOKING[path]
+        thread.join(max(0, since + patience - time.monotonic()))
+        LED[path] = found[0] if found else None
+    return all(LED[path] for path in paths)
 
 
 def within(paths, folder):
     return any(path == outer or path.startswith(outer + '/') for path in paths for outer in folder)
 
 
+def named_from(place, folder):
+    """The path of a folder as the connections name it, from a place the workspace is or was in."""
+    return os.path.join(place, folder.strip().replace('\\', '/'))
+
+
 def folder_spellings(folder):
     """The spellings of a folder as the connections name it."""
-    return spellings(os.path.join(WORKSPACE, folder.strip().replace('\\', '/')))
+    return spellings(named_from(WORKSPACE, folder))
 
 
 def remembered():
@@ -130,44 +182,43 @@ def now_at(folder, places):
     was in one of the places, by a full path or through the folder above."""
     # ponytail: an outside folder that lies where the workspace once was is taken for one of it, and left out if it
     # exists here too; "backup own" gives it back.
-    tails = {path[len(outer):] for place in places for path in spellings(os.path.join(place, folder.strip().replace('\\', '/')))
+    tails = {path[len(outer):] for place in places for path in spellings(named_from(place, folder))
              for outer in spellings(place) if path.startswith(outer + '/')}
     return [{here + tail for here in spellings(WORKSPACE)} for tail in sorted(tails)]
 
 
-def in_doubt(folder, places, settled):
-    """The folders of this workspace that may be one named elsewhere: they have its name, hold a file or did in
-    the history, and nothing says whose. settled are the folders that something was said of."""
+def folders_held():
+    """Every folder of the workspace that holds a file a backup takes, now or by the history."""
+    installed = installed_test()
+    names = zero_ended('ls-files', '-z', '--cached', '--others', '--exclude-standard') + history_files()
+    return sorted({parent.as_posix() for name in names if not installed(name) for parent in PurePosixPath(name).parents if parent.name})
+
+
+def namesakes(folder, places, held):
+    """The folders of this workspace, among those held, that may be one named elsewhere: they have its name, and
+    are none of the kit's. None when the one named is a folder of this workspace, as far as the kit knows."""
     if within(folder_spellings(folder), spellings(WORKSPACE)) or now_at(folder, places):
         return []
-    path, found, once = Path(os.path.abspath(WORKSPACE / folder.strip().replace('\\', '/'))), [], None
-    for outer in reversed(path.parents):
-        tail = path.relative_to(outer).as_posix()
-        here = spellings(WORKSPACE / tail)
-        if any(within(here, folder) for folder in settled) or any(within(spellings(WORKSPACE / name), here) for name in OWN_FOLDERS):
-            continue
-        if once is None:
-            once = [spellings(WORKSPACE / name) for name in history_files()]
-        if any(file.is_file() for file in (WORKSPACE / tail).rglob('*')) or any(within(file, here) for file in once):
-            found.append(tail)
-    return found
+    last = written(named_from(WORKSPACE, folder)).rpartition('/')[2]
+    kits = {written(WORKSPACE / name) for name in KIT_FOLDERS}
+    return [one for one in held() if (path := written(WORKSPACE / one)).rpartition('/')[2] == last and path not in kits]
+
+
+def quoted(name):
+    """A folder as a line to paste gives it, the same in every shell but for a name that needs both kinds of
+    quotes, given for the shell of this machine. PowerShell also takes the curly quotes for quotes."""
+    if not re.search('[$`!"\u201c-\u201e]', name):
+        return f'"{name}"'
+    return "'" + (re.sub("(['\u2018-\u201b])", r'\1\1', name) if os.name == 'nt' else name.replace("'", "'\\''")) + "'"
 
 
 def exported_test(connections, *others):
     """The test that says whether a path of the workspace, there now or once, is an exported message.
     others are connections of another time, as those of a backup, which count as an earlier commit's."""
-    own_files = [spellings(WORKSPACE / name) for name in OWN_FOLDERS]
-    folders = []
-    for source, named in message_folders(connections):
-        folder = folder_spellings(named)
-        if any(within(own, folder) for own in own_files):
-            stop(f"connections.json says {source} is read from the folder '{named}', which holds the workspace's own files: exported messages "
-                 'could not be told from them, nor left out. No backup was made. Give the exported files a folder of their own.')
-        folders.append(folder)
     # What was named once: a source since read another way leaves its files behind. The launcher keeps the
     # folders it saw; an earlier commit, in the history or in one a restore set aside, may name others.
     held = remembered()
-    earlier, places, own = held['folders'], held['places'], [spellings(WORKSPACE / folder) for folder in held['own']]
+    earlier, places = held['folders'], held['places']
     others = list(others)
     for line in git('rev-list', '--objects', '--full-history', *REFS, '--glob=refs/po-kit/before-restore/*', '--', 'connections.json'):
         blob, _, path = line.partition(' ')
@@ -180,20 +231,45 @@ def exported_test(connections, *others):
     for connected in (connections, *others):
         earlier += [folder for _, folder in message_folders(connected)]
     earlier = dict.fromkeys(earlier)
+    held_now = functools.cache(folders_held)
+    if not look_at(earlier, places) and any(not within([written(os.path.realpath(WORKSPACE / one))], spellings(WORKSPACE)) for one in held_now()):
+        # A link of the workspace leads out of it, perhaps to the one that has not answered: only its answer tells.
+        look_at(earlier, places, threading.TIMEOUT_MAX / 2)
+    own_files, own = [spellings(WORKSPACE / name) for name in OWN_FOLDERS], [spellings(WORKSPACE / folder) for folder in held['own']]
+    folders = []
+    for source, named in message_folders(connections):
+        folder = folder_spellings(named)
+        if any(within(own, folder) for own in own_files):
+            stop(f"connections.json says {source} is read from the folder '{named}', which holds the workspace's own files: exported messages "
+                 'could not be told from them, nor left out. No backup was made. Give the exported files a folder of their own.')
+        folders.append(folder)
     # ponytail: one that held the workspace's own files, a slip since corrected, tells nothing apart and is passed over.
     folders += [folder for named in earlier for folder in [folder_spellings(named), *now_at(named, places)]
                 if not any(within(one, folder) for one in own_files) and not any(folder & one for one in own)]
+    exported = under(folders, own)
     for named in earlier:
-        for tail in in_doubt(named, places, [*folders, *own]):
-            stop(f"The kit cannot tell whose files the folder '{tail}' of this workspace holds: it has the name of '{named}', which connections.json gives, "
-                 "or once gave, for exported mail, chat messages or tickets. No backup was made, and the ones already there are as they were. Ask the PO, "
-                 f'then run: backup own "{tail}" when they are the PO\'s own files, or: backup exported "{tail}" when they are these messages, which no '
-                 'backup holds. The answer is kept.')
-    return under(folders)
+        for tail in namesakes(named, places, held_now):
+            # What was said of a folder above settles it only when it is left out: the PO's word on the whole was
+            # not on a part that has the name of a folder of messages.
+            if exported(f'{tail}/any file') or any(spellings(WORKSPACE / tail) & one for one in own):
+                continue
+            raise Unsettled(
+                tail, f"The kit cannot tell whose files the folder '{tail}' of this workspace holds: it has the name of '{named}', which connections.json gives, "
+                "or once gave, for exported mail, chat messages or tickets. No backup was made, and the ones already there are as they were. Ask the PO, "
+                f"then run: backup own {quoted(tail)} when they are the PO's own files, or: backup exported {quoted(tail)} when they are these messages, which no "
+                'backup holds. The answer is kept.')
+    return exported
 
 
-def under(folders):
-    """The test that says whether a path of the workspace is one of these, each given by its spellings, or in one."""
+def nearest(paths, folders):
+    """How far above a path, given by its spellings, is the nearest of these folders: infinitely when it is in none."""
+    return min((path.count('/') - outer.count('/') for folder in folders for outer in folder for path in paths if within([path], [outer])), default=math.inf)
+
+
+def under(folders, others=()):
+    """The test that says whether a path of the workspace is one of these folders, each given by its spellings,
+    or in one, and in none of the others that is nearer: what is said of a folder wins over what is said of one
+    above it."""
     parents = {}
 
     def is_under(name):
@@ -202,7 +278,8 @@ def under(folders):
             parents[parent] = spellings(WORKSPACE / parent)
         last = unicodedata.normalize('NFC', last).casefold()
         paths = {f'{path}/{last}' for path in parents[parent]}
-        return any(within(paths, folder) for folder in folders)
+        found = nearest(paths, folders)
+        return found < math.inf and found <= nearest(paths, others)
     return is_under
 
 
@@ -358,33 +435,62 @@ def save(r, place, name_of):
     return final, {**about, 'contents': contents}, messages
 
 
-def settle(whose, folder):
+def settle(whose, folder, connections):
     """Keeps what the PO said of a folder of the workspace."""
     path, root = Path(os.path.abspath(WORKSPACE / folder.strip().replace('\\', '/'))), Path(os.path.abspath(WORKSPACE))
     if root not in path.parents:
         stop(f"'{folder}' is no folder of this workspace. Give it from the workspace, as \"exports/mail\". Nothing was done.")
-    named, here = path.relative_to(root), spellings(path)
+    named, here = path.relative_to(root).as_posix(), spellings(path)
+    if not path.exists() and not any(within([written(WORKSPACE / name)], here) for name in history_files()):
+        stop(f"There is no folder '{folder}' in this workspace. Give its name as it is there. Nothing was done.")
     if whose == 'exported' and any(within(spellings(WORKSPACE / name), here) for name in OWN_FOLDERS):
         stop(f"'{folder}' holds the workspace's own files: exported messages need a folder of their own. Nothing was done.")
     held = remembered()
+    look_at([*held['folders'], *(one for _, one in message_folders(connections))])
+    for source, one in message_folders(connections):
+        if whose == 'own' and here & folder_spellings(one):
+            stop(f"connections.json names '{one}' for {source}, so what it holds is left out as exported messages. When these are the PO's own files, correct "
+                 'connections.json first, then run this again. Nothing was done.')
     own = [one for one in held['own'] if not here & spellings(WORKSPACE / one)]
     if whose == 'own':
-        keep_folders({**held, 'own': [*own, named.as_posix()]})
-    else:
-        keep_folders({**held, 'own': own, 'folders': [*held['folders'], named.as_posix()]})
+        keep_folders({**held, 'own': [*own, named]})
+        say(f"The answer is kept: '{named}' holds the PO's own files.")
+        return
+    said, known = [spellings(WORKSPACE / one) for one in held['own']], [folder_spellings(one) for one in held['folders']]
+    was_own = nearest(here, said) < math.inf and nearest(here, said) <= nearest(here, known)
+    keep_folders({**held, 'own': own, 'folders': [*held['folders'], named]})
+    say(f"The answer is kept: '{named}' holds exported messages.")
+    if was_own:
+        say(f"The backups of earlier days still hold whatever '{named}' held when it was said to be the PO's own. Tell the PO, who alone may delete them.")
+    inside = [one for one in own if within(spellings(WORKSPACE / one), here)]
+    if inside:
+        say(f'{", ".join(inside)} stays in the backups: the PO said that it holds their own files. When it holds messages too, say so of it.')
+
+
+def drop_answers(connections):
+    """Forgets that a folder holds the PO's own files once the connections name it: messages come in it from then
+    on, and stay there when the source is read another way."""
+    held, named = remembered(), [folder for _, folder in message_folders(connections)]
+    look_at([*held['folders'], *named], held['places'])
+    named = [folder_spellings(folder) for folder in named]
+    own = [one for one in held['own'] if not any(spellings(WORKSPACE / one) & folder for folder in named)]
+    if own != held['own']:
+        keep_folders({**held, 'own': own})
 
 
 def run(r):
     if r.arguments:
         if len(r.arguments) != 2 or r.arguments[0] not in ('own', 'exported'):
             stop('backup takes no argument, or own or exported and a folder of the workspace. Nothing was done.')
-        settle(*r.arguments)
+        settle(*r.arguments, r.connections)
     try:
+        drop_answers(r.connections)
         make_backup(r)
     except Exception as error:
         # No place set is no failure: the PO has yet to choose one, or wants none.
         if text_of(field(r.settings, 'backup_folder')).strip():
-            record_backup(r.now, ' '.join(error.lines) if isinstance(error, Stop) else str(error) or type(error).__name__)
+            record_backup(r.now, ' '.join(error.lines) if isinstance(error, Stop) else str(error) or type(error).__name__,
+                          getattr(error, 'asks_about', None))
         raise
     record_backup(r.now)
 

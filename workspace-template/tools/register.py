@@ -137,8 +137,8 @@ def text_of(value):
 
 # --- The state of the backup ------------------------------------------------------------------------
 # state/backup-status.json, out of the history as it is about this machine: "last_good", when the last
-# good backup was made, "last_failure", when and why one last could not be, and "failing", whether that
-# is how the last one ended.
+# good backup was made, "last_failure", when and why one last could not be, with "asks_about", the folder
+# whose files the PO must say, when it waits for that, and "failing", whether that is how the last one ended.
 
 def backup_status():
     """What is kept of the backups: nothing before the first, or when the file cannot be read, so that
@@ -149,8 +149,13 @@ def backup_status():
         return {}
 
 
-def record_backup(at, failure=None):
-    last = {'last_failure': {'at': at, 'reason': failure}} if failure else {'last_good': at}
+def backup_waits_for(status):
+    """The folder that the PO must speak of before the next backup, or None."""
+    return field(status.get('last_failure'), 'asks_about') if status.get('failing') else None
+
+
+def record_backup(at, failure=None, asks_about=None):
+    last = {'last_failure': {'at': at, 'reason': failure, **({'asks_about': asks_about} if asks_about else {})}} if failure else {'last_good': at}
     write_json(WORKSPACE / 'state' / 'backup-status.json', {**backup_status(), **last, 'failing': bool(failure)})
 
 

@@ -35,7 +35,7 @@ review prepared and how far each source was read. Its blocks follow, in this ord
              agent's open questions of state/questions.json, each with its age in working days, as
              one count line that opens in place
 The bar at the top also says "No backup" while the PO has neither chosen a place nor said they want
-none, and the date of the last good backup while the backup fails.
+none, the date of the last good backup while the backup fails, and the folder it waits to hear of from the PO.
 The agent's file is verified as verify checks a view: one that cites a record missing or superseded
 is left off whole, and the blocks it feeds say they could not be written. An item has its button
 once, in its highest block; a lower block shows its line with a pointer to it. Each block is one
@@ -65,9 +65,9 @@ import re
 import sys
 import traceback
 
-from register import (NEWLINE, SPACE, TOOLS, WORKSPACE, as_written, assert_register_committed, backup_status, compare, differs, display_timestamp, each, field,
-                      git, holds, matches, parse_day, piped, ps_format, ps_json, read_all_text, read_json, read_timestamp, say, sort_object, stop,
-                      text_lines, text_of, trim, truthy, unique, workspace_moment, write_json)
+from register import (NEWLINE, SPACE, TOOLS, WORKSPACE, as_written, assert_register_committed, backup_status, backup_waits_for, compare, differs,
+                      display_timestamp, each, field, git, holds, matches, parse_day, piped, ps_format, ps_json, read_all_text, read_json, read_timestamp, say,
+                      sort_object, stop, text_lines, text_of, trim, truthy, unique, workspace_moment, write_json)
 import meeting_context
 import notes
 import records
@@ -401,8 +401,11 @@ class Morning:
         if not status.get('failing'):
             return {}
         last = status.get('last_good')
-        return {'text': self.say('backup_failing', views.format_date(parse_day(last[:10]), self.say('far_date'), self.culture)) if last
-                else self.say('backup_never'), 'failing': True}
+        asks_about = backup_waits_for(status)
+        waits = [self.say('backup_waits', asks_about)] if asks_about else []
+        last = [self.say('backup_last' if waits else 'backup_failing', views.format_date(parse_day(last[:10]), self.say('far_date'), self.culture)) if last
+                else self.say('backup_none_yet' if waits else 'backup_never')]
+        return {'text': ' '.join(waits + last), 'failing': True}
 
     # --- The blocks -------------------------------------------------------------------------------
 

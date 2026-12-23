@@ -620,6 +620,20 @@ class FailureTests(RestoreCase):
         succeeded(self, self.workspace, 'check', '-Now', LATER)
 
 
+    def test_a_restore_that_waits_for_the_pos_answer_says_that_nothing_was_restored(self):
+        copy = self.worked_on()
+        write_file(self.workspace / 'documents' / 'plan.md', 'My own plan')
+        exports(self.workspace, mail=self.root / 'old' / 'documents')
+        before = whole(self.workspace)
+        run = po(self.workspace, 'restore', copy, '-Now', LATER)
+        self.assertEqual(1, run.returncode, run.stdout)
+        self.assertIn('Nothing was restored', run.stdout)
+        self.assertIn('backup own "documents"', run.stdout)
+        self.assertEqual(before, whole(self.workspace))
+        succeeded(self, self.workspace, 'backup', 'own', 'documents', '-Now', LATER)
+        succeeded(self, self.workspace, 'restore', copy, '-Now', LATER)
+
+
 class NewComputerTests(RestoreCase):
     def test_on_a_new_computer_the_kit_still_knows_the_folders_of_exported_messages_and_what_the_po_said_of_theirs(self):
         exports(self.workspace, mail=self.workspace / 'exports' / 'mail', tracker=self.root / 'share' / 'documents')

@@ -362,6 +362,9 @@ def run(r):
         present = Present(r, copy)
     except PermissionError as error:
         stop(f'{error.filename or "A file of the workspace"} cannot be read: another program holds it. Nothing was changed. Close it there, then run this again.')
+    except Stop as stopped:
+        stop('Nothing was restored, and the workspace is as it was. A restore saves the present state first, as a backup, which cannot be made yet:', *stopped.lines,
+             'Once it is settled, show the PO again what the restore gives back and loses: restore <backup>')
     if len(r.arguments) == 1:
         return preview(r, copy, present)
     if r.arguments[1].casefold() != present.fingerprint:
