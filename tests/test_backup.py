@@ -236,7 +236,7 @@ class BackupTests(unittest.TestCase):
     def test_the_line_the_question_gives_names_the_folder_when_it_is_pasted_in_the_shell_of_the_machine(self):
         workspace, old = new_workspace(self), temporary_folder(self) / 'old'
         place = with_place(self, workspace)
-        windows = shutil.which('powershell')
+        windows = os.name == 'nt' and shutil.which('powershell')
         for name in ('team $q mail', 'a`b', "Dana's mail", "l\u2019\u00e9quipe", "Dana's $q `mail`", "l\u2019\u00e9quipe $q"):
             write_file(workspace / name / 'plan.md', 'My own plan')
             exports(workspace, mail=old / name)
