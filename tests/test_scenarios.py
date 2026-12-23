@@ -2029,6 +2029,13 @@ class RunnerTests(ScenarioTestCase):
         status = git(workspace, 'status', '--porcelain', 'register')
         self.assertEqual('', status.strip(), 'changes to the register left out of its history')
 
+    def test_the_prompt_gives_the_day_of_the_run_only_while_it_is_another_day_on_this_machine(self):
+        report, elsewhere = self.root / 'agent-report.txt', 'DAY+12' if datetime.now(timezone.utc).hour < 12 else 'DAY-14'
+        for zone, said in (('DAY0', False), (elsewhere, True)):
+            with self.subTest(zone=zone):
+                self.scenarios('-Agent', fake_agent('-Report', report), 'subject-modify', TZ=zone)
+                self.assertEqual(said, f'\nToday is {DAY}, whatever another clock says.\n\nFollow the routine' in report.read_text(encoding='utf-8'))
+
     def test_a_scenario_given_as_a_folder_lays_its_own_files_over_the_workspace_and_every_kind_of_fact_is_checked_exactly(self):
         """Records, fields, files, lines, their order and the verdict of
         verify."""

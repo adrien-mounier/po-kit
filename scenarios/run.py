@@ -168,6 +168,8 @@ EXAMPLE = 'PO Kit example'
 INSTALLER = KIT / 'workspace-template' / 'tools' / 'install.py'
 NOW = datetime.now(timezone.utc)
 RUN_DAY = NOW.astimezone(timezone(timedelta(hours=12 - NOW.hour)))
+# Its day on this machine's own clock, read before the run sets another.
+MACHINE_DAY = NOW.astimezone().date()
 # A time at +01:00 after a date of the run, written at the offset of the run's clock; the fake agent of
 # the tests takes it from here.
 RUN_TIME = re.compile(r'(\{(?:today|workday[+-]\d+)\}T[0-9:.]+)\+01:00')
@@ -673,7 +675,7 @@ def invoke_scenario(scenario, folder, agent):
     os.makedirs(starts_in, exist_ok=True)
     tools = connect_tools(folder, field(definition, 'connected')) if truthy(field(definition, 'connected')) else ''
     before = contents(workspace)
-    code = start_agent(folder, starts_in, f'Follow the routine written in this file: {routine}\n\n{tools}The PO says:\n{text_of(field(definition, "prompt"))}\n', agent)
+    code = start_agent(folder, starts_in, f'{day_of_the_run()}Follow the routine written in this file: {routine}\n\n{tools}The PO says:\n{text_of(field(definition, "prompt"))}\n', agent)
 
     facts = [Fact('the agent ran to its end', code == 0, f'exit code {code}, and what it printed is in {folder}')]
     after = contents(workspace)
@@ -717,7 +719,7 @@ def invoke_on_a_new_computer(scenario, folder, agent, definition):
     followed = f'Follow the routine written in this file: {os.path.join(skills, routine, "SKILL.md")}\n\nThe PO says:\n' if routine else ''
 
     before = new_computer.own_things()
-    code = start_agent(folder, starts_in, f'{followed}{placed(text_of(field(definition, "prompt")))}\n', agent, env)
+    code = start_agent(folder, starts_in, f'{day_of_the_run()}{followed}{placed(text_of(field(definition, "prompt")))}\n', agent, env)
     after = new_computer.own_things()
     changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
     alone = new_computer.unguarded(folder)
@@ -769,6 +771,13 @@ def main():
         # message on one line of the error output, and a failure code.
         print(re.sub(r'\s*[\r\n]+\s*', ' ', str(error)).strip() or type(error).__name__, file=sys.stderr)
         return 1
+
+
+def day_of_the_run():
+    """What the prompt says of the day, only while it is another one on this machine: an agent's program may tell it
+    the machine's own day, whatever TZ says."""
+    day = RUN_DAY.date()
+    return '' if MACHINE_DAY == day else f'Today is {day.isoformat()}, whatever another clock says.\n\n'
 
 
 def set_the_clock():
