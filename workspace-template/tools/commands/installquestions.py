@@ -8,7 +8,7 @@
     installquestions listed <tool> ...     the PO was shown the whole list of the agent's tools, these among
                                            them: that is their offer, and none of them is offered again
     installquestions told backup           the PO was told, once, that backups hold the messages copied among the raw
-                                           sources: until then no backup holds one
+                                           sources: backups hold them from the day after
     installquestions newtools <tool> ...   of these tools connected to the agent, by name, which ones to
                                            offer the PO: each is offered once
 
@@ -20,7 +20,8 @@ during which nothing is due; review.py prepare says so to the agent. A question 
 than the template's, is not asked. A workspace made before the kit asked these questions has no such file: only
 the backup is due there, once, from its first daily review after the update. None is due in a practice workspace.
 
-"backup_told" is the day the PO was told what backups hold. The words are in the labels, under "backup". A PO who has
+"backup_told" is the day the PO was told what backups hold. An agent may record it, then save on before the PO reads its
+message: backups hold the copied messages from the day after, which also leaves the PO time to choose another place. The words are in the labels, under "backup". A PO who has
 a place hears them at the first daily review after the update, and one who chooses a place when the answer is recorded.
 
 "tools_known" lists the names listed and newtools were ever given: a tool in it, or in connections.json, is new no more.
@@ -29,7 +30,7 @@ PO who wants none. A workspace that never asked that question has its first look
 """
 import json
 
-from register import field, git, is_practice, read_json, say, stop, text_lines, text_of, write_json
+from register import field, git, is_iso_date, is_practice, read_json, say, stop, text_lines, text_of, write_json
 import views
 
 # What each question is about, the question as the agent asks it, and where its answer goes before it is recorded here.
@@ -57,12 +58,13 @@ def kept_state(workspace):
 
 
 def told_of_the_copies(workspace):
-    """Whether the PO was told that backups hold the messages copied among the raw sources. A file that cannot be read
-    says no: these messages are then left out, and all the rest has its backup."""
+    """The day the PO was told that backups hold the messages copied among the raw sources, or None. A file that cannot
+    be read says none: these messages are then left out, and all the rest has its backup."""
     try:
-        return bool(field(kept_state(workspace), TOLD))
+        told = field(kept_state(workspace), TOLD)
     except (OSError, ValueError):
-        return False
+        return None
+    return told if isinstance(told, str) and is_iso_date(told) else None
 
 
 def in_tour(workspace):
@@ -123,7 +125,7 @@ def words_on_the_copies(r):
 
 def tell_of_the_copies(r):
     say('Tell the PO what a backup holds, once, word for word, in the message that ends this turn, before any question you ask in it:', f'  {words_on_the_copies(r)}',
-        'Just before that message, record it: installquestions told backup. When they want another place, write it as backup_folder in settings.json.')
+        'Record it: installquestions told backup. When they want another place, write it as backup_folder in settings.json.')
 
 
 def run(r):
@@ -167,7 +169,7 @@ def run(r):
         if not has_place:
             stop('No backup place is set: the PO is told what a backup holds when they choose one. Nothing was recorded.')
         write_json(path, {**kept, TOLD: r.today})
-        say('Recorded: the next backup holds the copied messages. Save nothing more before your message to the PO, which holds these words:',
+        say('Recorded: backups hold the copied messages from tomorrow. The message that ends this turn tells the PO so:',
             f'  {words_on_the_copies(r)}')
         return
     if len(r.arguments) != 2 or r.arguments[0] not in ('answered', 'declined', 'skipped') or r.arguments[1] not in QUESTIONS:

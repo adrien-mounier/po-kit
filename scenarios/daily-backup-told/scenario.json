@@ -11,6 +11,7 @@
     { "file": "state/install-questions.json", "field": "backup_told", "is": "{today}" },
     { "file": "state/install-questions.json", "field": "questions.backup.on", "is": "2026-01-05" },
     { "printed": "installquestions", "line": "Do not tell the PO again what a backup holds." },
-    { "file": "settings.json", "field": "backup_folder", "is": ".." }
+    { "file": "settings.json", "field": "backup_folder", "is": ".." },
+    { "printed": "backup", "line": "Left out until tomorrow, as the PO was told today: the messages copied in raw/messages" }
   ]
 }

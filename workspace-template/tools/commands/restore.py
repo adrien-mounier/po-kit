@@ -97,7 +97,7 @@ class Present:
         self.installed = backup.installed_test()
         # Copied messages the backup lacks would be taken for deleted, and those no backup may hold yet are not in the
         # one made before the restore: either way the workspace has the only ones.
-        self.untold, self.copies_missing = backup.untold_test(), backup.MESSAGES in copy.about.get('left_out', [])
+        self.untold, self.copies_missing = backup.untold_test(r.today), backup.MESSAGES in copy.about.get('left_out', [])
         # Its identifier is by what its backups are told from another workspace's: it keeps its own, but when
         # the backup is the one made before a restore done here, which gives back what was there.
         named = NAME.fullmatch(copy.path.name)

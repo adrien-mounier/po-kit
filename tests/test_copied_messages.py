@@ -13,6 +13,7 @@ WORDS = 'Five days in place of ten, says the security lead.'
 LATER_COPY = 'raw/messages/2026-03-11-release-date.md'
 NOTE = 'raw/2026-03-10-supplier-meeting.md'
 CLOCK = ('-Now', f'{DAY}T18:10:00+01:00')
+NEXT_DAY = ('-Now', '2026-03-12T09:00:00+01:00')
 
 
 def with_a_copy(test, saved=True):
@@ -27,9 +28,8 @@ def with_a_copy(test, saved=True):
 
 class ToldOfTheCopiesTests(unittest.TestCase):
     def held(self, place):
-        """What the only backup of the place holds, its history opened, and its list."""
-        copy, = place.iterdir()
-        return carried(self, copy)
+        """What the latest backup of the place holds, its history opened, and its list."""
+        return carried(self, max(place.iterdir()))
 
     def test_no_backup_holds_a_copied_message_before_the_po_was_told_and_each_holds_all_the_rest_and_says_what_it_leaves_out(self):
         for saved in (False, True):
@@ -46,8 +46,13 @@ class ToldOfTheCopiesTests(unittest.TestCase):
                 self.assertEqual(not saved, listed['history'])
                 self.assertIn('Left out until the PO has been told', said)
 
+                # An agent records it, then saves on, all before the PO reads its message: that day changes nothing.
                 self.assertIn('Recorded', succeeded(self, workspace, 'installquestions', 'told', 'backup', *CLOCK).stdout)
                 said = succeeded(self, workspace, 'backup', *CLOCK).stdout
+                self.assertFalse(WORDS in self.held(place)[0], 'a copied message is in the backup of the day the PO was told')
+                self.assertIn('Left out until tomorrow', said)
+
+                said = succeeded(self, workspace, 'backup', *NEXT_DAY).stdout
 
                 held, listed = self.held(place)
                 self.assertTrue(WORDS in held, 'the copied message is not in the backup')
@@ -64,8 +69,8 @@ class ToldOfTheCopiesTests(unittest.TestCase):
         self.assertIn('Nothing was recorded', run.stdout)
 
         with_place(self, workspace)
-        for language, words in (('en', ('also hold whole copies', 'not encrypted', 'your employer must accept', 'we choose another')),
-                                ('fr', ('la copie entière', "n'est pas chiffrée", 'votre employeur doit accepter', 'nous en choisirons un autre'))):
+        for language, words in (('en', ('From tomorrow', 'also hold whole copies', 'not encrypted', 'your employer must accept', 'we choose another')),
+                                ('fr', ('À partir de demain', 'la copie entière', "n'est pas chiffrée", 'votre employeur doit accepter', 'nous en choisirons un autre'))):
             edit_json(workspace / 'settings.json', lambda settings: settings['languages'].update(default=language))
             for said in (ask(), ask('answered', 'backup')):
                 self.assertIn('Tell the PO', said)
@@ -91,9 +96,9 @@ class ToldOfTheCopiesTests(unittest.TestCase):
         place = with_place(self, workspace)
         write_file(workspace / 'exports' / 'mail' / '1.md', MESSAGE)
         exports(workspace, mail='exports/mail', chat=temporary_folder(self) / 'messages')
-        succeeded(self, workspace, 'installquestions', 'told', 'backup')
+        succeeded(self, workspace, 'installquestions', 'told', 'backup', *CLOCK)
 
-        said = succeeded(self, workspace, 'backup', *CLOCK).stdout
+        said = succeeded(self, workspace, 'backup', *NEXT_DAY).stdout
 
         held, listed = self.held(place)
         self.assertIn('Left out: 1 file(s) of the exported mail', said)
@@ -107,16 +112,17 @@ class ToldOfTheCopiesTests(unittest.TestCase):
         git(workspace, 'init', '-q', '--bare', remote)
         git(workspace, 'remote', 'add', 'copy', remote)
 
-        def saved(title):
+        def saved(title, clock=CLOCK):
             set_proposal(workspace, {'operations': [subject_operation(title=title)]})
-            return succeeded(self, workspace, 'apply', *CLOCK).stdout
-        self.assertIn('Not pushed: the PO has not been told', saved('Branch finder'))
+            return succeeded(self, workspace, 'apply', *clock).stdout
+        self.assertIn('Not pushed: the history holds messages copied in raw/messages', saved('Branch finder'))
         self.assertEqual('', git(remote, 'for-each-ref'))
 
         write_file(workspace / 'state' / 'install-questions.json', '{ "tour": false, "questions": {} }')
         self.assertIn('Tell the PO', succeeded(self, workspace, 'installquestions').stdout)
-        succeeded(self, workspace, 'installquestions', 'told', 'backup')
-        self.assertIn("Pushed to 'copy'.", saved('Card limits'))
+        succeeded(self, workspace, 'installquestions', 'told', 'backup', *CLOCK)
+        self.assertIn('Not pushed', saved('Card limits'))
+        self.assertIn("Pushed to 'copy'.", saved('Payment alerts', NEXT_DAY))
 
     def test_the_day_page_says_that_the_backup_leaves_the_copies_out_until_the_po_was_told(self):
         workspace = with_a_copy(self)
@@ -129,7 +135,7 @@ class ToldOfTheCopiesTests(unittest.TestCase):
         with_place(self, workspace)
         self.assertEqual('The backup leaves out the messages copied for the wiki, until your next daily', line('en'))
         self.assertEqual("La copie de sauvegarde laisse de côté les messages copiés pour le wiki, jusqu'à votre prochain daily", line('fr'))
-        succeeded(self, workspace, 'installquestions', 'told', 'backup')
+        succeeded(self, workspace, 'installquestions', 'told', 'backup', *CLOCK)
         self.assertEqual('', line('en'))
 
 
@@ -140,8 +146,8 @@ class RestoreOfTheCopiesTests(RestoreCase):
         succeeded(self, self.workspace, 'wiki', 'save', '-Now', WEDNESDAY)
         write_file(self.workspace / LATER_COPY, 'Not saved yet.')
 
-    def told(self):
-        succeeded(self, self.workspace, 'installquestions', 'told', 'backup', '-Now', WEDNESDAY)
+    def told(self, now=WEDNESDAY):
+        succeeded(self, self.workspace, 'installquestions', 'told', 'backup', '-Now', now)
 
     def copies(self):
         return {path.relative_to(self.workspace).as_posix() for path in (self.workspace / 'raw' / 'messages').rglob('*') if path.is_file()}
@@ -186,7 +192,7 @@ class RestoreOfTheCopiesTests(RestoreCase):
         self.assertIn('This backup does not hold the messages copied in raw/messages', said)
 
     def test_a_backup_that_holds_the_copies_gives_back_those_that_are_gone_and_never_loses_one_that_no_backup_may_hold(self):
-        self.told()
+        self.told('2026-03-10T10:00:00+01:00')
         copy = self.backup()
         (self.workspace / LATER_COPY).unlink()
         # As a workspace gone back to a day before the PO was told.

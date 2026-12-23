@@ -28,7 +28,7 @@ that one holds, once. What is said of a folder wins over what is said of one abo
 history holds an exported file, the history is left out.
 
 The messages the kit copied among the raw sources, in raw/messages, are in the backups once the PO was told so
-(installquestions). Until then every copy of the workspace leaves them out, and the history that holds one.
+(installquestions), from the day after. Until then every copy of the workspace leaves them out, and the history that holds one.
 
 What the installer put in a skills folder inside the workspace is left out: another computer has its own.
 
@@ -303,10 +303,11 @@ def under(folders, others=()):
     return is_under
 
 
-def untold_test():
+def untold_test(today):
     """The test that says whether a path of the workspace is a copied message that no backup may hold yet: the PO has
-    not been told that backups hold them."""
-    return (lambda name: False) if told_of_the_copies(WORKSPACE) else is_copied_message
+    not been told that backups hold them, or only today."""
+    told = told_of_the_copies(WORKSPACE)
+    return (lambda name: False) if told and told < today else is_copied_message
 
 
 def installation_record():
@@ -449,7 +450,7 @@ def save(r, place, name_of):
     """Makes one backup of the workspace in the place, under the name that name_of gives for its
     identifier: whole, read back, or absent. Gives its path, its list and how many exported messages it
     leaves out."""
-    exported, untold = exported_test(r.connections), untold_test()
+    exported, untold = exported_test(r.connections), untold_test(r.today)
     own = identifier()
     files, messages, left_out = workspace_files(exported)
     if any(map(untold, files)):
@@ -547,8 +548,11 @@ def make_backup(r):
         say('The history is left out too: exported or copied messages were saved in it. The backup holds the workspace as it is now, not how it came there.')
     for name in about['left_out']:
         if name == MESSAGES:
-            say(f'Left out until the PO has been told that backups hold them: the messages copied in {MESSAGES}, which stay in this workspace. '
-                'Tell the PO so. When they are here with you, run installquestions, which gives the words that tell them; the next daily does it otherwise.')
+            told = told_of_the_copies(WORKSPACE)
+            say(f'Left out until {"tomorrow, as the PO was told today" if told else "the PO has been told that backups hold them"}: '
+                f'the messages copied in {MESSAGES}, which stay in this workspace.'
+                + ('' if told else ' Tell the PO so. When they are here with you, run installquestions, which gives the words that tell them; '
+                   'the next daily does it otherwise.'))
             continue
         say(f'Left out: {name}, a link or a folder with a history of its own. Its content is not in the backup.')
     try:

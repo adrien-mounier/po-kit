@@ -91,7 +91,7 @@ def assert_committer_known():
              '  git config --global user.name "Your Name"', '  git config --global user.email "you@example.com"')
 
 
-def push_to_backup():
+def push_to_backup(today):
     """Pushes the last commit to the PO's backup: every remote of the workspace. The commit is what
     saves the register, so a push that fails is a warning and never a failed run."""
     # Nobody may be there to answer: git and its credential manager must not ask for a password, in
@@ -103,9 +103,9 @@ def push_to_backup():
         print('Not pushed: the workspace has no remote.')
         return
     from commands import backup
-    if any(map(backup.untold_test(), backup.history_files())):
-        print(f'Not pushed: the PO has not been told that a backup holds the messages copied in {backup.MESSAGES}, which the history holds. '
-              'When they are here with you, run installquestions, which gives the words that tell them. The apply that follows pushes again.')
+    if any(map(backup.untold_test(today), backup.history_files())):
+        print(f'Not pushed: the history holds messages copied in {backup.MESSAGES}, and a backup holds them only from the day after the PO is told so. '
+              'When they are here with you, run installquestions: it gives the words that tell them, unless they were.')
         return
     for remote in remotes:
         pushed = subprocess.run(['git', '-C', str(WORKSPACE), 'push', remote, 'HEAD'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -348,7 +348,7 @@ def run(r):
         print(f"Dropped: line {', '.join(map(str, dropped))}.")
     print('Portfolio view regenerated: views\\portfolio.md')
     print(check['summary'])
-    push_to_backup()
+    push_to_backup(r.today)
     if waiting:
         # The lines that wait are shown as preview shows any pending proposal, which validates them too.
         print()

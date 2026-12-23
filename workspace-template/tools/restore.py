@@ -39,7 +39,7 @@ from register import (Stop, crashed, field, is_iso_date, is_number, keep_folders
                       write_host, write_text)
 
 backup = load_command('backup')
-COPIES_MISSING = f'This backup does not hold the messages copied in {backup.MESSAGES}: the PO had not been told yet that backups hold them.'
+COPIES_MISSING = f'This backup does not hold the messages copied in {backup.MESSAGES}: backups hold them only from the day after the PO is told so.'
 KIT = Path(os.path.abspath(__file__)).parents[2]
 # The file that marks the folder where a workspace is rebuilt on a new computer: only such a folder is removed.
 MADE_HERE = 'made-by-po-kit-restore.txt'

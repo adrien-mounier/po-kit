@@ -227,7 +227,7 @@ def copy_first(r, version):
     except Stop as stopped:
         stop(*stopped.lines, 'The kit was not updated: a copy of the workspace comes first.')
     return copy, [*([f'It is beside the workspace. {why}'] if why else []),
-                  *([f'It leaves out the messages copied in {backup.MESSAGES}, which stay in the workspace: the PO has not been told yet that backups hold them.']
+                  *([f'It leaves out the messages copied in {backup.MESSAGES}, which stay in the workspace: backups hold them only from the day after the PO is told so.']
                     if backup.MESSAGES in about['left_out'] else [])]
 
 
