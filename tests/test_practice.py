@@ -161,6 +161,19 @@ class MakingTests(PracticeTestCase):
         self.refused(installed(KIT, self.root / 'mine', self.practice / 'skills'), f'is in the practice workspace {self.practice}')
         self.assertEqual(before, everything(self.root))
 
+    def test_no_workspace_and_no_example_is_made_in_the_kits_own_folder_which_goes_when_the_kit_is_removed(self):
+        kit = new_kit(self)
+        save_kit(kit, 'v1')
+        self.root.mkdir()
+        link(kit, self.root / 'link to the kit')
+        for folder in (kit / 'PO workspace', kit / 'workspace-template' / 'deeper' / 'PO workspace', self.root / 'link to the kit' / 'PO workspace'):
+            for run in (installed(kit, folder, self.skills), self.make(folder=folder, kit=kit)):
+                self.refused(run, f"{folder} is in the kit's own folder, {kit}, which is deleted when the kit is removed. Nothing was installed.")
+        self.assertEqual('', git(kit, 'status', '--porcelain', '--ignored'))
+        self.assertFalse(self.skills.exists())
+        # Beside it, under a name that starts as its own does.
+        self.assertEqual(0, installed(kit, kit.with_name('kit workspace'), self.skills).returncode)
+
     def test_a_practice_workspace_never_brings_the_routines_to_another_version_than_the_pos_own(self):
         kit = new_kit(self)
         save_kit(kit, 'v1')
@@ -195,7 +208,7 @@ class CommandTests(PracticeTestCase):
         self.assertIn('No backup', self.day_page(new_workspace(self)), "the PO's own page")
 
         edit_json(self.practice / 'settings.json', lambda settings: settings.update(backup_folder=str(place)))
-        self.assertEqual(0, start(self.practice / 'tools' / 'review.py', 'prepare').returncode)
+        self.assertEqual(0, start(self.practice / 'tools' / 'review.py', 'prepare', '--example').returncode)
         set_proposal(self.practice, {'operations': [subject_operation()]})
         said = succeeded(self, self.practice, 'apply', env=dict(os.environ, **IDENTITY)).stdout + succeeded(self, self.practice, 'morning').stdout
 
@@ -214,7 +227,7 @@ class CommandTests(PracticeTestCase):
     def test_its_first_daily_is_the_tour_on_the_example_and_once_that_is_over_no_daily_and_no_fact_enters_it(self):
         self.made()
         review = lambda *args: start(self.practice / 'tools' / 'review.py', *args)
-        first = review('prepare')
+        first = review('prepare', '--example')
         self.assertEqual(0, first.returncode, first.stdout)
         first = json.loads(first.stdout)
         self.assertEqual((True, True), (first['tour'], first['practice']))
@@ -232,7 +245,7 @@ class CommandTests(PracticeTestCase):
         kept = {place: everything(self.practice / place) for place in ('register', 'inbox')}
         reviewed = (self.practice / 'state' / 'daily-review.json').read_bytes()
         over = "The tour of this practice workspace is over: no daily is held and nothing is recorded in it any more. What the PO works on goes in their own workspace."
-        for run in (review('prepare'), review('prepare', '--new'), po(self.practice, 'apply'), po(self.practice, 'apply', 'plain', '-DeferMorning')):
+        for run in (review('prepare', '--example'), review('prepare', '--new', '--example'), po(self.practice, 'apply'), po(self.practice, 'apply', 'plain', '-DeferMorning')):
             self.assertEqual(1, run.returncode, run.stdout)
             self.assertIn(over, run.stdout)
         self.assertEqual(kept, {place: everything(self.practice / place) for place in kept})
@@ -241,7 +254,12 @@ class CommandTests(PracticeTestCase):
     def test_with_a_workspace_of_the_pos_own_a_daily_goes_to_the_example_only_when_the_agent_says_that_the_po_asked_for_it(self):
         self.made()
         prepare = lambda *args: start(self.practice / 'tools' / 'review.py', 'prepare', *args)
-        self.assertEqual(0, prepare().returncode, 'with none of their own')
+        run = prepare()
+        self.assertEqual(1, run.returncode, 'with none of their own')
+        self.assertIn('The PO has no workspace of their own yet: make it now, as "Set up my own PO workspace" of the routine po-kit says, '
+                      'without asking them to say anything more.', run.stdout)
+        self.assertFalse((self.practice / 'state' / 'daily-review.json').exists())
+        self.assertEqual(0, prepare('--example').returncode)
         self.assertEqual(0, installed(KIT, self.own, self.skills).returncode)
         (self.practice / 'state' / 'daily-review.json').unlink()
         before = everything(self.practice)

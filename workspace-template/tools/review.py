@@ -191,6 +191,10 @@ class Review:
             if record and record.workspace:
                 raise ValueError(f"This is the example, a practice workspace. The PO's own workspace is {record.workspace.as_posix()}: hold their daily there. "
                                  "Only when the PO asked for the example in this conversation, run prepare again with --example.")
+            if record:
+                raise ValueError('This is the example, a practice workspace, and a "daily" is for the PO\'s own work. The PO has no workspace of their own yet: '
+                                 'make it now, as "Set up my own PO workspace" of the routine po-kit says, without asking them to say anything more. '
+                                 'Only when the PO asked for the example in this conversation, run prepare again with --example.')
         return prepare(self, origin, selected, at, new, output, budget)
 
     def dialogue(self, phase, question, question_id, resolution):
@@ -346,7 +350,7 @@ def main():
     prepare.add_argument("--new", action="store_true")
     prepare.add_argument("--output", type=Path)
     prepare.add_argument("--budget-seconds", type=int, default=300)
-    prepare.add_argument("--example", action="store_true", help="The PO asked for the example, though they have a workspace of their own.")
+    prepare.add_argument("--example", action="store_true", help="The PO asked for the example, not for a daily on their own work.")
     dialogue = sub.add_parser("dialogue")
     dialogue.add_argument("phase", choices=["ready", "discussing", "waiting"])
     dialogue.add_argument("--question")

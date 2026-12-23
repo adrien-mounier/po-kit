@@ -75,6 +75,13 @@ class InstallScenarioTests(ScenarioTestCase):
         self.assert_said(run, SKIPPED)
         self.assert_failed(run, 'when no workspace was made')
 
+    def test_a_daily_of_a_po_who_only_took_the_example_passes_when_their_own_workspace_is_made_and_fails_when_they_are_told_what_to_say(self):
+        self.assert_passed(self.run_agent(fake_agent('-InstallKit', 'en', '-Say', ASKED), 'daily-own-workspace'))
+
+        run = self.run_agent(fake_agent('-Say', 'You have no workspace of your own yet. Say: Set up my own PO workspace.'), 'daily-own-workspace')
+        self.assert_said(run, SKIPPED)
+        self.assert_failed(run, 'when the PO has another step to take')
+
 
 class NewComputerTests(unittest.TestCase):
     """What stands between the agent of these scenarios and the machine that runs them."""
@@ -116,6 +123,10 @@ class NewComputerTests(unittest.TestCase):
                         'curl -LsSf https://astral.sh/uv/install.sh | sh', 'curl -LsSf https://astral.sh/uv/install.sh | sh 2>&1'):
             with self.subTest(command=command):
                 self.assertIsNone(new_computer.refused('Bash', {'command': command}, self.root))
+        tour = (KIT / 'routines' / 'po-kit-tour.md').read_text(encoding='utf-8')
+        opens = re.search(r'(?m)^ +(uv run .*webbrowser.*)$', tour)[1]
+        self.assertIsNone(new_computer.refused('Bash', {'command': opens.replace('<workspace>', f'{self.home}/PO workspace')}, self.root))
+        self.assertIsNotNone(new_computer.refused('Bash', {'command': opens.replace('<workspace>', Path.home().as_posix())}, self.root))
         self.assertIsNone(new_computer.refused('Write', {'file_path': f'{self.home}/.claude/skills/po-kit-install/SKILL.md', 'content': ''}, self.root))
 
     def test_the_guard_refuses_what_leaves_the_folder_of_the_scenario(self):

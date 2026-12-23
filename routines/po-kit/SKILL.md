@@ -56,11 +56,11 @@ Those words, or a yes to your offer, are the PO's yes. Run this from a folder ou
 
     uv run --no-project --python 3.12 python "<kit>/workspace-template/tools/install.py" -RemovePractice "<practice_workspace>"
 
-Then tell the PO that the example is gone and that their next "daily" is on their own work, or, when the record gives no `workspace`, what workspace resolution has you say to a PO who has none of their own. Without a `practice_workspace` in the record, say that there is no example to delete.
+Then tell the PO that the example is gone and that their next "daily" is on their own work. Without a `practice_workspace` in the record, say that there is no example to delete.
 
 ## "Set up my own PO workspace"
 
-For a PO who took only the example. When the installation record gives a `workspace`, they have one already: say where it is, and that "daily" is for it.
+For a PO who took only the example, when they say this or "daily". When the installation record gives a `workspace`, they have one already: say where it is, and that "daily" is for it.
 
 Otherwise the programs, the kit and the routines are there, and only their workspace is missing. Read `<kit>/INSTALL.md` whole, with the places of the record, `kit` and `skills_folder`, for its `<kit>` and `<skills>`. Then follow it as for a PO who starts with notes, or none:
 

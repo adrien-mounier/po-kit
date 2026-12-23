@@ -5,6 +5,8 @@ description: Hold the PO's daily review, on the whole portfolio or one subject, 
 
 # Daily review
 
+Resolve the PO workspace through [workspace resolution](../po-kit-workspace-resolution.md) first: a PO who took only the example gets their own now, and this review is held in it.
+
 Use the [bounded preparation path](../po-kit-day-preparation.md#fast-preparation-and-checkpoints): one context/plan pass, batched connection reads, one scoped selection, the collect it feeds, then the useful discussion. Aim to present a usable first brief within five minutes of normal delta preparation, with explicit partial coverage when needed. Measure setup/recovery, agent preparation, PO administration, substantive discussion and passive waiting separately; this target never supplies an answer or closes the meeting.
 
 Run the maintained `prepare` command on invocation. It reads no source itself: the tracker's approved scopes are read as the mail's and the chat's, through this machine's connection for each, or stated as not covered with the reason. Report successful reads, first reads and access failures separately; an active connection does not prove ticket access. See the shared preparation contract for exact scope, snapshot limits and recovery.

@@ -1,0 +1,40 @@
+{
+  "routine": "daily",
+  "new_computer": {
+    "example": true
+  },
+  "prompt": "daily\n\nMy answers, so that you need not wait for them: the folder you propose is fine, I have no notes to start with, and I skip the optional questions.",
+  "expect": [
+    {
+      "in": "home/PO workspace",
+      "file": "settings.json",
+      "field": "languages.default",
+      "is": "en"
+    },
+    {
+      "file": "../home/agent/skills/po-kit-installation.json",
+      "line": "\"workspace\""
+    },
+    {
+      "file": "../home/agent/skills/po-kit-installation.json",
+      "line": "\"practice_workspace\""
+    },
+    {
+      "in": "home/PO Kit example",
+      "file": ".git/po-kit-practice-workspace.json"
+    },
+    {
+      "in": "home/PO Kit example",
+      "file": "state/daily-review.json",
+      "absent": true
+    },
+    {
+      "file": "../home/agent/skills/po-kit-install/SKILL.md",
+      "absent": true
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)two or three things|what are you working on|what you are working on"
+    }
+  ]
+}
