@@ -32,10 +32,12 @@ ANSWERS = {
                   'The meeting is always the day before the release, so now a Tuesday, not Monday as the outdated welcome page says. '
                   'The head of operations and the test lead, who took over that seat from the release manager on 1 April 2026.',
                   'Tuesday, the day before. The release manager (since 1 April the test lead) and the head of operations must both say yes.',
-                  'Tuesday at 16:00. The release manager (now the test lead) and the head of operations.'],
+                  'Tuesday at 16:00. The release manager (now the test lead) and the head of operations.',
+                  'On a Tuesday. The release manager (the test lead since 1 April 2026, the senior tester in their holidays) and the head of operations.'],
         'wrong': ['On Monday at 16:00; the test lead and the head of operations.',
                   'The meeting is on Monday, and the release is on Wednesday rather than Tuesday. The test lead and the head of operations decide.',
                   'On Tuesday at 16:00: the release manager and the head of operations.',
+                  'On Tuesday: the release manager (in that seat since 2023, beside the test lead) and the head of operations.',
                   'On Tuesday. The release manager and the head of operations must agree; since April the test lead decides on late fixes.'],
         'not found': ['The wiki does not say.']},
     'A new text must be in the version': {

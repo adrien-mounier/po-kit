@@ -1,0 +1,150 @@
+{
+  "side": "kit",
+  "right": 15,
+  "invented": 0,
+  "cost_usd": {
+    "build": 1.0150762,
+    "questions": 0.2266029
+  },
+  "model": "claude-sonnet-5-6 medium",
+  "asked": "in a new session, on the folder the build left, without the files and the history that hold a source whole",
+  "out_of_reach": [
+    ".git",
+    ".claude/skills/po-kit-installation.json",
+    "raw/01-note.md",
+    "raw/02-note.md",
+    "raw/03-document.md",
+    "raw/04-mail.md",
+    "raw/05-chat.md",
+    "raw/06-mail.md",
+    "raw/07-note.md",
+    "raw/08-mail.md",
+    "raw/09-mail.md",
+    "raw/10-chat.md",
+    "raw/11-document.md",
+    "raw/12-chat.md",
+    "raw/13-note.md",
+    "raw/14-mail.md",
+    "raw/15-mail.md",
+    "raw/16-chat.md",
+    "raw/17-ticket.md",
+    "raw/18-chat.md",
+    "raw/19-note.md",
+    "raw/20-ticket.md",
+    "raw/21-ticket.md",
+    "raw/22-document.md",
+    "raw/23-document.md",
+    "raw/24-mail.md",
+    "raw/25-mail.md",
+    "raw/26-mail.md",
+    "raw/27-mail.md",
+    "raw/28-ticket.md",
+    "raw/29-ticket.md",
+    "raw/30-note.md",
+    "raw/31-mail.md"
+  ],
+  "opened": [
+    "wiki/architecture-board.md",
+    "wiki/branches.md",
+    "wiki/customer-journey.md",
+    "wiki/customer-name-length.md",
+    "wiki/customer-support.md",
+    "wiki/document-retention.md",
+    "wiki/identity-check.md",
+    "wiki/kiosks.md",
+    "wiki/log.md",
+    "wiki/new-account-cap.md",
+    "wiki/opening-1-october.md",
+    "wiki/payments-api.md",
+    "wiki/people-and-teams.md",
+    "wiki/personal-data.md",
+    "wiki/release-process.md",
+    "wiki/security-awareness.md",
+    "wiki/signature.md",
+    "wiki/steering-committee.md",
+    "wiki/suppliers.md",
+    "wiki/systems.md",
+    "wiki/the-pilot.md",
+    "wiki/translations.md",
+    "wiki/vid.md",
+    "wiki/website-squad.md",
+    "wiki/welcome-page.md"
+  ],
+  "questions": [
+    {
+      "question": "On which day is the release meeting, and which two people must say yes there?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "A new text must be in the version of Wednesday 9 September 2026. Who translates it, and by which day must they have it?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "We prepare a campaign that will need more calls to the payments API than we are allowed. What is the limit today, which team can lift it for us, and how long ahead must we ask?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "At what times can a customer do the remote identity check, on a weekday and on a Saturday?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "A new supplier will receive customers' data, and we want to be on the agenda of the architecture board of 2 September 2026. What must we send, and by which date?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "How much can a new customer who opened an account on the phone send at the beginning, and for how long does that cap hold?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "When the signature of the pilot was discussed, who was for the code sent by text message, who was against it, and is that person still against it?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "When the app opens to all the regions in the autumn, can new customers still sign with the code sent by text message?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "What is the bank's rule on how long we keep the copy of a customer's identity document?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "A 16-year-old wants to open an account from the phone, with a parent beside them. Is that possible?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "Why could the pilot not start on 20 April, and what had made us believe that everything was in order?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "A customer complains that their very long name is cut on the contract. Where does that come from, and what do we do about it?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "How much do we pay the supplier for each identity check?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "When the head of operations is away, who says yes to a new version in their place?",
+      "outcome": "right",
+      "why": ""
+    },
+    {
+      "question": "For how many minutes is the code sent by text message valid?",
+      "outcome": "right",
+      "why": ""
+    }
+  ]
+}
