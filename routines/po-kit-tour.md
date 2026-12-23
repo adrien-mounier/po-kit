@@ -50,7 +50,7 @@ Say in one line where you take it up. The notes are in `inbox/` until they are r
 
    - A subject's `kind` is `product` and its `horizon` `now`, unless the notes say otherwise. It has a `next_step` when the notes state one.
    - An action, a promise or a delivery is a `commitment`. A choice made is a `decision` that is `taken`; a choice awaited is one that is `pending`, with `needed_from` and `needed_by`. A danger the notes name is a `risk`, its `severity` `urgent` when they say it cannot wait, `watch` otherwise.
-   - A person or a date the notes do not give is left out. "I" is `the PO`. `date_of_fact` is the day the notes give, or today.
+   - A person or a date the notes do not give is left out. "Before 4 March" is due on 4 March: the date they gave, a plain fact. "I" is `the PO`. `date_of_fact` is the day the notes give, or today.
    - `"interpreted": false` is for what the notes say in so many words, as in any capture, decisions included; `true` for a line where you had to work out a person or a date.
    - These fields and no other: no effort, no objective, no estimate of yours.
 5. Run `preview`, then `apply plain -DeferMorning`: the plain facts are recorded at once.
