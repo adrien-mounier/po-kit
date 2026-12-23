@@ -62,7 +62,7 @@ class KitTests(unittest.TestCase):
             self.assertTrue((TEMPLATE / file).is_file(), f'the template lacks the file {file}')
         self.assertEqual([], list((workspace / 'register').rglob('*.json')), 'records in a new workspace')
         self.assertFalse((workspace / 'state' / 'proposal.json').exists(), 'a new workspace has a pending proposal')
-        self.assertEqual(['raw/.gitkeep', 'wiki/index.md', 'wiki/log.md'], [file for file in tracked if file.startswith(('raw/', 'wiki/'))],
+        self.assertEqual(['raw/.po-kit', 'wiki/.po-kit', 'wiki/index.md', 'wiki/log.md'], [file for file in tracked if file.startswith(('raw/', 'wiki/'))],
                          'the wiki starts with its list and its log, and no page')
 
     def test_the_instructions_of_the_wiki_are_no_longer_than_the_text_they_come_from_and_the_workspace_rules_lead_to_them(self):

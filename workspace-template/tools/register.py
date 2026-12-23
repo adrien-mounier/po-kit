@@ -961,7 +961,7 @@ def run(args):
         if (command, arguments) == ('update', ['check']):
             return 0  # No update is offered there: the daily has nothing to tell.
         stop('This is a practice workspace: it is never backed up, updated nor restored. Nothing was done.')
-    if command == 'apply':
+    if command == 'apply' or (command, arguments) == ('wiki', ['save']):
         from commands.installquestions import keep_to_the_example
         keep_to_the_example(WORKSPACE, saving=True)
     connections = read_po_file('connections.json')

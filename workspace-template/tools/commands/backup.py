@@ -53,6 +53,7 @@ import zipfile
 import zlib
 
 import backup_names
+from commands.wiki import FOLDERS, is_kits
 from machine import RECORD, is_in, put_in_place, read_record, skills_folder
 from register import (MESSAGE_FOLDERS, WORKSPACE, Stop, field, folders_remembered, git, is_iso_date, is_practice, keep_folders, message_folders, parse_day, read_json,
                       record_backup, say, stop, text_of, write_json)
@@ -63,7 +64,7 @@ HISTORY = 'history.bundle'
 # The history a backup holds: the last commit, every branch and every tag.
 REFS = ('HEAD', '--branches', '--tags')
 # Where a workspace keeps its own files: a folder that holds one of them is no folder of messages.
-OWN_FOLDERS = ('register', 'inbox', 'raw', 'wiki', 'state', 'views', 'tools')
+OWN_FOLDERS = ('register', 'inbox', 'state', 'views', 'tools')
 # The folders the kit makes in a workspace: one that has the name of an outside folder is never asked about.
 KIT_FOLDERS = (*OWN_FOLDERS, *(f'register/{kind}' for kind in ('benefits', 'commitments', 'decisions', 'risks', 'subjects')), 'inbox/done',
                'outbox', 'outbox/tracker', 'templates', *(f'views/{kind}' for kind in ('intake', 'steering', 'weekly')),
@@ -73,6 +74,11 @@ KIT_FOLDERS = (*OWN_FOLDERS, *(f'register/{kind}' for kind in ('benefits', 'comm
 PATIENCE = 10
 # The folders looked at, each with the thread that looks, what it finds and since when, and where each leads: None without an answer in time.
 LOOKING, LED = {}, {}
+
+
+def own_folders():
+    """Where this workspace keeps its own files: a folder raw or wiki that the kit did not make may hold messages."""
+    return (*OWN_FOLDERS, *(folder for folder in FOLDERS if is_kits(WORKSPACE, folder)))
 
 
 class Unsettled(Stop):
@@ -208,7 +214,7 @@ def namesakes(folder, places, held):
     if within(folder_spellings(folder), spellings(WORKSPACE)) or now_at(folder, places):
         return []
     last = written(named_from(WORKSPACE, folder)).rpartition('/')[2]
-    kits = {written(WORKSPACE / name) for name in KIT_FOLDERS}
+    kits = {written(WORKSPACE / name) for name in (*KIT_FOLDERS, *own_folders())}
     return [one for one in held() if (path := written(WORKSPACE / one)).rpartition('/')[2] == last and path not in kits]
 
 
@@ -243,7 +249,7 @@ def exported_test(connections, *others):
     if not look_at(earlier, places) and any(not within([written(os.path.realpath(WORKSPACE / one))], spellings(WORKSPACE)) for one in held_now()):
         # A link of the workspace leads out of it, perhaps to the one that has not answered: only its answer tells.
         look_at(earlier, places, threading.TIMEOUT_MAX / 2)
-    own_files, own = [spellings(WORKSPACE / name) for name in OWN_FOLDERS], [spellings(WORKSPACE / folder) for folder in held['own']]
+    own_files, own = [spellings(WORKSPACE / name) for name in own_folders()], [spellings(WORKSPACE / folder) for folder in held['own']]
     folders = []
     for source, named in message_folders(connections):
         folder = folder_spellings(named)
@@ -463,7 +469,7 @@ def settle(whose, folder, connections):
     named, here = path.relative_to(root).as_posix(), spellings(path)
     if not path.exists() and not any(within([written(WORKSPACE / name)], here) for name in history_files()):
         stop(f"There is no folder '{folder}' in this workspace. Give its name as it is there. Nothing was done.")
-    if whose == 'exported' and any(within(spellings(WORKSPACE / name), here) for name in OWN_FOLDERS):
+    if whose == 'exported' and any(within(spellings(WORKSPACE / name), here) for name in own_folders()):
         stop(f"'{folder}' holds the workspace's own files: exported messages need a folder of their own. Nothing was done.")
     held = remembered()
     look_at([*held['folders'], *(one for _, one in message_folders(connections))])

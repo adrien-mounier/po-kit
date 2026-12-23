@@ -16,7 +16,7 @@ class LauncherLineTests(unittest.TestCase):
         done = subprocess.run([sys.executable, '-B', str(tools / 'po.py'), 'check', '-DeferMorning'], capture_output=True)
 
         self.assertEqual(1, done.returncode)
-        self.assertEqual(b'-DeferMorning goes with a save only: apply, dayplan agree or dayplan progress. Nothing was done. '
+        self.assertEqual(b'-DeferMorning goes with a save only: apply, wiki save, dayplan agree or dayplan progress. Nothing was done. '
                          b'To write the day page, run morning.\n', done.stdout)
 
 

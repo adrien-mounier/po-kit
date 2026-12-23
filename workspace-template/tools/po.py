@@ -15,7 +15,7 @@ hold. Once verified, the day page is written again by morning. -DeferMorning, du
 and verifies now and leaves the page to the next morning. A page that cannot be written leaves the
 save as it is: morning, run again, writes it, and nothing is applied twice.
 
-After a verified save, and after morning, the launcher makes the backup of the day when the PO chose a
+After a verified save, after wiki save and after morning, the launcher makes the backup of the day when the PO chose a
 place for it, within the same operation; the saves made with -DeferMorning are in the backup that follows
 the next morning. A backup that fails, or takes longer than BACKUP_SECONDS, changes neither what was
 saved nor the exit code: the launcher says so, with the date of the last good one, and so do the receipt
@@ -70,8 +70,10 @@ def launch():
         words.append(word)
     command = words[0] if words else ''
     is_save = command == 'apply' or (command == 'dayplan' and words[1:2] in (['agree'], ['progress']))
-    if defer_morning and not is_save:
-        write_host('-DeferMorning goes with a save only: apply, dayplan agree or dayplan progress. Nothing was done. To write the day page, run morning.')
+    # The wiki is neither in the register nor on the day page: its save has no receipt and writes no page.
+    saves_wiki = words[:2] == ['wiki', 'save']
+    if defer_morning and not is_save and not saves_wiki:
+        write_host('-DeferMorning goes with a save only: apply, wiki save, dayplan agree or dayplan progress. Nothing was done. To write the day page, run morning.')
         return 1
     with ExitStack() as held:
         try:
@@ -81,6 +83,8 @@ def launch():
             return 1
         remember_message_folders()
         code = operation(command, forward, clock, is_save, defer_morning, env)
+        if saves_wiki and not code and not defer_morning:
+            back_up(clock, ['morning', *through_windows_powershell(clock, 'git')], env)
         # A restore brought other connections in.
         remember_message_folders()
         return code

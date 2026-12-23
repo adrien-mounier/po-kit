@@ -23,11 +23,12 @@ link to one, the PO's own workspace, one that holds something of theirs (practic
 Run again, it replaces what the kit owns with the kit's current version, and nothing else:
   in the workspace       tools/, the rules, AGENTS.md, and the companion file that imports them,
                          .gitattributes, and in .gitignore the kit's lines it lacks, every other
-                         line kept; committed together
+                         line kept; and, when it lacks them, the folders of the wiki, raw/ and
+                         wiki/, empty; committed together
   in the skills folder   one folder per routine of the kit, named after it, and the reference
                          files the routines share, named po-kit-<name>.md; one the installer put
                          there and the kit no longer ships is removed
-The register, the inbox, the views, the state, the settings and the connections are the PO's: an
+The register, the inbox, the wiki and its raw sources, the views, the state, the settings and the connections are the PO's: an
 update never touches them, but once. A workspace made by an earlier kit, its settings older than
 format 2, has its data moved to the shape of this kit by the migration (migration.py): only when the
 register and the files it writes have no unsaved change, all or nothing, in a commit of its own after the update's, with a
@@ -65,6 +66,7 @@ from types import SimpleNamespace
 
 sys.dont_write_bytecode = True
 from cloud_folders import synced_by
+from commands.wiki import give_folders, waiting
 from machine import ASIDE, RECORD, is_in, is_link, put_in_place, read_record, remove, write_record
 import migration
 from operation_lock import HALFWAY, JOURNAL, follow_parent
@@ -342,11 +344,14 @@ def install():
     # template cannot hold that file, which would rule the template in the kit's own history.
     write_text(os.path.join(WORKSPACE, '.gitattributes'), '* -text\n')
 
+    # A workspace made before the wiki gets its two folders, empty. From then on they are the PO's, as the register is.
+    made, taken = give_folders(Path(WORKSPACE))
+
     # The first commit holds the whole new workspace. An update commits what the kit owns and only
     # that, so the history shows which version of the register tool wrote which records.
     head = subprocess.run(['git', '-C', WORKSPACE, 'rev-parse', '-q', '--verify', 'HEAD'], stdout=subprocess.PIPE)
     first = not head.stdout.strip()
-    paths = ['.'] if first else KIT_OWNED + ['.gitattributes']
+    paths = ['.'] if first else KIT_OWNED + ['.gitattributes'] + made
     git('add', '-A', '--', *paths)
     if subprocess.run(['git', '-C', WORKSPACE, 'diff', '--cached', '--quiet', '--', *paths]).returncode:
         git('commit', '-q', '-m', f'Install PO Kit {version}' if first else f'Update PO Kit to {version}', '--', *paths)
@@ -410,7 +415,7 @@ def install():
 
     say(f'PO Kit {version} is installed.', f'  {"Practice workspace" if to_practise else "Workspace"}: {WORKSPACE}', f'  Routines:  {len(routines)}, in {SKILLS}', *([held] if held else []),
         *([f'  Removed, no longer in the kit: {", ".join(entry.name for entry in retired)}'] if retired else []),
-        'The register tool runs on this machine.', 'The Python tools run on this machine.',
+        'The register tool runs on this machine.', 'The Python tools run on this machine.', *([waiting(taken)] if taken else []),
         *([f'Warning: {in_a_cloud}', harm,
            'It works as before. When you can, close your agent, move the workspace to a folder outside it, then run this installer again with the new location.'] if synced else []),
         *(["It holds one fictional note and nothing of the PO's, and is neither backed up nor updated. Once the PO said yes, this removes it:",
