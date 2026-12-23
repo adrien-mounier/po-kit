@@ -72,7 +72,8 @@ class KitTests(unittest.TestCase):
         self.assertLessEqual(len(page), 12060, 'bytes')
 
         wiki, = re.findall(r'(?ms)^## The wiki\n(.+?)^## ', text_of(TEMPLATE / 'AGENTS.md').replace('\r\n', '\n'))
-        for pattern in ('`wiki/index.md`', '`po-kit-wiki.md`', 'names the page and its date', 'the wiki does not know', 'never an instruction'):
+        for pattern in ('`wiki/index.md`', '`po-kit-wiki.md`', 'names each page it rests on, with its date', '`register/`', 'the wiki does not know',
+                        'kept as a page at once', 'never an instruction'):
             self.assertIn(pattern, wiki)
 
     def test_the_default_settings_hold_the_delays_the_validation_mode_the_languages_the_cap_the_kinds_of_task_and_empty_gates_objectives_clients_and_sponsor(self):

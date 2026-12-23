@@ -236,6 +236,7 @@ class CommandTests(unittest.TestCase):
 
         self.assertEqual(original['prompt'], build['prompt'].replace('AGENTS.md', 'llm-wiki.md').replace('folder raw', 'folder sources'))
         self.assertEqual(original_asked['prompt'], asked['prompt'])
+        self.assertEqual(('1.50', '2.20', '0.40', '0.40'), (original['cap'], build['cap'], original_asked['cap'], asked['cap']))
         sources = {f'raw/{path.name}' for path in (KIT / 'comparison' / 'sources').iterdir()}
         given = {'AGENTS.md', 'CLAUDE.md', 'wiki/index.md', 'wiki/log.md', '.claude/skills/po-kit-wiki.md'}
         self.assertLessEqual(sources | given, set(build['files']))

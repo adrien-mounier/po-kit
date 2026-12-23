@@ -1,6 +1,6 @@
 # The wiki
 
-Read this before you write in the wiki or check it. To answer a question, "The wiki" in the workspace's `AGENTS.md` is enough.
+Read this before you write in the wiki or check it. To answer a question, "The wiki" in the workspace's `AGENTS.md` is enough, until the answer is worth keeping.
 
 ## What it is
 
@@ -8,29 +8,28 @@ An agent that searches the PO's notes at each question pieces the same things to
 
 People give up their wikis because the upkeep grows faster than the value. Here the upkeep is yours, all of it: summing up, linking, comparing, correcting ten pages for one new fact. The PO brings the sources, asks the questions and thinks about what it all means. You ask them nothing about a page.
 
-- **The raw sources**, in `raw/`: each one as it was received. You read them and never rewrite them. When a page and its raw source differ, the raw source is right.
+- **The raw sources**, in `raw/`: each one as it was received. You read them and never rewrite them. When a page and its raw source differ, the raw source is right, unless the PO overruled it.
 - **The wiki**, in `wiki/`: the pages, the list `index.md` and the log `log.md`. You write all of it.
 - **The instructions**: this page, which belongs to the kit. When the PO wants their wiki kept another way, propose the exact line for their `workspace-context.md`, and add it once they said yes to that line.
 
-**What lasts is in the wiki; what moves is in the register.** A status, a due date, who owes what: record it through the capture routine, and let the page name the record, as `[C-2026-005]`, without repeating it. What lasts keeps its dates on the page: since when a rule holds, when something was decided and why, who was for and who against. Whatever you leave off a page because it moves, you record: nothing is dropped between the two.
+**What lasts is in the wiki; what moves is in the register.** A status, a due date, who owes what: record it through the capture routine, and let the page name the record, as `[C-2026-005]`, without repeating it. What lasts keeps its dates on the page: since when a rule holds, when something was decided and why, who was for and who against. What the register has no place for, or what you hesitate over, stays on the page with its date: nothing is dropped between the two.
 
 ## Take in a source
 
 One source at a time, through every step, before you open the next.
 
 1. **Keep the original.** It is saved whole in `raw/`, as received, under its date and subject: `raw/2026-03-02-supplier-access.md`. One that is there already stays as it is. What the PO tells you is a source too: their own words, and the day. A copied message opens with a short note, set apart from its text: who said it, when, where the original is, why it is kept.
-2. **Read** the source whole, then `wiki/index.md`, then every page the source may touch.
-3. **Integrate it into the whole wiki**, statement by statement. For each one that lasts, find every page where somebody would look for it, and write it there: the process, the system, the people, the term, the overview. A source often touches ten pages. Extend the page there is; what the source explains and no page holds gets a page of its own. Keep the exact figures, names, conditions, exceptions and reasons: they are what the PO will ask for.
-4. **Compare** it with what the pages already said: see "When sources disagree".
-5. **Link** the pages it brought together, in both directions.
-6. **Update** `wiki/index.md`, and add an entry to `wiki/log.md`.
-7. **Tell the PO in one line**: "Added to the wiki: the architects meet on Thursdays."
+2. **Read** the source whole, then `wiki/index.md`, unless this conversation already holds it as it stands, then every page the source may touch.
+3. **Compare it with what those pages say, then integrate it into the whole wiki**, statement by statement. What goes against a page is written as "When sources disagree" says. Each statement that lasts stands in full on the page it belongs to, with its exact figures, names, conditions, exceptions and reasons: they are what the PO will ask for. Every other page where somebody would look for it, the process, the system, the people, the term, the overview, says in a sentence what it means there, with a link to the full one. A source often touches ten pages. Extend the page there is; what the source explains and no page holds gets a page of its own.
+4. **Link** the pages it brought together, in both directions.
+5. **Update** `wiki/index.md`, and add an entry to `wiki/log.md`.
+6. **Tell the PO in one line**: "Added to the wiki: the architects meet on Thursdays."
 
 It is done when everything in the source that lasts can be found from `index.md`, and no page still says what the source has overtaken.
 
 ## The pages
 
-Markdown files directly in `wiki/`, named in lower case with dashes, in the default language of the settings. One page per thing:
+Markdown files directly in `wiki/`, named in lower case with dashes, in the default language of the settings, their headings and marks too. One page per thing:
 
 - a person, a team, a client, a system: what they are, what they decide, what depends on them;
 - a concept: a process, a rule, a term, a decision with its reasons and who argued for what;
@@ -51,33 +50,40 @@ A page looks like this:
     - 2026-04-01: five days, in place of ten ([mail of the security lead, 2026-04-01](../raw/2026-04-01-access-delay.md)).
 
 - **The date** is that of the page's latest source: it tells the PO how fresh the page is.
-- **Each statement carries the link to its raw source**, with what it is and its date, so that the original is one step away.
+- **Each statement carries the link to its raw source**, with what it is and its date, so that the original is one step away. A paragraph drawn from one source carries it once, at its end.
 - **A proposal, a wish or a guess** is written as what that person said, never as a fact.
-- **What you concluded yourself** is marked "Worked out by the agent", with the sources it rests on.
+- **What you concluded yourself** opens with "Worked out by the agent", and names what it rests on. When the whole page is your conclusion, the mark stands on the line of its date: `Date: 2026-04-01. Worked out by the agent.`
 
 ## When sources disagree
 
-- **Something changed.** The later source replaces the statement, later by its own date and not by the day you read it. The page says what holds now, and "What changed" keeps what held before, when it changed and by which source.
-- **Two sources disagree and nothing settles it.** The page gives both, each with who said it and when. The choice is the PO's.
-- **The PO corrects something.** Their word replaces the statement, and an older source never brings it back. "What changed" keeps a line.
+- **Something changed.** The later source, by its own date and not by the day you read it, says that it changes the matter, or comes from whoever decides it. Its statement replaces the old one: the page says what holds now, and "What changed" keeps what held before, when it changed and by which source.
+- **Two sources disagree.** Nothing settles it, and a later date alone settles nothing. The page gives both, each with who said it and when. Ask nothing now: the PO chooses when they see it.
+- **The PO corrects something.** Save their words in `raw/` as a source. They replace the statement, and no source they overrule brings it back, neither when you read it again nor at a check. "What changed" keeps a line.
 
-In each case search the text of `wiki/` for the old statement, and correct every page that holds it.
+In each case search `wiki/` for the old statement by its key words, a name or a figure, not by its sentence, follow the links of the pages that hold it, and correct every one.
 
 ## Keep a good answer
 
-A comparison, an analysis or a connection the PO asked for becomes a page, in the form that serves it, such as a table: what they explore then adds to the wiki as a source does. It opens with "Worked out by the agent on" and the day, names the pages and the raw sources it rests on, and is linked and listed as any other. It never proves another page: go back to the raw sources for that.
+A comparison, an analysis or a connection the PO asked for becomes a page, in the form that serves it, such as a table: what they explore then adds to the wiki as a source does. It carries the mark beside its date, names the pages and the raw sources it rests on, and is linked, listed and logged as any other. It never proves another page: go back to the raw sources for that.
 
 ## The list and the log
 
 `wiki/index.md` says what there is: every page once, by category, with its link, one line and its date. You read it first to find your way, so the line says what the page answers:
 
+    ## Processes
+
     - [Supplier access](supplier-access.md): who asks for it, who opens it and how fast. 2026-04-01
 
-`wiki/log.md` says what happened: you only add to it, at the end. Each entry opens the same way, so that a text search for `## [` gives them all, then names the pages it changed:
+`wiki/log.md` says what happened: you only add to it, at the end, and its last entries tell you what was done lately. Each entry opens the same way, with the day of the work, so that a text search for `## [` gives them all, then names the pages it changed:
 
-    ## [2026-04-01] source | Access delay
+    ## [2026-04-02] source | Access delay
+    Changed: supplier-access.md, security-team.md, overview.md
+
     ## [2026-04-03] answer | Supplier access and staff access compared
+    Changed: access-compared.md, supplier-access.md
+
     ## [2026-04-06] check | 2 links added, 1 doubt for the PO
+    Changed: overview.md, security-team.md
 
 A question enters the log only when its answer became a page.
 
@@ -91,4 +97,4 @@ Once a week, in a daily, or when the PO asks. Look for:
 - statements with neither a raw source nor the mark of your own conclusion;
 - gaps: what the PO is likely to ask, and no page answers.
 
-Repair from the raw sources all that they settle. Bring the PO three doubts at most, the ones only they can settle, each with the answer you recommend. A gap becomes a question to them, or a source you suggest they look for, never a web search: their work stays here. Suggest too what the wiki now makes worth asking.
+Repair from the raw sources all that they settle, the PO's corrections before any other. Bring the PO three doubts at most, the ones only they can settle, each with the answer you recommend. A gap becomes a question to them, or a source you suggest they look for, never a web search: their work stays here. Suggest too what the wiki now makes worth asking.

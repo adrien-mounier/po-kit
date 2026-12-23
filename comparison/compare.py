@@ -8,7 +8,7 @@ questions, and a program marks the answers. No model grades them. From a clone o
   kit        the agent of a PO: it starts in a workspace the installer has just made, with its rules and its
              routines, the sources where the kit keeps raw sources. One side is run at a time
   -Agent     the command that starts the agent of this machine in non-interactive mode, as scenarios/run.py
-             starts it. {cap} in it stands for what the session may cost: BUILD_CAP, then QUESTIONS_CAP
+             starts it. {cap} in it stands for what the session may cost: BUILD_CAPS, then QUESTIONS_CAP
   -Text      Karpathy's text, when it is already on this machine: it is fetched otherwise. It has no
              licence: never commit it, nor a wiki or an answer made with it
   -Folder    the folder of a run to go on with: what is done there is not paid for again. A new one, in the
@@ -60,7 +60,8 @@ sys.path.insert(0, str(HERE.parent / 'scenarios'))
 import run as scenarios  # noqa: E402  the runner of the scenarios, which starts an agent and reads its answer
 
 ADDRESS = 'https://gist.githubusercontent.com/karpathy/442a6bf555914893e9891c11519de94f/raw/ac46de1ad27f92b28ac95459c782c07f6b8c964a/llm-wiki.md'
-BUILD_CAP, QUESTIONS_CAP = '1.50', '0.40'
+# The kit's agent keeps the register too, which the original has not: it may cost more. A run its cap stopped is no result.
+BUILD_CAPS, QUESTIONS_CAP = {'original': '1.50', 'kit': '2.20'}, '0.40'
 # A file that holds this much of a source holds it whole.
 WHOLE = 0.8
 TAKE_IN = ('The folder {folder} holds {count} sources from the work of a Product Owner at Example Bank, numbered in the order they arrived. '
@@ -251,7 +252,7 @@ def run(args):
         described, sources = SIDES[side](work, options['-text'])
         shutil.copytree(HERE / 'sources', work / sources, dirs_exist_ok=True)
         prompt = BUILD.format(described=described) + TAKE_IN.format(folder=sources, count=len(list((HERE / 'sources').iterdir())))
-    cost = {'build': session(folder, 'build', work, prompt, agent, BUILD_CAP)}
+    cost = {'build': session(folder, 'build', work, prompt, agent, BUILD_CAPS[side])}
     questions = json.loads(scenarios.read_text(HERE / 'questions.json'))
     asked = '\n'.join(f'{number}. {each["question"]}' for number, each in enumerate(questions, 1))
     left_out = out_of_reach(work)
