@@ -11,6 +11,9 @@
   "backup": {
     "holds_copies": "À partir de demain, vos sauvegardes contiendront aussi la copie entière des mails, des messages de chat et des tickets que je garde pour votre wiki, y compris ceux de vos collègues. Une sauvegarde n'est pas chiffrée, donc votre employeur doit accepter l'endroit où elle va pour de tels messages : si cet endroit ne convient pas, dites-le-moi et nous en choisirons un autre."
   },
+  "wiki": {
+    "forgotten": "Quelque chose a été retiré, à la demande du PO"
+  },
   "check": {
     "title": "Rapport de contrôle",
     "errors": "Erreurs",

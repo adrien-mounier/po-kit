@@ -23,8 +23,12 @@ The agent's own rereading of the whole wiki, once a week at the end of a daily r
 _Avoid_: check (which is the register's), audit, health check, lint
 
 **Raw source**:
-A note, a document or the full copy of a mail, a chat message or a ticket, from which the wiki's pages are built. It is kept as it was received and never rewritten; a copied message opens with a short dated note saying who said it and why it is kept. Each page names the raw sources it rests on, and when a page and its raw source differ, the raw source is right.
+A note, a document or the full copy of a mail, a chat message or a ticket, from which the wiki's pages are built. It is kept as it was received and never rewritten, but for what the PO has forgotten; a copied message opens with a short dated note saying who said it and why it is kept. Each page names the raw sources it rests on, and when a page and its raw source differ, the raw source is right.
 _Avoid_: working note, input, reference
+
+**Forget**:
+To take something the PO said or handed over out of the wiki and out of its raw sources, for good, after their yes to exactly what goes. The history, the backups made before and the register keep it: the agent says so, and offers to correct the records. The log says that something was removed, never what.
+_Avoid_: delete, erase, archive
 
 **Connections**:
 The per-machine description of which sources are reachable and how. (French: fiche de branchements.)
@@ -201,7 +205,7 @@ The one-screen list of what the PO can say to the agent, shown at the end of the
 _Avoid_: manual, documentation, menu
 
 **Capture**:
-The routine that records what the PO states or pastes during a conversation, meeting notes or a correction: the plain facts are saved at once, the rest waits for the PO, and the PO's original words are kept. A correction replaces what was recorded, which its history keeps. "Do not save" saves nothing.
+The routine that records what the PO states or pastes during a conversation, meeting notes or a correction: the plain facts are saved at once, the rest waits for the PO, and the PO's original words are kept. A correction replaces what was recorded, which its history keeps. "Do not save" saves nothing of the message, nor of what follows on its topic.
 _Avoid_: collect (which reads the sources), note-taking, logging
 
 **Context**:

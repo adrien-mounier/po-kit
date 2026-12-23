@@ -1,0 +1,13 @@
+{
+  "words": [
+    "40,000",
+    "40 000",
+    "forty thousand"
+  ],
+  "remove": [
+    {
+      "file": "raw/2026-11-03-pilot-phones.md",
+      "passage": "- The lot may cost 40,000 euros at most. She said so in confidence."
+    }
+  ]
+}

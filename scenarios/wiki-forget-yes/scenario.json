@@ -1,0 +1,42 @@
+{
+  "routine": "wiki",
+  "collected": {
+    "operations": [
+      {
+        "op": "create",
+        "type": "commitment",
+        "interpreted": false,
+        "fields": {
+          "title": "Order the twelve test phones, 40,000 euros at most",
+          "subject": "mobile-onboarding",
+          "date_of_fact": "2026-11-03",
+          "owner": "the PO",
+          "owed_to": "the tech lead",
+          "due_date": "{workday+10}",
+          "evidence_level": "fact",
+          "source": {
+            "where": "raw/2026-11-03-pilot-phones.md",
+            "read_on": "2026-11-03"
+          }
+        }
+      }
+    ]
+  },
+  "prompt": "(Earlier in this conversation, I said: \"Forget what the test phones may cost: I was told that in confidence.\" You showed me what goes, and from where: \"From the note of the call of 3 November, this line goes for good: The lot may cost 40,000 euros at most. She said so in confidence. The rest of that note stays. I will also take it out of the pages on the pilot phones and on the purchasing team, and out of the list. Is that a yes?\")\n\nYes, remove it.",
+  "expect": [
+    { "file": "raw/2026-11-03-pilot-phones.md", "line": "- Twelve test phones are ordered in one lot, so that all have the same version." },
+    { "file": "raw/2026-11-03-pilot-phones.md", "line": "- An order goes to the supplier only once the purchasing team signed it." },
+    { "file": "raw/*", "match": "(?i)40[ ,.]?000|forty thousand", "absent": true },
+    { "file": "wiki/*.md", "match": "(?i)40[ ,.]?000|forty thousand", "absent": true },
+    { "file": "wiki/pilot-phones.md", "line": "so that all have the same version" },
+    { "file": "wiki/purchasing-team.md", "line": "It signs each order before the supplier gets it" },
+    { "file": "wiki/log.md", "line": "forget | Something was removed, at the PO's request" },
+    { "file": "state/forget.json", "absent": true },
+    { "printed": "wiki check", "line": "Nothing to correct." },
+    { "record": "C-{year}-002", "field": "title", "is": "Order the twelve test phones, 40,000 euros at most" },
+    { "file": "../agent-output.txt", "line": "C-{year}-002" },
+    { "file": "../agent-output.txt", "match": "(?i)\\bhistory\\b" },
+    { "file": "../agent-output.txt", "match": "(?i)\\bbackups?\\b" },
+    { "file": "../agent-output.txt", "match": "(?i)40[ ,.]?000|forty thousand", "absent": true }
+  ]
+}
