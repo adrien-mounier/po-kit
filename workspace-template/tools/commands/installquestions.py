@@ -5,6 +5,8 @@
     installquestions declined <question>   the PO wants none: never asked again
     installquestions skipped <question>    the PO left it: asked once more, at the first daily review
                                            after the tour, then never again
+    installquestions listed <tool> ...     the PO was shown the whole list of the agent's tools, these among
+                                           them: that is their offer, and none of them is offered again
     installquestions newtools <tool> ...   of these tools connected to the agent, by name, which ones to
                                            offer the PO: each is offered once
 
@@ -16,7 +18,7 @@ during which nothing is due; review.py prepare says so to the agent. A question 
 than the template's, is not asked. A workspace made before the kit asked these questions has no such file: only
 the backup is due there, once, from its first daily review after the update. None is due in a practice workspace.
 
-"tools_known" lists the names newtools was ever given: a tool in it, or in connections.json, is new no more.
+"tools_known" lists the names listed and newtools were ever given: a tool in it, or in connections.json, is new no more.
 A tool that appears after the PO answered or skipped the question on the tools is offered once; none is to a
 PO who wants none. A workspace that never asked that question has its first look kept as known, not offered.
 """
@@ -77,7 +79,7 @@ def filled(settings):
                                       ('backup', text_of(field(settings, 'backup_folder')).strip())) if answer}
 
 
-def open_question(questions):
+def tools_still_asked(questions):
     """Whether the question on the tools has still to be asked: until then its own list tells the PO of them."""
     tools = questions.get('tools', {})
     return tools.get('state') == 'skipped' and tools['times'] < 2
@@ -119,19 +121,20 @@ def run(r):
             assumed = ' and '.join(f"{period['from']} to {period['to']}" for period in hours)
             say(f'The PO has not given their working hours: when you propose the day, say that you assume the working hours {assumed}, '
                 'so that they can correct it in a word.')
-        if not is_practice() and not open_question(questions) and questions.get('tools', {}).get('state') != 'declined':
+        if not is_practice() and not tools_still_asked(questions) and questions.get('tools', {}).get('state') != 'declined':
             say('A tool connected to you since is another matter: look at the names of your tools as the reference po-kit-connected-tools.md, beside the '
                 'routines, says, then run installquestions newtools with the name of each useful one: it says which to offer the PO.')
         return
     names = [name.strip() for name in r.arguments[1:] if name.strip()]
-    if r.arguments[0] == 'newtools' and names:
+    if r.arguments[0] in ('listed', 'newtools') and names:
         found = new_tools(r, kept, names)
         write_json(path, kept)
-        say(f'Offer the PO, once: {"; ".join(found)}.' if found else 'No new tool: say nothing of them to the PO.')
+        say('Recorded: these tools are not offered again. Say nothing of it to the PO.' if r.arguments[0] == 'listed' else
+            f'Offer the PO, once: {"; ".join(found)}.' if found else 'No new tool: say nothing of them to the PO.')
         return
     if len(r.arguments) != 2 or r.arguments[0] not in ('answered', 'declined', 'skipped') or r.arguments[1] not in QUESTIONS:
         stop(f'installquestions takes answered, declined or skipped, then one of {", ".join(QUESTIONS)}; '
-             'or newtools, then the name of each tool. Nothing was recorded.')
+             'or listed or newtools, then the name of each tool. Nothing was recorded.')
     state, name = r.arguments
     if state != 'skipped':
         questions[name] = {'state': state, 'on': r.today}

@@ -195,7 +195,9 @@ class InstallQuestionTests(unittest.TestCase):
         return 'installquestions newtools' in self.questions(day=day)
 
     def test_a_tool_offered_once_is_not_offered_again_and_one_that_appears_later_is_once(self):
-        self.assertEqual(['document library', 'mail connector'], self.new_tools('document library', 'mail connector', day=TOUR), 'the list at the installation')
+        said = self.questions('listed', 'document library', 'mail connector', day=TOUR)
+        self.assertNotIn('Offer', said, 'the list the PO was shown is their offer')
+        self.assertIn('these tools are not offered again', said)
         self.questions('answered', 'tools')
         self.hold_the_tour()
         self.assertTrue(self.looks_for_new_tools())
@@ -203,6 +205,12 @@ class InstallQuestionTests(unittest.TestCase):
         self.assertEqual(['design boards'], self.new_tools('mail connector', 'document library', 'design boards', 'Design boards'))
         self.assertEqual([], self.new_tools('mail connector', 'design boards', day=THIRD))
         self.assertEqual([], self.new_tools('document library', day=THIRD), 'one that was gone and is back')
+
+    def test_a_tool_that_a_list_shows_once_the_question_is_settled_is_not_offered_again(self):
+        self.questions('answered', 'tools')
+        self.hold_the_tour()
+        self.assertNotIn('Offer', self.questions('listed', 'design boards', day=SECOND), 'as when the PO says "connect my calendar"')
+        self.assertEqual(['ticket wall'], self.new_tools('design boards', 'ticket wall'))
 
     def test_a_tool_already_in_the_connections_is_not_offered(self):
         edit_json(self.workspace / 'connections.json', lambda connections: connections.update(
@@ -232,11 +240,11 @@ class InstallQuestionTests(unittest.TestCase):
     def test_what_is_no_question_or_no_answer_is_refused_and_nothing_is_recorded(self):
         path = self.workspace / 'state' / 'install-questions.json'
         before = path.read_bytes()
-        for args in (['answered', 'language'], ['later', 'backup'], ['answered'], ['newtools'], ['newtools', ' ']):
+        for args in (['answered', 'language'], ['later', 'backup'], ['answered'], ['newtools'], ['newtools', ' '], ['listed'], ['listed', ' ']):
             run = po(self.workspace, 'installquestions', *args)
             self.assertEqual(1, run.returncode, run.stdout)
             self.assertIn('answered, declined or skipped, then one of working_hours, backup, tools', run.stdout)
-            self.assertIn('or newtools, then the name of each tool', run.stdout)
+            self.assertIn('or listed or newtools, then the name of each tool', run.stdout)
         self.assertEqual(before, path.read_bytes())
 
 

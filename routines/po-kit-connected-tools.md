@@ -25,7 +25,7 @@ Show the PO every tool, under these three headings in their language, one line e
 
     I looked at names and descriptions only and opened nothing. Which of them may I read?
 
-Then run `installquestions newtools` with the name of each tool under the first two headings, so that none is offered twice.
+Then run `installquestions listed` with the name of each tool under the first two headings. The list was their offer: never offer them again.
 
 ## Connect what the PO picks
 
