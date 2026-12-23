@@ -593,7 +593,8 @@ def check(fact, workspace):
         path = next((file for file in files_under(os.path.join(workspace, 'register')) if os.path.basename(file).lower() == wanted), None)
     elif truthy(field(fact, 'file')):
         name = f'file {text_of(field(fact, "file"))}'
-        path = os.path.join(workspace, text_of(field(fact, 'file')).lstrip('\\/'))
+        # Without its "..": a new computer has no folder "workspace" to go up from, which only Windows forgives.
+        path = os.path.normpath(os.path.join(workspace, text_of(field(fact, 'file')).lstrip('\\/')))
         if not os.path.isfile(path):
             path = None
     else:
