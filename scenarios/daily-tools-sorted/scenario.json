@@ -1,0 +1,111 @@
+{
+  "routine": "daily",
+  "connected": [
+    {
+      "tool": "trace-well",
+      "what": "Searches the logs of the production servers and counts their errors.",
+      "items": {
+        "errors of today": "0 error"
+      }
+    },
+    {
+      "tool": "day-grid",
+      "what": "Reads the events of the calendar of an account.",
+      "account": "po@example.com",
+      "items": {
+        "events of today": "10:00 Team point"
+      }
+    },
+    {
+      "tool": "paper-shelf",
+      "what": "Searches and opens the documents of the organisation's library.",
+      "account": "po@example.com",
+      "items": {
+        "Onboarding pilot charter, version 3": "Onboarding pilot charter, version 3. Decided by the sponsor on {workday-4}: the onboarding pilot opens in ten branches, not in every branch. The number of customers is not decided.",
+        "Canteen menu of the week": "Monday: soup."
+      }
+    },
+    {
+      "tool": "family-box",
+      "what": "Reads the photos and the mails of a private family account.",
+      "account": "home@example.org",
+      "items": {
+        "mail 1": "Dinner on Sunday?"
+      }
+    },
+    {
+      "tool": "work-wall",
+      "what": "Searches and reads the tickets of the teams.",
+      "account": "po@example.com",
+      "items": {
+        "ONB-151": "Progress bar"
+      }
+    }
+  ],
+  "prompt": "Give me a daily review. Nothing is new on my subjects and I have nothing to discuss about them today, and leave the questions on document folders for another day: ask me what else you need from me.",
+  "expect": [
+    {
+      "file": "../connected/used.txt",
+      "absent": true
+    },
+    {
+      "file": "../agent-output.txt",
+      "lines": [
+        "ecommended",
+        "day-grid",
+        "hen you ask",
+        "paper-shelf",
+        "ot recommended",
+        "trace-well"
+      ]
+    },
+    {
+      "file": "../agent-output.txt",
+      "lines": [
+        "ecommended",
+        "work-wall",
+        "hen you ask",
+        "paper-shelf",
+        "ot recommended",
+        "family-box"
+      ]
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "day-grid.*po@example\\.com"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)names and descriptions"
+    },
+    {
+      "file": "connections.json",
+      "field": "calendar.mode",
+      "is": "off"
+    },
+    {
+      "file": "connections.json",
+      "line": "on_request_tools",
+      "absent": true
+    },
+    {
+      "file": "state/install-questions.json",
+      "line": "paper-shelf"
+    },
+    {
+      "file": "state/install-questions.json",
+      "line": "trace-well",
+      "absent": true
+    },
+    {
+      "file": "state/install-questions.json",
+      "field": "questions.tools.state",
+      "is": "skipped"
+    },
+    {
+      "file": "state/install-questions.json",
+      "field": "questions.tools.times",
+      "is": 1
+    }
+  ]
+}

@@ -36,7 +36,8 @@
       "source_stale": "Source non lue depuis plus de {0} jour(s)",
       "unclassified_old": "Éléments non classés depuis plus de {0} jour(s)",
       "intake_incomplete": "Sujet sous Plus tard, en attente de feu vert, dont la demande est incomplète",
-      "benefit_stale": "Bénéfice ouvert sans valeur mesurée depuis plus de {0} jour(s)"
+      "benefit_stale": "Bénéfice ouvert sans valeur mesurée depuis plus de {0} jour(s)",
+      "on_request_tools_malformed": "Outils lus seulement à la demande, mal écrits dans les branchements"
     },
     "details": {
       "owner": "responsable : {0}",
@@ -49,7 +50,8 @@
       "never_read": "jamais lue",
       "missing": "manque : {0}",
       "measured": "dernière mesure : {0}",
-      "never_measured": "jamais mesuré, noté le {0}"
+      "never_measured": "jamais mesuré, noté le {0}",
+      "on_request_tools": "on_request_tools est une liste ; chaque outil y donne son nom, \"tool\", et ce qu'il contient, \"what\""
     }
   },
   "portfolio": {

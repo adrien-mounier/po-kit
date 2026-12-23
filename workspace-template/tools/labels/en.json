@@ -36,7 +36,8 @@
       "source_stale": "Source not read for more than {0} day(s)",
       "unclassified_old": "Unclassified items older than {0} day(s)",
       "intake_incomplete": "Subject under Later, pending, with an incomplete intake",
-      "benefit_stale": "Open benefit without a measured value for more than {0} day(s)"
+      "benefit_stale": "Open benefit without a measured value for more than {0} day(s)",
+      "on_request_tools_malformed": "Tools read only on request, badly written in the connections"
     },
     "details": {
       "owner": "owner: {0}",
@@ -49,7 +50,8 @@
       "never_read": "never read",
       "missing": "missing: {0}",
       "measured": "last measured: {0}",
-      "never_measured": "never measured, recorded {0}"
+      "never_measured": "never measured, recorded {0}",
+      "on_request_tools": "on_request_tools is a list; each tool in it gives its name, \"tool\", and what it holds, \"what\""
     }
   },
   "portfolio": {

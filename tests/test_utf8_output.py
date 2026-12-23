@@ -37,6 +37,7 @@ CHECKED = {
     'workspace-template/tools/install.py': 'the installer: the PO starts it, through uv',
     'workspace-template/tools/restore.py': 'the restore on a new computer: the agent starts it, through uv',
     'scenarios/run.py': 'the scenario runner: started through uv',
+    'scenarios/connected_tools.py': 'the fictional tools of a scenario: the agent starts it, through uv',
 }
 NOT_CHECKED = {
     'workspace-template/tools/morning/render.py':
@@ -196,6 +197,15 @@ class Utf8OutputTests(unittest.TestCase):
 
         self.assertEqual(1, printed.code, printed)
         self.assertIn(f"no scenario '{TITLE}'", printed.out, printed)
+
+    def test_the_fictional_tools_of_a_scenario_name_whole_their_items(self):
+        folder = self.ws.parent / 'connected'
+        write(folder / 'tools.json', [{'tool': 'shelf', 'what': 'documents', 'items': {TITLE: 'Text'}}])
+        (folder / 'tools.py').write_bytes((KIT_ROOT / 'scenarios' / 'connected_tools.py').read_bytes())
+        printed = start(folder / 'tools.py', 'search', 'shelf')
+
+        self.assertEqual(0, printed.code, printed)
+        self.assertIn(TITLE, printed.out, printed)
 
 
 class EveryProgramTests(unittest.TestCase):

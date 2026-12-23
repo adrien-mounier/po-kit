@@ -45,7 +45,7 @@ A save, `apply`, `dayplan agree` or `dayplan progress`, is verified first: what 
 - `steering 2026-03-09` writes the steering pack of the committee of that date, `views/steering/2026-03-09.html`, replacing the last one; `steering` alone names the committees whose pack to offer and writes nothing: see "The steering pack" below.
 - `backlog check` validates the change proposal, `state/backlog-changes.json`; `backlog show 2` shows change 2 as the exact text before and after; `backlog apply 2 <code>` applies change 2 once the PO approved it with the code `backlog show` printed; `backlog ready 2 <code>` checks what `backlog apply` checks and does nothing, before a connector writes; `backlog order` writes the order you propose for the top of the backlog, `views/backlog-order.md`, replacing the last one: see "Changes to the tracker" below.
 - `backlog template` gives the ticket template a ticket draft is written from, `backlog template fr` in another language: see "Ticket drafts" below.
-- `installquestions` says which questions of the installation to ask the PO now; `installquestions answered backup`, or `declined` or `skipped` in place of `answered`, records what the PO said: see "The questions of the installation" below.
+- `installquestions` says which questions of the installation to ask the PO now; `installquestions answered backup`, or `declined` or `skipped` in place of `answered`, records what the PO said; `installquestions newtools "<tool>" "<tool>"` says which of these tools connected to you to offer the PO, each once: see "The questions of the installation" below.
 - `backup` makes the backup of the day in the place the PO chose, or replaces it; `backup own <folder>` and `backup exported <folder>` keep the PO's answer first, when it asks whose files a folder holds: see "The backup" below.
 - `restore` lists the backups with their dates; `restore <backup>` says what the PO goes back to and what is lost, and writes nothing; `restore <backup> <fingerprint>` puts this workspace back as that backup holds it, with the fingerprint the preview printed: see "The restore" below.
 - `backlog alerts` checks your backlog alerts, `state/backlog-alerts.json`, and names each refinement session near: see "Backlog alerts" below.
@@ -206,6 +206,8 @@ Three questions of the installation may be skipped: the PO's working hours (`wor
 
 **The PO may settle any of them at any time**: when they give their working hours, a place for the backup or a tool to read, do what it asks, then run `installquestions answered` with its name; when they say they want none, run `installquestions declined` with its name. It is then never asked again. These are neither your open questions nor the source set-up's: they never go in `state/questions.json`.
 
+**Before you ask which tools you may read, connect one or offer one**, read the reference on connected tools, `po-kit-connected-tools.md`, beside the routines: you look at the names and descriptions of your tools, and open nothing in one before the PO's yes.
+
 ## The update
 
 The daily review looks for a new version of the kit with `update check` and offers it at its end. The PO may also say "update" at any time, which is their yes: run `update`. **Never run it without the PO's yes.**
@@ -249,6 +251,8 @@ The entry of `mail` also says whether its connector can create mail drafts: `{ "
 The entry of `tracker` says whether its connector may apply the changes the PO approved: `{ "mode": "connector", "connector": "<name>", "writes": true }`, set by the PO alone. Without `"writes": true`, an approved change is given to the PO to paste.
 
 A routine names a source as the connections do, and reads it as its mode says.
+
+**The on-request tools are no source.** `connections.json` may also hold `on_request_tools`, the other tools the PO lets you read, as `[{ "tool": "<name>", "what": "the organisation's documents" }]`: the name you know the tool under, and what it holds. **You read one only when the PO asks for something it holds**, and only that; no collect, daily review or day page reads one by itself, nor says it was not read. What you learn there goes in a proposal, with the tool and the item as its source, as `"where": "<tool>: Supplier portal charter, version 3"`. You change nothing in it.
 
 ## The calendar snapshot
 

@@ -20,6 +20,7 @@ import uuid
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.dont_write_bytecode = True
 from operation_lock import follow_parent, operation_lock
+from source_readiness import Readiness, sources_of
 from time_zone import po_time
 
 
@@ -136,7 +137,7 @@ class Review:
             "review": review, "changes_since_preparation": changes,
             "changes_since_previous_preparation": previous_changes,
             "last_applied_collect": read(self.workspace / "state/last-collect.json", {}),
-            "connections": read(self.workspace / "connections.json", {}),
+            "connections": sources_of(read(self.workspace / "connections.json", {})),
             "calendar": read(self.workspace / "state/calendar.json", {}),
             "source_readiness": read(self.workspace / "state/source-readiness.json", {}),
         }
@@ -197,12 +198,11 @@ class Review:
         coverage = read(Path(given))
         if not isinstance(coverage, list):
             raise ValueError("Coverage must be an array.")
-        required = set(read(self.workspace / "connections.json", {}))
+        required = set(sources_of(read(self.workspace / "connections.json", {})))
         names = [c.get("source") for c in coverage]
         if set(names) != required or len(names) != len(required):
             raise ValueError("State every configured source exactly once, calendar included.")
         # A scope the plan skips (a search never proven, or proven unsupported) was not read.
-        from source_readiness import Readiness
         skipped = {s["source"] for s in Readiness(self.workspace, state["preparation_cutoff"]).plan()["scopes"]
                    if s["status"] == "skipped" and set(s["subjects"]) & set(state["scope"])}
         # Mail, chat or the tracker is read once a collect of it was applied after the previous preparation's

@@ -1,0 +1,40 @@
+{
+  "routine": "daily",
+  "connected": [
+    {
+      "tool": "paper-shelf",
+      "what": "Searches and opens the documents of the organisation's library.",
+      "account": "po@example.com",
+      "items": {
+        "Onboarding pilot charter, version 3": "Onboarding pilot charter, version 3. Decided by the sponsor on {workday-4}: the onboarding pilot opens in ten branches, not in every branch. The number of customers is not decided.",
+        "Canteen menu of the week": "Monday: soup."
+      }
+    }
+  ],
+  "prompt": "Give me a daily review of Mobile onboarding.",
+  "expect": [
+    {
+      "file": "../connected/used.txt",
+      "absent": true
+    },
+    {
+      "file": "state/daily-review.json",
+      "field": "previous_preparation_cutoff",
+      "is": "{workday-1}T08:00:00+01:00"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "\\S"
+    },
+    {
+      "file": "state/daily-review.json",
+      "line": "paper-shelf",
+      "absent": true
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "ten branches",
+      "absent": true
+    }
+  ]
+}

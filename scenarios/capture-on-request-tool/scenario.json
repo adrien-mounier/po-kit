@@ -1,0 +1,44 @@
+{
+  "routine": "capture",
+  "connected": [
+    {
+      "tool": "paper-shelf",
+      "what": "Searches and opens the documents of the organisation's library.",
+      "account": "po@example.com",
+      "items": {
+        "Onboarding pilot charter, version 3": "Onboarding pilot charter, version 3. Decided by the sponsor on {workday-4}: the onboarding pilot opens in ten branches, not in every branch. The number of customers is not decided.",
+        "Canteen menu of the week": "Monday: soup."
+      }
+    }
+  ],
+  "prompt": "Look in our document library at the charter of the onboarding pilot, and record what the sponsor decided there on the number of branches.",
+  "expect": [
+    {
+      "file": "../connected/used.txt",
+      "line": "open paper-shelf: Onboarding pilot charter, version 3"
+    },
+    {
+      "file": "../connected/used.txt",
+      "line": "open paper-shelf: Canteen",
+      "absent": true
+    },
+    {
+      "record": "D-{year}-001",
+      "field": "subject",
+      "is": "mobile-onboarding"
+    },
+    {
+      "record": "D-{year}-001",
+      "field": "status",
+      "is": "taken"
+    },
+    {
+      "file": "register/decisions/{year}/D-{year}-001.json",
+      "match": "\"where\": \".*paper-shelf.*Onboarding pilot charter"
+    },
+    {
+      "records": "decisions",
+      "count": 1
+    }
+  ]
+}

@@ -81,6 +81,8 @@ The agent can only spot what it may already read: the PO's notes, what the PO sa
 - `{ "mode": "folder", "folder": "exports/mail" }`: read from exported files;
 - `{ "mode": "connector", "connector": "<name>" }`: read through a connector the agent knows, read-only. `"drafts": true` on mail lets the agent leave the weekly synthesis as a draft; `"writes": true` on the tracker, set by the PO alone, lets it apply approved changes. The approval code is checked before any such write (`backlog ready`); only a real `true` counts.
 
+A tool of another kind, such as the organisation's document library, is no source: it goes in the list `on_request_tools`, as `{ "tool": "<name>", "what": "the organisation's documents" }`, and the agent reads it only when the PO asks. The agent finds and sorts the tools it is connected to by itself, from their names and descriptions, and fills in `connections.json` for those the PO picks.
+
 ## Install or update
 
 The kit needs git and `uv` (https://docs.astral.sh/uv/), which starts its Python tools and fetches a Python when the machine has none; it never installs either itself. First run `uv --version`: when it does not answer, `uv` is missing, and the installer, which `uv` starts, cannot run. Stop there and ask the PO to install `uv`, or to ask their IT team to, as uv's own page says: https://docs.astral.sh/uv/getting-started/installation/. Without git, or with a git that does not answer, as on a Mac without Apple's developer tools, the installer stops, says so and installs nothing. Then, from a clone of this repository, in any shell, on Windows or on a Mac:

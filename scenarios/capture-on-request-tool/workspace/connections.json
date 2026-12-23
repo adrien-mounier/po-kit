@@ -1,0 +1,23 @@
+{
+  "notes": {
+    "mode": "folder"
+  },
+  "mail": {
+    "mode": "off"
+  },
+  "tracker": {
+    "mode": "off"
+  },
+  "chat": {
+    "mode": "off"
+  },
+  "calendar": {
+    "mode": "off"
+  },
+  "on_request_tools": [
+    {
+      "tool": "paper-shelf",
+      "what": "the organisation's documents"
+    }
+  ]
+}
