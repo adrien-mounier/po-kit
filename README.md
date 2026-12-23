@@ -123,6 +123,7 @@ On a new computer, a workspace comes back from one of its backups with `workspac
 - **The kit's tests**, free, from the root of the kit: `uv run --no-project --python 3.12 python -m unittest discover -s tests`, or one file of them with `-p test_<name>.py` at the end. A test file is any `tests/test_*.py`; `tests/helpers.py` gives a test a temporary workspace.
 - **The comparison with the work machine's export**, not part of the run: `uv run --no-project --python 3.12 python tests/compare_export.py <export folder>` installs the kit into a temporary folder and says, for each file the export installed, whether the install gives it the same, different for a reason listed in `tests/export-comparison.tsv`, different for no listed reason, or not at all.
 - **The scenarios** run the real agent on a fictional workspace and check the facts it leaves; they cost money. `uv run --no-project --python 3.12 python scenarios/run.py -Agent "<command>" [scenario ...] [-Keep]`. The header of `scenarios/run.py` gives the command used on the build machine. A routine counts as proven on a machine when its scenarios pass there.
+- **The comparison of the wiki with the original** has an agent build a wiki from twenty fictional sources, then asks it fifteen questions whose answers are known; it costs money. The head of `comparison/compare.py` gives its command.
 
 ## Where the decisions are
 
