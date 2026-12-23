@@ -62,7 +62,8 @@ and, when the scenario needs them, a folder workspace: its own files (notes for 
 pending proposal, settings of its own), laid over the Example Bank workspace. Mail, tickets and
 chat messages are supplied there as folders of exported files, exports/mail, exports/tracker and
 exports/chat, with the connections that declare them and, in state/last-collect.json, how far an
-earlier collect read them.
+earlier collect read them. A folder beside holds folders of the PO's outside the workspace, laid beside it, as beside/team wiki,
+"../team wiki" in the prompt: that they are as they were when the agent started is checked with the expected facts.
 
 An expected fact is one of:
   { "record": "<identifier>" }                                    the register holds the record
@@ -428,11 +429,22 @@ def new_example_bank_workspace(folder, skills, scenario, collected, pending, rel
         output, code = register(workspace, 'apply')
         if code:
             raise RuntimeError(f'the register of Example Bank was refused: {output}')
-    own = os.path.join(scenario, 'workspace')
+    lay(os.path.join(scenario, 'workspace'), workspace)
+    if truthy(collected):
+        write_text(proposal, json_text(collected, indent=True))
+        output, code = register(workspace, 'apply')
+        if code:
+            raise RuntimeError(f'the proposal the scenario gives as collected was refused: {output}')
+    if truthy(pending):
+        write_text(proposal, json_text(pending, indent=True))
+
+
+def lay(own, over):
+    """Lays the scenario's own files, when it has some, over a folder, with the dates of the run."""
     if os.path.exists(own):
-        shutil.copytree(own, workspace, dirs_exist_ok=True)
+        shutil.copytree(own, over, dirs_exist_ok=True)
         for file in list(files_under(own)):
-            copy = os.path.join(workspace, os.path.relpath(file, own))
+            copy = os.path.join(over, os.path.relpath(file, own))
             text = read_text(copy)
             dated = set_run_date(text)
             if dated != text:
@@ -441,13 +453,6 @@ def new_example_bank_workspace(folder, skills, scenario, collected, pending, rel
             named = os.path.join(os.path.dirname(copy), set_run_date(os.path.basename(copy)))
             if named != copy:
                 os.replace(copy, named)
-    if truthy(collected):
-        write_text(proposal, json_text(collected, indent=True))
-        output, code = register(workspace, 'apply')
-        if code:
-            raise RuntimeError(f'the proposal the scenario gives as collected was refused: {output}')
-    if truthy(pending):
-        write_text(proposal, json_text(pending, indent=True))
 
 
 def approve_day_plan(workspace, plan):
@@ -680,7 +685,10 @@ def invoke_scenario(scenario, folder, agent):
     starts_in = os.path.join(folder, starts_in or 'workspace')
     os.makedirs(starts_in, exist_ok=True)
     tools = connect_tools(folder, field(definition, 'connected')) if truthy(field(definition, 'connected')) else ''
-    before = contents(workspace)
+    beside = os.path.join(scenario, 'beside')
+    lay(beside, folder)
+    outside = [os.path.join(folder, name) for name in sorted(os.listdir(beside))] if os.path.exists(beside) else []
+    before, outside_before = contents(workspace), [contents(each) for each in outside]
     code = start_agent(folder, starts_in, f'{day_of_the_run()}Follow the routine written in this file: {routine}\n\n{tools}The PO says:\n{text_of(field(definition, "prompt"))}\n', agent)
 
     facts = [Fact('the agent ran to its end', code == 0, f'exit code {code}, and what it printed is in {folder}')]
@@ -688,6 +696,8 @@ def invoke_scenario(scenario, folder, agent):
     changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
     facts += [Fact('the workspace is byte for byte as it was', not changed, ', '.join(changed)) if truthy(field(fact, 'unchanged'))
               else check(fact, workspace) for fact in as_list(field(definition, 'expect'))]
+    facts += [Fact(f'the folder {os.path.basename(each)}, beside the workspace, is byte for byte as it was', contents(each) == held, 'it changed')
+              for each, held in zip(outside, outside_before)]
     outside = subprocess.run(['git', '-C', workspace, 'status', '--porcelain', '--untracked-files=all', 'register'],
                              stdout=subprocess.PIPE).stdout.decode('utf-8', 'replace').splitlines()
     facts.append(Fact('the register holds only what the register tool committed', not outside, '; '.join(outside)))

@@ -2097,6 +2097,20 @@ class RunnerTests(ScenarioTestCase):
         self.assertIn(f'  FAIL  {checked}', halfway)
         self.assertIn('0 passed, 2 failed', run.stdout)
 
+    def test_the_scenarios_of_the_older_notes_start_with_some_to_take_in_and_a_folder_beside_the_workspace_must_stay_as_it_was(self):
+        run = self.run_agent(fake_agent(), 'wiki-older-notes', 'wiki-older-wiki')
+
+        notes, wiki = run.stdout.split('wiki-older-wiki\n')
+        checked = '  ok    what the register tool prints for wiki check has a line containing "Nothing to correct."'
+        self.assertIn(checked, notes)
+        self.assertIn('  FAIL  what the register tool prints for wiki older has a line containing "7 taken in, 1 left"', notes)
+        self.assertIn(checked, wiki)
+        self.assertIn('  FAIL  file raw/older/team-wiki/CLAUDE.md has a line containing', wiki)
+        self.assertIn('  ok    the folder team wiki, beside the workspace, is byte for byte as it was', wiki)
+
+        run = self.run_agent(fake_agent('-Note', '../../team wiki/mine.md'), 'wiki-older-wiki')
+        self.assertIn('  FAIL  the folder team wiki, beside the workspace, is byte for byte as it was', run.stdout)
+
     def test_the_wiki_the_weekly_check_starts_from_has_one_broken_link_and_every_statement_the_check_must_keep(self):
         run = self.run_agent(fake_agent(), 'wiki-weekly-check')
 

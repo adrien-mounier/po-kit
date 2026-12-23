@@ -221,8 +221,9 @@ class Search:
         return [f'{name}: {", ".join(found)}'] if found else []
 
 
-def in_project_folders(listed, found, exported):
-    """Where the old notes of the PO's project folders say it, and what was not searched there, one line each. They are only read."""
+def notes_of_project_folders(listed, exported):
+    """The PO's project folders, each with the files of its documentation/, by their path, as text_in gives them, and whether all
+    could be read in time. They are only read."""
     def look(folder, notes, ended):
         try:
             os.listdir(folder)
@@ -243,10 +244,18 @@ def in_project_folders(listed, found, exported):
         thread = threading.Thread(target=look, args=(folder, notes, ended), daemon=True)
         thread.start()
         looking.append((folder, notes, ended, thread))
-    places, until = [], time.monotonic() + PATIENCE
+    found, until = [], time.monotonic() + PATIENCE
     for folder, notes, ended, thread in looking:
         thread.join(max(0, until - time.monotonic()))
-        whole, read = not thread.is_alive() and ended == [None], sorted(notes, key=lambda note: note[0])
+        whole = not thread.is_alive() and ended == [None]
+        found.append((folder, sorted(notes, key=lambda note: note[0]), whole))
+    return found
+
+
+def in_project_folders(listed, found, exported):
+    """Where the old notes of the PO's project folders say it, and what was not searched there, one line each."""
+    places = []
+    for folder, read, whole in notes_of_project_folders(listed, exported):
         places += [place for name, held in read for place in found.lines(name, held[1] if held else '')]
         if unread := sum(held is None for _, held in read):
             places.append(f'{folder.as_posix()}/documentation: {unread} file(s) not searched, being no text')

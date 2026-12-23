@@ -1,0 +1,17 @@
+{
+  "tour": false,
+  "questions": {
+    "working_hours": {
+      "state": "answered",
+      "on": "2026-01-05"
+    },
+    "backup": {
+      "state": "declined",
+      "on": "2026-01-05"
+    },
+    "tools": {
+      "state": "declined",
+      "on": "2026-01-05"
+    }
+  }
+}

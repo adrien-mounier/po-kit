@@ -26,6 +26,10 @@ _Avoid_: check (which is the register's), audit, health check, lint
 A note, a document or the full copy of a mail, a chat message or a ticket, from which the wiki's pages are built. It is kept as it was received and never rewritten, but for what the PO has forgotten; a copied message opens with a short dated note saying who said it and why it is kept. Each page names the raw sources it rests on, and when a page and its raw source differ, the raw source is right.
 _Avoid_: working note, input, reference
 
+**Older note**:
+A note filed before the workspace had a wiki, or a file of an **older wiki**, one the PO kept before and names the folder of. It enters the wiki by small batches, on the PO's word, the most recent first; until then it waits, and is no item left halfway. It says how things stood on its day: a later source and the PO's own word win over it, and nothing of it goes to the register.
+_Avoid_: archive, history, import, migration
+
 **Forget**:
 To take something the PO said or handed over out of the wiki and out of its raw sources, for good, after their yes to exactly what goes. The history, the backups made before and the register keep it: the agent says so, and offers to correct the records. The log says that something was removed, never what.
 _Avoid_: delete, erase, archive
