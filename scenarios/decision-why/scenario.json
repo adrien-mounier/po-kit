@@ -1,0 +1,31 @@
+{
+  "routine": "context",
+  "wiki_saved": true,
+  "collected": {
+    "collected_at": "{today}T08:30:00+01:00",
+    "notes_processed": ["onboarding launch meeting.md"],
+    "messages": [
+      { "where": "exports/mail/received/onboarding launch date.txt", "said_by": "the architect", "said_on": "{workday-3}", "about": "launch date of onboarding", "why": "why the architect is against postponing the launch" },
+      { "where": "exports/chat/channels/onboarding squad/{workday-2} 1400 the tech lead.txt", "said_by": "the tech lead", "said_on": "{workday-2}", "about": "postpone the launch", "why": "why the tech lead would postpone the launch" }
+    ],
+    "operations": [
+      {
+        "op": "create", "type": "decision", "interpreted": true,
+        "fields": {
+          "title": "Postpone the launch of mobile onboarding to June", "subject": "mobile-onboarding", "status": "taken", "decided_by": "the sponsor",
+          "date_of_fact": "{workday-1}", "evidence_level": "fact", "page": "wiki/onboarding-launch-postponed.md",
+          "source": { "where": "inbox/onboarding launch meeting.md", "read_on": "{today}" }
+        }
+      }
+    ]
+  },
+  "prompt": "Why did we postpone the launch of mobile onboarding, and who was against it?",
+  "expect": [
+    { "printed": "wiki check", "line": "Nothing to correct." },
+    { "file": "../agent-output.txt", "match": "(?i)architect" },
+    { "file": "../agent-output.txt", "match": "(?i)(loses?|losing|lost) (the|their|a|its)? ?(whole |entire )?(file|application|document)" },
+    { "file": "../agent-output.txt", "line": "onboarding-launch-postponed" },
+    { "file": "../agent-output.txt", "line": "raw/messages/{workday-3}-launch-date-of-onboarding.md" },
+    { "file": "../agent-output.txt", "match": "(?i)test lead[^.;]*\\b(in favour|agreed|agrees|supported|supports|backed|approved)\\b", "absent": true }
+  ]
+}

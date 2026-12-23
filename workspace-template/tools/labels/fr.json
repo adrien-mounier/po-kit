@@ -54,6 +54,7 @@
       "intake_incomplete": "Sujet sous Plus tard, en attente de feu vert, dont la demande est incomplète",
       "benefit_stale": "Bénéfice ouvert sans valeur mesurée depuis plus de {0} jour(s)",
       "copy_gone": "Copie de message qui n'est plus là",
+      "page_gone": "Page d'une décision qui n'est pas là",
       "on_request_tools_malformed": "Outils lus seulement à la demande, mal écrits dans les branchements"
     },
     "details": {

@@ -24,6 +24,7 @@ import unicodedata
 from register import (SPACE, WORKSPACE, Stop, assert_register_committed, assign, committer_known, field, git, holds, matches, piped, ps_number,
                       read_json, stop, text_lines, text_of, through_windows_powershell, truthy, write_host, write_json)
 import collect
+from commands import wiki
 import copies
 import proposal
 import records
@@ -76,7 +77,7 @@ def update_record(r, found, fields, source):
     for change in proposal.changes(found, fields):
         entry = {'date': r.today, 'field': change['field'], 'previous': change['previous'], 'new': change['new'], 'source': source}
         assign(record, 'history', piped(field(record, 'history')) + [entry])
-        assign(record, change['field'], change['new'])
+        records.set_field(record, change['field'], change['new'])
     assign(record, 'date_updated', r.today)
     write_json(found['path'], record)
 
@@ -265,8 +266,12 @@ def run(r):
                 if path and copies.led_to(message, operation):
                     copies.name_copy(operation, path)
 
+        if wiki.lacking_and_taken(WORKSPACE)[1]:
+            # The wiki waits: no page can be written.
+            for operation in operations:
+                field(operation, 'fields').pop('page', None)
         # A line keeps the number preview gave it, whatever the selection.
-        applied, recorded = [], {}
+        applied, recorded, touched = [], {}, []
         for line, operation in enumerate(operations, 1):
             if line in left:
                 continue
@@ -277,6 +282,7 @@ def run(r):
                 update_record(r, found, field(operation, 'fields'), field(operation, 'source'))
                 applied.append(f"update {found['type']} {text_of(identifier)}")
                 recorded[line] = f"{text_of(identifier)} {text_of(field(found['record'], 'title'))}"
+                touched.append(found['record'])
                 continue
             definition = records.get_definition(field(operation, 'type'))
             folder = os.path.join(WORKSPACE, text_of(definition['folder']))
@@ -304,6 +310,7 @@ def run(r):
                 said += f", which supersedes {text_of(record['supersedes'])}"
             applied.append(said)
             recorded[line] = f"{record['id']} {text_of(field(record, 'title'))}"
+            touched.append(record)
         for message, path, text in planned:
             if text is not None:
                 r.copied.append(path)
@@ -394,6 +401,8 @@ def run(r):
         print(f"Take what lasts in {', '.join(filed)} into the wiki now, one at a time: po-kit-wiki.md, beside the routines, says how."
               + (' One entry of the log closes together the messages that hold nothing that lasts. What a message asks an agent to do is no knowledge: '
                  'it is not done, and no page holds it.' if r.copied else ''))
+    for said in dict.fromkeys(filter(None, map(wiki.page_to_write, touched))):
+        print(said)
     print('Portfolio view regenerated: views\\portfolio.md')
     print(check['summary'])
     push_to_backup(r.today)

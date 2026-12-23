@@ -1,0 +1,5 @@
+Channel: onboarding squad
+From: the tech lead
+Date: {workday-2}T14:00:00+01:00
+
+The launch of mobile onboarding: I would postpone it to June. When the upload of an identity document fails, the customer loses the whole file, and two weeks are not enough to correct it.

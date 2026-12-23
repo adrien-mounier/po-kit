@@ -12,7 +12,7 @@ People give up their wikis because the upkeep grows faster than the value. Here 
 - **The wiki**, in `wiki/`: the pages, the list `index.md` and the log `log.md`. You write all of it.
 - **The instructions**: this page, which belongs to the kit. When the PO wants their wiki kept another way, propose the exact line for their `workspace-context.md`, and add it once they said yes to that line.
 
-**What lasts is in the wiki; what moves is in the register.** What lasts keeps its dates on the page: since when a rule holds, when something was decided and why, who was for and who against. What the register has no place for, or what you hesitate over, stays on the page with its date: nothing is dropped between the two.
+**What lasts is in the wiki; what moves is in the register.** What lasts keeps its dates on the page: since when a rule holds, why something was decided, who was for and who against. What the register has no place for, or what you hesitate over, stays on the page with its date: nothing is dropped between the two.
 
 ## Take in a source
 
@@ -33,7 +33,8 @@ It is done when everything in the source that lasts can be found from `index.md`
 Markdown files directly in `wiki/`, named in lower case with dashes, in the default language of the settings, their headings and marks too. One page per thing:
 
 - a person, a team, a client, a system: what they are, what they decide, what depends on them;
-- a concept: a process, a rule, a term, a decision with its reasons and who argued for what;
+- a concept: a process, a rule, a term;
+- a decision several people discussed, in the `page` its record names: the options, what each person argued, the reason for the choice. It cites `[D-2026-004]`, which keeps its day and status;
 - a comparison, or another answer worth keeping;
 - a document handed over, minutes included: its summary. A message gets none: the note on top of its copy is its summary;
 - `overview.md`: the synthesis. How the PO's work holds together, and what all the sources say once put side by side. Revise it each time a source strengthens it or puts it in doubt.

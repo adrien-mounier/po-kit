@@ -54,6 +54,7 @@
       "intake_incomplete": "Subject under Later, pending, with an incomplete intake",
       "benefit_stale": "Open benefit without a measured value for more than {0} day(s)",
       "copy_gone": "Copy of a message that is no longer there",
+      "page_gone": "Page of a decision that is not there",
       "on_request_tools_malformed": "Tools read only on request, badly written in the connections"
     },
     "details": {

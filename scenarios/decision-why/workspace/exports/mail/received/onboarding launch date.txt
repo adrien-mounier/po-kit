@@ -1,0 +1,11 @@
+From: the architect <architect@example.com>
+To: the PO <po@example.com>
+Date: {workday-3}T10:20:00+01:00
+Subject: Launch date of mobile onboarding
+
+Hello,
+
+I am against postponing the launch of mobile onboarding. The test environment is ours until the end of the quarter only: after that we wait three months for another one.
+
+Regards,
+The architect

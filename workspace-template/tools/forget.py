@@ -191,8 +191,8 @@ class Search:
         self.others = list(dict.fromkeys(self.others))
         self.records, self.histories = [], []
         for record in every_record():
-            now = {name: value for name, value in record.items() if name.casefold() != 'history'}
-            # The copy of a message that a source names says nothing of what was in it.
+            # The page of a decision, and the copy of a message that a source names, say nothing of what is in them.
+            now = {name: value for name, value in record.items() if name.casefold() not in ('history', 'page')}
             if self.tells('\n'.join(text for text in texts(now) if not is_copied_message(text))):
                 self.records.append(text_of(field(record, 'id')))
             elif self.tells('\n'.join(text for text in texts(field(record, 'history')) if not is_copied_message(text))):
