@@ -13,7 +13,8 @@
     wiki forget  shows what the PO takes back, by the request state/forget.json, and writes nothing; followed by the
                  fingerprint it printed, takes it out of the raw sources for good (tools/forget.py).
     wiki older   says how many notes filed before the wiki are left to take in, and gives the next ones; followed by the
-                 folder of an older wiki, copies its text among the raw sources and gives its first ones (tools/older.py).
+                 folder of an older wiki, copies its text among the raw sources and gives its first ones; followed by
+                 count, only counts (tools/older.py).
 
 What the two folders hold, and what does not hold together, is in tools/wiki_folders.py, for every program that reads them.
 """
@@ -94,9 +95,11 @@ def run(r):
     if r.arguments[:1] == ['forget'] and len(r.arguments) < 3:
         from forget import forget
         return forget(r, *r.arguments[1:])
-    if r.arguments[:1] == ['older'] and len(r.arguments) < 3:
+    given = r.arguments[1:]
+    counting = given[-1:] == ['count']  # An older wiki in a folder of that name is given as ./count.
+    if r.arguments[:1] == ['older'] and len(given) - counting < 2:
         from older import older
-        return older(r, *r.arguments[1:])
+        return older(r, *given[:len(given) - counting], counting=counting)
     if r.arguments != ['save']:
-        stop('wiki takes save, check, forget, alone or with the fingerprint it printed, or older, alone or with the folder of an older wiki. Nothing was done.')
+        stop('wiki takes save, check, forget, alone or with the fingerprint it printed, or older, alone or with the folder of an older wiki, and count to only count. Nothing was done.')
     report(save(r.settings))

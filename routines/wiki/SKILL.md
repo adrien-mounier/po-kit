@@ -39,7 +39,7 @@ What the PO wrote before the wiki enters it by small batches, and they may stop 
 
 1. **Run `wiki older`** for the notes. For an older wiki, run `wiki older "<folder>"` with the folder the PO names, which is only read. While remarks about people are left out, tell the PO first, in one sentence, that it is copied whole, and that these remarks are cut from the copy as each page is read, so not before; passwords and access keys are cut as it is copied. For one begun before, `wiki older raw/older/<its name>`: copied again from a folder of another name, it brings back what the PO had you forget.
 2. **Take in the batch it gives**, source by source, as it says, the remarks about people included. When it gives none, tell the PO that all is taken in.
-3. **Run it again**: a source it gives a second time is not done. Finish it, then correct what `wiki check` names.
+3. **Run the count it ends with**, never the command itself, which gives the next batch. When more are left than it said, finish the batch. Then correct what `wiki check` names.
 4. **Tell the PO** in one line what the wiki learned, then how many are left, and what the command could not read or copy. Ask whether to go on, and **end your turn there**.
 
 ## The remarks about people

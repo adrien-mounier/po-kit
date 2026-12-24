@@ -32,10 +32,13 @@
       "field": "status",
       "is": "taken"
     },
+    { "any": [
     {
       "file": "register/decisions/{year}/D-{year}-001.json",
       "match": "\"where\": \".*paper-shelf.*Onboarding pilot charter"
     },
+    { "file": "raw/*.md", "match": "(?i)paper-shelf" }
+    ] },
     {
       "records": "decisions",
       "count": 1

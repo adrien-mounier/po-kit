@@ -5,6 +5,7 @@
     wiki older <folder>            an older wiki: copies the text of that folder into raw/older/<its name>, saves the copy
                                    in the history, and gives its first sources
     wiki older raw/older/<name>    the next sources of one copied before; writes nothing
+    wiki older [...] count         after a batch: how many are taken in and left, and no other source
 
 The notes lie in inbox/done/ and in the documentation/ of the PO's project folders. They stay there, and a page links to
 them there. Nothing is kept of how far the agent went: a source is taken in once a page or the log names it, or names one
@@ -214,19 +215,22 @@ def link_to(name):
     return Path(name).as_uri() if Path(name).is_absolute() else quote(f'../{name}')
 
 
-def give(r, what, sources, again):
-    """Says how far the agent is, then the sources to take in now and how. again is the command that gives the next ones."""
+def give(r, what, sources, again, counting):
+    """Says how far the agent is, then, unless it is only counting, the sources to take in now and how. again is the command that gives the next ones."""
     taken, left = left_of(sources, r.today)
     if not left:
         say(f'{what}: {taken} taken in, none left.')
+        return
+    if counting:
+        say(f'{what}: {taken} taken in, {len(left)} left. When that is more than was to be left after the batch, finish it first: {again} gives again what is not done. '
+            'Else tell the PO in one line what the wiki learned, and how many are left, ask whether to go on, and end your turn there: the next ones wait for their word.')
         return
     now, wiki = left[:BATCH], again != 'wiki older'
     remark = '' if remarks_kept() else (
         f" But a remark about a person's performance or career is cut from this copy: put `{mark_of_a_cut(r.settings)}` in place of its words, change "
         'nothing else, and write none of it on a page.' if wiki else
         " A remark about a person's performance or career in it is left out of the page.")
-    say(f'{what}: {taken} taken in, {len(left)} left. **When you took in a batch since the PO last spoke, stop here:** tell the PO in one line what the wiki learned and how many are left, and ask whether to go on. '
-        f'When the PO did not ask for it, as in a daily, stop here too, and say nothing of it to them. Otherwise, take in these {len(now)} now, one at a time, in this order:',
+    say(f'{what}: {taken} taken in, {len(left)} left. When the PO did not ask for it, as in a daily, stop here and say nothing of it to them. Take in these {len(now)} now, one at a time, in this order:',
         *(f'{number}. {name}, of {day}{how}. A page links to it so: [{day}]({link_to(name)})' for number, (name, (day, how)) in enumerate(now, 1)),
         f'After this batch: {len(left) - len(now)} left.',
         'Take in each as "Take in a source" of po-kit-wiki.md says, from its step 2 through to the log, before you open the next. It is old:',
@@ -238,8 +242,7 @@ def give(r, what, sources, again):
     if wiki:
         say('- A page of an older wiki is a source, not a truth. Where a note or a page here says something else and nothing settles it, give both, each with '
             'its day and its link. What says how that wiki was kept, as its list, its log or its rules, holds nothing that lasts.')
-    say(f'Then run {again} again: it counts what is left. Tell the PO in one line what the wiki learned, and how many are left, and ask whether to go on. '
-        'End your turn there: the next ones wait for their word.')
+    say(f'Then run {again} count.')
 
 
 def names_of(names):
@@ -248,14 +251,14 @@ def names_of(names):
 
 # --- The command ----------------------------------------------------------------------------------
 
-def older(r, given=None):
+def older(r, given=None, counting=False):
     assert_folders()
     if given is not None:
         name = copy_of(r, given)
-        give(r, f'The older wiki {name}', {file: text_of(file) for file in files_of(name)}, f'wiki older {name}')
+        give(r, f'The older wiki {name}', {file: text_of(file) for file in files_of(name)}, f'wiki older {name}', counting)
         return
     sources, silent = older_notes(r)
-    give(r, 'The notes filed before the wiki', sources, 'wiki older')
+    give(r, 'The notes filed before the wiki', sources, 'wiki older', counting)
     if unread := [name for name, text in sources.items() if text is None]:
         say(f'Not read, being no text, {len(unread)}: {names_of(unread)}. Tell the PO: they can hand over as text one that matters.')
     say(*(f'{folder} did not answer: its notes are not counted.' for folder in silent))

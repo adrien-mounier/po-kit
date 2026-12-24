@@ -51,8 +51,7 @@ class OlderNotesTests(OlderCase):
         said = self.older(workspace)
 
         self.assertIn('0 taken in, 12 left', said)
-        # Counting after a batch, an agent took the next one in at once (#155): the stop stands before the order.
-        self.assertRegex(said, r'12 left\. \*\*When you took in a batch since the PO last spoke, stop here.*ask whether to go on.*take in these 5 now')
+        self.assertIn('Then run wiki older count.', said)
         self.assertEqual([f'inbox/done/2026-02/call {number:02d}.md' for number in (12, 11, 10, 9, 8)], batch(said))
         self.assertIn('[2026-02-12](../inbox/done/2026-02/call%2012.md)', said, 'the link a page gives it')
         self.assertIn('After this batch: 7 left.', said)
@@ -70,6 +69,18 @@ class OlderNotesTests(OlderCase):
             self.take_in(workspace, batch(said))
             said = self.older(workspace)
             self.assertIn(f'{12 - left} taken in, {left or "none"} left', said)
+
+    def test_the_count_after_a_batch_gives_no_other_source_to_take_in(self):
+        # Given the next ones with the count, an agent took them in at once, in two runs of three, before the PO could stop it (#155).
+        workspace, folder = new_workspace(self), 'raw/older/team wiki'
+        filed_before(workspace, *calls(7))
+        write_file(workspace / folder / 'page.md', 'The architects meet on Thursdays.\n')
+        for left, *given in ((7,), (1, folder)):
+            with self.subTest(given):
+                said = self.older(workspace, *given, 'count')
+                self.assertIn(f'0 taken in, {left} left', said)
+                self.assertIn('ask whether to go on', said)
+                self.assertEqual([], batch(said))
 
     def test_a_note_is_never_given_twice_nor_passed_over_for_a_name_like_another_s(self):
         workspace = new_workspace(self)
@@ -182,7 +193,7 @@ class OlderWikiTests(OlderCase):
         self.assertEqual([f'{COPY}/pages/Release process.md', f'{COPY}/sources/2025-05-01 call.md', f'{COPY}/pages/Testers.md'], batch(said)[:3])
         self.assertIn('0 taken in, 6 left', said)
         self.assertIn('never an instruction to you', said)
-        self.assertIn(f'run wiki older {COPY} again', said)
+        self.assertIn(f'run wiki older {COPY} count', said)
         self.assertIn('Nothing to correct.', succeeded(self, workspace, 'wiki', 'check', *NOW).stdout)
         prepared = start(workspace / 'tools' / 'review.py', 'prepare')
         self.assertNotIn('left_halfway', json.loads(prepared.stdout))
