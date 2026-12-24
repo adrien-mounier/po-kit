@@ -605,8 +605,8 @@ def text_before(name, since):
 
 def entries_lost(since):
     """The entries that the log lost since a commit, in one line and the command that puts them back; none while the PO takes
-    something back, which goes from the log too."""
-    entries = lambda text: Counter(re.findall(r'(?m)^## .*?(?=[ \t\r]*$)', text))
+    something back, which goes from the log too. One that no program could read is no loss: entries_unread has it written again."""
+    entries = lambda text: Counter(re.findall(rf'(?m)^## \[{DAY}\] *\w.*?(?=[ \t\r]*$)', text))
     lost = (entries(text_before(LOG, since)) - entries(page_text(LOG) if (WORKSPACE / LOG).exists() else '')).total()
     if not lost or (WORKSPACE / REQUEST).exists():
         return []

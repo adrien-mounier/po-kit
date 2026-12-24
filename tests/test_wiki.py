@@ -306,6 +306,11 @@ class WikiCheckTests(unittest.TestCase):
                 write_file(log, f'{whole}\n{line}\n')
                 fault, = self.faults(workspace)
                 self.assertRegex(fault, r'^wiki/log\.md: 1 of its entries .* `## \[2026-04-02\] source \| <title>`.*po-kit-wiki\.md')
+        # The save keeps such an entry, and the one that replaces it is no loss: told to put the old one back, an agent wrote it three times.
+        write_file(log, f'{whole}\n## 2026-04-02 source | Badges\n')
+        succeeded(self, workspace, 'wiki', 'save')
+        write_file(log, f'{whole}\n## [2026-04-02] source | Badges\n')
+        self.assertEqual([], self.faults(workspace))
         write_file(log, f'{whole}Read: raw/2026-04-01-access-delay.md\n- the mail of 2026-04-01\n\n## [2026-04-02] réponse | Badges\nChanged: overview.md\n')
         self.assertEqual([], self.faults(workspace))
 
