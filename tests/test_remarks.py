@@ -201,6 +201,12 @@ class OlderWikiTests(RemarkCase):
         write_file(self.workspace / self.COPIED, text)
         return po(self.workspace, 'wiki', 'save', '-Now', NOW)
 
+    def test_the_agent_is_given_the_mark_in_the_language_of_the_workspace(self):
+        edit_json(self.workspace / 'settings.json', lambda settings: settings['languages'].update(default='fr'))
+        self.assertIn(f'`{CUT_FR}` in place of its words', self.older(self.COPIED.rpartition('/')[0]))
+        write_file(self.workspace / 'wiki/chef.md', f'# Le chef\n\nDate : 2026-04-01\n\n[priv\u00e9 : le chef ; seulement quand le PO le demande] {SAID}.\n')
+        self.assertIn(CUT_FR, po(self.workspace, 'wiki', 'save', '-Now', NOW).stdout)
+
     def test_the_cut_of_a_remark_is_saved_and_stays_and_the_folder_of_the_po_is_not_touched(self):
         self.assertIn(f'`{CUT}` in place of its words', self.copied)
         for mark in (CUT, CUT_FR):

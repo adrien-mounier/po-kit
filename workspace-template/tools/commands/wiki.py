@@ -34,6 +34,7 @@ link, is neither read, nor saved, nor deleted.
 import bisect
 from collections import Counter
 from datetime import date, timedelta
+import functools
 import os
 from pathlib import Path
 import posixpath
@@ -44,7 +45,7 @@ import unicodedata
 from urllib.parse import unquote
 
 from machine import git as git_in, is_link, put_in_place, remove
-from register import WORKSPACE, Stop, field, git, is_iso_date, read_all_text, say, stop, text_of, trim, write_text
+from register import WORKSPACE, Stop, field, git, is_iso_date, ps_format, read_all_text, say, stop, text_of, trim, write_text
 
 MARK = '.po-kit'
 MARKED = "The PO Kit made this folder. Leave this file: without it, the kit takes the folder for somebody else's.\n"
@@ -61,11 +62,6 @@ SMALL_WORDS = set('a an and by for from in of on the to with au aux d de des du 
 REQUEST = 'state/forget.json'
 # What the commit that does it is called, by which copies.py knows a message the PO had forgotten.
 FORGET = 'Forget what the PO took back'
-# The mark of a remark about a person that the PO's rules keep, on a page or in the note of a copy, then also that of one
-# left out, as the labels of each language write them.
-PRIVATE = re.compile(r'\[(?:private|privé)\s?: [^\[\]\n]+\]', re.I)
-LEFT_OUT = re.compile(r'\[(?:cut: a remark about a person|coupé : une remarque sur une personne)\]', re.I)
-REMARK = re.compile(f'{PRIVATE.pattern}|{LEFT_OUT.pattern}', re.I)
 # The PO's own rules, which the kit does not write.
 RULES = 'workspace-context.md'
 # How a text is told from another file, and read: by its byte order mark, or as UTF-8, or in the encoding of Windows.
@@ -123,7 +119,35 @@ def waiting(taken):
             'Write nothing there. Tell the PO: once they have renamed it, run wiki save, which makes the folders of the wiki.')
 
 
-# --- The remarks about people ---------------------------------------------------------------------
+# --- The marks, and the remarks about people ------------------------------------------------------
+
+@functools.cache
+def marks():
+    """The patterns that find the marks of the wiki, as the labels of each language write them: gap, that of whatever was cut;
+    left_out, that of a remark about a person; private, that of a remark which the PO's rules keep; remark, either of these two."""
+    import views
+    labels = [views.read_json(file.path) for file in views.label_files()]
+    held = r'[^\[\]\n]+\]'
+
+    def opening(label):
+        """What a mark opens with, up to what it holds: the space before a colon is free."""
+        return re.sub(r'(\\ )?:', r'\\s?:', re.escape(text_of(label).partition('{0}')[0]))
+    gap = '|'.join(opening(field(field(each, 'copied_message'), 'cut')) + held for each in labels)
+    left_out = '|'.join(opening(cut_remark(each)) for each in labels)
+    private = '|'.join(opening(field(field(each, 'remarks'), 'private')) + held for each in labels)
+    return SimpleNamespace(gap=re.compile(gap), left_out=re.compile(left_out, re.I), private=re.compile(private, re.I),
+                           remark=re.compile(f'{private}|{left_out}', re.I))
+
+
+def cut_remark(labels):
+    return ps_format(field(field(labels, 'copied_message'), 'cut'), field(field(labels, 'remarks'), 'cut'))
+
+
+def mark_of_a_cut(settings):
+    """What takes the place of a remark about a person left out, in the language of the workspace."""
+    import views
+    return cut_remark(views.get_labels(field(field(settings, 'languages'), 'default')))
+
 
 def remarks_kept():
     """Whether the PO's rules lift the ban on remarks about a person's performance or career: they hold the line of the labels
@@ -134,7 +158,7 @@ def remarks_kept():
         return key(re.sub(r'^\s*(?:[-*+]\s+)?', '', line)).replace('\u2019', "'").strip()
     rules = {plain(text_of(field(field(views.read_json(file.path), 'remarks'), 'rule'))) for file in views.label_files()} - {''}
     path = WORKSPACE / RULES
-    return path.is_file() and any(plain(line) in rules for line in read_all_text(path).splitlines())
+    return path.is_file() and any(plain(line) in rules for line in page_text(RULES).splitlines())
 
 
 def holds_remark(value):
@@ -142,14 +166,14 @@ def holds_remark(value):
     and enters neither the register nor a text."""
     if isinstance(value, (dict, list)):
         return any(map(holds_remark, value.values() if isinstance(value, dict) else value))
-    return isinstance(value, str) and bool(REMARK.search(value))
+    return isinstance(value, str) and bool(marks().remark.search(value))
 
 
 def remarks_added(names):
     """The pages among these files that hold marked remarks, when they hold more of them than at the last save."""
     names = [name for name in names if name.casefold().endswith('.md')]
-    now = {name: len(PRIVATE.findall(page_text(name))) for name in names if (WORKSPACE / name).is_file()}
-    if sum(now.values()) <= sum(len(PRIVATE.findall(text_before(name, 'HEAD'))) for name in names):
+    now = {name: len(marks().private.findall(page_text(name))) for name in names if (WORKSPACE / name).is_file()}
+    if sum(now.values()) <= sum(len(marks().private.findall(text_before(name, 'HEAD'))) for name in names):
         return []
     return [name for name, held in now.items() if held]
 
@@ -291,7 +315,7 @@ def commit(message, names):
         stop(*failed.lines, 'Nothing was saved in the history. What was written is still in raw/ and wiki/: correct the cause, then run wiki save again.')
 
 
-def save():
+def save(settings):
     """Saves the two folders, and gives the commit they were in before."""
     since = ''.join(git('rev-parse', 'HEAD'))
     made, taken = give_folders(WORKSPACE)
@@ -312,7 +336,7 @@ def save():
     marked = [] if remarks_kept() else remarks_added(changed['wiki'])
     if marked:
         stop(f"Nothing was saved. The PO's rules do not keep remarks about a person's performance or career, and there is a new one in {', '.join(marked)}. "
-             'Take it out of the page and, when its raw source is not saved yet, put there in its place the mark that rule 4 of AGENTS.md gives, then run wiki save again.')
+             f'Take it out of the page and, when its raw source is not saved yet, put there {mark_of_a_cut(settings)} in its place, then run wiki save again.')
     cut = [name for name, happened in changed['raw'].items() if happened == 'M']  # rewritten lets no other change pass.
     sources, pages = map(len, changed.values())
     commit(f'Save the wiki: {sources} raw source(s), {pages} file(s) of the wiki', [name for names in changed.values() for name in names])
@@ -359,7 +383,7 @@ def is_remark_cut(name):
         held = decoded(data)
         return (held[1] if held else data.decode('utf-8', 'surrogateescape')).replace('\r\n', '\n').rstrip('\n')
 
-    return name.startswith(f'{OLDER}/') and is_cut_from(plain(data_before(name)), plain(data_of(name)), LEFT_OUT)
+    return name.startswith(f'{OLDER}/') and is_cut_from(plain(data_before(name)), plain(data_of(name)), marks().left_out)
 
 
 def is_cut_from(whole, cut, mark):
@@ -685,7 +709,7 @@ def statements_gone(since):
     for text in before.values():
         for block in re.split(r'\n\s*\n|\n(?=\s*(?:[-*+|]|#+|\d+[.)])\s)', plain(text)):
             # A remark about a person is shown only in an answer to the PO.
-            if not re.match(r'\s*(#|\W*date\b)', block, re.I) and not PRIVATE.search(block):
+            if not re.match(r'\s*(#|\W*date\b)', block, re.I) and not marks().private.search(block):
                 gone += [' '.join(sentence.split()).strip('-*. ') for sentence in re.split(r'(?<=[.!?])\s+', block)
                          if len(words(sentence).split()) > 3 and not any(f' {words(sentence)} ' in page for page in now)]
     return list(dict.fromkeys(gone))
@@ -781,4 +805,4 @@ def run(r):
         return older(r, *r.arguments[1:])
     if r.arguments != ['save']:
         stop('wiki takes save, check, forget, alone or with the fingerprint it printed, or older, alone or with the folder of an older wiki. Nothing was done.')
-    report(save())
+    report(save(r.settings))

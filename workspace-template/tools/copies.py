@@ -48,8 +48,6 @@ DEFINITION = {'type': 'object', 'fields': {
     'cut': {'type': 'list', 'items': {'type': 'object', 'fields': {'after': NEEDED, 'until': TEXT, 'what': TEXT, 'person': TEXT}}}}}
 # What stands between the note and the text.
 RULE = '\n---\n\n'
-# A gap, as the labels of each language write it.
-GAP = re.compile(r'\[(?:cut:|coupé :) [^\[\]\n]+\]')
 # The words that announce a password, a code or a key, and what may stand between one and its value: the bold or the tags that end there.
 A_CODE = r'''\b(?:pass[ -]?(?:word|code|phrase)s?|passwd|pwd|pins?|access codes?|mots? de passe|mdp|codes? d['’]acc[èe]s)\b'''
 A_KEY = (r'''\b(?:(?:api|access|secret|private)[ _-]?keys?|(?:access|api|bearer)[ _-]tokens?|cl[ée]s? (?:d['’]acc[èe]s|api|secr[èe]tes?)|'''
@@ -196,7 +194,8 @@ def holds_secret(value):
 
 def same_message(one, other):
     """Whether two texts are one message, but for what was cut from either."""
-    return one == other or wiki.is_cut_from(one, other, GAP) or wiki.is_cut_from(other, one, GAP)
+    gap = wiki.marks().gap
+    return one == other or wiki.is_cut_from(one, other, gap) or wiki.is_cut_from(other, one, gap)
 
 
 # --- What the agent asks --------------------------------------------------------------------------
