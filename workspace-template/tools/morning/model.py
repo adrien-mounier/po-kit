@@ -18,7 +18,10 @@ import sys
 import tempfile
 from meetings import find_occurrence
 
-sys.path.append(str(Path(__file__).resolve().parents[1]))
+# tools/booked.py and tools/time_zone.py are one folder up.
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.append(str(Path(__file__).resolve().parents[1]))
+import booked
 from time_zone import po_time
 
 VERSION = 1
@@ -88,10 +91,12 @@ def git(workspace: Path, *args):
 
 
 def calendar_snapshot(workspace: Path):
-    """The calendar snapshot as the day page reads it: a time the calendar gives in another time zone is the PO's own."""
+    """The calendar snapshot as the day page reads it: without what the agent booked, and a time the calendar gives in
+    another time zone is the PO's own."""
     calendar = read(workspace / "state/calendar.json") or {}
+    calendar["meetings"] = booked.others(calendar.get("meetings") or [], booked.kept(workspace).get("bookings"))
     zone = read(workspace / "settings.json", {}).get("timezone") or ""
-    for meeting in calendar.get("meetings", []):
+    for meeting in calendar["meetings"]:
         for part in ("start", "end"):
             try:
                 given = timestamp(meeting.get(part))
@@ -281,7 +286,7 @@ def validate_plan(candidate, known, date, calendar=None, settings=None):
             # A skipped meeting gone from the calendar was declined by the PO (#58).
             declined = skipped and matching is None
             if not declined and (not matching or matching["start"][11:16] != value["start"] or matching["end"][11:16] != value["end"]):
-                raise ValueError("A planned meeting must match a calendar meeting read for this day; refresh or resolve it before agreeing the plan.")
+                raise ValueError("A planned meeting must match a calendar meeting read for this day; refresh or resolve it before agreeing the plan. It is not one when you booked it: a session you booked is a task block.")
         checked.append(value)
     if not any(b["kind"] == "break" for b in checked) or not any(b["kind"] == "buffer" for b in checked):
         raise ValueError("Include the protected break and buffer blocks when agreeing the day.")
@@ -290,8 +295,12 @@ def validate_plan(candidate, known, date, calendar=None, settings=None):
 
 
 def preview(workspace: Path, candidate, at):
+    held = booked.kept(workspace)
     checked = validate_plan(candidate, records(workspace), timestamp(at).date().isoformat(),
                             calendar_snapshot(workspace), read(workspace / "settings.json", {}))
+    # A session agreed on an earlier day for this one: the plan is asked to hold it, under its name.
+    ahead = [each for each in held.get("ahead", []) if each["start"].startswith(checked["date"]) and
+             not any(b["id"] == each["block"] or b["title"] == each["title"] for b in checked["blocks"])]
     existing = read(workspace / PLAN)
     progress = read(workspace / PROGRESS, {"events": []})
     reset = [b["id"] for b in checked["blocks"] if any(
@@ -299,7 +308,8 @@ def preview(workspace: Path, candidate, at):
         for e in progress["events"])]
     return {"candidate": checked, "candidate_hash": digest(checked),
             "expected_plan": file_digest(workspace / PLAN), "replan": bool(existing and existing.get("date") == checked["date"]),
-            "changed_scope_ids": reset, "applied": False}
+            "changed_scope_ids": reset, "applied": False,
+            **({"agreed_ahead": ahead, "say": "The PO agreed these sessions for today on an earlier day: put each in the plan, with its name as the block ID, or ask the PO."} if ahead else {})}
 
 
 def commit_files(workspace, values, message):

@@ -100,7 +100,7 @@ class Utf8OutputTests(unittest.TestCase):
     def test_the_day_plan_tool_prints_a_block_whole_and_names_whole_the_file_it_cannot_read(self):
         candidate = self.ws.parent / 'plan.json'
         write(candidate, {'date': TODAY, 'start': '09:00', 'end': '17:00', 'blocks': [
-            {'id': 'demo', 'kind': 'task', 'start': '09:00', 'end': '10:00', 'title': TITLE, 'success': 'The demo is ready.'},
+            {'id': 'demo', 'kind': 'task', 'start': '10:00', 'end': '11:00', 'title': TITLE, 'success': 'The demo is ready.'},
             {'id': 'lunch', 'kind': 'break', 'start': '12:00', 'end': '13:00', 'title': 'Lunch'},
             {'id': 'margin', 'kind': 'buffer', 'start': '16:00', 'end': '17:00', 'title': 'Margin'}]})
 

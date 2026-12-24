@@ -3,8 +3,8 @@ meetings it holds, the notes for the morning page, the open questions and the ba
 Each reader gives what the file holds and what is wrong with it; a file with anything wrong is
 refused whole.
 
-The calendar is read, never written: nothing here creates, changes or cancels an event. It is no
-source of the collect. The morning routine reads the working day before today, today and the next
+Nothing here creates, changes or cancels an event, and what the agent booked is no meeting
+(booked.py). The calendar is no source of the collect. The morning routine reads the working day before today, today and the next
 ten working days into the calendar snapshot, state/calendar.json, in the format the workspace rules
 (AGENTS.md) give. A meeting is accepted or tentative. An all-day absence is one entry per day. A time
 is read in the PO's time zone, whatever offset the calendar gave it.
@@ -15,6 +15,7 @@ import os
 
 from register import (WORKSPACE, compare, each, field, format_timestamp, group_object, is_iso_date, matches, piped, read_json, read_timestamp,
                       sort_object, text_of, trim, truthy, unique, upper_text, workspace_moment)
+import booked
 import copies
 import records
 import views
@@ -31,8 +32,8 @@ def set_field(value, name, new):
 # --- The calendar snapshot ------------------------------------------------------------------------
 
 def calendar_snapshot(r):
-    """The calendar snapshot, its times in the PO's time zone, or None when the calendar is off or
-    was never read."""
+    """The calendar snapshot, its times in the PO's time zone and without what the agent booked, or None
+    when the calendar is off or was never read."""
     calendar = field(r.connections, 'calendar')
     path = WORKSPACE / 'state' / 'calendar.json'
     if not truthy(calendar) or field(calendar, 'mode') == 'off' or not path.exists():
@@ -43,6 +44,8 @@ def calendar_snapshot(r):
     read = read_timestamp(text_of(field(snapshot, 'read_at')))
     if read:
         set_field(snapshot, 'read_at', format_timestamp(workspace_moment(r.settings, read)))
+    if bookings := booked.kept(WORKSPACE).get('bookings'):
+        set_field(snapshot, 'meetings', booked.others(each(field(snapshot, 'meetings')), bookings))
     for meeting in each(field(snapshot, 'meetings')):
         for part in ('start', 'end'):
             moment = read_timestamp(text_of(field(meeting, part)))

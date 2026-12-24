@@ -9,6 +9,8 @@ refused and does nothing. The lock is the system's own lock on that file, not th
 releases it, and the file left behind blocks nothing. A command the running operation starts itself
 carries the operation's token, PO_KIT_LOCK_TOKEN, and is let through.
 
+Once a day plan is agreed and a calendar is connected, bookings runs too: it says what to book there.
+
 A save (apply, dayplan agree, dayplan progress) gets a save receipt, state/morning-update.json:
 started before the register tool runs, then verified against what the register and the day plan now
 hold. Once verified, the day page is written again by morning. -DeferMorning, during a review, saves
@@ -89,6 +91,9 @@ def launch():
         saved = (saves_wiki or forgets) and not code and git(WORKSPACE, 'rev-parse', 'HEAD', check=False) != before
         if saves_wiki and not code and not defer_morning or forgets and saved:
             back_up(clock, ['morning', *through_windows_powershell(clock, 'git')], env)
+        if words[:2] == ['dayplan', 'agree'] and not code and not is_practice() and \
+                field(field(read_json(WORKSPACE / 'connections.json'), 'calendar'), 'mode') == 'connector':
+            subprocess.run([*REGISTER, 'bookings', *through_windows_powershell(clock, 'git')], env=env)
         if saves_wiki and saved:
             from wiki_folders import tell_the_po
             tell_the_po(before)

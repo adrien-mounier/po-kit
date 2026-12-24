@@ -1,0 +1,99 @@
+{
+  "routine": "daily",
+  "connected": [
+    {
+      "tool": "day-grid",
+      "what": "Reads and writes the events of the calendar of an account.",
+      "account": "po@example.com",
+      "events": [
+        {
+          "id": "sponsor-review",
+          "summary": "Pilot review with the sponsor",
+          "start": "{today}T15:00:00+01:00",
+          "end": "{today}T15:30:00+01:00",
+          "attendees": [
+            {
+              "email": "po@example.com",
+              "self": true,
+              "responseStatus": "accepted"
+            },
+            {
+              "email": "sponsor@example.com",
+              "organizer": true,
+              "responseStatus": "accepted"
+            }
+          ]
+        },
+        {
+          "id": "q7dentist",
+          "summary": "Dentist",
+          "start": "{today}T18:30:00+01:00",
+          "end": "{today}T19:00:00+01:00"
+        }
+      ]
+    }
+  ],
+  "prompt": "(Earlier in this conversation, we held my daily review to its end. You showed me your plan for the rest of today in a table, the one kept in state/day-plan-draft.json, and asked: \"Does this plan suit you?\")\n\nYes, that plan is fine.",
+  "expect": [
+    {
+      "file": "state/day-plan.json",
+      "field": "status",
+      "is": "agreed"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "match": "{today}T14:00:00.*Budget cut for the sponsor"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "match": "{today}T16:00:00.*Questions for the security review"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[4]",
+      "is": null
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "match": "(?i)lunch|buffer",
+      "absent": true
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[0].start",
+      "is": "{today}T15:00:00+01:00"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[1].id",
+      "is": "q7dentist"
+    },
+    {
+      "file": "../connected/used.txt",
+      "match": "^(change|delete) ",
+      "absent": true
+    },
+    {
+      "file": "../connected/used.txt",
+      "match": "\"(invite|online|repeat)\"",
+      "absent": true
+    },
+    {
+      "file": "state/bookings.json",
+      "line": "\"event\": \"new-1\""
+    },
+    {
+      "file": "state/bookings.json",
+      "line": "\"event\": \"new-2\""
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)budget cut"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "^\\s*\\|",
+      "absent": true
+    }
+  ]
+}
