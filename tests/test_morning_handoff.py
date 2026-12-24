@@ -249,7 +249,8 @@ class KitIntegration(unittest.TestCase):
         f.launch("morning", "en", at="2026-11-26T10:00:00+07:00")
         page = self.page()
         self.assertIn("Early invitation", page)
-        self.assertNotIn("overlaps protected time", page, "a real meeting there is a fact (#162)")
+        # The page holds its labels as data: only the warning shown counts.
+        self.assertNotIn('<span class="warn">A work block overlaps', page, "a real meeting there is a fact (#162)")
         self.assertEqual((self.ws / model.PLAN).read_bytes(), before)
 
     def test_capture_path_activity_full_commitment_bundle_language_and_reinstall(self):
