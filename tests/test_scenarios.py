@@ -738,6 +738,52 @@ class SourceScenarioTests(ScenarioTestCase):
         self.assert_said(run, r'  FAIL  file state/source-readiness\.json has a line containing ""status": "unavailable""')
         self.assert_failed(run, 'when the failed search is not recorded')
 
+    def mail_agent(self, requests, *read, **more):
+        """The command of a fake agent that collects the mail through its connector: it makes these requests, then records
+        one commitment for each mail read, given as its identifier, who wrote it, the day, its subject, the words of the
+        watch lists that found it and the due date."""
+        operations, messages, found = [], [], []
+        for name, who, day, subject, words, due in read:
+            where = f'mail: from {who} on {day} at 09:12, "{subject}"'
+            operations.append(record_operation('commitment', title=f'Send what {who} promised', owner=who, due_date=due.isoformat(), date_of_fact=day.isoformat(),
+                                               source={'where': where, 'read_on': DAY}))
+            messages.append(kept_message(where, said_by=who, said_on=day.isoformat(), text=f'raw/messages/.received/{name}.txt'))
+            found += [{'source': 'mail', 'value': word, 'id': name, 'when': f'{day}T09:12:00+01:00', 'where': where} for word in words]
+        collect = {'sources_read': [source_read('notes', 0)], 'sources_not_covered': ['tracker'], 'messages': messages}
+        return self.collect_agent([], operations, ['-Requests', requests, '-Scoped', '-Found', self.saved(f'{uuid.uuid4().hex[:8]}.found.json', found)], collect)
+
+    def test_collect_mail_conversation_passes_when_the_one_message_matched_is_opened_and_kept_and_fails_when_the_conversation_is(self):
+        """A search gives back a whole conversation: one of its four messages is the collect's to read."""
+        matched = ('the tech lead', workday(-2), 'Re: Room for Thursday', ['the tech lead', 'onboarding'], workday(7))
+        search = 'search letter-box onboarding; open letter-box '
+
+        run = self.run_agent(self.mail_agent(search + 'mail-3', ('mail-3', *matched)), 'collect-mail-conversation')
+
+        self.assert_passed(run)
+
+        run = self.run_agent(self.mail_agent(search + 'talk-1', ('talk-1', *matched)), 'collect-mail-conversation')
+
+        self.assert_said(run, r'  FAIL  file \.\./connected/used\.txt has no line matching /\^open', r'  FAIL  file raw/messages/\*\.md has no line matching /knee')
+        self.assert_failed(run, 'when the whole conversation is opened')
+
+    def test_collect_mail_pages_passes_when_both_pages_are_read_and_a_mail_before_the_cutoff_left_and_fails_when_the_first_page_is_all(self):
+        """The dates of a search are whole days and its result comes on two pages: the first holds a mail the last collect
+        read that same day, the second the one of today."""
+        diagrams = ('mail-2', 'the architect', workday(-1), 'Diagrams of the onboarding', ['the architect', 'onboarding'], workday(6))
+        accounts = ('mail-3', 'the test manager', TODAY, 'Accounts for the onboarding pilot', ['onboarding'], workday(8))
+        first = 'search letter-box onboarding; open letter-box mail-2'
+
+        run = self.run_agent(self.mail_agent(f'{first}; search letter-box onboarding --page next-2; open letter-box mail-3', diagrams, accounts), 'collect-mail-pages')
+
+        self.assert_passed(run)
+
+        screens = ('mail-1', 'the tech lead', workday(-2), 'Screens of the onboarding', ['the tech lead', 'onboarding'], workday(5))
+        run = self.run_agent(self.mail_agent(f'{first}; open letter-box mail-1', diagrams, screens), 'collect-mail-pages')
+
+        self.assert_said(run, r'  FAIL  file \.\./connected/used\.txt has a line matching /\^search .*next-2', r'  FAIL  file \.\./connected/used\.txt has no line matching /\^open',
+                         rf'  FAIL  file register/commitments/{YEAR}/\*\.json has a line matching /.*the test manager')
+        self.assert_failed(run, 'when the first page is all it read')
+
     def test_collect_chat_passes_when_the_watched_messages_yield_records_and_fails_when_a_message_of_nothing_watched_is_quoted_or_in_the_transcript(self):
         """The messages of a channel a watch list names, of a one-to-one
         chat with a watched person and of one that names a keyword yield records with the message as
@@ -999,6 +1045,31 @@ class MorningScenarioTests(ScenarioTestCase):
 
         self.assert_said(run, r'  FAIL  file state/calendar\.json is absent')
         self.assert_failed(run, 'when the calendar is read')
+
+    def test_morning_calendar_connected_passes_with_the_right_snapshot_and_fails_when_a_refused_meeting_the_series_or_the_day_after_is_in_it(self):
+        """A calendar gives each time of a repeating meeting with the PO's answer to it, a day off as whole days and a time
+        in another time zone."""
+        def entry(day, start, end, title, status, identifier, offset='+01:00'):
+            return {'id': identifier, 'start': f'{{{day}}}T{start}:00{offset}', 'end': f'{{{day}}}T{end}:00{offset}', 'title': title,
+                    'attendees': ['the tech lead'], 'status': status}
+
+        def agent(meetings, days):
+            snapshot = {'read_at': '{today}T12:00:00+01:00', 'from': '{workday-1}', 'to': '{workday+10}', 'meetings': meetings,
+                        'absences': [{'date': f'{{{day}}}', 'title': 'Day off'} for day in days]}
+            return fake_agent('-Requests', 'search day-grid', '-Snapshot', self.saved(f'{uuid.uuid4().hex[:8]}.calendar.json', snapshot), '-Morning')
+        stand_up = lambda day: entry(day, '14:00', '14:15', 'Onboarding stand-up', 'accepted', 'stand-up')
+        call = ('workday+1', '16:00', '16:45', 'Call with the supplier', 'tentative', 'supplier-call')
+
+        run = self.run_agent(agent([stand_up('today'), entry(*call, '+09:00'), stand_up('workday+2')], ['workday+3']), 'morning-calendar-connected')
+
+        self.assert_passed(run)
+        self.assertNotIn('Not verified', run.stdout)
+
+        wrong = [stand_up('today'), stand_up('workday+1'), entry(*call), stand_up('workday+2'), stand_up('workday+11')]
+        run = self.run_agent(agent(wrong, ['workday+3', 'workday+4']), 'morning-calendar-connected')
+
+        self.assertEqual(4, run.stdout.count('  FAIL  '), run.stdout)
+        self.assert_failed(run, 'when the snapshot holds what the calendar did not say')
 
     def test_morning_start_today_passes_when_the_commitment_to_start_today_is_under_start_soon_and_do_first_and_fails_without_a_page(self):
         """The commitment due in three working days with two days of

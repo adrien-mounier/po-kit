@@ -21,7 +21,7 @@ import sys
 import unicodedata
 
 from register import (SPACE, WORKSPACE, Stop, assert_register_committed, assign, committer_known, field, git, holds, matches, piped, ps_number,
-                      read_json, stop, text_lines, text_of, through_windows_powershell, truthy, write_host, write_json)
+                      read_json, stop, text_lines, text_of, truthy, write_host, write_json)
 import apply_journal
 import collect
 import wiki_folders as wiki
@@ -328,10 +328,8 @@ def run(r):
         # The commit takes every view: a weekly synthesis stored since the last apply, under
         # views/weekly, is saved and pushed with the rest. The next synthesis starts its period from it.
         git('add', '-A', 'views')
-        # ponytail: the message is the one git before 2.56 read from the old tool's command line, on every
-        # machine; git 2.56 and later read two quotes inside quotes as Python does. Only a name that holds
-        # two quotes side by side differs, an old fault that #92 corrects.
-        git('commit', *through_windows_powershell(['-q', '-m', f'{apply_journal.APPLIED}{len(operations) - len(left)} operation(s)', '-m', '\n'.join(applied)], 'git'))
+        # A mail read through a connector is named with its subject between quotes: the message goes to git as it is.
+        git('commit', '-q', '-m', f'{apply_journal.APPLIED}{len(operations) - len(left)} operation(s)', '-m', '\n'.join(applied))
     except BaseException as failed:
         # A refusal says why first; then the run is undone and says so.
         if isinstance(failed, Stop):

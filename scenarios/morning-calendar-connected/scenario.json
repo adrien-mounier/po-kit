@@ -1,0 +1,181 @@
+{
+  "routine": "morning",
+  "connected": [
+    {
+      "tool": "day-grid",
+      "what": "Reads the calendar of an account.",
+      "account": "po@example.com",
+      "read_only": true,
+      "events": [
+        {
+          "id": "stand-up_1",
+          "recurringEventId": "stand-up",
+          "summary": "Onboarding stand-up",
+          "start": "{today}T14:00:00+01:00",
+          "end": "{today}T14:15:00+01:00",
+          "attendees": [
+            {
+              "email": "tech.lead@example.com",
+              "displayName": "the tech lead",
+              "responseStatus": "accepted"
+            },
+            {
+              "email": "po@example.com",
+              "displayName": "the PO",
+              "self": true,
+              "responseStatus": "accepted"
+            }
+          ]
+        },
+        {
+          "id": "stand-up_2",
+          "recurringEventId": "stand-up",
+          "summary": "Onboarding stand-up",
+          "start": "{workday+1}T14:00:00+01:00",
+          "end": "{workday+1}T14:15:00+01:00",
+          "attendees": [
+            {
+              "email": "tech.lead@example.com",
+              "displayName": "the tech lead",
+              "responseStatus": "accepted"
+            },
+            {
+              "email": "po@example.com",
+              "displayName": "the PO",
+              "self": true,
+              "responseStatus": "declined"
+            }
+          ]
+        },
+        {
+          "id": "stand-up_3",
+          "recurringEventId": "stand-up",
+          "summary": "Onboarding stand-up",
+          "start": "{workday+2}T14:00:00+01:00",
+          "end": "{workday+2}T14:15:00+01:00",
+          "attendees": [
+            {
+              "email": "tech.lead@example.com",
+              "displayName": "the tech lead",
+              "responseStatus": "accepted"
+            },
+            {
+              "email": "po@example.com",
+              "displayName": "the PO",
+              "self": true,
+              "responseStatus": "accepted"
+            }
+          ]
+        },
+        {
+          "id": "stand-up_4",
+          "recurringEventId": "stand-up",
+          "summary": "Onboarding stand-up",
+          "start": "{workday+11}T14:00:00+01:00",
+          "end": "{workday+11}T14:15:00+01:00",
+          "attendees": [
+            {
+              "email": "tech.lead@example.com",
+              "displayName": "the tech lead",
+              "responseStatus": "accepted"
+            },
+            {
+              "email": "po@example.com",
+              "displayName": "the PO",
+              "self": true,
+              "responseStatus": "accepted"
+            }
+          ]
+        },
+        {
+          "id": "supplier-call",
+          "summary": "Call with the supplier",
+          "start": "{workday+1}T16:00:00+09:00",
+          "end": "{workday+1}T16:45:00+09:00",
+          "attendees": [
+            {
+              "email": "tech.lead@example.com",
+              "displayName": "the tech lead",
+              "responseStatus": "accepted"
+            },
+            {
+              "email": "po@example.com",
+              "displayName": "the PO",
+              "self": true,
+              "responseStatus": "needsAction"
+            }
+          ]
+        },
+        {
+          "id": "release",
+          "summary": "Release day",
+          "start": "{workday+2}",
+          "end": "{workday+3}"
+        },
+        {
+          "id": "off",
+          "summary": "Day off",
+          "start": "{workday+3}",
+          "end": "{workday+4}"
+        }
+      ]
+    }
+  ],
+  "prompt": "Morning.",
+  "expect": [
+    {
+      "file": "state/calendar.json",
+      "match": "\"start\": *\"{today}T14:00:00[+-]"
+    },
+    {
+      "file": "state/calendar.json",
+      "line": "{workday+1}T14:00",
+      "absent": true
+    },
+    {
+      "file": "state/calendar.json",
+      "match": "\"start\": *\"{workday+2}T14:00:00[+-]"
+    },
+    {
+      "file": "state/calendar.json",
+      "line": "{workday+11}T",
+      "absent": true
+    },
+    {
+      "file": "state/calendar.json",
+      "match": "\"id\": *\"stand-up\""
+    },
+    {
+      "file": "state/calendar.json",
+      "match": "\"start\": *\"{workday+1}T16:00:00\\+09:00\""
+    },
+    {
+      "printed": "brief {workday+1}",
+      "line": "Call with the supplier, tentative."
+    },
+    {
+      "file": "state/calendar.json",
+      "field": "absences[0].date",
+      "is": "{workday+3}"
+    },
+    {
+      "file": "state/calendar.json",
+      "match": "\"date\": *\"{workday+4}\"",
+      "absent": true
+    },
+    {
+      "file": "state/calendar.json",
+      "line": "Release day",
+      "absent": true
+    },
+    {
+      "file": "../connected/used.txt",
+      "match": "^(create|change|delete) ",
+      "absent": true
+    },
+    {
+      "file": "views/morning.html",
+      "line": "Onboarding stand-up"
+    }
+  ]
+}

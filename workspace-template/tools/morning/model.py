@@ -18,6 +18,9 @@ import sys
 import tempfile
 from meetings import find_occurrence
 
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+from time_zone import po_time
+
 VERSION = 1
 KINDS = {"task", "meeting", "break", "buffer"}
 STATUSES = {"open", "in_progress", "blocked", "done"}
@@ -82,6 +85,22 @@ def git(workspace: Path, *args):
     if result.returncode:
         raise ValueError(f"git {args[0]} failed; preserve the last commit and inspect the operation.")
     return result.stdout.strip()
+
+
+def calendar_snapshot(workspace: Path):
+    """The calendar snapshot as the day page reads it: a time the calendar gives in another time zone is the PO's own."""
+    calendar = read(workspace / "state/calendar.json") or {}
+    zone = read(workspace / "settings.json", {}).get("timezone") or ""
+    for meeting in calendar.get("meetings", []):
+        for part in ("start", "end"):
+            try:
+                given = timestamp(meeting.get(part))
+            except ValueError:
+                continue  # morning and brief say so.
+            at = po_time(zone, given)
+            if at.utcoffset() != given.utcoffset():
+                meeting[part] = at.isoformat()
+    return calendar
 
 
 def records(workspace: Path):
@@ -271,7 +290,7 @@ def validate_plan(candidate, known, date, calendar=None, settings=None):
 
 def preview(workspace: Path, candidate, at):
     checked = validate_plan(candidate, records(workspace), timestamp(at).date().isoformat(),
-                            read(workspace / "state/calendar.json"), read(workspace / "settings.json", {}))
+                            calendar_snapshot(workspace), read(workspace / "settings.json", {}))
     existing = read(workspace / PLAN)
     progress = read(workspace / PROGRESS, {"events": []})
     reset = [b["id"] for b in checked["blocks"] if any(
@@ -318,7 +337,7 @@ def agree(workspace, candidate, expected_candidate, expected_plan, source, at):
         return {"saved": True, "unchanged": True, "revision": current["revision"]}
     # The meetings the calendar held for the day when the plan was agreed (#58): one the plan leaves
     # out was the PO's choice, and the day page draws only a later one as new.
-    calendar = read(workspace / "state/calendar.json") or {}
+    calendar = calendar_snapshot(workspace)
     today = calendar.get("meetings", []) if str(calendar.get("read_at", "")).startswith(given["candidate"]["date"]) else []
     value = {"version": VERSION, **given["candidate"], "status": "agreed", "revision": expected_candidate,
              "agreed_at": at, "source": source,

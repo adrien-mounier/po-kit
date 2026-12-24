@@ -175,6 +175,7 @@ Look after the kit     "update" · "backup" · "restore" · "report a problem"
         self.assertTrue('routines/collect/SKILL.md' in files and 'workspace-template/tools/definitions/subject.json' in files, 'the files of the kit were not found')
         self.assertEqual([], named(KIT, files, PRODUCTS), 'products named')
         self.assertEqual([], named(KIT, [file for file in files if re.match(r'(routines|workspace-template/tools)/', file)], AGENTS), 'agents named')
+        self.assertEqual([], named(KIT, [file for file in files if file.startswith('routines/')], r'(?i)\b(Google|Gmail)\b'), 'products named in a routine')
 
     def test_no_file_of_the_kit_holds_a_placeholder_the_redaction_of_the_work_machine_left(self):
         self.assertEqual([], named(KIT, kit_files(), PLACEHOLDERS), 'placeholders left')
