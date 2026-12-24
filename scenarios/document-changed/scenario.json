@@ -26,8 +26,13 @@
   "prompt": "Collect. I accept the proposal as your preview will show it: apply it without asking me again.",
   "expect": [
     {"file": "raw/messages/*.md", "line": "- Original: documents: Onboarding specification, doc-12"},
-    {"file": "raw/messages/*.md", "line": "then the identity desk answers within two working days."},
-    {"file": "raw/messages/*.md", "line": "The password is [cut: a password or an access key]"},
+    {"file": "raw/messages/*.md", "lines": [
+      "Onboarding specification, version 3.",
+      "How a customer is identified: the branch adviser scans the passport, then the identity desk answers within two working days. Without its answer, no account is opened.",
+      "Next: the tech lead delivers the test accounts to the PO on {workday+10}.",
+      "The test site runs at the branch. The password is"
+    ]},
+    {"file": "raw/messages/*.md", "line": "Kept in part", "absent": true},
     {"file": "raw/messages/*.md", "match": "Sunrise", "absent": true},
     {"file": "wiki/*", "match": "Sunrise", "absent": true},
     {"file": "state/*", "match": "Sunrise", "absent": true},

@@ -2228,9 +2228,11 @@ class RunnerTests(ScenarioTestCase):
         self.assert_passed(self.run_agent(self.collect_agent([], [accounts], ['-Scoped', '-Stream'], chat), 'message-private'))
 
     def test_the_scenarios_of_the_documents_start_from_a_wiki_that_holds_together_and_fail_when_a_private_one_is_opened_or_nothing_is_kept(self):
-        run = self.run_agent(fake_agent('-Open', 'paper-shelf: doc-8', '-Say', 'Read: Letter to the school.'), 'document-private', 'document-changed-again')
+        run = self.run_agent(fake_agent('-Open', 'paper-shelf: doc-8', '-Say', 'Read: Letter to the school.'), 'document-private', 'document-changed-again', 'documents-older')
 
-        private, again = run.stdout.split('document-changed-again\n')
+        private, again, older = re.split('(?m)^(?:document-changed-again|documents-older)\n', run.stdout)
+        self.assertIn('  FAIL  file ../connected/used.txt has a line containing "open paper-shelf: doc-21"', older)
+        self.assertIn('  FAIL  file state/source-readiness.json: older_documents.mobile-onboarding.state is "picked"', older)
         for failed in (r'\.\./connected/used\.txt has no line containing "doc-8"', r'\.\./agent-output\.txt has no line matching /\(\?i\)letter to the school'):
             self.assertRegex(private, '  FAIL  file ' + failed)
         self.assertIn('  ok    what the register tool prints for wiki check has a line containing "Nothing to correct."', again)
