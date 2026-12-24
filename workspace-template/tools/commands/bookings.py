@@ -272,7 +272,7 @@ def search(r, held):
     calendar, left, events = snapshot(r), [], {}
     read, days = instant(calendar.get('read_at')), (str(calendar.get('from')), str(calendar.get('to')))
     # To the minute: the agent may write the time of its reading so.
-    since = lambda at: read and at and read >= instant(at).replace(second=0, microsecond=0)
+    since = lambda at: read and instant(at) and read >= instant(at).replace(second=0, microsecond=0)
     for m in meetings_of(calendar):
         if None not in times(m):
             identifier = str(m.get('id') or '')

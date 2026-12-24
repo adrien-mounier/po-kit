@@ -506,6 +506,16 @@ class ACreationWithoutAnAnswerThenThePosHandTests(ReplanTestCase):
         self.assertEqual({'mine-1': 'Private', 'mine-2': TITLE}, {name: each['title'] for name, each in self.events.items()})
         self.assertNotIn('is it the event', self.looked_for('09:05'))
 
+    def test_one_looked_for_with_an_earlier_kit_is_looked_for_again_after_the_update(self):
+        self.unanswered()
+        path = self.ws / 'state' / 'bookings.json'
+        kept = read_json(path)
+        kept['bookings'][0]['looked'] = True
+        kept['bookings'][0].pop('before', None)
+        write_json(path, kept)
+        self.assertIn("Read the PO's calendar again", self.bookings(now=at('09:05')))
+        self.assertIn('Nothing is left to book', self.looked_for('09:06'))
+
     def test_only_a_calendar_read_after_the_creation_tells_that_nothing_was_created(self):
         self.unanswered()
         for clock, more in (('08:00', {}), ('08:31', {'leave_out': ['mine-1']}), ('09:02', {'leave_out': ['mine-1'], 'from': NEXT})):
