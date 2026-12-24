@@ -85,6 +85,19 @@ class SelectionTests(DocumentCase):
         self.assertEqual([early['id']], [each['id'] for each in read['selected']])
         self.assertEqual(NEXT, read['scope_read']['cutoff'])
 
+    def test_a_review_begun_after_a_collect_of_that_day_reads_up_to_its_own_beginning(self):
+        self.watched()
+        self.prove(FIRST)
+        wanted = scope(plan(self, self.workspace, FIRST), 'pilot', 'documents')
+        later = '2026-03-10T14:00:00+01:00'
+
+        def read_at(now):
+            write_json(self.workspace / 'state' / 'documents-matches.json', [])
+            return json.loads(succeeded(self, self.workspace, 'select', 'documents', 'state/documents-matches.json', wanted['id'], '-Now', now).stdout)['scope_read']
+        self.settle('2026-03-10T10:05:00+01:00', read_at('2026-03-10T10:05:00+01:00'))
+        self.assertEqual(0, start(self.workspace / 'tools' / 'review.py', 'prepare', '--at', later).returncode)
+        self.assertEqual(later, read_at(later)['cutoff'])
+
     def test_the_names_a_search_found_never_enter_the_history_and_go_with_the_collect_they_were_found_for(self):
         self.watched()
         self.prove(FIRST)
@@ -471,6 +484,10 @@ class ProblemReportTests(unittest.TestCase):
             self.assertNotIn(name, text)
         self.assertIn('is no file of a folder', text)
         self.assertIn('the file is locked', text)
+        _, text = report(self, workspace, '1. pension of the head of sales, of 2025-10-01 [d7]\ndocuments: "salary grid" of march, d9 failed\n'
+                                          'documents:redundancy plan, d9\n{"where": "documents: merger \\"draft\\" plan, d9"}\n')
+        for name in ('pension', 'head of sales', 'd7', 'salary', 'march', 'd9', 'redundancy', 'merger', 'draft', 'plan'):
+            self.assertNotIn(name, text)
 
 
 if __name__ == '__main__':
