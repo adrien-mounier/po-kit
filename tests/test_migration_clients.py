@@ -47,7 +47,7 @@ class ClientsMoveTests(unittest.TestCase):
         self.assertIn('| Client banks | Harbour Bank, North Bank |', read_view(workspace, 'intake/credit-memo-assistant.md'), 'the intake card')
         succeeded(self, workspace, 'view', 'client', 'Alpine Bank', '-Now', '2026-03-05T10:00:00+01:00')
         view = read_view(workspace)
-        self.assertIn('[branch-kiosks-pilot] (North Bank, Alpine Bank)', view, 'the subject of Alpine Bank')
+        self.assertIn('[branch-kiosks-pilot] (Alpine Bank) ', view, 'the subject of Alpine Bank')
         self.assertIn('[mobile-onboarding]', view, 'the subject that names no client')
         self.assertNotIn('credit-memo-assistant', view, 'the subject of other clients')
 
