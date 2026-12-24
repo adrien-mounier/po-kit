@@ -9,6 +9,7 @@
     readiness older <subject>            how to find those of this subject, or the names that wait for the PO's answer
     readiness older <subject> <matches.json>      the names to show the PO, ten at most
     readiness older <subject> picked <id> <id>    their answer, or declined: what to read, and how
+    readiness older <subject> again      the PO said none before, and asks for them now
 
 It prints what source_readiness.py prints, and fails when it fails.
 """

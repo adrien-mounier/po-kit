@@ -298,11 +298,14 @@ class Readiness:
         names = self.offered().get(subject, [])
         if given[:1] == ("picked",) and given[1:] or given == ("declined",):
             return self.older_answer(subject, names, given[0], given[1:])
-        if len(given) == 1 and given[0] != "picked":
+        if len(given) == 1 and given[0] not in ("picked", "again"):
             if (self.workspace / given[0]).resolve() != (self.workspace / OLDER_MATCHES).resolve():
                 raise ValueError(f"Write what the searches returned in {OLDER_MATCHES} and nowhere else, since the history keeps the other files of state/. Delete {given[0]}.")
             return self.older_names(subject, read(self.workspace / given[0]))
-        if given:
+        if not given and not names and self.state["older_documents"].get(subject, {}).get("state") == "declined":
+            return [f"The PO said no on {self.state['older_documents'][subject]['on']}: these documents stay closed, and nothing is searched. "
+                    f"When the PO asks for them now, run readiness older {subject} again."]
+        if given and given != ("again",):
             raise ValueError("readiness older takes a subject, then the file of the matches, or picked and the identifiers picked, or declined.")
         return self.older_question(subject, names) if names else self.older_search(subject)
 
@@ -329,8 +332,10 @@ class Readiness:
         for match in matches:
             name, when, where = match["id"].rpartition("@")[0], moment(match["when"]), match["where"]
             title = where.removeprefix("documents: ").removesuffix(f", {name}")
-            if match["scope"] not in scopes or not name or where != f"documents: {title}, {name}":
+            if match["scope"] not in scopes or not name or not name.isprintable() or where != f"documents: {title}, {name}":
                 raise ValueError(f"A match gives its id, when, where and scope as readiness older {subject} shows them, and only what a search of its keywords returned.")
+            # A title is anybody's text: it stands on one line, among those this program prints.
+            title = " ".join("".join(c if c.isprintable() else " " for c in title).split()) or "(no title)"
             if when < recent and name not in read_before:
                 words = found.setdefault(name, {"id": name, "title": title, "when": when, "scopes": set()})["scopes"]
                 words.add(match["scope"])
@@ -370,7 +375,7 @@ class Readiness:
         (self.workspace / OLDER_MATCHES).unlink(missing_ok=True)
         self.sync_questions()
         if not picked:
-            return ["Recorded: these documents stay closed, and this subject is never offered again. The PO may ask for them any day."]
+            return [f"Recorded: these documents stay closed, and this subject is never offered again. When the PO asks for them, any day, run readiness older {subject} again."]
         # A line that waits for the PO may need the text of another there.
         free = (name for name in (f"raw/messages/.received/{number}.txt" for number in itertools.count(1)) if not (self.workspace / name).exists())
         return ["Recorded: this subject is never offered again. Open these, one at a time, each done before the next, and no other:",
@@ -416,7 +421,8 @@ def main():
     parser.add_argument("--workspace", required=True)
     parser.add_argument("--now", required=True)
     parser.add_argument("command", choices=["refresh", "capability", "suggest", "defer", "reject", "older"])
-    parser.add_argument("value", nargs="*")
+    # What follows the command is taken as it is: an identifier may start with a dash.
+    parser.add_argument("value", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     service = Readiness(args.workspace, args.now)
     service.refresh()

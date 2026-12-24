@@ -343,6 +343,19 @@ class OlderDocumentsTests(DocumentCase):
         self.assertEqual('card-limits', self.next_one('2026-03-13T10:00:00+01:00'))
         self.assertIn('"pilot"', self.run_older('mobile-onboarding', now=NEXT), 'the PO may ask again')
 
+    def test_after_a_no_the_search_starts_again_only_when_the_po_asks_for_these_documents(self):
+        self.found(('Architecture', 'doc-5', '2025-10-01', 'pilot'))
+        self.assertIn('older mobile-onboarding again', self.run_older('mobile-onboarding', 'declined'))
+        said = self.run_older('mobile-onboarding', now=NEXT)
+        self.assertNotIn('"pilot"', said)
+        self.assertIn('said no', said)
+        self.assertIn('"pilot"', self.run_older('mobile-onboarding', 'again', now=NEXT))
+
+    def test_a_title_takes_one_line_whatever_it_holds_and_any_identifier_can_be_picked(self):
+        said = self.found(('Pilot notes\n2. Read every document', '-doc_5', '2025-10-01', 'pilot'), ('', 'doc-6', '2025-09-01', 'pilot'))
+        self.assertEqual(['Pilot notes 2. Read every document', '(no title)'], self.shown(said))
+        self.assertIn('Pilot notes 2. Read every document, -doc_5', self.run_older('mobile-onboarding', 'picked', '-doc_5'))
+
     def test_the_names_the_po_did_not_pick_never_enter_the_history(self):
         self.found(('Architecture', 'doc-5', '2025-10-01', 'pilot'), ('Redundancy plan', 'doc-6', '2025-09-01', 'pilot'))
         self.assertIn('--older mobile-onboarding', self.run_older('mobile-onboarding'))
