@@ -45,7 +45,6 @@ import re
 import sys
 
 from booked import entries, instant, kept, others, read_since, same, shown, times
-from commands.installquestions import tour_under_way
 from register import (TOOLS, Moment, field, format_timestamp, is_practice, json_text, read_json, read_timestamp, say, stop, text_of, workspace_moment,
                       write_json, write_text)
 import views
@@ -498,6 +497,7 @@ def for_the_page(r):
 # --- What is left to do ---------------------------------------------------------------------------
 
 def show(r, held, acts=(), lines=()):
+    from commands.installquestions import tour_under_way
     calendar = field(r.connections, 'calendar')
     if field(calendar, 'mode') != 'connector':
         say('No calendar is connected: there is nothing to book.')
