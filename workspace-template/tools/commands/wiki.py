@@ -45,14 +45,14 @@ def secrets_added(names):
 
     def pages_with(secret, held):
         return sum(secret in secrets for secrets in held.values())
-    return [(name, copies.words_before(page_text(name), secret)) for name in now for secret in sorted(now[name] - before[name])
-            if pages_with(secret, now) > pages_with(secret, before)]
+    return [(name, words) for name in now for secret in sorted(now[name] - before[name], key=page_text(name).find)
+            if pages_with(secret, now) > pages_with(secret, before) for words in copies.words_before(page_text(name), secret)]
 
 
 def secrets_in_new(sources):
     """The same for the raw sources not saved yet. One saved already stays as it is."""
     texts = {name: held[1] for name, happened in sources.items() if happened == 'A' and (held := text_in(name))}
-    return [(name, copies.words_before(text, secret)) for name, text in texts.items() for secret in sorted(copies.secrets_in(text))]
+    return [(name, words) for name, text in texts.items() for secret in sorted(copies.secrets_in(text), key=text.find) for words in copies.words_before(text, secret)]
 
 
 def save(settings):
@@ -79,9 +79,9 @@ def save(settings):
              f'Take it out of the page and, when its raw source is not saved yet, put there {mark_of_a_cut(settings)} in its place, then run wiki save again.')
     if secrets := secrets_added(changed['wiki']) + secrets_in_new(changed['raw']):
         words = field(get_labels(field(field(settings, 'languages'), 'default')), 'copied_message')
-        stop('Nothing was saved. A password or an access key is kept nowhere, and there is a new one here:',
+        stop('Nothing was saved. A password or an access key is kept nowhere, and there is one at each of these places:',
              *(f'- {name}, after "{before}"' for name, before in secrets),
-             f'Put {ps_format(field(words, "cut"), field(words, "secret"))} in its place, in the page and in a raw source not saved yet, then run wiki save again.')
+             f'Put {ps_format(field(words, "cut"), field(words, "secret"))} in place of each, in the page and in a raw source not saved yet, then run wiki save again.')
     cut = [name for name, happened in changed['raw'].items() if happened == 'M']  # rewritten lets no other change pass.
     sources, pages = map(len, changed.values())
     commit(f'Save the wiki: {sources} raw source(s), {pages} file(s) of the wiki', [name for names in changed.values() for name in names])

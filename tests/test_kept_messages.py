@@ -34,7 +34,13 @@ RULES_OF_PASSWORDS = (
     'Password manager: 1Password for the squad.', 'Gestionnaire de mots de passe : 1Password.', 'Dur\u00e9e du mot de passe : 90-120 jours.')
 PASSWORDS = (
     'The password is {}.', 'Password: {} days', 'Mot de passe : {}, 12 caracteres', 'Password length: 14-16 characters, password: {}', 'The password (12-character minimum) is {}.',
-    'Password manager: {}', 'Password manager: 1Password, password: {}', '| Password manager | {} |', '| Topic | Password |\n|---|---|\n| Pilot | {} |\n| Change | every 90 days |')
+    'Password manager: {}', 'Password manager: 1Password, password: {}', 'Password manager 1Password: {}', 'Password: 90-day {}', 'Password: at least 12 characters. Yours is: {}', '| Password manager | {} |', '| Topic | Password |\n|---|---|\n| Pilot | {} |\n| Change | every 90 days |')
+# Two in one sentence, each found whether or not the other was masked already.
+TWO_PASSWORDS = (
+    'The portal password: {}, the new one: {}.', 'Old password: {}, new: {}', 'Password: {} (test), {} (live)', 'The password is {}, in May it is {}.',
+    'Password: {}\nLogin code: {}', 'Password: {} / PIN: {}', 'Password: {}, new password: {}', 'Test password: {}; live: {}', 'Passwords: test = {}, live = {}',
+    'Mot de passe : {}, le nouveau : {}', 'Password was {}, now it is {}')
+MARK_FR = "[coup\u00e9 : un mot de passe ou une cl\u00e9 d'acc\u00e8s]"
 WEAK = '1Password', '14-16', '90-day-May', '90-days!', '7719', '7719-day', '12-character.x9'
 
 
@@ -357,8 +363,28 @@ class ProtectionTests(KeptMessageCase):
                 file.unlink()
 
         # The mark in its place is enough.
-        write_file(source, f'# What the PO said\n\nTo log in, the password is {MARK}. The door code is B2-north.\n')
+        write_file(source, f'# What the PO said\n\nTo log in, the password is {MARK}. It opens at 14:30-16:00, room 1204 ([mail](messages/2026-03-31-access-delay.md)).\n')
         self.assertIn('Saved:', succeeded(self, self.workspace, 'wiki', 'save', '-Now', NOW).stdout)
+
+    def test_each_password_of_a_sentence_is_found_whatever_is_masked_in_it_and_named_at_once(self):
+        other = 'Osprey' + '-3306'
+        self.received(MAIL, '\n\n'.join(text.format(SECRET, other) for text in TWO_PASSWORDS))
+        self.apply(collect([], message(why='how it opens')))
+        self.assertEqual([text.format(MARK, MARK) for text in TWO_PASSWORDS], body(self.workspace / COPY).split('\n\n'))
+
+        succeeded(self, self.workspace, 'wiki', 'save', '-Now', NOW)
+        for mark in (MARK, MARK_FR):
+            for first, second, left in ((SECRET, other, 2), (mark, other, 1), (SECRET, mark, 1), (mark, mark, 0)):
+                with self.subTest(first=first, second=second):
+                    for number, text in enumerate(TWO_PASSWORDS):
+                        write_file(self.workspace / f'wiki/two-{number}.md', f'# Two\n\n{text.format(first, second)}\n')
+                    run = po(self.workspace, 'wiki', 'save', '-Now', NOW)
+                    named = {text: run.stdout.count(f'- wiki/two-{number}.md, after "') for number, text in enumerate(TWO_PASSWORDS)}
+                    self.assertNotRegex(run.stdout, f'{SECRET}|{other}')
+                    if left:
+                        self.assertEqual(dict.fromkeys(TWO_PASSWORDS, left), named)
+                    else:
+                        self.assertIn('Saved:', run.stdout)
 
     def test_a_password_is_refused_in_the_steering_notes_and_in_the_changes_to_the_tracker(self):
         state, told = self.workspace / 'state', f'The portal password: {SECRET} changed'
