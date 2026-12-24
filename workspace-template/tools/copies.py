@@ -34,8 +34,10 @@ Standard library only.
 """
 from bisect import bisect_left, bisect_right
 import html
+from itertools import count
 import os
 import re
+import shutil
 import subprocess
 
 import wiki_folders as wiki
@@ -183,6 +185,10 @@ def is_private(source, inside, text):
     return conversation not in watched('chat_channels')
 
 
+def text_given(message):
+    return text_of(field(message, 'text')).replace('\\', '/')
+
+
 def is_text_given(given):
     return re.fullmatch(rf'{re.escape(RECEIVED)}/[^/]+', given) is not None
 
@@ -197,7 +203,7 @@ def received(r, message):
             if is_private(found[0], found[2], text):
                 raise Refused(f"no watch list covers '{where}': it is private, and is not copied")
         else:
-            given = text_of(field(message, 'text')).replace('\\', '/') if where == field(message, 'where') else ''
+            given = text_given(message) if where == field(message, 'where') else ''
             if not found or not is_text_given(given) or not (WORKSPACE / given).is_file():
                 raise Refused(f"'{where}' is no file of a folder that connections.json names for a source of the collect; "
                               f"one read through a connector gives in 'text' the file of {RECEIVED} that holds its text, those it answers included")
@@ -459,13 +465,18 @@ def problems(r, messages, operations=()):
     """What is wrong with the messages to copy, one reason per problem."""
     if messages is not None and not isinstance(messages, list):
         return ["'messages' must be a list"]
-    found, seen, waiting = [], set(), waits()
+    found, seen, waiting, texts = [], set(), waits(), set()
     for number, message in enumerate(messages or [], 1):
         reasons = records.check_value(r, DEFINITION, message, '') if message is not None else ['it is empty']
         if not reasons:
             if place(field(message, 'where')) in seen:
                 reasons.append('it is given twice: one entry per message')
             seen.add(place(field(message, 'where')))
+            given = text_given(message)
+            if is_text_given(given):
+                if given.casefold() in texts:
+                    reasons.append(f"its 'text' names the file of another message, {given}: write the text of each, whole, in a file of its own")
+                texts.add(given.casefold())
             if holds_secret(field(message, 'about')):  # It names the file.
                 reasons.append(f"its 'about' {A_SECRET}")
             if not trim(text_of(field(message, 'why'))) and not any(led_to(message, operation) for operation in operations):
@@ -623,9 +634,26 @@ def parts_told(planned):
             for message, path, text in planned if text is not None and (part := trim(text_of(field(message, 'part'))))]
 
 
-def forget_texts(messages):
-    """Deletes the texts the agent wrote for messages now copied, or that led to nothing."""
+def set_aside(messages):
+    """Copies the text of each message that stays pending under a name the agent never gives, and gives the messages with it: the agent
+    may write the next text under the name of this one."""
+    aside = []
     for message in messages:
-        given = text_of(field(message, 'text')).replace('\\', '/')
+        given = text_given(message)
+        if is_text_given(given) and not given.startswith(f'{RECEIVED}/waiting-') and (WORKSPACE / given).is_file():
+            name = next(name for name in (f'{RECEIVED}/waiting-{n}.txt' for n in count(1)) if not (WORKSPACE / name).exists())
+            shutil.copyfile(WORKSPACE / given, WORKSPACE / name)
+            message = {**{key: value for key, value in message.items() if key.casefold() != 'text'}, 'text': name}
+        aside.append(message)
+    return aside
+
+
+def forget_texts(messages, needed=()):
+    """Deletes the texts the agent wrote for messages now copied, or that led to nothing, but one that another message needs."""
+    needed = [text_given(message).casefold() for message in needed]
+    for message in messages:
+        given = text_given(message)
+        if given.casefold() in needed:
+            continue
         if is_text_given(given):
             (WORKSPACE / given).unlink(missing_ok=True)

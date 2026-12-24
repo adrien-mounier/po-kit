@@ -226,6 +226,35 @@ class CopyTests(DocumentCase):
         self.assertIn('raw/messages/2026-03-09-pilot-specification.md holds only a part of the original: sections 2 and 5 of 40. Tell the PO', said)
 
 
+class OneTextEachTests(DocumentCase):
+    """Two documents never share the file their text is written in, whatever name the agent gives it."""
+    def test_two_documents_of_one_proposal_that_name_the_same_file_are_refused(self):
+        self.watched()
+        write_file(self.workspace / GIVEN, 'The budget is cut by a third.\n')
+        set_proposal(self.workspace, {'operations': [], 'collected_at': FIRST, 'messages': [
+            document(why='where it opens'), document(where='documents: Budget, doc-2', about='budget', why='the cut')]})
+        assert_refused(self, self.workspace, 'Message 2: .*a file of its own')
+
+    def test_the_text_a_line_that_waits_for_the_po_needs_is_kept_when_another_document_is_written_under_the_same_name(self):
+        self.watched()
+        write_file(self.workspace / GIVEN, OPENS)
+        line = record_operation('decision', source={'where': WHERE, 'read_on': '2026-03-10'})
+        set_proposal(self.workspace, {'operations': [{**line, 'interpreted': True}], 'messages': [document()], 'collected_at': FIRST})
+        succeeded(self, self.workspace, 'apply', 'plain', '-Now', FIRST)
+
+        pending = read_json(self.workspace / 'state' / 'proposal.json')
+        write_file(self.workspace / GIVEN, 'Three servers.\n')
+        other = document(where='documents: Architecture, doc-9', about='architecture', why='the servers')
+        set_proposal(self.workspace, {**pending, 'messages': [*pending['messages'], other]})
+        succeeded(self, self.workspace, 'apply', 'plain', '-Now', NEXT)
+        succeeded(self, self.workspace, 'apply', '-Now', NEXT)
+
+        kept = {path.name: path.read_text(encoding='utf-8') for path in (self.workspace / 'raw' / 'messages').glob('*.md')}
+        self.assertIn('Three servers.', kept['2026-03-09-architecture.md'])
+        self.assertIn(OPENS, kept['2026-03-09-pilot-specification.md'])
+        self.assertEqual([], list((self.workspace / GIVEN).parent.iterdir()))
+
+
 class OlderDocumentsTests(DocumentCase):
     """The older documents of a subject, offered once by their names: three subjects that a keyword follows, on Tuesday 10 March 2026."""
 

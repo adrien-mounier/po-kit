@@ -72,7 +72,7 @@ The routine goes on with what you read as it does with a note, in the order read
 - `why`: what in it lasts, only when something does. Such a message is kept even when it gives no line.
 - `answers`: in a chat, the `where` of each message it answers, among those you may read, the first one first.
 - `attachments`: each one's name, with its link.
-- `text`, only through a connector: write the message there first, word for word as received, after those it answers among those you may read, in a file of its own as `raw/messages/.received/1.txt`, and give that path. `apply` deletes it.
+- `text`, only through a connector: write the message there first, word for word as received, after those it answers among those you may read, in a file of its own, under a name not yet there, as `raw/messages/.received/1.txt`, and give that path. `apply` deletes it.
 - `cut`: **a password or an access key stands in that `text` alone**, as received, and in neither a line, a page nor your answer. `apply` cuts from the copy those it recognises, and leaves a mark; give any other by the words around it, never by itself: `"cut": [ { "after": "the code of the test room is", "until": ", ask me" } ]`, without `until` to the end of its line.
   - **A remark about a person's performance or career** is given the same way, with that `person`, whether the PO keeps such remarks or not: `{ "after": "between us, the tech lead", "until": ", so plan", "person": "the tech lead" }`. `apply` leaves it out or keeps it, by the PO's rules, and says what to do next. A message that holds nothing else is named only when they are kept, with `about` and `why` that say "a note on <person>".
 

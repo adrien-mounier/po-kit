@@ -6,6 +6,7 @@ source reads or register records. A health check is not a search capability proo
 import argparse
 from datetime import datetime, timedelta
 import hashlib
+import itertools
 import json
 import os
 from pathlib import Path
@@ -359,9 +360,11 @@ class Readiness:
         (self.workspace / OLDER_MATCHES).unlink(missing_ok=True)
         if not picked:
             return ["Recorded: these documents stay closed, and this subject is never offered again. The PO may ask for them any day."]
+        # A line that waits for the PO may need the text of another there.
+        free = (name for name in (f"raw/messages/.received/{number}.txt" for number in itertools.count(1)) if not (self.workspace / name).exists())
         return ["Recorded: this subject is never offered again. Open these, one at a time, each done before the next, and no other:",
-                *(f"- documents: {names[name]['title']}, {name}" for name in picked),
-                "Read each to its end. When something in it lasts, keep it: write its whole text in raw/messages/.received/1.txt, name it in the `messages` of "
+                *(f"- documents: {names[name]['title']}, {name}. Its text: {text}" for name, text in zip(picked, free)),
+                "Read each to its end. When something in it lasts, keep it: write its whole text in the file named beside it, name it in the `messages` of "
                 'state/proposal.json, with its `why`, as "Documents" of collect/sources.md says, and run apply plain. Then take the copy it names into the wiki.',
                 "- That proposal holds `operations`, empty or the lines that wait there already, and `messages`. Add no `collected_at` and no `scope_reads` for these "
                 "documents: the search of the daily goes on from where it was.",
