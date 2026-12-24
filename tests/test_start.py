@@ -35,11 +35,12 @@ def start_row(html_block, record):
 
 def start_workspace(test, commitments, **settings):
     """A workspace of Example Bank seen on Monday 2 March 2026, with the working hours 10:00 to 12:00 and
-    14:00 to 18:00, the kind of task steering pack, the subject mobile-onboarding and these commitments,
+    14:00 to 18:00, none kept free, the kind of task steering pack, the subject mobile-onboarding and these commitments,
     given as their fields, attached to it."""
     workspace = new_workspace(test)
     saved = read_json(workspace / 'settings.json')
-    saved.update(working_hours=[{'from': '10:00', 'to': '12:00'}, {'from': '14:00', 'to': '18:00'}], task_kinds=['steering pack'], **settings)
+    saved.update(working_hours=[{'from': '10:00', 'to': '12:00'}, {'from': '14:00', 'to': '18:00'}], protected_hours=[],
+                 task_kinds=['steering pack'], **settings)
     write_json(workspace / 'settings.json', saved)
     set_proposal(workspace, {'operations': [subject_operation(), *(record_operation('commitment', **{'subject': 'line 1', **fields}) for fields in commitments)]})
     succeeded(test, workspace, 'apply', '-Today', '2026-03-02')

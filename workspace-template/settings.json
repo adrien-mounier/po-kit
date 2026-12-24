@@ -17,6 +17,10 @@
     { "from": "09:00", "to": "18:00" }
   ],
   "day_display": { "from": "09:00", "to": "18:00" },
+  "protected_hours": [
+    { "from": "09:00", "to": "10:00", "purpose": "arrival" },
+    { "from": "17:00", "to": "18:00", "purpose": "overflow" }
+  ],
   "start_soon": { "margin": 1, "lead": 2 },
   "briefing_minutes": 30,
   "gates": [],

@@ -272,6 +272,10 @@ _Avoid_: agenda, schedule, calendar sync
 The PO's plan for one day, a table of times and activities: the meetings, the work blocks, the lunch break and the margins. The agent proposes it in the daily review and saves it only once the PO accepts it; once agreed it keeps its blocks and their identifiers when the calendar or the register changes, until the PO agrees a new one, and the progress made on each block is recorded beside it. A meeting the PO does not attend stays in it, skipped. A meeting the calendar adds or drops after the agreement is shown on the day page, and the agent offers a re-plan. Only the register tool's `dayplan` writes it.
 _Avoid_: schedule, agenda, timetable
 
+**Margin**:
+The time kept free of planned work at the start and at the end of the PO's day: the first and the last hour of their working hours in a new workspace, shorter or none on their word. A real meeting that falls in one stays; the free time and the workload leave it out. The day page calls it reserved time.
+_Avoid_: buffer (a pause inside the plan), the margin of "Latest start", which is in days
+
 **Occurrence**:
 One meeting at one start, as the calendar gives it, with its identifier when it has one. A brief and the agent's notes are tied to an occurrence, never to a title alone, and a meeting concerns only the subjects the PO confirmed for it.
 _Avoid_: event, instance, slot

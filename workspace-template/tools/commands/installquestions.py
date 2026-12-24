@@ -2,6 +2,8 @@
 
     installquestions                       what the daily review asks the PO now, if anything
     installquestions answered <question>   the PO answered, at any moment: never asked again
+    installquestions answered working_hours 09:00-12:30 13:30-18:00 [margin 30]
+                                           the hours the PO gave, written in the settings: see set_hours
     installquestions declined <question>   the PO wants none: never asked again
     installquestions skipped <question>    the PO left it: asked once more, at the first daily review
                                            after the tour, then never again
@@ -33,16 +35,17 @@ PO who wants none. A workspace that never asked that question has its first look
 once, at a daily review: only a workspace that filed notes before the wiki, and has some left to take in, gets it.
 """
 import json
+import re
 
-from register import Stop, field, git, is_iso_date, is_practice, read_json, say, stop, text_lines, text_of, write_json
+from register import Stop, as_written, field, git, is_iso_date, is_practice, read_json, say, stop, text_lines, text_of, write_json, write_text
 import views
 from wiki_folders import lacking_and_taken
 
 # What each question is about, the question as the agent asks it, and where its answer goes before it is recorded here.
 QUESTIONS = {
     'working_hours': ('the working hours', 'What are your working hours, and when is your lunch break?',
-                      'write them first as working_hours in settings.json, one period before the lunch break and one after it, '
-                      'and widen day_display when it does not hold them'),
+                      'record them, one period before the lunch break and one after it, as installquestions answered working_hours '
+                      '09:00-12:30 13:30-18:00, which writes them in the settings'),
     'backup': ('the backup', 'Where should I keep a daily backup copy of your workspace, or do you want none? The copy is not encrypted: '
                'whoever can open that folder can read it. Your employer must accept it for your work, your colleagues\' messages included.',
                'write the full path of the folder first as backup_folder in settings.json, one that is already there and outside the workspace, '
@@ -100,6 +103,61 @@ def filled(settings):
     hours = field(settings, 'working_hours')
     return {name for name, answer in (('working_hours', hours and hours != TEMPLATE_HOURS),
                                       ('backup', text_of(field(settings, 'backup_folder')).strip())) if answer}
+
+
+def kept_free(settings):
+    """The hours kept free of planned work, in words, or nothing when there are none."""
+    return ' and '.join(f"{period['from']} to {period['to']}" for period in field(settings, 'protected_hours') or [])
+
+
+def set_hours(r, said):
+    """Writes the hours the PO gave in the three settings that hold them: working_hours, the margins kept free of planned
+    work at both ends of the day, protected_hours, and day_display. The margins are taken from inside the hours and keep the
+    length they have, or take the minutes given after "margin", 0 for none: a workspace with none gets none unasked, and
+    margins that stand around the hours stay around them. With no hours given, those of the settings stand. Gives
+    back what to tell the agent."""
+    settings, given, margin = as_written(r.settings), list(said), None
+    at = lambda time: int(time.split(':')[0]) * 60 + int(time.split(':')[1])
+    period = lambda start, end, **more: {'from': f'{start // 60:02}:{start % 60:02}', 'to': f'{end // 60:02}:{end % 60:02}', **more}
+    if len(given) > 1 and given[-2] == 'margin' and re.fullmatch('[0-9]{1,3}', given[-1]):
+        margin, given = int(given[-1]), given[:-2]
+    old = [(at(p['from']), at(p['to'])) for p in settings.get('working_hours') or TEMPLATE_HOURS]
+    clock = '([01]?[0-9]|2[0-3]):[0-5][0-9]'
+    readable = all(re.fullmatch(f'{clock}-{clock}', one) for one in given)
+    hours = [tuple(map(at, one.split('-'))) for one in given if readable] or old
+    times = [time for one in hours for time in one]
+    if not readable or any(a >= b for a, b in zip(times, times[1:])):
+        stop('The working hours are given in order, with a break between two periods, as installquestions answered working_hours 09:00-12:30 13:30-18:00, '
+             'and margin with a number of minutes after them, or alone, as margin 30. Nothing was recorded.')
+
+    first, last = times[0], times[-1]
+    kept = [(at(p['from']), at(p['to']), p['purpose']) for p in settings.get('protected_hours') or []]
+    around = margin is None and all(end <= old[0][0] or start >= old[-1][1] for start, end, _ in kept)
+    length = {purpose: end - start for start, end, purpose in kept} if margin is None else {'arrival': margin, 'overflow': margin}
+    before, after = length.get('arrival', 0), length.get('overflow', 0)
+    if around:
+        ends = (max(first - before, 0), first), (last, min(last + after, 24 * 60 - 1))
+    else:
+        ends = (first, min(first + before, hours[0][1])), (max(last - after, hours[-1][0]), last)
+    # Half of the day at least stays for work: a shorter one keeps no margin.
+    too_short = not around and 2 * sum(b - a for a, b in ends) > sum(b - a for a, b in hours)
+    margins = [] if too_short else [period(a, b, purpose=purpose) for (a, b), purpose in zip(ends, ('arrival', 'overflow')) if a < b]
+
+    # A day page that showed these hours and no more follows them; one the PO set wider is only widened.
+    shown = settings.get('day_display') or {'from': '09:00', 'to': '17:00'}
+    edges = lambda spans: (min(a for a, *_ in spans), max(b for _, b, *_ in spans))
+    a, b = edges([*hours, *ends])
+    if (at(shown['from']), at(shown['to'])) != edges([*old, *kept]):
+        a, b = min(a, at(shown['from'])), max(b, at(shown['to']))
+    new = {'working_hours': [period(*one) for one in hours], 'day_display': period(a, b), 'protected_hours': margins}
+    was = {'working_hours': [period(*one) for one in old], 'day_display': shown, 'protected_hours': settings.get('protected_hours') or []}
+    if new != was:
+        write_text(r.workspace / 'settings.json', json.dumps({**settings, **new}, ensure_ascii=False, indent=2) + '\n')
+    if too_short:
+        return ('This day is too short to keep its first and last hours free: work may be planned in all of it. Tell the PO so in one line. '
+                f'Give margin {max(before, after)} after longer hours to keep them again.')
+    return margins and (f'{kept_free(new)} are kept free of planned work: tell the PO so in one line, and that they may have less, or none. On their word: '
+                        'installquestions answered working_hours margin 30, or margin 0.')
 
 
 def tools_still_asked(questions):
@@ -177,7 +235,9 @@ def run(r):
         hours = field(r.settings, 'working_hours')
         if hours and questions.get('working_hours', {}).get('state', 'answered') != 'answered':
             assumed = ' and '.join(f"{period['from']} to {period['to']}" for period in hours)
+            free = kept_free(r.settings)
             say(f'The PO has not given their working hours: when you propose the day, say that you assume the working hours {assumed}, '
+                + (f'with {free} kept free of planned work, ' if free else '') +
                 'so that they can correct it in a word.')
         if not is_practice() and not tools_still_asked(questions) and questions.get('tools', {}).get('state') != 'declined':
             say('A tool connected to you since is another matter: look at the names of your tools as the reference po-kit-connected-tools.md, beside the '
@@ -197,10 +257,12 @@ def run(r):
         say('Recorded: backups hold the copied messages from tomorrow. The message that ends this turn tells the PO so:',
             f'  {words_on_the_copies(r)}')
         return
-    if len(r.arguments) != 2 or r.arguments[0] not in ('answered', 'declined', 'skipped') or r.arguments[1] not in QUESTIONS:
+    hours_given = r.arguments[:2] == ['answered', 'working_hours']
+    if (len(r.arguments) != 2 and not hours_given) or r.arguments[0] not in ('answered', 'declined', 'skipped') or r.arguments[1] not in QUESTIONS:
         stop(f'installquestions takes answered, declined or skipped, then one of {", ".join(QUESTIONS)}; '
              'or listed or newtools, then the name of each tool. Nothing was recorded.')
-    state, name = r.arguments
+    told = set_hours(r, r.arguments[2:]) if hours_given else None
+    state, name = r.arguments[:2]
     if state != 'skipped':
         questions[name] = {'state': state, 'on': r.today}
     elif questions.get(name, {}).get('state') == 'skipped':
@@ -210,5 +272,7 @@ def run(r):
     again = questions.get(name, {}).get('state') == 'skipped' and questions[name]['times'] < 2 and name not in filled(r.settings)
     say(f'Recorded. {name} is ' + ('asked once more, at the first daily review after the tour.' if again
                                    else 'not asked again; the PO can answer it at any time.'))
+    if told:
+        say(told)
     if (state, name) == ('answered', 'backup') and has_place:
         tell_of_the_copies(r)
