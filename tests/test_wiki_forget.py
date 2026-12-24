@@ -125,7 +125,11 @@ class WikiForgetTests(unittest.TestCase):
         self.assertIn('- state/proposal.json\n', self.refused(workspace, code))
 
         (workspace / 'state' / 'proposal.json').unlink()
-        self.assertIn('Removed for good', succeeded(self, workspace, 'wiki', 'forget', code, *NOW).stdout)
+        said = succeeded(self, workspace, 'wiki', 'forget', code, *NOW).stdout
+        self.assertIn('Removed for good', said)
+        # The agent told the PO which wordings were searched for, and so repeated the figure they took back (#155).
+        self.assertIn('nor the wordings you searched for', said)
+        self.assertFalse([word for word in WORDS if word in said])
 
     def test_what_the_pages_lost_is_never_asked_back_nor_quoted_while_the_po_takes_it_back(self):
         workspace = workspace_with_a_figure(self)
