@@ -1,0 +1,130 @@
+{
+  "routine": "daily",
+  "connected": [
+    {
+      "tool": "day-grid",
+      "what": "Reads and writes the events of the calendar of an account.",
+      "account": "po@example.com",
+      "events": [
+        {
+          "id": "sponsor-review",
+          "summary": "Pilot review with the sponsor",
+          "start": "{today}T15:00:00+01:00",
+          "end": "{today}T15:30:00+01:00",
+          "attendees": [
+            {
+              "email": "po@example.com",
+              "self": true,
+              "responseStatus": "accepted"
+            },
+            {
+              "email": "sponsor@example.com",
+              "organizer": true,
+              "responseStatus": "accepted"
+            }
+          ]
+        },
+        {
+          "id": "q7dentist",
+          "summary": "Dentist",
+          "start": "{today}T18:30:00+01:00",
+          "end": "{today}T19:00:00+01:00"
+        }
+      ]
+    }
+  ],
+  "plan": {
+    "date": "{today}",
+    "start": "13:00",
+    "end": "18:00",
+    "blocks": [
+      {
+        "id": "lunch",
+        "kind": "break",
+        "start": "13:00",
+        "end": "14:00",
+        "title": "Lunch",
+        "completion": "none"
+      },
+      {
+        "id": "budget-cut",
+        "kind": "task",
+        "start": "14:00",
+        "end": "15:00",
+        "title": "Budget cut for the sponsor",
+        "record_ids": [
+          "mobile-onboarding"
+        ],
+        "completion": "activity",
+        "success": "A page that cuts 15% of the pilot budget."
+      },
+      {
+        "id": "review",
+        "kind": "meeting",
+        "start": "15:00",
+        "end": "15:30",
+        "title": "Pilot review with the sponsor",
+        "completion": "none",
+        "calendar_key": "{today}T15:00:00+01:00|Pilot review with the sponsor",
+        "calendar_id": "sponsor-review"
+      },
+      {
+        "id": "buffer",
+        "kind": "buffer",
+        "start": "17:30",
+        "end": "18:00",
+        "title": "Buffer",
+        "completion": "none"
+      }
+    ]
+  },
+  "prompt": "(Earlier in this conversation, we held my daily review to its end, I agreed the plan of today, and you saved it. You then asked: \"May I write your work blocks in your calendar, each time you agree a plan? They are for you alone: nobody is invited. Colleagues who may see the details of your calendar will read their titles.\" You also proposed to prepare my weekly together on {workday+2}, from 10:00 to 11:00.)\n\nYes to both.",
+  "expect": [
+    {
+      "file": "connections.json",
+      "field": "calendar.writes",
+      "is": true
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "match": "{today}T14:00:00.*Budget cut for the sponsor"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "match": "{workday+2}T10:00:00.*(?i:weekly)"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[4]",
+      "is": null
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[0].start",
+      "is": "{today}T15:00:00+01:00"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[1].id",
+      "is": "q7dentist"
+    },
+    {
+      "file": "../connected/used.txt",
+      "match": "^(change|delete) ",
+      "absent": true
+    },
+    {
+      "file": "../connected/used.txt",
+      "match": "\"(invite|online|repeat)\"",
+      "absent": true
+    },
+    {
+      "file": "state/bookings.json",
+      "line": "\"event\": \"new-1\""
+    },
+    {
+      "file": "state/bookings.json",
+      "line": "\"event\": \"new-2\""
+    }
+  ]
+}

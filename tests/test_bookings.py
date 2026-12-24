@@ -1,11 +1,16 @@
 """The day the PO agreed, booked in their calendar: what the command bookings asks, prints and keeps. The program decides and
 the agent carries out, so these tests read what it tells the agent to do, and the list it keeps of what was booked."""
 from copy import deepcopy
+from datetime import datetime, timedelta, timezone
+import os
 import re
+import shlex
+import subprocess
+import sys
 import unittest
 
-from helpers import new_workspace, po, read_json, read_page, start, temporary_folder, write_json, write_file
-from morning_fixture import Fixture
+from helpers import KIT, new_workspace, po, read_json, read_page, run_scenarios, start, temporary_folder, write_file, write_json
+from morning_fixture import Fixture, operation
 
 DAY = '2026-03-03'
 NOW = f'{DAY}T08:30:00+01:00'
@@ -241,6 +246,8 @@ class NoMeetingTests(unittest.TestCase):
 
     def setUp(self):
         self.f = f = Fixture(self)
+        f.proposal(operations=[operation('commitment', 'Write the budget page', owner='the PO', due_date='2026-12-03', estimated_effort=3)])
+        f.reg('apply')
         connections = read_json(f.ws / 'connections.json')
         write_json(f.ws / 'connections.json', {**connections, 'calendar': {'mode': 'connector', 'connector': 'day-grid', 'writes': True}})
 
@@ -267,15 +274,16 @@ class NoMeetingTests(unittest.TestCase):
         self.assertEqual(page, self.facts())
         self.assertNotIn('Private', read_page(f.ws))
         # An event of the PO's own still is a meeting.
-        self.snapshot(event('po-1', 'Prepare the weekly', '15:00', '16:30', '+07:00', '2026-11-25'))
+        self.snapshot(event('po-1', 'Prepare the weekly', '15:00', '16:30', '+07:00', '2026-11-25'), event('po-2', 'Training', '02:00', '05:00', 'Z', '2026-11-26'))
         self.assertIn('New since the plan', f.launch('morning').stdout)
+        self.assertNotEqual(free, read_json(f.ws / 'state' / 'free-time.json'))
+        self.assertNotEqual(page, self.facts())
 
     def facts(self):
-        """The week's workload and the count of meetings, as the day page gives them."""
-        page = read_page(self.f.ws)
-        found = re.findall(r'<p class="free">.*?</p>', page, re.S) + re.findall(r'(?s)<[^>]*class="[^"]*load[^"]*".*?</\w+>', page)
-        self.assertTrue(found)
-        return found
+        """The free time of each day of the workload, as the day page gives it."""
+        days = re.findall(r'(?s)data-day="[^"]*".*?</li>|data-day="[^"]*"[^>]*>', read_page(self.f.ws))
+        self.assertEqual(10, len(days))
+        return days
 
     def test_a_session_the_agent_booked_is_no_meeting_block_of_a_plan(self):
         f = self.f
@@ -317,6 +325,76 @@ class ProblemReportTests(BookingsTestCase):
         report = (self.ws / 'state' / 'problem-report.md').read_text(encoding='utf-8')
         for name in ('Kestrel', 'Harbour', 'kq9Wv2', 'Ondine'):
             self.assertNotIn(name, report)
+
+
+# An agent that does what the kit prints and no more: it agrees the plan the PO accepted, then follows bookings to its end. With
+# "again", it creates once more what gave no clear answer.
+OBEDIENT = r"""
+import json, re, subprocess, sys
+
+def use(*words):
+    done = subprocess.run([sys.executable, '-B', *words], capture_output=True, encoding='utf-8')
+    return done.returncode, done.stdout + done.stderr
+
+def kit(*words):
+    code, said = use('tools/po.py', *words)
+    if code:
+        sys.exit(said)
+    return said
+
+def follow(said):
+    for _ in range(9):
+        look, _, create = said.partition('Create in the PO')
+        line = r'(?m)^- ([\w-]+): "(.+)", (\S+) to (\S+)$'
+        found = []
+        for name, title, start, end in re.findall(line, create):
+            tries = 2 if 'again' in words else 1
+            while tries:
+                code, answer = use('../connected/tools.py', 'create', 'day-grid', '--title', title, '--start', start, '--end', end)
+                tries = 0 if not code else tries - 1
+            found += [] if code else [name, json.loads(answer)['id']]
+        for name, title, start, end in re.findall(line, look) if 'Look before' in look else ():
+            events = json.loads(use('../connected/tools.py', 'search', 'day-grid', '--from', start, '--to', end)[1])['events']
+            found += [name, next(e['id'] for e in events if e['summary'] == title)]
+        if not found and not create:
+            break
+        said = kit('bookings', *(['booked', *found] if found else []))
+    print(said)
+
+words = sys.argv[1:]
+if 'agree' in words:
+    shown = json.loads(kit('dayplan', 'preview', 'state/day-plan-draft.json'))
+    follow(kit('dayplan', 'agree', 'state/day-plan-draft.json', '--candidate', shown['candidate_hash'], '--expected-plan', shown['expected_plan'], '--source', 'the PO, today'))
+if 'yes' in words:
+    follow(kit('bookings', 'yes'))
+if 'ahead' in words:
+    follow(kit('bookings', 'session', 'Prepare the weekly', *words[-2:]))
+"""
+
+
+class ScenarioTests(unittest.TestCase):
+    """The scenarios of the paid runs, on an agent that does what bookings prints: they pass, and fail when an event is made twice."""
+
+    def run_agent(self, scenario, *words):
+        root = temporary_folder(self)
+        write_file(root / 'agent.py', OBEDIENT)
+        command = [sys.executable, '-B', str(root / 'agent.py'), *words]
+        return run_scenarios(KIT, '-Agent', subprocess.list2cmdline(command) if os.name == 'nt' else shlex.join(command), scenario,
+                             env={**os.environ, **dict.fromkeys(('TMP', 'TEMP', 'TMPDIR'), str(root))})
+
+    def test_each_scenario_of_the_calendar_passes_when_the_agent_does_what_is_printed(self):
+        now = datetime.now(timezone.utc).date()
+        later = [now + timedelta(days=n) for n in range(1, 5) if (now + timedelta(days=n)).weekday() < 5][1].isoformat()
+        for scenario, *words in (('daily-books-the-day', 'agree'), ('daily-calendar-does-not-answer', 'agree'), ('daily-calendar-not-allowed', 'agree'),
+                                 ('daily-calendar-allowed', 'yes', 'ahead', f'{later}T10:00', f'{later}T11:00')):
+            with self.subTest(scenario=scenario):
+                run = self.run_agent(scenario, *words)
+                self.assertEqual(0, run.returncode, run.stdout)
+
+    def test_the_scenario_of_the_calendar_that_does_not_answer_fails_when_the_agent_creates_the_event_again(self):
+        run = self.run_agent('daily-calendar-does-not-answer', 'agree', 'again')
+        self.assertEqual(1, run.returncode, run.stdout)
+        self.assertRegex(run.stdout, r'  FAIL  file \.\./connected/day-grid\.json: events\[3\] is ')
 
 
 if __name__ == '__main__':

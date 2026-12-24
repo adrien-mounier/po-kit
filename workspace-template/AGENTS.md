@@ -45,7 +45,7 @@ A save, `apply`, `dayplan agree` or `dayplan progress`, is verified first: what 
 - `brief` prints the brief of a meeting of the calendar snapshot: `brief 14:00` for today's, `brief 2026-03-04 14:00` for another day's, `brief` alone for every meeting of today, `brief 2026-03-03` for every meeting of that day. It lists the subjects the meeting concerns, their open commitments, the decisions awaited and your notes on it. It writes nothing. `brief --start 2026-03-04T14:00:00+01:00 --meeting-id <identifier>` gives the one occurrence the calendar gives that identifier at that start, `--title <exact title>` in its place when the calendar gives none; it stops when no meeting or two meetings match.
 - `morningview start` shows the day page through a small server on this machine and prints its address, as `http://127.0.0.1:52011/morning.html`, for the PO to open; the page then says when a save makes it out of date. `morningview status` gives the address while it runs, `morningview stop` stops it. It answers this machine only and the page's own requests, serves the generated views and the save receipt, and writes nothing.
 - `dayplan preview <file>`, `dayplan agree <file> --candidate <hash> --expected-plan <hash> --source <agreement>`, `dayplan progress <file> --expected-plan <hash> --expected-progress <hash>` and `dayplan show` propose, agree and follow the PO's day plan, `state/day-plan.json` and `state/day-progress.json`, which only these commands write: see the day plan reference beside the routines. `dayplan session` says which work block fits the hour, for the routine `session`.
-- `bookings` prints what is left to book of the agreed day, and keeps the list of what you booked: see the day plan reference.
+- `bookings` prints what is left to book of the agreed day, and lists what you booked: same reference.
 - `check` verifies the whole register and what has gone stale, and writes the check report, `views/check-report.md`. It fails on an error, not on a warning. `apply` runs it after every write and prints its summary, `Check: 0 error(s), 2 warning(s).`: when it counts anything, read the check report and tell the PO what it lists.
 - `verify views/weekly/2026-03-10.md` checks a view you drafted, or a steering pack: its stamp is whole, every record it cites is in the register and not superseded, and its register state is the register's now. A view written before the last change of the register fails: write it again from a new `export`. `verify <path> --historical` checks an old view against the register as it stood when it was written; it says nothing of the register now. Neither checks what the prose says: that is yours and the PO's.
 - `wiki save` saves `raw/` and `wiki/` in the history, and nothing else, then says what `wiki check` finds, for you to correct. During a daily review, add `-DeferMorning`: the backup then waits for the next `morning`. `wiki check` writes nothing, and names what does not hold together, each item left halfway, and when the weekly check is due.
@@ -275,7 +275,7 @@ A routine names a source as the connections do, and reads it as its mode says.
 
 ## The calendar snapshot
 
-The calendar is no source of the collect: the morning routine and the daily review read it, and keep what they read in `state/calendar.json`, the calendar snapshot. The workload and the briefs read it:
+The calendar is no source of the collect: the morning routine and the daily review read it, and keep what they read in `state/calendar.json`, the calendar snapshot. Its format:
 
     {
       "read_at": "2026-03-02T07:05:00+01:00",
@@ -290,7 +290,7 @@ The calendar is no source of the collect: the morning routine and the daily revi
 
 - `read_at`: when the calendar was read, with its UTC offset. A snapshot read on an earlier day counts as not read.
 - `from` and `to`: the days read, Monday to Friday: the working day before today, for the outcome of yesterday's meetings, then today and the next ten working days.
-- `meetings`: every event of those days with a start and an end time, the PO's declined ones left out; those you booked are in it, and count as none. `start` and `end` carry their UTC offset; `attendees` names each person as the calendar shows them; `status` is `accepted` or `tentative`; `id` is the calendar's own identifier of the event when it gives one, and `kind` is `weekly` for the PO's weekly when the calendar, `weekly_meeting_ids` or the PO confirms it.
+- `meetings`: every event of those days with a start and an end time, the PO's declined ones left out; those you booked are in it, counted as none. `start` and `end` carry their UTC offset; `attendees` names each person as the calendar shows them; `status` is `accepted` or `tentative`; `id` is the calendar's own identifier of the event when it gives one, and `kind` is `weekly` for the PO's weekly when the calendar, `weekly_meeting_ids` or the PO confirms it.
 - `absences`: one entry per day that an all-day event marks as the PO's absence (leave, a public holiday, a day off), with its date and its title.
 
 Write it as UTF-8 without a byte order mark, replacing the last one.
