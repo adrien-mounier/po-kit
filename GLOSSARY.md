@@ -284,6 +284,10 @@ _Avoid_: meeting (which has other people), task, slot
 A work block of the agreed day plan, or a session agreed for a later day, that the agent wrote in the PO's calendar, for the PO alone, once the PO allowed it. The workspace keeps the list of them: an event that is not in it is the PO's, and the agent never touches it.
 _Avoid_: appointment, reservation, invitation
 
+**Invitation**:
+A meeting with other people that the agent creates in the PO's calendar, which sends it at once. The PO reads it whole first, each address with where it was found, and gives back its approval code; any change takes a new one. Once sent, it is a meeting like the others: the agent never moves, cancels or answers it.
+_Avoid_: booking (which is for the PO alone), request, event
+
 **Occurrence**:
 One meeting at one start, as the calendar gives it, with its identifier when it has one. A brief and the agent's notes are tied to an occurrence, never to a title alone, and a meeting concerns only the subjects the PO confirmed for it.
 _Avoid_: event, instance, slot

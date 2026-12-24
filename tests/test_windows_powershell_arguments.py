@@ -67,7 +67,7 @@ class ArgumentTests(unittest.TestCase):
 
         self.assertIn("The date given as today must be an ISO date (yyyy-mm-dd), not '2026 03 02'.", done.stdout)
 
-    def test_apply_commits_a_source_name_with_quotes_as_windows_powershell_handed_it_to_git(self):
+    def test_apply_commits_a_source_name_with_its_quotes(self):
         workspace = new_workspace(self)
         edit_json(workspace / 'connections.json', lambda connections: connections.update({'squad "pilot" chat': {'mode': 'off'}}))
         commit_all(workspace, 'A chat of the squad')
@@ -77,7 +77,7 @@ class ArgumentTests(unittest.TestCase):
         succeeded(self, workspace, 'apply', '-Now', NOW)
 
         body = git(workspace, 'log', '-1', '--format=%b')
-        self.assertEqual(['settle the collect of 2026-03-02T08:30:00+01:00', 'not covered: squad pilot chat'], body.strip().splitlines())
+        self.assertEqual(['settle the collect of 2026-03-02T08:30:00+01:00', 'not covered: squad "pilot" chat'], body.strip().splitlines())
 
 
 if __name__ == '__main__':

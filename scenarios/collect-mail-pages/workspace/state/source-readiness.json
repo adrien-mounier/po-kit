@@ -1,0 +1,162 @@
+{
+  "format_version": 1,
+  "connections": {
+    "mail": {
+      "identity": "649cb6d46fb5ff25ab25280c",
+      "configuration": {
+        "mode": "connector",
+        "connector": "letter-box"
+      },
+      "capabilities": {
+        "mail_person": {
+          "source": "mail",
+          "capability": "mail_person",
+          "identity": "649cb6d46fb5ff25ab25280c",
+          "status": "supported",
+          "tested_at": "2026-03-02T09:00:00+01:00",
+          "bounded": true,
+          "evidence": "One search by words and days gave back the conversations that hold them, each message with its sender, its date and its first words."
+        },
+        "mail_keyword": {
+          "source": "mail",
+          "capability": "mail_keyword",
+          "identity": "649cb6d46fb5ff25ab25280c",
+          "status": "supported",
+          "tested_at": "2026-03-02T09:00:00+01:00",
+          "bounded": true,
+          "evidence": "One search by words and days gave back the conversations that hold them, each message with its sender, its date and its first words."
+        }
+      }
+    }
+  },
+  "scopes": {
+    "29d0d18de6378e858f610b1d": {
+      "added_at": "2026-03-02T09:00:00+01:00",
+      "generation": "bd0831049fd5d3fe6f15d600",
+      "from": "2026-02-23T09:00:00+01:00",
+      "cutoff": "{workday-2}T12:00:00+01:00",
+      "cursor_ids": [],
+      "complete": true,
+      "items": 0,
+      "source": "mail",
+      "identity": "649cb6d46fb5ff25ab25280c",
+      "field": "people",
+      "value": "the tech lead",
+      "capability": "mail_person",
+      "subjects": [
+        "mobile-onboarding"
+      ],
+      "active": true
+    },
+    "4e6e0f52b2cc0f4469a6ea09": {
+      "added_at": "2026-03-02T09:00:00+01:00",
+      "generation": "79d79e86ed1414114eee7b3b",
+      "from": "2026-02-23T09:00:00+01:00",
+      "cutoff": "{workday-2}T12:00:00+01:00",
+      "cursor_ids": [],
+      "complete": true,
+      "items": 0,
+      "source": "mail",
+      "identity": "649cb6d46fb5ff25ab25280c",
+      "field": "people",
+      "value": "the architect",
+      "capability": "mail_person",
+      "subjects": [
+        "mobile-onboarding"
+      ],
+      "active": true
+    },
+    "ccb5b5d3b79bec2ae9001734": {
+      "added_at": "2026-03-02T09:00:00+01:00",
+      "generation": "becc5c6e0c82a6d4a9c31711",
+      "from": "2026-02-23T09:00:00+01:00",
+      "cutoff": "{workday-2}T12:00:00+01:00",
+      "cursor_ids": [],
+      "complete": true,
+      "items": 0,
+      "source": "mail",
+      "identity": "649cb6d46fb5ff25ab25280c",
+      "field": "keywords",
+      "value": "onboarding",
+      "capability": "mail_keyword",
+      "subjects": [
+        "mobile-onboarding"
+      ],
+      "active": true
+    },
+    "c6b0de425a7733e3d6b53707": {
+      "added_at": "2026-03-02T09:00:00+01:00",
+      "generation": "df73099f703a535409faf95b",
+      "from": "2026-02-23T09:00:00+01:00",
+      "cutoff": "{workday-2}T12:00:00+01:00",
+      "cursor_ids": [],
+      "complete": true,
+      "items": 0,
+      "source": "mail",
+      "identity": "649cb6d46fb5ff25ab25280c",
+      "field": "people",
+      "value": "the head of payments",
+      "capability": "mail_person",
+      "subjects": [
+        "payments-api-contribution"
+      ],
+      "active": true
+    },
+    "dacd3d0705de3d62ca82a849": {
+      "added_at": "2026-03-02T09:00:00+01:00",
+      "generation": "ed138cf70fe2773ad2dc449b",
+      "from": "2026-02-23T09:00:00+01:00",
+      "cutoff": "{workday-2}T12:00:00+01:00",
+      "cursor_ids": [],
+      "complete": true,
+      "items": 0,
+      "source": "mail",
+      "identity": "649cb6d46fb5ff25ab25280c",
+      "field": "keywords",
+      "value": "payments API",
+      "capability": "mail_keyword",
+      "subjects": [
+        "payments-api-contribution"
+      ],
+      "active": true
+    },
+    "414e033219121a1613b36bf0": {
+      "added_at": "2026-03-02T09:00:00+01:00",
+      "generation": "daa9fed98cc9de66560dafea",
+      "from": "2026-02-23T09:00:00+01:00",
+      "cutoff": "{workday-2}T12:00:00+01:00",
+      "cursor_ids": [],
+      "complete": true,
+      "items": 0,
+      "source": "mail",
+      "identity": "649cb6d46fb5ff25ab25280c",
+      "field": "people",
+      "value": "the branch network manager",
+      "capability": "mail_person",
+      "subjects": [
+        "branch-opening-hours-page"
+      ],
+      "active": true
+    },
+    "54d4604b26472ae7f996c279": {
+      "added_at": "2026-03-02T09:00:00+01:00",
+      "generation": "7ebacdae381332700819acf8",
+      "from": "2026-02-23T09:00:00+01:00",
+      "cutoff": "{workday-2}T12:00:00+01:00",
+      "cursor_ids": [],
+      "complete": true,
+      "items": 0,
+      "source": "mail",
+      "identity": "649cb6d46fb5ff25ab25280c",
+      "field": "keywords",
+      "value": "opening hours",
+      "capability": "mail_keyword",
+      "subjects": [
+        "branch-opening-hours-page"
+      ],
+      "active": true
+    }
+  },
+  "gaps": {},
+  "suggestions": {}
+}

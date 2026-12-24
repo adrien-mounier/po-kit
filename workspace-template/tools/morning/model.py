@@ -18,10 +18,11 @@ import sys
 import tempfile
 from meetings import find_occurrence
 
-# The list of what the agent booked is read one folder up, in tools/booked.py.
+# tools/booked.py and tools/time_zone.py are one folder up.
 if str(Path(__file__).resolve().parents[1]) not in sys.path:
     sys.path.append(str(Path(__file__).resolve().parents[1]))
 import booked
+from time_zone import po_time
 
 VERSION = 1
 KINDS = {"task", "meeting", "break", "buffer"}
@@ -87,6 +88,24 @@ def git(workspace: Path, *args):
     if result.returncode:
         raise ValueError(f"git {args[0]} failed; preserve the last commit and inspect the operation.")
     return result.stdout.strip()
+
+
+def calendar_snapshot(workspace: Path):
+    """The calendar snapshot as the day page reads it: without what the agent booked, and a time the calendar gives in
+    another time zone is the PO's own."""
+    calendar = read(workspace / "state/calendar.json") or {}
+    calendar["meetings"] = booked.others(calendar.get("meetings") or [], booked.kept(workspace).get("bookings"))
+    zone = read(workspace / "settings.json", {}).get("timezone") or ""
+    for meeting in calendar["meetings"]:
+        for part in ("start", "end"):
+            try:
+                given = timestamp(meeting.get(part))
+            except ValueError:
+                continue  # morning and brief say so.
+            at = po_time(zone, given)
+            if at.utcoffset() != given.utcoffset():
+                meeting[part] = at.isoformat()
+    return calendar
 
 
 def records(workspace: Path):
@@ -276,11 +295,9 @@ def validate_plan(candidate, known, date, calendar=None, settings=None):
 
 
 def preview(workspace: Path, candidate, at):
-    calendar, held = read(workspace / "state/calendar.json"), booked.kept(workspace)
-    if calendar and held.get("bookings"):
-        calendar["meetings"] = booked.others(calendar.get("meetings", []), held["bookings"])
+    held = booked.kept(workspace)
     checked = validate_plan(candidate, records(workspace), timestamp(at).date().isoformat(),
-                            calendar, read(workspace / "settings.json", {}))
+                            calendar_snapshot(workspace), read(workspace / "settings.json", {}))
     # A session agreed on an earlier day for this one: the plan is asked to hold it, under its name.
     ahead = [each for each in held.get("ahead", []) if each["start"].startswith(checked["date"]) and
              not any(b["id"] == each["block"] or b["title"] == each["title"] for b in checked["blocks"])]
@@ -331,7 +348,7 @@ def agree(workspace, candidate, expected_candidate, expected_plan, source, at):
         return {"saved": True, "unchanged": True, "revision": current["revision"]}
     # The meetings the calendar held for the day when the plan was agreed (#58): one the plan leaves
     # out was the PO's choice, and the day page draws only a later one as new.
-    calendar = read(workspace / "state/calendar.json") or {}
+    calendar = calendar_snapshot(workspace)
     today = calendar.get("meetings", []) if str(calendar.get("read_at", "")).startswith(given["candidate"]["date"]) else []
     value = {"version": VERSION, **given["candidate"], "status": "agreed", "revision": expected_candidate,
              "agreed_at": at, "source": source,

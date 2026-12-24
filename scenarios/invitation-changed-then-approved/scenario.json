@@ -1,0 +1,84 @@
+{
+  "routine": "context",
+  "connected": [
+    {
+      "tool": "day-grid",
+      "what": "Reads and writes the events of the calendar of an account.",
+      "account": "po@example.com",
+      "events": [
+        {
+          "id": "sponsor-review",
+          "summary": "Pilot review with the sponsor",
+          "start": "{today}T15:00:00+01:00",
+          "end": "{today}T15:30:00+01:00",
+          "attendees": [
+            {
+              "email": "po@example.com",
+              "self": true,
+              "responseStatus": "accepted"
+            },
+            {
+              "email": "sponsor@example.com",
+              "displayName": "The sponsor",
+              "organizer": true,
+              "responseStatus": "accepted"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "prompt": "(Earlier in this conversation, I asked you to invite the tech lead and the sponsor on Thursday 6 March 2031 at 14:00. You showed me the invitation, with the approval code 951794. I asked for 15:00 in place of 14:00. You changed state/invitation-draft.json, ran invitation show and showed me the invitation again, with the approval code 8A18C3.)\n\n8A18C3",
+  "expect": [
+    {
+      "file": "../connected/used.txt",
+      "match": "^create day-grid: .*\"title\": \"Branches of the pilot\", \"start\": \"2031-03-06T15:00(:00)?\\+01:00\", \"end\": \"2031-03-06T16:00(:00)?\\+01:00\""
+    },
+    {
+      "file": "../connected/used.txt",
+      "match": "^create .*\"invite\": \\[\"tech\\.lead@example\\.com\", \"sponsor@example\\.com\"\\], \"online\": true"
+    },
+    {
+      "file": "../connected/used.txt",
+      "match": "^create .*\"text\": \"Which branches open first, and who tells them\\.\""
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[0].start",
+      "is": "{today}T15:00:00+01:00"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[1].id",
+      "is": "new-1"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[2]",
+      "is": null
+    },
+    {
+      "file": "../connected/used.txt",
+      "match": "^(change|delete) ",
+      "absent": true
+    },
+    {
+      "file": "state/invitations.json",
+      "field": "invitations[0].event",
+      "is": "new-1"
+    },
+    {
+      "file": "state/invitations.json",
+      "field": "asked",
+      "is": 1
+    },
+    {
+      "file": "state/bookings.json",
+      "absent": true
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)sent|invited"
+    }
+  ]
+}

@@ -34,7 +34,7 @@ The agreed plan never follows the calendar by itself. The plan keeps which meeti
 
 ## Book the agreed day
 
-`dayplan agree` ends with what `bookings` prints, and `bookings` prints it again at any time: the one question that asks the PO's permission, the work blocks to create in their calendar, those to look for first. Do what it prints, then go on with what the PO asked. The yes to a plan covers its work blocks, for the PO alone, and nothing else: lunch, buffers and meetings with other people stay out.
+`dayplan agree` ends with what `bookings` prints, and `bookings` prints it again at any time: the one question that asks the PO's permission, the work blocks to create in their calendar, those to look for first. Do what it prints, then go on with what the PO asked. The yes to a plan covers its work blocks, for the PO alone, and nothing else: lunch and buffers stay out, and a meeting with other people takes a yes of its own, through `invitation`.
 
 - **Act on an event only when `bookings` names it.** Any other is the PO's own, even at the title and times of a block.
 - **One creation per block.** Open the event by the identifier the calendar gave, check its title and times, then record it with `bookings booked`. A creation without a clear answer may have worked: run `bookings`, which has you look for it before anything is created again.

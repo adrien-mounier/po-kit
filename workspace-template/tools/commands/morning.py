@@ -1099,6 +1099,7 @@ def run(r):
                     f"Recommended: {format_value(get('recommended'))}{drop}")
     if morning.setup:
         said.append(morning.say('setup_questions', morning.setup))
+    said += notes.snapshot_not_verified(morning.calendar)
     for problems, name, what in ((morning.asked['problems'], 'questions', 'Your open questions'), (morning.notes['problems'], 'morning', 'Your notes'),
                                  (morning.backlog['problems'], 'backlog-alerts', 'Your backlog alerts')):
         if problems:

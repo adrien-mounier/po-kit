@@ -450,6 +450,20 @@
     "paste_create": "À coller dans l'outil de suivi : créez ce ticket dans le projet {0}, chaque texte dans son champ. Puis dites-moi que c'est fait.",
     "code": "Code d'approbation : {0}. Pour approuver ce texte exact, répondez avec ce code."
   },
+  "invitation": {
+    "title": "Invitation : {0}",
+    "when": "Quand : {0}, de {1} à {2} ({3})",
+    "people": "À :",
+    "person": "- {0} : {1} (source : {2})",
+    "online": "En ligne : oui, avec un lien pour se joindre",
+    "not_online": "En ligne : non",
+    "text": "Texte :",
+    "no_text": "Texte : aucun",
+    "other_client": "Attention : elle est pour {0} et nomme un autre client, {1}.",
+    "several_clients": "Attention : elle nomme plusieurs clients, {0}.",
+    "code": "Code d'approbation : {0}. Pour envoyer cette invitation exacte, répondez avec ce code. Elle part aussitôt et ne peut pas être reprise.",
+    "paste": "À coller dans votre calendrier, dans une nouvelle réunion : je ne peux pas l'envoyer pour vous."
+  },
   "backlog_order": {
     "title": "Ordre proposé du backlog",
     "note": "Proposé par l'agent à partir du registre, le ticket à prendre en premier en haut, chacun avec la raison de sa place. Rien n'est déplacé dans l'outil de suivi : réordonner le backlog vous revient, dans l'outil de suivi.",

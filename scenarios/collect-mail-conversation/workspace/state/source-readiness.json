@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "connections": {
+    "mail": {
+      "identity": "649cb6d46fb5ff25ab25280c",
+      "configuration": {
+        "mode": "connector",
+        "connector": "letter-box"
+      },
+      "capabilities": {
+        "mail_person": {
+          "source": "mail",
+          "capability": "mail_person",
+          "identity": "649cb6d46fb5ff25ab25280c",
+          "status": "supported",
+          "tested_at": "2026-03-02T09:00:00+01:00",
+          "bounded": true,
+          "evidence": "One search by words and days gave back the conversations that hold them, each message with its sender, its date and its first words."
+        },
+        "mail_keyword": {
+          "source": "mail",
+          "capability": "mail_keyword",
+          "identity": "649cb6d46fb5ff25ab25280c",
+          "status": "supported",
+          "tested_at": "2026-03-02T09:00:00+01:00",
+          "bounded": true,
+          "evidence": "One search by words and days gave back the conversations that hold them, each message with its sender, its date and its first words."
+        }
+      }
+    }
+  },
+  "scopes": {},
+  "gaps": {},
+  "suggestions": {}
+}

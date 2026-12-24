@@ -450,6 +450,20 @@
     "paste_create": "To paste in the tracker: create this ticket in project {0}, with each text in its field. Then tell me it is done.",
     "code": "Approval code: {0}. To approve this exact text, answer with this code."
   },
+  "invitation": {
+    "title": "Invitation: {0}",
+    "when": "When: {0}, {1} to {2} ({3})",
+    "people": "To:",
+    "person": "- {0}: {1} (from {2})",
+    "online": "Online: yes, with a link to join",
+    "not_online": "Online: no",
+    "text": "Text:",
+    "no_text": "Text: none",
+    "other_client": "Careful: it is for {0} and names another client, {1}.",
+    "several_clients": "Careful: it names several clients, {0}.",
+    "code": "Approval code: {0}. To send this exact invitation, answer with this code. It leaves at once and cannot be taken back.",
+    "paste": "To paste in your calendar, in a new meeting: I cannot send it for you."
+  },
   "backlog_order": {
     "title": "Proposed order of the backlog",
     "note": "Proposed by the agent from the register, the ticket to take first at the top, each with why it stands there. Nothing is moved in the tracker: reordering the backlog is yours, in the tracker.",

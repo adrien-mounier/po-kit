@@ -377,21 +377,31 @@ def run(r):
 
 def clients_named(r, change):
     """The clients of the subject a change serves, and the other clients of the settings that its new
-    text, its reason or its source names. None of either when the subject concerns them all.
-    ponytail: a client is known by its name as the settings give it, not by a short form or a clue."""
-    plain = lambda text: re.sub(r'[\W_]+', ' ', text_of(text)).strip().casefold()
+    text, its reason or its source names. None of either when the subject concerns them all."""
     subject = records.find_record(text_of(field(change, 'subject'))) or {}
     own = [text_of(client) for client in piped(field(field(subject, 'record'), 'clients')) if truthy(client)]
-    listed = [text_of(client) for client in views.listed_clients(r) if plain(client)]
-    if not own or not listed:
+    if not own:
         return [], []
     after = field(change, 'after')
-    said = plain(' '.join(text_of(text) for text in [*(after.values() if isinstance(after, dict) else [after]),
-                                                     field(change, 'reason'), field(field(change, 'source'), 'where')]))
+    said = ' '.join(text_of(text) for text in [*(after.values() if isinstance(after, dict) else [after]),
+                                               field(change, 'reason'), field(field(change, 'source'), 'where')])
+    return own, [client for client in clients_in(r, said) if plain(client) not in map(plain, own)]
+
+
+def plain(text):
+    return re.sub(r'[\W_]+', ' ', text_of(text)).strip().casefold()
+
+
+def clients_in(r, text):
+    """The clients of the settings that a text names.
+    ponytail: a client is known by its name as the settings give it, not by a short form or a clue."""
+    listed = [text_of(client) for client in views.listed_clients(r) if plain(client)]
+    if not listed:
+        return []
     # The longest name first: "North Bank" does not also name a client called "North".
     names = '|'.join(re.escape(plain(client)) for client in sorted(listed, key=len, reverse=True))
-    found = set(re.findall(rf'(?<!\w)(?:{names})(?!\w)', said)) - {plain(client) for client in own}
-    return own, [client for client in listed if plain(client) in found]
+    found = set(re.findall(rf'(?<!\w)(?:{names})(?!\w)', plain(text)))
+    return [client for client in listed if plain(client) in found]
 
 
 def rooted(path):

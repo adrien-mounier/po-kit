@@ -61,9 +61,9 @@ def run(r):
     show(r, held)
 
 
-def save(r, held):
+def save(r, held, name='bookings'):
     """In one go: a list cut short would make the PO's of what the agent booked."""
-    path = r.workspace / 'state' / 'bookings.json'
+    path = r.workspace / 'state' / f'{name}.json'
     write_text(f'{path}.tmp', json_text(held) + '\n')
     os.replace(f'{path}.tmp', path)
 
