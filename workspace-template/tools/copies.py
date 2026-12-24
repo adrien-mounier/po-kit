@@ -14,7 +14,8 @@ A message holds:
                file of an exported folder is read there by this program, whatever text says
   answers      in a chat, the places of the messages it answers, the first one first
   attachments  what came with it, each with its link
-  part         for a long document kept in part, which part text holds: the note says so, and apply has the PO told
+  part         for a very long document kept in part, which part text holds: the note says so, and apply has the PO told. A
+               part shorter than A_PART is refused, since an agent had kept two sentences of a short document
   cut          the passages left out, each by the words around it, never by what it holds: "after", those before it, and
                "until", those after it, or else the end of the line; "what" it is, when it is no password nor key. With
                "person", it is a remark about that person: it stays when the PO's rules keep such remarks
@@ -53,6 +54,8 @@ DEFINITION = {'type': 'object', 'fields': {
     'cut': {'type': 'list', 'items': {'type': 'object', 'fields': {'after': NEEDED, 'until': TEXT, 'what': TEXT, 'person': TEXT}}}}}
 # What is said of a text of the agent that holds_secret refuses.
 A_SECRET = 'holds a password or an access key, which is kept nowhere: leave it out'
+# How many characters a part of a very long document holds at least, about ten pages: a shorter document is kept whole.
+A_PART = 20_000
 # What stands between the note and the text.
 RULE = '\n---\n\n'
 # --- How a sentence that speaks of a password is read ---
@@ -451,7 +454,11 @@ def problems(r, messages, operations=()):
                 reasons.append("it led to no line, and no 'why' says what in it lasts: leave it out")
             try:
                 if not waiting:
-                    without_cuts(message, received(r, message), words_of(r))
+                    text = received(r, message)
+                    without_cuts(message, text, words_of(r))
+                    if trim(text_of(field(message, 'part'))) and len(text) < A_PART:
+                        reasons.append(f"its part holds {len(text)} characters, and only a very long document is kept in part, {A_PART} characters of it at least, "
+                                       "about ten pages: give its whole text, as the connection gave it, without 'part'")
             except Refused as refused:
                 reasons.append(str(refused))
         found += [f'Message {number}: {reason}' for reason in reasons]

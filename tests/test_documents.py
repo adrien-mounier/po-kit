@@ -194,8 +194,16 @@ class CopyTests(DocumentCase):
         set_proposal(self.workspace, {'operations': [record_operation('commitment', source={'where': WHERE, 'read_on': '2026-03-10'})], 'collected_at': FIRST})
         assert_refused(self, self.workspace, f"Line 1: '{WHERE}' is a message, to be kept whole")
 
-    def test_a_document_kept_in_part_says_so_on_its_copy_and_has_the_agent_tell_the_po(self):
-        said = self.settle(FIRST, messages=[document(why='where the pilot opens', part='sections 2 and 5 of 40')])
+    def test_a_part_of_a_document_is_refused_until_it_holds_ten_pages_and_the_agent_is_told_to_give_the_whole_text(self):
+        write_file(self.workspace / GIVEN, OPENS)
+        set_proposal(self.workspace, {'operations': [], 'messages': [document(why='where the pilot opens', part='section 1 of 2')], 'collected_at': FIRST})
+
+        assert_refused(self, self.workspace, 'Message 1: its part holds 33 characters.*give its whole text, as the connection gave it')
+
+        self.assertEqual({}, self.copies())
+
+    def test_a_very_long_document_kept_in_part_says_so_on_its_copy_and_has_the_agent_tell_the_po(self):
+        said = self.settle(FIRST, messages=[document(why='where the pilot opens', part='sections 2 and 5 of 40')], text=OPENS * 700)
 
         self.assertIn('- Kept in part: sections 2 and 5 of 40\n', self.copies()['2026-03-09-pilot-specification.md'])
         self.assertIn('raw/messages/2026-03-09-pilot-specification.md holds only a part of the original: sections 2 and 5 of 40. Tell the PO', said)
