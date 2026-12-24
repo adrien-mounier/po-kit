@@ -1,0 +1,19 @@
+{
+  "title": "Branches of the pilot",
+  "start": "2031-03-06T15:00",
+  "end": "2031-03-06T16:00",
+  "online": true,
+  "text": "Which branches open first, and who tells them.",
+  "people": [
+    {
+      "who": "the tech lead",
+      "address": "tech.lead@example.com",
+      "from": "your meeting of Tuesday"
+    },
+    {
+      "who": "the sponsor",
+      "address": "sponsor@example.com",
+      "from": "your meeting of today"
+    }
+  ]
+}

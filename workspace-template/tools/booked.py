@@ -17,8 +17,8 @@ import json
 from pathlib import Path
 
 
-def kept(workspace):
-    path = Path(workspace) / 'state' / 'bookings.json'
+def kept(workspace, name='bookings'):
+    path = Path(workspace) / 'state' / f'{name}.json'
     return json.loads(path.read_text(encoding='utf-8-sig')) if path.exists() else {}
 
 

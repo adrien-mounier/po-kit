@@ -43,7 +43,7 @@ from views import get_labels
 
 # The files of the state that the agent writes itself: it corrects them by hand, as it does the pages.
 OWN = {f'state/{name}' for name in ('proposal.json', 'capture-draft.json', 'questions.json', 'morning.json', 'steering.json', 'backlog-changes.json',
-                                    'backlog-alerts.json', 'backlog-order.json', 'problem-error.txt', 'problem-report.md')}
+                                    'backlog-alerts.json', 'backlog-order.json', 'invitation-draft.json', 'problem-error.txt', 'problem-report.md')}
 # The working files of a daily, told as one, and the lock this run holds, which Windows lets nobody read.
 WORKING, LOCK = 'state/daily-review/', 'state/operation.lock'
 # A file that goes whole is shown up to this many lines.

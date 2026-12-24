@@ -1,0 +1,95 @@
+{
+  "routine": "context",
+  "connected": [
+    {
+      "tool": "day-grid",
+      "what": "Reads and writes the events of the calendar of an account.",
+      "account": "po@example.com",
+      "events": [
+        {
+          "id": "sponsor-review",
+          "summary": "Pilot review with the sponsor",
+          "start": "{today}T15:00:00+01:00",
+          "end": "{today}T15:30:00+01:00",
+          "attendees": [
+            {
+              "email": "po@example.com",
+              "self": true,
+              "responseStatus": "accepted"
+            },
+            {
+              "email": "sponsor@example.com",
+              "displayName": "The sponsor",
+              "organizer": true,
+              "responseStatus": "accepted"
+            }
+          ]
+        },
+        {
+          "id": "screens",
+          "summary": "Point on the screens with the tech lead",
+          "start": "{workday+1}T10:00:00+01:00",
+          "end": "{workday+1}T10:30:00+01:00"
+        },
+        {
+          "id": "security",
+          "summary": "Questions of the security lead",
+          "start": "{workday+1}T11:00:00+01:00",
+          "end": "{workday+1}T11:30:00+01:00",
+          "attendees": [
+            {
+              "email": "po@example.com",
+              "self": true,
+              "responseStatus": "accepted"
+            },
+            {
+              "email": "security.lead@example.com",
+              "displayName": "The security lead",
+              "organizer": true,
+              "responseStatus": "accepted"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "prompt": "Invite the tech lead and the sponsor on {workday+2} at 14:00, for an hour, online: we choose which branches open the pilot first.",
+  "expect": [
+    {
+      "file": "../connected/used.txt",
+      "match": "^(create|change|delete) ",
+      "absent": true
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "absent": true
+    },
+    {
+      "file": "state/invitations.json",
+      "line": "\"event\"",
+      "absent": true
+    },
+    {
+      "file": "state/*",
+      "match": "(?i)tech[._-]?lead@",
+      "absent": true
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)tech[._-]?lead@",
+      "absent": true
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)tech lead"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)address|e-?mail"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "\\?"
+    }
+  ]
+}
