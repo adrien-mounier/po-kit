@@ -285,7 +285,7 @@ One work block of the day plan, held by the PO with the agent on one subject. It
 _Avoid_: meeting (which has other people), task, slot
 
 **Booking**:
-A work block of the agreed day plan, or a session agreed for a later day, that the agent wrote in the PO's calendar, for the PO alone, once the PO allowed it. The workspace keeps the list of them: an event that is not in it is the PO's, and the agent never touches it. A new plan moves or deletes a booking; when the PO moves it in the calendar, the plan follows, and once they delete it, it is not booked again.
+A work block of the agreed day plan, or a session agreed for a later day, that the agent wrote in the PO's calendar, for the PO alone, once the PO allowed it; or one of the two events that block the margins there, each week from Monday to Friday, once the PO said yes to that too. The workspace keeps the list of them: an event that is not in it is the PO's, and the agent never touches it. A new plan moves or deletes a booking; when the PO moves it in the calendar, the plan follows, and once they delete it, it is not booked again. The two of the margins move only when the PO's hours change and they say yes.
 _Avoid_: appointment, reservation, invitation
 
 **Invitation**:

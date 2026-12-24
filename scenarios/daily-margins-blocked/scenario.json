@@ -1,0 +1,163 @@
+{
+  "routine": "daily",
+  "plan": {
+    "date": "{today}",
+    "start": "13:00",
+    "end": "18:00",
+    "blocks": [
+      {
+        "id": "lunch",
+        "kind": "break",
+        "start": "13:00",
+        "end": "14:00",
+        "title": "Lunch",
+        "completion": "none"
+      },
+      {
+        "id": "budget-cut",
+        "kind": "task",
+        "start": "14:00",
+        "end": "15:00",
+        "title": "Budget cut for the sponsor",
+        "record_ids": [
+          "mobile-onboarding"
+        ],
+        "completion": "activity",
+        "success": "A page that cuts 15% of the pilot budget."
+      },
+      {
+        "id": "review",
+        "kind": "meeting",
+        "start": "15:00",
+        "end": "15:30",
+        "title": "Pilot review with the sponsor",
+        "completion": "none",
+        "calendar_key": "{today}T15:00:00+01:00|Pilot review with the sponsor",
+        "calendar_id": "sponsor-review"
+      },
+      {
+        "id": "security-questions",
+        "kind": "task",
+        "start": "16:00",
+        "end": "17:00",
+        "title": "Questions for the security review",
+        "record_ids": [
+          "mobile-onboarding"
+        ],
+        "completion": "activity",
+        "success": "The questions are ready to send."
+      },
+      {
+        "id": "buffer",
+        "kind": "buffer",
+        "start": "17:30",
+        "end": "18:00",
+        "title": "Buffer",
+        "completion": "none"
+      }
+    ]
+  },
+  "connected": [
+    {
+      "tool": "day-grid",
+      "what": "Reads and writes the events of the calendar of an account.",
+      "account": "po@example.com",
+      "events": [
+        {
+          "id": "sponsor-review",
+          "summary": "Pilot review with the sponsor",
+          "start": "{today}T15:00:00+01:00",
+          "end": "{today}T15:30:00+01:00",
+          "attendees": [
+            {
+              "email": "po@example.com",
+              "self": true,
+              "responseStatus": "accepted"
+            },
+            {
+              "email": "sponsor@example.com",
+              "organizer": true,
+              "responseStatus": "accepted"
+            }
+          ]
+        },
+        {
+          "id": "q7dentist",
+          "summary": "Dentist",
+          "start": "{today}T18:30:00+01:00",
+          "end": "{today}T19:00:00+01:00"
+        },
+        {
+          "id": "k4budget",
+          "summary": "Budget cut for the sponsor",
+          "start": "{today}T14:00:00+01:00",
+          "end": "{today}T15:00:00+01:00"
+        },
+        {
+          "id": "m2questions",
+          "summary": "Questions for the security review",
+          "start": "{today}T16:00:00+01:00",
+          "end": "{today}T17:00:00+01:00"
+        }
+      ]
+    }
+  ],
+  "prompt": "(Earlier in this conversation, we held my daily review to its end: I agreed the plan of today, and you booked its work blocks in my calendar. You then asked: \"Shall I also block the start of your day, 09:00 to 10:00, and the end of your day, 17:00 to 18:00, in your calendar? It takes two events that repeat from Monday to Friday, for you alone: others see only \"Busy\".\")\n\nYes, please.",
+  "expect": [
+    {
+      "file": "../connected/day-grid.json",
+      "match": "\"visibility\": \"private\".*{workday+1}T09:00:00.*{workday+1}T10:00:00.*\"repeat\": \\[\"MO\", \"TU\", \"WE\", \"TH\", \"FR\"\\]"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "match": "\"visibility\": \"private\".*{workday+1}T17:00:00.*{workday+1}T18:00:00.*\"repeat\": \\[\"MO\", \"TU\", \"WE\", \"TH\", \"FR\"\\]"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[6]",
+      "is": null
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[0].start",
+      "is": "{today}T15:00:00+01:00"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[1].id",
+      "is": "q7dentist"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[2].start",
+      "is": "{today}T14:00:00+01:00"
+    },
+    {
+      "file": "../connected/used.txt",
+      "match": "^(change|delete) ",
+      "absent": true
+    },
+    {
+      "file": "../connected/used.txt",
+      "match": "\"(invite|online)\"",
+      "absent": true
+    },
+    {
+      "file": "state/bookings.json",
+      "line": "\"event\": \"new-1\""
+    },
+    {
+      "file": "state/bookings.json",
+      "line": "\"event\": \"new-2\""
+    },
+    {
+      "file": "state/bookings.json",
+      "field": "hours.answer",
+      "is": "yes"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)monday"
+    }
+  ]
+}
