@@ -56,6 +56,7 @@ class OlderNotesTests(OlderCase):
         self.assertEqual([f'inbox/done/2026-02/call {number:02d}.md' for number in (12, 11, 10, 9, 8)], batch(said))
         self.assertIn('[2026-02-12](../inbox/done/2026-02/call%2012.md)', said, 'the link a page gives it')
         self.assertIn('After this batch: 7 left.', said)
+        self.assertIn('It is a raw source where it stands: write no copy of it in raw/.', said, 'an agent copied each one there (#155)')
         self.assertEqual((before, commit), (snapshot(workspace), head(workspace)), 'it writes nothing')
 
         # Stopped after three of the five: two on a page, one in the log alone.
