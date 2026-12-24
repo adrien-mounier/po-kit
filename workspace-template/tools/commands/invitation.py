@@ -14,6 +14,9 @@ and each sending uses its code up. The approval is that of the changes to the tr
 state/invitations.json, which only this command writes, keeps what was shown and what was sent. An invitation enters it before the
 agent creates it, as a booking does (see bookings.py): one without a clear answer is looked for, never sent again. It is no booking:
 the calendar snapshot counts it as the meeting it is, and nothing in the kit moves it, cancels it or answers it.
+
+A restore brings back an older list, and writes when in its restored_at: no code from before is valid, and each invitation is looked
+for in the calendar before it is shown, as one that may have been sent. "looked" keeps those already looked for.
 """
 from datetime import timedelta
 from functools import partial
@@ -79,12 +82,7 @@ def run(r):
     elif verb not in ('', 'show', 'send') or len(words) > (verb == 'send'):
         stop('invitation takes nothing, show, send <code>, sent <identifier> <start> or absent. Nothing was done.')
     elif awaited:
-        first, last = instant(awaited[0]['start']) - timedelta(days=1), instant(awaited[0]['end']) + timedelta(days=1)
-        (stop if verb else say)(
-            "This invitation may have been sent already: never create it again. Read the events of the PO's calendar "
-            f"between {first.isoformat()} and {last.isoformat()}, every page, and look for:", *map(line, awaited),
-            'An event of this title that invites other people is there, even at another hour: run invitation sent "<its identifier>" "<its start>". None is: run invitation absent. '
-            'Two are: record the first, touch neither, and tell the PO.')
+        (stop if verb else say)(*look_for(awaited))
     elif verb == 'show':
         show(r, held)
     elif verb == 'send':
@@ -94,11 +92,17 @@ def run(r):
 
 
 def show(r, held):
-    text, word = text_shown(r, drafted(r)), words_of(r)
+    draft = drafted(r)
+    text, word = text_shown(r, draft), words_of(r)
     above = 'Give the PO all that stands above this line, word for word'
     if field(field(r.connections, 'calendar'), 'mode') != 'connector':
         say(text, '', word('paste'), '', f'No calendar is connected: you cannot send it. {above}.')
         return
+    about = fingerprint(f"{draft['title']}\n{draft['start'][:10]}\n{held.get('restored_at')}")
+    if held.get('restored_at') and about not in held.setdefault('looked', []):
+        held['looked'].append(about)
+        ask(r, held, draft, held['restored_at'])
+        stop(*look_for(held['invitations'][-1:]))
     stands = approved(held, text)
     # Shown again as it was, it keeps the time the PO first had it: an agent that has their code may look once more before it sends.
     already = (held.get('shown') or {}).get('fingerprint') == stands
@@ -127,12 +131,7 @@ def send(r, held, code):
     if (instant(r.now) - instant(shown['at'])).total_seconds() < TOO_SOON:
         save(r, held, 'invitations')
         stop(f'It was shown a few seconds ago, and the PO cannot have read it: the yes is theirs, in their next message. {again}')
-    held['asked'] += 1
-    asked = {'block': f"invitation-{held['asked']}", 'title': trim(draft['title']), 'start': moment(r, draft['start']), 'end': moment(r, draft['end']),
-             'people': [person['address'] for person in draft['people']], 'event': None, 'asked_at': r.now, 'booked_at': None}
-    # In the list before it is printed: see the head of this file.
-    held['invitations'].append(asked)
-    save(r, held, 'invitations')
+    asked = ask(r, held, draft, r.now)
     say('The PO said yes. Create this one event in their calendar, through your calendar connection, once: it leaves at once and cannot be taken back.',
         f"- title: {asked['title']}", f"- start: {asked['start']}", f"- end: {asked['end']}", f"- invite: {' '.join(asked['people'])}",
         f"- online meeting: {'yes' if draft['online'] else 'no'}", *(['- text, word for word:', said_in(draft)] if said_in(draft) else ['- text: none']), '',
@@ -141,14 +140,32 @@ def send(r, held, code):
         'create it again, run invitation, which says what to look for. When the calendar refuses it, run invitation absent.')
 
 
+def ask(r, held, draft, asked_at):
+    """Puts the invitation in the list, as one that may be in the calendar: before it is printed, see the head of this file."""
+    held['asked'] += 1
+    held['invitations'].append({
+        'block': f"invitation-{held['asked']}", 'title': trim(draft['title']), 'start': moment(r, draft['start']), 'end': moment(r, draft['end']),
+        'people': [person['address'] for person in draft['people']], 'event': None, 'asked_at': asked_at, 'booked_at': None})
+    save(r, held, 'invitations')
+    return held['invitations'][-1]
+
+
+def look_for(awaited):
+    first, last = instant(awaited[0]['start']) - timedelta(days=1), instant(awaited[0]['end']) + timedelta(days=1)
+    return ("This invitation may have been sent already: never create it again. Read the events of the PO's calendar "
+            f"between {first.isoformat()} and {last.isoformat()}, every page, and look for:", *map(line, awaited),
+            'An event of this title that invites other people is there, even at another hour: run invitation sent "<its identifier>" "<its start>". None is: run invitation absent. '
+            'Two are: record the first, touch neither, and tell the PO.')
+
+
 def at(r, text):
     there = format_timestamp(workspace_moment(r.settings, Moment(instant(text))))
     return f'{views.day_in_words(r, there)} at {there[11:16]}'
 
 
 def approved(held, text):
-    """The fingerprint a yes stands for: that of this text, for this sending. The same text sent again takes another code."""
-    return fingerprint(f"{text}\n{held['asked']}")
+    """The fingerprint a yes stands for: that of this text, for this sending. The same text sent again, or after a restore, takes another code."""
+    return fingerprint('\n'.join(filter(None, [text, str(held['asked']), held.get('restored_at')])))
 
 
 # --- The draft ------------------------------------------------------------------------------------

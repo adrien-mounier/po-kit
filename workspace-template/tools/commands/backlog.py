@@ -32,6 +32,7 @@ import hashlib
 import os
 import re
 
+from booked import kept
 import copies
 import wiki_folders as wiki
 from register import (NEWLINE, SPACE, assert_register_committed, field, matches, ps_equal, ps_format, piped, read_all_text, read_json,
@@ -282,9 +283,9 @@ def run(r):
         stop(f"The change proposal holds no change '{text_of(ident)}'. backlog {action} takes the identifier of one change: backlog {action} 1.")
 
     if action == 'show':
-        text = backlog_text(r, change)
-        say(text, '', ps_format(text_of(field(backlog_labels(r), 'code')), fingerprint(text)[:6].upper()))
-        note_on_change(changes_path, ident, 'shown', fingerprint(text))
+        stands = approved(r, change)
+        say(backlog_text(r, change), '', ps_format(text_of(field(backlog_labels(r), 'code')), stands[:6].upper()))
+        note_on_change(changes_path, ident, 'shown', stands)
         return
 
     # --- apply ------------------------------------------------------------------------------------
@@ -316,7 +317,7 @@ def run(r):
         stop(f"Change {ident} is applied already, on {text_of(field(done, 'date'))}: a change is applied once. Nothing was done.")
     if get('state') != 'approved':
         stop(f"Change {ident} is {text_of(get('state'))}, not approved: a change is applied only once the PO has approved it as backlog show gives it. Nothing was done.")
-    if get('shown') != fingerprint(backlog_text(r, change)):
+    if get('shown') != approved(r, change):
         stop(f'Change {ident} {cannot}: it is not the text backlog show last gave the PO. Nothing was done. '
              f'Show it again with backlog show {ident}, and apply it only once the PO approved that exact text.')
     if said_done:
@@ -371,7 +372,7 @@ def run(r):
 
     entry = {'date': r.today, 'change': ident, 'kind': get('kind'), 'ticket': get('ticket'), 'project': get('project'), 'field': get('field'),
              'before': get('before'), 'after': get('after'), 'approved_by': 'the PO', 'applied': how}
-    write_json(log_path, {'applied': log + [entry]})
+    write_json(log_path, {**kept(r.workspace, 'backlog-log'), 'applied': log + [entry]})
     file = read_json(changes_path)
     notes.set_field(next(c for c in piped(records.member(file, 'changes')) if field(c, 'id') == ident), 'state', 'applied')
     write_json(changes_path, file)
@@ -455,8 +456,12 @@ def backlog_text(r, change):
 
 
 def fingerprint(text):
-    """The SHA-256 of a change as backlog show prints it."""
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
+
+
+def approved(r, change):
+    """The fingerprint a yes stands for: that of the change as backlog show prints it and, once a backup was restored, of when: no yes from before holds."""
+    return fingerprint('\n'.join(filter(None, [backlog_text(r, change), kept(r.workspace, 'backlog-log').get('restored_at')])))
 
 
 def note_on_change(path, ident, name, value):
