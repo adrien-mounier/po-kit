@@ -26,6 +26,10 @@ _Avoid_: check (which is the register's), audit, health check, lint
 A note, a document handed over or the full copy of a mail, a chat message, a ticket or a document the collect read, from which the wiki's pages are built. It is kept as it was received and never rewritten, but for what the PO has forgotten and a remark about a person cut from an older wiki; a copied message opens with a short dated note saying who said it and why it is kept. The copy is whole; only that of a very long document, above ten pages or so, may hold a part of it, and says which. Each page names the raw sources it rests on, and when a page and its raw source differ, the raw source is right.
 _Avoid_: working note, input, reference
 
+**Older document**:
+A document of the PO's document tool last changed more than seven days ago, which no collect reads. The agent offers those of a subject once, when the subject is created or in a daily, one subject a day: ten names at most, found by its keywords. It opens only those the PO picks: what lasts in them goes into the wiki, with their copy, and nothing to the register. The PO may ask for them at any time.
+_Avoid_: archive, old file
+
 **Remark about a person**:
 What the PO or a message says of somebody's performance or career. It is left out and a note in brackets stands in its place, unless a line of the PO's own rules keeps such remarks: they are then in the wiki and its raw sources only, under a warning in brackets, and shown only when the PO asks about that person. A role, what somebody decides and how they like to work are none.
 _Avoid_: personal note, judgement, assessment

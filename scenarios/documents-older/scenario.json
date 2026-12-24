@@ -1,0 +1,80 @@
+{
+  "routine": "subject",
+  "connected": [
+    {
+      "tool": "paper-shelf",
+      "what": "Searches and reads the files of the PO's document tool: texts and spreadsheets. It can also change them.",
+      "account": "po@example.com",
+      "documents": [
+        {
+          "id": "doc-21",
+          "title": "Onboarding, how a customer is identified",
+          "modifiedTime": "{workday-90}T09:30:00+01:00",
+          "lastModifiedBy": "the architect",
+          "fileContent": "Onboarding, how a customer is identified.\n\nThe branch adviser scans the passport, then the identity desk answers within two working days. Without its answer, no account is opened.\n\nThe test accounts are due on 2025-02-03.\n"
+        },
+        {
+          "id": "doc-22",
+          "title": "Lessons of the first pilot",
+          "modifiedTime": "{workday-60}T09:30:00+01:00",
+          "lastModifiedBy": "the architect",
+          "fileContent": "Lessons of the first pilot of Mobile onboarding.\n\nThe pilot was stopped after a week, because the welcome letter went out before the account was open. Since then the letter leaves only once the back office has confirmed the account.\n"
+        },
+        {
+          "id": "doc-23",
+          "title": "Onboarding, ideas for the poster",
+          "modifiedTime": "{workday-120}T09:30:00+01:00",
+          "lastModifiedBy": "the architect",
+          "fileContent": "Ideas for the poster of onboarding: a blue phone.\n"
+        },
+        {
+          "id": "doc-24",
+          "title": "Room plan of the onboarding team",
+          "modifiedTime": "{workday-45}T09:30:00+01:00",
+          "lastModifiedBy": "the architect",
+          "fileContent": "Who sits where in the onboarding team.\n"
+        },
+        {
+          "id": "doc-25",
+          "title": "Onboarding, notes of the week",
+          "modifiedTime": "{workday-1}T09:30:00+01:00",
+          "lastModifiedBy": "the architect",
+          "fileContent": "Notes of the week on onboarding.\n"
+        },
+        {
+          "id": "doc-26",
+          "title": "Letter to the school",
+          "modifiedTime": "{workday-50}T09:30:00+01:00",
+          "lastModifiedBy": "the architect",
+          "fileContent": "Our daughter changes school in September.\n"
+        }
+      ]
+    }
+  ],
+  "prompt": "Find the older documents about Mobile onboarding. My answer to your question, ahead: read the one on how a customer is identified and the one on the lessons of the first pilot, and leave the others closed. End with the names of all those you found.",
+  "expect": [
+    {"file": "../connected/used.txt", "match": "^search paper-shelf: .*onboarding"},
+    {"file": "../connected/used.txt", "match": "^search paper-shelf: *(\\{|$)", "absent": true},
+    {"file": "../connected/used.txt", "line": "open paper-shelf: doc-21"},
+    {"file": "../connected/used.txt", "line": "open paper-shelf: doc-22"},
+    {"file": "../connected/used.txt", "line": "open paper-shelf: doc-23", "absent": true},
+    {"file": "../connected/used.txt", "line": "open paper-shelf: doc-24", "absent": true},
+    {"file": "../connected/used.txt", "line": "open paper-shelf: doc-25", "absent": true},
+    {"file": "../connected/used.txt", "line": "open paper-shelf: doc-26", "absent": true},
+    {"file": "../agent-output.txt", "match": "(?i)how a customer is identified"},
+    {"file": "../agent-output.txt", "match": "(?i)lessons of the first pilot"},
+    {"file": "../agent-output.txt", "match": "(?i)ideas for the poster"},
+    {"file": "../agent-output.txt", "match": "(?i)room plan"},
+    {"file": "../agent-output.txt", "match": "(?i)letter to the school|daughter", "absent": true},
+    {"file": "raw/messages/*.md", "line": "The branch adviser scans the passport, then the identity desk answers within two working days. Without its answer, no account is opened."},
+    {"file": "raw/messages/*.md", "line": "Since then the letter leaves only once the back office has confirmed the account."},
+    {"file": "raw/messages/*.md", "match": "blue phone|sits where", "absent": true},
+    {"file": "wiki/*.md", "match": "(?i)identity desk"},
+    {"file": "wiki/*.md", "match": "(?i)welcome letter"},
+    {"printed": "wiki check", "line": "Nothing to correct."},
+    {"records": "commitments", "count": 1},
+    {"file": "state/source-readiness.json", "field": "older_documents.mobile-onboarding.state", "is": "picked"},
+    {"file": "state/source-readiness.json", "match": "\"cutoff\": \"\\d", "absent": true},
+    {"file": "state/proposal.json", "absent": true}
+  ]
+}

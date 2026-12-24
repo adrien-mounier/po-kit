@@ -137,6 +137,8 @@ Done when the register tool has answered `Applied and committed`, and you have t
 
 Before declaring initialization complete, run `readiness refresh` and complete the [initialization checkpoint](../po-kit-source-readiness.md#initialization-checkpoint) with the PO, including exploratory/Later subjects. Identify chat groups/channels and one-to-one chats, mail correspondents and threads, owning-source project/ticket IDs, and the dedicated document workspace. Reuse known answers; retain unknowns without blocking subject creation. Apply only confirmed supported watch scopes, link/check the working document directory, and state configured, absent, unresolved and collection-readiness status. Invocation-driven daily-review collection and independently scheduled monitoring are separate claims.
 
+**The older documents of a subject you created.** When `connections.json` has `documents` on and its watch list holds a keyword, run `readiness older <identifier>` and do what it prints: it gives the names to offer the PO, once, and they pick those you read. The same command answers a PO who asks for them any other day.
+
 When a proposal is already pending, preserve unrelated operations through the [shared workflow](../po-kit-workflow.md). Explicit PO facts and adopted actions retain the local capture authority; proposed scores and broader source access retain their own confirmation.
 
 ## 5. Brainstorm the benefits of a subject

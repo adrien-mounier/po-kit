@@ -4,7 +4,7 @@ import json
 import re
 import unittest
 
-from helpers import (assert_refused, edit_json, po, read_json, read_page, record, record_operation, set_proposal, start, succeeded,
+from helpers import (assert_refused, edit_json, po, read_json, read_page, record, record_operation, set_proposal, start, subject_operation, succeeded,
                      temporary_folder, update_operation, workspace_with_subject, write_file, write_json)
 from test_problem_report import report
 from test_readiness import plan, readiness_workspace, scope
@@ -207,6 +207,140 @@ class CopyTests(DocumentCase):
 
         self.assertIn('- Kept in part: sections 2 and 5 of 40\n', self.copies()['2026-03-09-pilot-specification.md'])
         self.assertIn('raw/messages/2026-03-09-pilot-specification.md holds only a part of the original: sections 2 and 5 of 40. Tell the PO', said)
+
+
+class OlderDocumentsTests(DocumentCase):
+    """The older documents of a subject, offered once by their names: three subjects that a keyword follows, on Tuesday 10 March 2026."""
+
+    def setUp(self):
+        self.watched()
+        set_proposal(self.workspace, {'operations': [
+            subject_operation(title='Card limits', horizon='later', watch_list={'keywords': ['limits']}),
+            subject_operation(title='Branch tablets', horizon='now', watch_list={'keywords': ['tablet', 'branch app']}),
+            subject_operation(title='Archive', horizon='now', watch_list={'people': ['the architect']})]})
+        succeeded(self, self.workspace, 'apply', '-Now', FIRST)
+        self.prove(FIRST)
+        # Every question of the installation is settled, before the days of these tests.
+        write_json(self.workspace / 'state' / 'install-questions.json', {'tour': False, 'tools_known': [], 'questions': {
+            name: {'state': 'answered', 'on': '2026-03-02'} for name in ('working_hours', 'backup', 'tools')}})
+
+    def run_older(self, *args, now=FIRST):
+        return succeeded(self, self.workspace, 'readiness', 'older', *args, '-Now', now).stdout
+
+    def daily(self, now, *args):
+        return succeeded(self, self.workspace, 'installquestions', *args, '-Now', now).stdout
+
+    def offers(self, now):
+        """Whether the daily is sent to the older documents."""
+        return 'run readiness older' in self.daily(now)
+
+    def found(self, *found, subject='mobile-onboarding', now=FIRST):
+        """What is said once these are found, each a title, its identifier, its day and the keywords that found it."""
+        wanted = plan(self, self.workspace, now)
+        write_json(self.workspace / 'state' / 'documents-older.json', [
+            {'id': f'{name}@{day}T09:00:00+01:00', 'when': f'{day}T09:00:00+01:00', 'where': f'documents: {title}, {name}',
+             'scope': scope(wanted, keyword, 'documents')['id']} for title, name, day, *keywords in found for keyword in keywords])
+        return self.run_older(subject, 'state/documents-older.json', now=now)
+
+    def shown(self, said):
+        """The names given for the PO, in their order."""
+        return re.findall(r'(?m)^\d+\. (.+), of \d{4}-\d\d-\d\d \[', said)
+
+    def next_one(self, now):
+        """The subject whose older documents come next, or None."""
+        found = re.search(r'readiness older (\S+) state/documents-older\.json', self.run_older(now=now))
+        return found and found[1]
+
+    def test_one_subject_a_day_is_offered_those_under_now_first_and_each_once(self):
+        days = [f'2026-03-{day}T10:00:00+01:00' for day in (10, 11, 12, 13)]
+        offered = []
+        for now, keyword in zip(days, ('tablet', 'pilot', 'limits')):
+            self.assertTrue(self.offers(now), now)
+            offered.append(self.next_one(now))
+            self.assertIn('Ask the PO', self.found(('The first plan', 'doc-1', '2025-11-03', keyword), subject=offered[-1], now=now))
+            self.assertFalse(self.offers(now), 'a second time that day')
+            self.assertIsNone(self.next_one(now), 'a second time that day')
+
+        self.assertEqual(['branch-tablets', 'mobile-onboarding', 'card-limits'], offered)
+        self.assertFalse(self.offers(days[3]))
+        self.assertIsNone(self.next_one(days[3]))
+
+    def test_the_names_are_the_ten_that_fit_best_without_those_the_collect_reads_or_has_read(self):
+        batch = self.select([version('2026-03-09T09:00:00+01:00', 'doc-30')], FIRST)
+        self.settle(FIRST, batch['scope_read'])
+        many = [(f'Note {number}', f'doc-{number}', f'2025-10-{number + 10}', 'branch app') for number in range(12)]
+
+        said = self.found(*many, ('Tablet guide', 'doc-20', '2024-01-10', 'tablet'), ('Architecture', 'doc-21', '2023-01-10', 'tablet', 'branch app'),
+                          ('Changed on Sunday', 'doc-22', '2026-03-08', 'tablet'), ('Read before', 'doc-30', '2025-12-01', 'tablet'), subject='branch-tablets')
+
+        self.assertEqual(['Architecture', 'Tablet guide', *(f'Note {number}' for number in range(11, 3, -1))], self.shown(said))
+        self.assertIn('4 more', said)
+
+    def test_a_subject_with_nothing_older_is_not_offered_and_gives_way_to_the_next_one(self):
+        self.assertIn('Say nothing of it to the PO', self.found(('Fresh', 'doc-1', '2026-03-09', 'tablet'), subject='branch-tablets'))
+
+        self.assertEqual('mobile-onboarding', self.next_one(NEXT))
+
+    def test_what_the_po_answered_is_remembered_and_only_what_they_were_shown_is_given_to_read(self):
+        self.found(('Architecture', 'doc-5', '2025-10-01', 'pilot'), ('Letter', 'doc-6', '2025-09-01', 'pilot'))
+        refused = po(self.workspace, 'readiness', 'older', 'mobile-onboarding', 'picked', 'doc-5', 'doc-7', '-Now', NEXT)
+        self.assertEqual(1, refused.returncode)
+        self.assertIn('the PO was not shown documents: doc-7', refused.stdout)
+        self.assertEqual(['Architecture', 'Letter'], self.shown(self.run_older('mobile-onboarding', now=NEXT)), 'they still wait for the answer')
+
+        said = self.run_older('mobile-onboarding', 'picked', 'doc-5', now=NEXT)
+
+        self.assertIn('documents: Architecture, doc-5', said)
+        self.assertNotIn('Letter', said + (self.workspace / 'state' / 'source-readiness.json').read_text(encoding='utf-8'))
+        self.found(('The first plan', 'doc-1', '2025-11-03', 'tablet'), subject='branch-tablets', now=NEXT)
+        self.assertIn('never offered again', self.run_older('branch-tablets', 'declined', now=NEXT))
+        self.assertEqual('card-limits', self.next_one('2026-03-13T10:00:00+01:00'))
+        self.assertIn('"pilot"', self.run_older('mobile-onboarding', now=NEXT), 'the PO may ask again')
+
+    def test_what_was_read_of_them_is_copied_and_the_search_of_the_daily_stays_where_it_was(self):
+        self.found(('Pilot specification', 'doc-1', '2025-10-01', 'pilot'))
+        self.run_older('mobile-onboarding', 'picked', 'doc-1')
+        before = scope(plan(self, self.workspace, NEXT), 'pilot', 'documents')
+        write_file(self.workspace / GIVEN, OPENS)
+        waits = {**update_operation('mobile-onboarding', horizon='next'), 'interpreted': True}
+        set_proposal(self.workspace, {'operations': [waits], 'messages': [document(said_on='2025-10-01', why='where the pilot opens')]})
+
+        succeeded(self, self.workspace, 'apply', 'plain', '-Now', NEXT)
+
+        self.assertIn(OPENS, (self.workspace / 'raw' / 'messages' / '2025-10-01-pilot-specification.md').read_text(encoding='utf-8'))
+        self.assertEqual(before, scope(plan(self, self.workspace, NEXT), 'pilot', 'documents'))
+        self.assertEqual(1, len(read_json(self.workspace / 'state' / 'proposal.json')['operations']), 'the line that waited still does')
+
+    def test_a_daily_makes_one_offer_at_most(self):
+        write_file(self.workspace / 'inbox' / 'done' / '2026-01' / 'supplier.md', 'The supplier answers on Mondays.\n')
+        self.assertIn('from before the wiki', self.daily(FIRST))
+        self.assertFalse(self.offers(FIRST), 'the older notes were offered that day')
+
+        self.assertTrue(self.offers(NEXT))
+        self.assertIn('Offer the PO, once: design boards.', self.daily(NEXT, 'newtools', 'design boards'))
+        self.assertIsNone(self.next_one(NEXT), 'a tool was offered that day')
+
+        later = '2026-03-13T10:00:00+01:00'
+        self.found(('The first plan', 'doc-1', '2025-11-03', 'tablet'), subject='branch-tablets', now=later)
+        self.assertNotIn('ticket wall', self.daily(later, 'newtools', 'ticket wall'))
+        self.assertIn('Offer the PO, once: ticket wall.', self.daily('2026-03-14T10:00:00+01:00', 'newtools', 'ticket wall'))
+
+    def test_no_older_document_is_offered_in_the_tour_nor_while_the_documents_are_off_nor_beside_a_question_of_the_installation(self):
+        asked = self.workspace / 'state' / 'install-questions.json'
+        edit_json(asked, lambda kept: kept.update(tour=True))
+        self.assertFalse(self.offers(FIRST), 'in the tour')
+        edit_json(asked, lambda kept: kept.update(tour=False))
+        self.assertTrue(self.offers(FIRST))
+        edit_json(asked, lambda kept: kept['questions'].update(backup={'state': 'skipped', 'times': 1}))
+        self.assertFalse(self.offers(FIRST), 'the backup is asked')
+        self.daily(FIRST, 'declined', 'backup')
+        self.assertFalse(self.offers(FIRST), 'the backup was asked that day')
+
+        connect(self.workspace, {'documents': {'mode': 'connector', 'connector': 'other-shelf'}})
+        self.assertIn('is not proven here', self.run_older('mobile-onboarding', now=NEXT))
+        connect(self.workspace, {'documents': {'mode': 'off'}})
+        plan(self, self.workspace, NEXT)
+        self.assertFalse(self.offers(NEXT), 'the documents are off')
 
 
 class ProblemReportTests(unittest.TestCase):

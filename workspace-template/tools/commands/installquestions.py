@@ -34,12 +34,16 @@ PO who wants none. A workspace that never asked that question has its first look
 "older_notes_offered" is the day the offer to fill the wiki from the notes filed before it was given to the agent, which is
 once, at a daily review: only a workspace that filed notes before the wiki, and has some left to take in, gets it.
 
+The older documents of a subject are offered by readiness older, near the end of a daily, one subject a day and only on a day when this command
+offered nothing else. "tools_offered" is the day a new tool was, and one found on a day of older documents waits for the next daily.
+
 "documents_offered" is the day the PO was offered to have the collect read the documents they had put among the tools read when they
 ask: once, at a daily review, or by the list of their tools, which "listed" records.
 """
 import json
 import re
 
+from source_readiness import Readiness
 from register import Stop, as_written, field, git, is_iso_date, is_practice, read_json, say, stop, text_lines, text_of, write_json, write_text
 import views
 from wiki_folders import lacking_and_taken
@@ -59,7 +63,7 @@ QUESTIONS = {
 }
 # The working hours of the template, in every new workspace: nobody's answer.
 TEMPLATE_HOURS = [{'from': '09:00', 'to': '18:00'}]
-TOLD, OFFERED, DOCUMENTS = 'backup_told', 'older_notes_offered', 'documents_offered'
+TOLD, OFFERED, DOCUMENTS, TOOLS = 'backup_told', 'older_notes_offered', 'documents_offered', 'tools_offered'
 MADE_BEFORE = {'tour': False, 'questions': {'backup': {'state': 'skipped', 'times': 1}}}
 
 
@@ -220,12 +224,24 @@ def offer_of_documents(r, kept):
             'says. Without one, it stays as it is. This command does not give this offer again.')
 
 
+def questions_due(r, kept, tour):
+    questions = kept['questions']
+    return [name for name in QUESTIONS if not is_practice() and questions.get(name, {}).get('state') == 'skipped' and questions[name]['times'] < 2
+            and name not in filled(r.settings) and not tour]
+
+
+def may_offer_older_documents(r):
+    """Whether the daily may offer the older documents of a subject: one is left, and the PO was asked or offered nothing else today."""
+    kept, tour = kept_state(r.workspace), in_tour(r.workspace)
+    offered = [*(kept.get(name) for name in (OFFERED, DOCUMENTS, TOOLS)), *(question.get('on') for question in kept['questions'].values())]
+    readiness = Readiness(r.workspace, r.now)
+    return not (tour or is_practice() or questions_due(r, kept, tour) or r.today in offered or readiness.older_shown_today()) and bool(readiness.older_left())
+
+
 def run(r):
     path = r.workspace / 'state' / 'install-questions.json'
     kept, tour = kept_state(r.workspace), in_tour(r.workspace)
-    questions = kept['questions']
-    due = [name for name in QUESTIONS if not is_practice() and questions.get(name, {}).get('state') == 'skipped' and questions[name]['times'] < 2
-           and name not in filled(r.settings) and not tour]
+    questions, due = kept['questions'], questions_due(r, kept, tour)
     # A remote of the workspace, which apply pushes to, is a backup too.
     has_place = 'backup' in filled(r.settings) or bool(git('remote'))
     if not r.arguments:
@@ -260,12 +276,20 @@ def run(r):
         if not is_practice() and not tools_still_asked(questions) and questions.get('tools', {}).get('state') != 'declined':
             say('A tool connected to you since is another matter: look at the names of your tools as the reference po-kit-connected-tools.md, beside the '
                 'routines, says, then run installquestions newtools with the name of each useful one: it says which to offer the PO.')
+        if may_offer_older_documents(r):
+            say('Near the end of the review, after that look for a new tool, run readiness older: it gives the one offer left for today, the older documents of a '
+                'subject by their names, or says that there is none.')
         return
     names = [name.strip() for name in r.arguments[1:] if name.strip()]
     if r.arguments[0] in ('listed', 'newtools') and names:
         found = new_tools(r, kept, names)
         if r.arguments[0] == 'listed':
             kept.setdefault(DOCUMENTS, r.today)
+        elif found and Readiness(r.workspace, r.now).older_shown_today():
+            say('Say nothing of new tools to the PO today: they were offered older documents. This command gives them at the next daily.')
+            return
+        elif found:
+            kept[TOOLS] = r.today
         write_json(path, kept)
         say('Recorded: these tools are not offered again. Say nothing of it to the PO.' if r.arguments[0] == 'listed' else
             f'Offer the PO, once: {"; ".join(found)}.' if found else 'No new tool: say nothing of them to the PO.')
