@@ -213,8 +213,9 @@ class Readiness:
             raise ValueError("Unknown search or stale connection proof; use the current plan identity.")
         if proof.get("status") not in ("supported", "unsupported", "unavailable") or not proof.get("evidence"):
             raise ValueError("State the tested search result and actual evidence.")
+        proof["tested_at"] = proof.get("tested_at") or self.now
         if moment(proof["tested_at"]) > moment(self.now):
-            raise ValueError("Capability evidence is in the future.")
+            raise ValueError(f"Capability evidence is in the future. It is {self.now}. Leave tested_at out: the time is then written for you.")
         if proof["status"] == "supported" and (proof.get("bounded") is not True or
                 (capability in ("chat_keyword", "document_keyword") and proof.get("matched_only") is not True)):
             raise ValueError("A supported search must be bounded; a keyword search of the chat or of the documents must show what matches only (matched_only).")

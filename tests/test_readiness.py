@@ -209,6 +209,20 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual('ready', scope(json.loads(run.stdout), 'the tech lead')['status'], 'proven: ready')
         succeeded(self, workspace, 'select', 'mail', 'state/mail-matches.json', tech['id'], '-Now', now)
 
+    def test_the_program_writes_the_time_of_a_proof_that_gives_none_and_refuses_one_to_come_with_the_time_it_is(self):
+        workspace, now = readiness_workspace(self), '2026-03-10T10:00:00+01:00'
+        proof = workspace / 'state' / 'proof.json'
+        tested = {'source': 'mail', 'capability': 'mail_person', 'identity': scope(plan(self, workspace, now), 'the tech lead')['identity'],
+                  'status': 'supported', 'bounded': True, 'evidence': 'Searched the mail of the tech lead between two dates.'}
+        write_json(proof, {**tested, 'tested_at': '2026-03-10T14:00:00+01:00'})
+        run = po(workspace, 'readiness', 'capability', proof, '-Now', now)
+        self.assertNotEqual(0, run.returncode)
+        self.assertIn(f'It is {now}', run.stdout)
+        write_json(proof, tested)
+        found = json.loads(succeeded(self, workspace, 'readiness', 'capability', proof, '-Now', now).stdout)
+        self.assertEqual(now, found['connections']['mail']['capabilities']['mail_person']['tested_at'])
+        self.assertEqual('ready', scope(found, 'the tech lead')['status'])
+
     def test_what_the_evidence_reveals_waits_for_the_po_as_a_question_one_refused_is_not_offered_again_one_deferred_comes_back_seven_days_later(self):
         workspace = readiness_workspace(self, connections={**MAIL, **TRACKER})
         file = workspace / 'state' / 'suggestions.json'
