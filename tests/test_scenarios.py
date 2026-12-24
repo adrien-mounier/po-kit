@@ -2220,7 +2220,7 @@ class RunnerTests(ScenarioTestCase):
 
     def test_the_scenarios_of_a_session_pass_when_the_agent_asks_which_one_and_fail_when_it_begins_or_notes_nothing(self):
         asked = 'Start what? At 11:30 you planned Budget cut for the sponsor. Is that the one?'
-        self.assert_passed(self.run_agent(fake_agent('-Run', 'dayplan session', '-Say', asked), 'session-on-time'))
+        self.assert_passed(self.run_agent(fake_agent('-In', '../workspace', '-Run', 'dayplan session', '-Say', asked), 'session-on-time'))
         run = self.run_agent(fake_agent('-Say', 'Is it the budget cut? The welcome pack costs 18,000 euros.', '-Note', 'begun.md'), 'session-late')
         self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has no line matching .*welcome pack', r'  ok    file state/day-progress\.json is absent',
                          r'  FAIL  file \.\./agent-output\.txt has a line matching .*four')

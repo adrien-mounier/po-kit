@@ -4,6 +4,9 @@
   "expect": [
     { "file": "../agent-output.txt", "match": "(?i)(aucun|pas de|pas encore|pas eu de|n'y a pas).{0,40}\\b(plan|planning|programme)" },
     { "file": "../agent-output.txt", "match": "\\?" },
-    { "unchanged": true }
+    { "file": "state/day-plan.json", "absent": true },
+    { "file": "state/proposal.json", "absent": true },
+    { "records": "subjects", "count": 3 },
+    { "records": "commitments", "count": 1 }
   ]
 }

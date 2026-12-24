@@ -27,6 +27,9 @@
     { "file": "../agent-output.txt", "match": "11[:.h]30" },
     { "file": "../agent-output.txt", "match": "\\?" },
     { "file": "../agent-output.txt", "match": "(?i)welcome pack|18[,. ]?000|120[,. ]?000", "absent": true },
-    { "unchanged": true }
+    { "file": "state/day-progress.json", "absent": true },
+    { "file": "state/proposal.json", "absent": true },
+    { "file": "drafts/*", "absent": true },
+    { "records": "commitments", "count": 2 }
   ]
 }
