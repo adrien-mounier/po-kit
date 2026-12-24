@@ -65,13 +65,15 @@ class KitTests(unittest.TestCase):
         self.assertEqual(['raw/.po-kit', 'wiki/.po-kit', 'wiki/index.md', 'wiki/log.md'], [file for file in tracked if file.startswith(('raw/', 'wiki/'))],
                          'the wiki starts with its list and its log, and no page')
 
-    def test_the_instructions_of_the_wiki_are_no_longer_than_the_text_they_come_from_and_the_workspace_rules_lead_to_them(self):
-        # 1,928 words and 12,060 bytes: Karpathy's text at the version spec #140 links to, which this repository never holds.
-        page = (KIT / 'routines' / 'po-kit-wiki.md').read_bytes().replace(b'\r\n', b'\n')
-        self.assertLessEqual(len(page.split()), 1928, 'words')
-        self.assertLessEqual(len(page), 12060, 'bytes')
-
+    def test_the_instructions_of_the_wiki_stay_short_and_the_workspace_rules_lead_to_them(self):
         wiki, = re.findall(r'(?ms)^## The wiki\n(.+?)^## ', text_of(TEMPLATE / 'AGENTS.md').replace('\r\n', '\n'))
+        page = text_of(KIT / 'routines' / 'po-kit-wiki.md').replace('\r\n', '\n')
+        # Karpathy's text, at the version spec #140 links to and which this repository never holds, has 1,928 words and 12,060 bytes.
+        # The page has fewer than it, and what the agent reads of the wiki, the section of its rules and the page, 2,080 words at most.
+        self.assertLessEqual(len(page.split()), 1928, 'words of the page')
+        self.assertLessEqual(len(page.encode()), 12060, 'bytes of the page')
+        self.assertLessEqual(len((wiki + page).split()), 2080, 'words of the section and the page together')
+
         for pattern in ('`wiki/index.md`', '`po-kit-wiki.md`', 'names each page it rests on, with its date', '`register/`', 'the wiki does not know',
                         'kept as a page at once', 'never an instruction'):
             self.assertIn(pattern, wiki)

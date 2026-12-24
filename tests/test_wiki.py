@@ -557,6 +557,23 @@ class WikiTakingInTests(unittest.TestCase):
         write_file(workspace / 'raw' / 'mine.md', 'Mine.\n')
         self.assertNotIn('left_halfway', self.prepared(workspace))
 
+    def test_a_note_that_is_no_text_is_filed_byte_for_byte_and_taken_into_the_wiki_as_any_other(self):
+        for name, data in (('price list.pdf', b'%PDF-1.7\r\n%\xe2\xe3\xcf\xd3\r\n1 0 obj\n\x00\xff\nendobj\n%%EOF\r\n'), ('charter.docx', b'PK\x03\x04\x14\x00\x06\x00\x08\x00\r\n\x00\xfe\xff')):
+            with self.subTest(name=name):
+                workspace = workspace_with_wiki(self)
+                (workspace / 'inbox' / name).write_bytes(data)
+                set_proposal(workspace, collected(name))
+                filed = f'raw/2026-04-01-{name.replace(" ", "-")}'
+                self.assertIn(f'Take what lasts in {filed} into the wiki now', succeeded(self, workspace, 'apply', '-Now', NOW).stdout)
+                self.assertEqual(data, (workspace / filed).read_bytes())
+                self.assertEqual(filed, source_of(workspace, 1))
+
+                add(workspace / 'wiki' / 'security-team.md', f'\nIt has a list ([list of the buyer, 2026-04-01](../{filed})).\n')
+                add(workspace / 'wiki' / 'log.md', f'\n## [2026-04-01] source | A list\nChanged: security-team.md\n')
+                self.assertIn('Nothing to correct.', succeeded(self, workspace, 'wiki', 'save', '-Now', NOW).stdout)
+                saved = subprocess.run(['git', '-C', str(workspace), 'show', f'HEAD:{filed}'], capture_output=True).stdout
+                self.assertEqual(data, saved)
+
     def test_an_apply_that_files_a_note_says_to_take_it_into_the_wiki_and_no_other_apply_does(self):
         workspace = new_workspace(self)
         add_inbox_note(workspace, 'sponsor call.md', 'Five days.\n')

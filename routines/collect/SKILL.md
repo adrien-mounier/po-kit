@@ -32,11 +32,11 @@ Done when no proposal is pending.
        uv run --no-project --python 3.12 python -c "import datetime; print(datetime.datetime.now().astimezone().isoformat(timespec='seconds'))"
 
    It prints the time of this collect, as `2026-03-02T08:30:00+01:00`. Its first ten characters are today's date.
-2. Text the PO pasted into the conversation becomes a note first. Save it unchanged under its date, today when it gives none, and its subject, as `inbox/2026-03-02-supplier-meeting.md`, written as UTF-8 without a byte order mark. When `inbox/` already holds that name, end it with `-2`, then `-3`.
+2. Text the PO pasted into the conversation becomes a note first. Save it as it stands, but for a remark that rule 4 of `AGENTS.md` leaves out, under its date, today when it gives none, and its subject, as `inbox/2026-03-02-supplier-meeting.md`, written as UTF-8 without a byte order mark. When `inbox/` already holds that name, end it with `-2`, then `-3`.
 3. The notes are the files directly in `inbox/`, but for a hidden one such as `.gitkeep`. Read each one whole. A folder `inbox/done/` holds notes processed before the wiki.
 4. `connections.json` declares the other sources, `mail`, `tracker` and `chat`. A source whose `mode` is `off` is not read: it is not covered. To read one in any other mode, first run the register tool's `readiness refresh`, in each collect and before any search. Then follow `sources.md`, in the folder of this routine, before you look into the source, and never list its folder: it gives you the mails, the tickets and the chat messages to treat as notes. `connections.json` may also declare `calendar`: it is no source of the collect, which neither reads it nor names it among the sources read or not covered.
 
-A file you cannot read as text is not processed: it stays in the inbox, and you tell the PO.
+A file that is not plain text, as a PDF or a Word document, is a note like any other when you can read it by your own means: `notes_processed` names it, it is filed as it is, and what lasts in it goes into the wiki. One you cannot read is not processed: it stays in the inbox, and you tell the PO.
 
 When there is no note, and no mail, ticket or chat message to treat as one, there is nothing new to collect, and the register tool must still learn that the sources were read. Write the proposal of step 5 with no operation, `"operations": []`, and run the register tool's `apply` at once, without asking the PO: there is nothing to validate. Then tell the PO that nothing new was found, and which sources are not covered: the routine ends here.
 

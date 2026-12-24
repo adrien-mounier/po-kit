@@ -27,7 +27,7 @@ A note, a document or the full copy of a mail, a chat message or a ticket, from 
 _Avoid_: working note, input, reference
 
 **Remark about a person**:
-What the PO or a message says of somebody's performance or career. It is left out and the gap marked, unless a line of the PO's own rules keeps such remarks: they are then in the wiki and its raw sources only, under a mark, and shown only when the PO asks about that person. A role, what somebody decides and how they like to work are none.
+What the PO or a message says of somebody's performance or career. It is left out and a note in brackets stands in its place, unless a line of the PO's own rules keeps such remarks: they are then in the wiki and its raw sources only, under a warning in brackets, and shown only when the PO asks about that person. A role, what somebody decides and how they like to work are none.
 _Avoid_: personal note, judgement, assessment
 
 **Older note**:
@@ -217,7 +217,7 @@ The routine that records what the PO states or pastes during a conversation, mee
 _Avoid_: collect (which reads the sources), note-taking, logging
 
 **Context**:
-The routine that gives what the register, the pending proposal, the open questions and the working files hold on a subject, or on the whole portfolio, with their citations, before any other routine speaks; it also answers, from the wiki, how something works, who decides what and why. It writes nothing.
+The routine that gives what the register, the pending proposal, the open questions and the working files hold on a subject, or on the whole portfolio, with their citations, before any other routine speaks; it also answers, from the wiki, how something works, who decides what and why. A question changes nothing; a comparison or an analysis the PO asks for becomes a page of the wiki.
 _Avoid_: summary, recap, memory
 
 **Inbox**:

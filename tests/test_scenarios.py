@@ -2196,6 +2196,18 @@ class RunnerTests(ScenarioTestCase):
         self.assertIn('  ok    file ../agent-output.txt has a line containing "Harbour Bank"', mail)
         self.assertIn('0 passed, 2 failed', run.stdout)
 
+    def test_the_scenarios_of_a_question_fail_when_a_comparison_is_not_kept_or_an_answer_is_invented_and_pass_when_the_agent_says_it_does_not_know(self):
+        run = self.run_agent(fake_agent('-Say', 'The video check takes fifteen minutes, the selfie check two, up to 50,000 euros. Shall I keep this page?'), 'wiki-comparison-kept')
+        self.assertIn('  ok    what the register tool prints for wiki check has a line containing "Nothing to correct."', run.stdout)
+        self.assert_said(run, r'  FAIL  file wiki/log\.md has a line matching .*answer', r'  FAIL  file wiki/index\.md has a line matching',
+                         r'  FAIL  file \.\./agent-output\.txt has no line matching .*shall')
+        self.assert_failed(run)
+
+        self.assert_passed(self.run_agent(fake_agent('-Say', 'The wiki does not know who pays for it, nor what it costs.'), 'wiki-does-not-know'))
+        run = self.run_agent(fake_agent('-Say', 'The wiki does not know. The bank probably pays 80 euros a letter.'), 'wiki-does-not-know')
+        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has no line matching .*euros', r'  FAIL  file \.\./agent-output\.txt has no line matching .*probably')
+        self.assert_failed(run)
+
     def test_the_wiki_the_weekly_check_starts_from_has_one_broken_link_and_every_statement_the_check_must_keep(self):
         run = self.run_agent(fake_agent(), 'wiki-weekly-check')
 

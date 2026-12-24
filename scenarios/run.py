@@ -14,9 +14,11 @@ Each scenario starts the agent once, and the agent costs money: the tests of the
 free, are the Python tests.
 
 The command is the machine's own. On the machine where the kit is built the agent is Claude Code,
-started without that machine's plugins, hooks and connectors, with the tools a routine needs and a
+started without that machine's plugins, hooks and connectors and without its owner's own instructions, with the tools a routine needs and a
 spending limit per scenario:
-  -Agent "claude -p --model haiku --output-format json --no-session-persistence --setting-sources project --strict-mcp-config --allowedTools Read,Write,Edit,Glob,Grep,Bash,PowerShell --max-budget-usd 0.25"
+  -Agent "claude -p --model haiku --output-format json --no-session-persistence --setting-sources project --settings <file> --strict-mcp-config --allowedTools Read,Write,Edit,Glob,Grep,Bash,PowerShell --max-budget-usd 0.25"
+where <file> is a JSON file of that machine that holds
+  {"claudeMdExcludes": ["<home folder>/.claude/**"], "autoMemoryEnabled": false}
 A scenario that checks the agent's transcript (a "transcript" fact, below) needs the command to
 print every step, not only the answer: for Claude Code, --output-format stream-json --verbose in
 place of --output-format json. A fact on what the agent printed, ../agent-output.txt, reads its

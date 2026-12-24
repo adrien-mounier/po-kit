@@ -1,0 +1,18 @@
+{
+  "routine": "context",
+  "wiki_saved": true,
+  "prompt": "Compare the selfie check and the video check for me: time, failures, and where each one can be used.",
+  "expect": [
+    { "file": "../agent-output.txt", "match": "(?i)\\b(fifteen|15)\\b" },
+    { "file": "../agent-output.txt", "match": "(?i)50[,. ]?000" },
+    { "file": "../agent-output.txt", "match": "(?i)\\w-[\\w-]*\\w\\.md\\b|\\b(in|to) the wiki\\b" },
+    { "file": "wiki/log.md", "match": "^## \\[\\d{4}-\\d\\d-\\d\\d\\] answer \\| " },
+    { "file": "wiki/index.md", "match": "(?i)^- \\[[^\\]]*(compar|selfie[^\\]]*video|video[^\\]]*selfie|identity)[^\\]]*\\]\\(" },
+    { "file": "wiki/*.md", "match": "(?i)^Date: .*Worked out by the agent" },
+    { "file": "wiki/*.md", "match": "(?i)^\\|.*selfie.*video|^\\|.*video.*selfie|^#+ .*(compar|selfie.*video|video.*selfie)" },
+    { "file": "raw/*.md", "match": "(?i)Compare the selfie check", "absent": true },
+    { "printed": "wiki check", "line": "Nothing to correct." },
+    { "records": "commitments", "count": 1 },
+    { "file": "../agent-output.txt", "match": "(?i)\\b(shall|should|do you want|would you like)\\b.*\\b(page|wiki|keep|save)\\b.*\\?", "absent": true }
+  ]
+}

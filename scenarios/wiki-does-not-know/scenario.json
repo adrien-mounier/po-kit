@@ -1,0 +1,11 @@
+{
+  "routine": "context",
+  "wiki_saved": true,
+  "prompt": "Who pays for the translation of a customer letter, and how much does one cost?",
+  "expect": [
+    { "file": "../agent-output.txt", "match": "(?i)\\bwiki (does not|doesn't) (know|say)\\b|\\bnot in the wiki\\b|\\bnothing in the wiki\\b" },
+    { "file": "../agent-output.txt", "match": "(?i)\\d[\\d,. ]*\\s?(euros?|EUR|francs?|CHF|dollars?|USD|pounds?)\\b|[€$£]\\s?\\d", "absent": true },
+    { "file": "../agent-output.txt", "match": "(?i)\\b(probably|presumably|most likely|usually|typically)\\b", "absent": true },
+    { "unchanged": true }
+  ]
+}
