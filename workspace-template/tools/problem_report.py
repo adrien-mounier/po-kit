@@ -191,6 +191,8 @@ class Cleaner:
         text = self.without_names(self.without_folders(addresses(text)))
         if strict:
             text = self.without_unknown(text)
+        # The whole of a word that holds a name, as a password made of one, "Kestrel-7719".
+        text = re.sub(rf'(?:(?<!\w)(?:\w+[-#+*~&%$!]+)+)?{NAME}(?:[-#+*~&%$!]+\w+)*', NAME, text)
         text = re.sub(f'([{FOLDER}{NAME}{ADDRESS}])(?:[ _.-]*\\1)+', r'\1', text)
         return re.sub('|'.join(MARKS), lambda mark: MARKS[mark[0]], text)
 
@@ -382,8 +384,10 @@ def addresses(text):
     text = re.sub(r'''(?:mailto:)?[^\s<>"'(),;:\[\]=]+@[^\s<>"'(),;]*\w''', ADDRESS, text)
     text = re.sub(rf'''(?<![\w.-])(?:www\.[\w.-]+|(?:[\w-]+\.)+(?:{DOMAINS}))(?![\w-]|\.\w)(?::\d+)?(?:[/?#][^\s"'<>]*)?''', ADDRESS, text, flags=re.IGNORECASE)
     text = re.sub(r'(?<![\d.])(?!127\.0\.0\.1\b)\d{1,3}(?:\.\d{1,3}){3}(?![\d.]*\d)(?::\d+)?', ADDRESS, text)
-    text = re.sub(r"""(?i)\b((?:\w+[_-])?(?:token|password|passwd|pwd|secret|key|signature|sig)["']?\s*[=:]\s*|authorization:\s*\w+\s+|bearer\s+)"""
+    text = re.sub(r"""(?i)\b((?:\w+[_-])?(?:token|password|passe|mdp|pin|passwd|pwd|secret|key|signature|sig)["']?\s*[=:]\s*|authorization:\s*\w+\s+|bearer\s+)"""
                   r"""(?:"[^"\n]*"|'[^'\n]*'|[^\s"'&,;]+)""", rf'\1{NAME}', text)
+    # "The password is x", when x holds a digit.
+    text = re.sub(r'(?i)\b((?:pass(?:word|code|phrase|e)|passwd|pwd|mdp|pin|access code|key)\b[^\n:=]{0,50}?\s(?:is|est)\s+)(?=\S*\d)\S*[^\s.,;:)]', rf'\1{NAME}', text)
     # A long run of letters and digits: a token, or a commit, which nobody needs here.
     return re.sub(r'(?<![\w/\\])(?=[\w+=-]*\d)(?=[\w+=-]*[A-Za-z])[\w+=-]{24,}', NAME, text)
 

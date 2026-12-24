@@ -372,6 +372,16 @@ EXPANDED = {'œ': 'oe', 'æ': 'ae', 'ß': 'ss', 'þ': 'th', 'ĳ': 'ij'}
 MARKED = {'ø': ('o', 33), 'ł': ('l', 31), 'đ': ('d', 30), 'ð': ('d', 104), 'ı': ('i', 4), 'ħ': ('h', 30), 'ŀ': ('l', 17),
           '\u202f': (' ', 10)}
 
+# The identifier of a subject is cut there.
+IDENTIFIER_LENGTH = 60
+
+
+def plain_letters(text):
+    """A text without its capitals nor its accents, composed or not, "oe" for the ligature: the letters of an identifier."""
+    # Lowered a character at a time, as .NET lowers a text: one that would become two stays itself.
+    text = ''.join(c.lower() if len(c.lower()) == 1 else c for c in text).replace('\u0153', 'oe').replace('\xe6', 'ae')
+    return ''.join(c for c in unicodedata.normalize('NFD', text) if unicodedata.category(c) != 'Mn')
+
 
 def word_sort_key(text):
     # ponytail: Latin text only. Another script, a digit or letter outside a to z and 0 to 9 once

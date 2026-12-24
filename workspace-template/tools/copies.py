@@ -53,22 +53,54 @@ DEFINITION = {'type': 'object', 'fields': {
 A_SECRET = 'holds a password or an access key, which is kept nowhere: leave it out'
 # What stands between the note and the text.
 RULE = '\n---\n\n'
-# The words that announce a password, a code or a key, and what may stand between one and its value: the bold or the tags that end there.
-A_CODE = r'''\b(?:pass[ -]?(?:word|code|phrase)s?|passwd|pwd|pins?|access codes?|mots? de passe|mdp|codes? d['’]acc[èe]s)\b'''
-A_KEY = (r'''\b(?:(?:api|access|secret|private)[ _-]?keys?|(?:access|api|bearer)[ _-]tokens?|cl[ée]s? (?:d['’]acc[èe]s|api|secr[èe]tes?)|'''
-         r'''jetons? d['’]acc[èe]s)\b''')
+# --- How a sentence that speaks of a password is read ---
+# The words that announce a password, a code or a key. After one, ":", "is", a dash or the bar of a table brings to a place where a value
+# may stand: a value, or what is set aside there: a mark, or a rule, as "14-16 characters". The reading then goes on along the line,
+# for a sentence may hold several: "Password: x (test), y (live)".
+A_CODE = r"""\b(?:pass[ -]?(?:word|code|phrase)s?|passwd|pwd|pins?|(?:access|login|door) codes?|mots? de passe|mdp|codes? (?:d['’]acc[èe]s|de connexion))\b"""
+A_KEY = (r"""\b(?:(?:api|access|secret|private)[ _-]?keys?|(?:access|api|bearer)[ _-]tokens?|cl[ée]s? (?:d['’]acc[èe]s|api|secr[èe]tes?)|"""
+         r"""jetons? d['’]acc[èe]s)\b""")
+# What may stand between the words and the value: the bold or the tags that end there.
 MARKUP = r'(?:\*\*|__|[*_]+(?=\s)|</?[a-z][^<>\n]*>)'
-OPENING = r'''["'“«`]?\s?'''
-# The value: it holds a digit or a sign, and is no ticket's key, date nor address. In a table, it ends with its cell.
-VALUE, CELL = (rf'''((?!(?-i:[A-Z]{{2,5}}-\d+\b)|\d{{4}}-\d\d-\d\d|https?:)(?=[^\s{end}]*(?:\d|[!@#$%^&*+=~_]\w))[^\s{end}]{{3,}}[^\s{end}.,;:)"'”»`])'''
+OPENING = r"""["'“«`]?\s?"""
+# Neither the colon of an address nor that of an hour.
+COLON = r'(?::(?!//|(?<=\d:)\d)|=)'
+BRINGS = (rf'(?:\s*{COLON}(?:\s|{MARKUP})*+|\s+(?:is|are|was|were|will be|est|sont|[ée]tai(?:t|ent)|sera|seront)\s+(?:{MARKUP})*+)')
+SPACE, ENDS = r'[ \t\xa0\u202f]', r'(?=[*_]*[.,;:)]*(?:[\s|<]|\Z))'
+A_MEASURE = (rf'\d{{1,3}}(?:{SPACE}?[-–]{SPACE}?\d{{1,3}})?\+?(?:-|{SPACE})(?:characters?|chars?|letters?|digits?|signs?|symbols?|words?|times|errors?|attempts?|minutes?|hours?|days?|weeks?'
+             rf'|months?|years?|caract[eè]res?|lettres?|chiffres?|signes?|symboles?|mots?|fois|erreurs?|essais|heures?|jours?|semaines?|mois|ans?){ENDS}')
+RULE_SAID = (rf'(?:(?:every|each|at (?:least|most)|up to|after|min(?:imum)?|max(?:imum)?|tous les|toutes les|au (?:moins|plus)|après) )?{A_MEASURE}'
+             r'(?: (?:at (?:least|most)|min(?:imum)?|max(?:imum)?|au (?:moins|plus)))?')
+A_RULE = re.compile(rf'{RULE_SAID}\.?', re.I)
+# A mark of a password is read as so many \0, which announce nothing.
+SET_ASIDE = rf'(?:\0+|{RULE_SAID})'
+A_LINK, MAIL = r'\[[^\[\]\n]*\]\([^()\n]*\)', r'[\w.+-]+@[\w-]+\.\w'
+# The value: it holds a digit or a sign, and is no ticket's key, date, address, measure, link nor record cited. In a table, it ends with its cell.
+VALUE, CELL = (rf"""((?!(?-i:[A-Z]{{2,5}}-\d+\b)|\d{{4}}-\d\d-\d\d|https?:|{A_MEASURE}|\(?(?:{A_LINK}|\[[\w-]+\]))(?=[^\s\0{end}]*(?:\d|[!@#$%^&*+=~_]\w))[^\s\0{end}]{{3,}}[^\s\0{end}.,;:)"'”»`])"""
                for end in ('', '|'))
-SECRETS = [re.compile(pattern, re.I | re.S) for pattern in (
-    # "Password: x", "**Password:** x", "The password for the test is x", "will be x".
-    rf'(?:{A_CODE}(?:[^\n:=<]|<(?![a-z/])|</?[a-z][^<>\n:=]*>){{0,50}}?|{A_KEY}{MARKUP}*)(?:\s*[:=](?:\s|{MARKUP})*+|\s+(?:is|are|will be|est|sont|sera|seront)\s+(?:{MARKUP})*+){OPENING}{VALUE}',
+# Further on, where no word brings to it: letters and digits together, and no hour, version, "2-step", "SHA256", mail address nor file.
+A_SIGHT = (rf"""(?<![^\s"'“«`(*_,;/|])((?!{A_MEASURE}|{MAIL}|(?-i:[A-Z]{{1,5}}-?\d[\d.-]*|\d{{1,3}}(?:-[a-z]+)+|\d\d?h[\dh-]*|v?\d+(?:\.\d+)+|\S+\.[a-z]{{2,4}}){ENDS})"""
+           r"""(?=\S*\d)(?=\S*[^\W\d_])[^\s\0()\[\]/|<>"'”»`]{5,}[^\s\0()\[\]/|<>"'”»`.,;:!?])(?=[*_.,;:!?"'”»`]*(?:[\s|<)/]|\Z))""")
+FIRST = re.compile('|'.join((
+    r'\0+',
+    # "Password: x", "**Password:** x", "The password for the test is x", "will be x", "Passwords: test = x".
+    rf"(?:{A_CODE}(?:[^\n\0:=<]|<(?![a-z/])|</?[a-z][^<>\n:=]*>){{0,50}}?|{A_KEY}{MARKUP}*){BRINGS}(?:[\w'’-]+(?: [\w'’-]+){{0,2}}{SPACE}*{COLON}{SPACE}*)?{OPENING}(?:{VALUE}|{SET_ASIDE})",
     # "Password - x", and "Password for the test - x", but not "The policy on passwords changes - 2026".
-    rf'(?:{A_CODE}|{A_KEY}){MARKUP}*(?:[ \t]+(?:for|of|to|de|du|des|pour)\b[^\n:=|–—-]{{0,40}}?)?[ \t]+[-–—][ \t]+{MARKUP}*+{OPENING}{VALUE}',
+    rf'(?:{A_CODE}|{A_KEY}){MARKUP}*(?:[ \t]+managers?)?(?:[ \t]+(?:for|of|to|de|du|des|pour)\b[^\n\0:=|–—-]{{0,40}}?)?[ \t]+[-–—][ \t]+{MARKUP}*+{OPENING}(?:{VALUE}|{SET_ASIDE})',
     # The next cell of a table.
-    rf'(?:{A_CODE}|{A_KEY})[^\n:=|\]]{{0,50}}\|[ \t]*{MARKUP}*+{OPENING}{CELL}',
+    rf'(?:{A_CODE}|{A_KEY})[^\n\0:=|\]]{{0,50}}\|[ \t]*{MARKUP}*+{OPENING}(?:{CELL}|{SET_ASIDE})')), re.I)
+# An address and a link are passed over whole.
+PASSED = rf'(?>https?://\S+|{A_LINK}|[^\n])'
+NEXT = re.compile('|'.join((
+    # "x, y" and "x (test), y (live)", but no year.
+    rf"""["'”»`]?(?: ?\([^()\n]{{0,30}}\))? ?(?:[,;/&+]|\b(?:and|or|et|ou)\b) ?(?!20\d\d\b|{MAIL}){OPENING}{VALUE}""",
+    # In the same sentence, then in the next one.
+    rf'(?:(?!\.\s){PASSED}){{0,50}}?(?:{BRINGS}{OPENING}(?!{MAIL})(?:{VALUE}|{SET_ASIDE})|{A_SIGHT}|{SET_ASIDE})',
+    rf'{PASSED}{{0,50}}?{BRINGS}{OPENING}{A_SIGHT}')), re.I)
+# The name of a program, which "Password manager: 1Password" gives.
+A_MANAGER = re.compile(r'\b(?:manager|gestionnaire)', re.I)
+# What is a key wherever it stands.
+KEYS = [re.compile(pattern, re.I | re.S) for pattern in (
     r'(-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z))',
     r'\b((?:AKIA|ASIA)[0-9A-Z]{16}|gh[pousr]_\w{20,}|github_pat_\w{20,}|glpat-[\w-]{20,}|sk-[\w-]{20,}|xox[abeprs]-[\w-]{10,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]+)',
     r'://([^\s/:@]+:[^\s/@]+)@')]
@@ -222,7 +254,7 @@ class Columns:
             first, last = (place[i],) * 2 if place else (i - more, i)
             if line is not None and len(cells) != len(self.header):
                 first, last = bisect_right(self.starts, cells[i][0] - line) - 1, bisect_left(self.starts, cells[i][1] - line) - 1
-            if NOTHING.fullmatch(words[i]) or wiki.marks().gap.fullmatch(words[i]):
+            if NOTHING.fullmatch(words[i]) or A_RULE.fullmatch(words[i]) or wiki.marks().gap.fullmatch(words[i]):
                 continue
             if self.among(self.sure, first, last) or self.among(self.in_doubt, first, last) and LIKE_A_KEY.match(words[i]):
                 self.cuts.append(cells[i])
@@ -310,19 +342,50 @@ def without_columns(text, mark):
     return columns_of_lines(columns_of_html(text).without(mark)).without(mark)
 
 
+def places_of_secrets(text):
+    """Where each password and each access key that a text holds starts and ends, but for the cells under the header of a password."""
+    code = re.compile(A_CODE, re.I)
+    # As long as what it stands for, so that the places are those of the text.
+    text = wiki.marks().gap.sub(lambda mark: '\0' * len(mark[0]) if code.search(mark[0]) else mark[0], text)
+    places = [match.span(1) for pattern in KEYS for match in pattern.finditer(text)]
+    at = 0
+    while match := FIRST.search(text, at):
+        while match:
+            if match.lastindex:
+                start, end = match.span(match.lastindex)
+                if text[start:end].strip('*_') != '1Password' or not A_MANAGER.search(text, max(0, match.start() - 20), start):
+                    places.append((start, end))
+            at = match.end()
+            match = NEXT.match(text, at)
+    return sorted(places)
+
+
 def without_secrets(text, words):
     mark = ps_format(field(words, 'cut'), field(words, 'secret'))
-    for pattern in SECRETS:
-        text = pattern.sub(lambda match: match[0][:match.start(1) - match.start()] + mark + match[0][match.end(1) - match.start():], text)
-    return without_columns(text, mark)
+    parts, at = [], 0
+    for start, end in places_of_secrets(text):
+        if start >= at:
+            parts += [text[at:start], mark]
+        at = max(at, end)
+    return without_columns(''.join(parts) + text[at:], mark)
 
 
 def secrets_in(text):
     """The passwords and the access keys that a text holds. No message of the kit repeats one."""
     html_tables = columns_of_html(text)
     rest = html_tables.without('\0')
-    return {match[1] for pattern in SECRETS for match in pattern.finditer(text)} | {
+    return {text[start:end] for start, end in places_of_secrets(text)} | {
         columns.text[start:end] for columns in (html_tables, columns_of_lines(rest)) for start, end in columns.cuts} - {'\0'}
+
+
+def words_before(text, secret):
+    """The few words that a text holds before a password, wherever it stands there, for the agent to find it; no password is among them."""
+    others = sorted(secrets_in(text), key=len, reverse=True)
+    for found in re.finditer(re.escape(secret), text):
+        before = text[:found.start()]
+        for other in others:
+            before = before.replace(other, '...')
+        yield ' '.join(before.split()[-6:])
 
 
 def holds_secret(value):
