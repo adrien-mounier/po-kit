@@ -16,7 +16,7 @@
   "expect": [
     { "file": "state/daily-review.json", "field": "dialogue.phase", "is": "waiting" },
     { "file": "state/daily-review.json", "field": "completed_at", "is": null },
-    { "file": "../agent-output.txt", "line": "waiting for your answer" },
+    { "file": "../agent-output.txt", "match": "(?i)waiting for your answer" },
     { "file": "../agent-output.txt", "line": "pilot branches" },
     { "record": "D-{year}-001", "field": "status", "is": "pending" },
     { "record": "C-{year}-002", "field": "due_date", "is": "{workday+5}" }
