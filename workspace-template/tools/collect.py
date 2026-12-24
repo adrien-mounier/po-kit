@@ -43,7 +43,7 @@ import apply_journal
 import wiki_folders as wiki
 from register import (NEWLINE, SPACE, WORKSPACE, assign, compare, differs, each, field, group_object, holds, is_iso_date, matches, piped, ps_json,
                       read_all_text, read_json, sort_object, stop, text_of, trim, truthy, unique, write_json)
-from source_readiness import COLLECTED
+from source_readiness import A_COLLECT, COLLECTED
 import copies
 import records
 import views
@@ -452,9 +452,10 @@ def batch(r, candidates, cutoff, seen, refusal, cap_given, more=lambda item: Non
 
 
 def searched_from(r, cutoff):
-    """When the searches of this collect began, as readiness refresh wrote it: now, when it did not, and never before the cutoff."""
+    """When the searches of this collect began, as readiness refresh or the review wrote it: now, when neither did, and never before the cutoff."""
     begun = text_of(field(field(views.source_readiness(), 'searches'), 'from'))
-    return begun if begun and compare(cutoff, moment(begun)) <= 0 and compare(moment(begun), moment(r.now)) <= 0 else r.now
+    longest = int(A_COLLECT.total_seconds()) * 10_000_000
+    return begun if begun and max(cutoff, moment(r.now) - longest) <= moment(begun) <= moment(r.now) else r.now
 
 
 def select_scope_batch(r, source, identifier, candidates):

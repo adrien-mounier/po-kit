@@ -72,7 +72,9 @@ class ReliabilityTests(unittest.TestCase):
     def test_51_equal_timestamp_messages_are_all_read_once_none_lost_and_none_read_twice_to_the_fraction_of_a_second(self):
         workspace = new_workspace(self)
         when, now = '2026-03-10T08:00:00.1234567+07:00', '2026-03-10T09:00:00+07:00'
-        write_json(workspace / 'state' / 'matches.json', [{'id': f'mail-{n:03}', 'when': when, 'where': f'mail: fictional-{n}'} for n in range(1, 52)])
+        found = [{'id': f'mail-{n:03}', 'when': when, 'where': f'mail: fictional-{n}'} for n in range(1, 52)]
+        # Each collect searches again: the matches go with the collect they served.
+        write_json(workspace / 'state' / 'matches.json', found)
 
         first = selected(self, workspace, now)
         self.assertEqual(50, len(first['selected']), 'first batch')
@@ -81,11 +83,13 @@ class ReliabilityTests(unittest.TestCase):
         succeeded(self, workspace, 'apply', '-Now', now)
         self.assertEqual(when, read_json(workspace / 'state' / 'last-collect.json')['sources']['mail']['cutoff'], 'native fractional cutoff')
 
+        write_json(workspace / 'state' / 'matches.json', found)
         second = selected(self, workspace, now)
         self.assertEqual(['mail-051'], [message['id'] for message in second['selected']], 'remaining message')
         set_proposal(workspace, {'operations': [], 'collected_at': now, 'sources_read': [second['sources_read']]})
         succeeded(self, workspace, 'apply', '-Now', now)
 
+        write_json(workspace / 'state' / 'matches.json', found)
         self.assertEqual([], selected(self, workspace, now)['selected'], 'no replay')
 
     def test_selection_compares_actual_instants_across_offsets_and_rejects_repeated_metadata_ids(self):

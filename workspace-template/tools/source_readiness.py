@@ -76,10 +76,20 @@ def key(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()[:24]
 
 
-def connection_id(connection):
-    # Verification is evidence, not configuration. Explicit connection_revision
-    # lets an adapter invalidate proofs after a tool/API change on the same URL.
-    return key({k: v for k, v in connection.items() if k != "verified"})
+def configured(connection):
+    # Verification is evidence, not configuration.
+    return {k: v for k, v in connection.items() if k != "verified"}
+
+
+# The words that say where a source is read: explicit connection_revision lets an adapter invalidate
+# proofs after a tool/API change on the same URL. Those of what may be written there say nothing of it.
+WHERE, WRITTEN = {"mode", "connector", "folder", "connection_revision"}, {"drafts", "writes"}
+
+
+def read_the_same(before, now):
+    """Whether an entry still reads what it read: another word may join it, but none of those that say where, and none it held may change."""
+    changed = {word for word in before.keys() | now.keys() if before.get(word) != now.get(word)} - WRITTEN
+    return not changed & (WHERE | before.keys())
 
 
 class Readiness:
@@ -143,9 +153,11 @@ class Readiness:
 
     def refresh(self):
         for source, connection in self.connections.items():
-            identity = connection_id(connection)
-            if self.state["connections"].get(source, {}).get("identity") != identity:
-                self.state["connections"][source] = {"identity": identity, "configuration": {k: v for k, v in connection.items() if k != "verified"}, "capabilities": {}}
+            saved, now = self.state["connections"].get(source), configured(connection)
+            if saved and read_the_same(saved["configuration"], now):
+                saved["configuration"] = now
+            else:
+                self.state["connections"][source] = {"identity": key(now), "configuration": now, "capabilities": {}}
         desired = {}
         gaps = {}
         documentation = self.documentation()

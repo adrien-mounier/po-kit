@@ -150,7 +150,7 @@ class Review:
         from commands.installquestions import keep_to_the_example
         keep_to_the_example(self.workspace)
         run(sys.executable, "-B", str(self.workspace / "tools/source_readiness.py"),
-            "--workspace", str(self.workspace), "--now", self.now(at), "refresh")
+            "--workspace", str(self.workspace), "--now", self.now(at), "searches")
         prior = read(self.state, {})
         if prior and prior["status"] != "complete" and not new and self.tour():
             # The tour records the PO's first subjects as it goes, and is taken up on whatever day the PO comes back.
