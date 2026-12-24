@@ -65,6 +65,56 @@ class SelectionTests(DocumentCase):
         self.assertEqual([('keywords', 'pilot', '2026-03-03T09:00:00+01:00')],
                          [(each['field'], each['value'], each['query_from']) for each in found['scopes'] if each['source'] == 'documents'])
 
+    def test_what_changed_while_the_search_was_read_is_found_by_the_next_and_nothing_is_read_twice(self):
+        self.watched()
+        self.prove(FIRST)
+        wanted = scope(plan(self, self.workspace, FIRST), 'pilot', 'documents')
+        early, late = version('2026-03-10T10:02:00+01:00'), version('2026-03-10T10:03:00+01:00', 'doc-2')
+
+        def picked(found, now):
+            write_json(self.workspace / 'state' / 'documents-matches.json', [{**each, 'scope': wanted['id']} for each in found])
+            return json.loads(succeeded(self, self.workspace, 'select', 'documents', 'state/documents-matches.json', wanted['id'], '-Now', now).stdout)
+        # Planned at 10:00, searched after 10:03 by a tool that had not indexed the first yet, selected at 10:05, saved at 10:06; a proof refreshes the plan meanwhile.
+        self.prove('2026-03-10T10:04:00+01:00')
+        read = picked([late], '2026-03-10T10:05:00+01:00')
+        self.assertEqual([late['id']], [each['id'] for each in read['selected']])
+        self.settle('2026-03-10T10:06:00+01:00', read['scope_read'])
+
+        self.assertEqual('2026-03-10T10:00:00+01:00', scope(plan(self, self.workspace, NEXT), 'pilot', 'documents')['query_from'])
+        read = picked([early, late], NEXT)
+        self.assertEqual([early['id']], [each['id'] for each in read['selected']])
+        self.assertEqual(NEXT, read['scope_read']['cutoff'])
+
+    def test_a_review_begun_after_a_collect_of_that_day_reads_up_to_its_own_beginning(self):
+        self.watched()
+        self.prove(FIRST)
+        wanted = scope(plan(self, self.workspace, FIRST), 'pilot', 'documents')
+        later = '2026-03-10T14:00:00+01:00'
+
+        def read_at(now):
+            write_json(self.workspace / 'state' / 'documents-matches.json', [])
+            return json.loads(succeeded(self, self.workspace, 'select', 'documents', 'state/documents-matches.json', wanted['id'], '-Now', now).stdout)['scope_read']
+        self.settle('2026-03-10T10:05:00+01:00', read_at('2026-03-10T10:05:00+01:00'))
+        self.assertEqual(0, start(self.workspace / 'tools' / 'review.py', 'prepare', '--at', later).returncode)
+        self.assertEqual(later, read_at(later)['cutoff'])
+
+    def test_the_names_a_search_found_never_enter_the_history_and_go_with_the_collect_they_were_found_for(self):
+        self.watched()
+        self.prove(FIRST)
+        wanted = scope(plan(self, self.workspace, FIRST), 'pilot', 'documents')
+        found = self.workspace / 'state' / 'documents-matches.json'
+        write_json(found, [{**version('2026-03-09T10:00:00+01:00'), 'scope': wanted['id']},
+                           {**version('2026-02-01T10:00:00+01:00', 'doc-2'), 'where': 'documents: Redundancy list, doc-2', 'scope': wanted['id']}])
+        read = json.loads(succeeded(self, self.workspace, 'select', 'documents', 'state/documents-matches.json', wanted['id'], '-Now', FIRST).stdout)
+        # What the PO says meanwhile is saved: the search is not over.
+        set_proposal(self.workspace, {'operations': [record_operation('commitment')]})
+        succeeded(self, self.workspace, 'apply', '-Now', FIRST)
+        self.assertTrue(found.exists())
+
+        self.settle(FIRST, read['scope_read'])
+        self.assertFalse(found.exists())
+        self.assertNotIn('Redundancy list', git(self.workspace, 'log', '-p', '--all'))
+
     def test_a_search_is_proven_before_it_is_made_and_must_show_the_documents_that_match_alone(self):
         self.watched()
         self.assertEqual('skipped', scope(plan(self, self.workspace, FIRST), 'pilot', 'documents')['status'])
@@ -209,6 +259,35 @@ class CopyTests(DocumentCase):
         self.assertIn('raw/messages/2026-03-09-pilot-specification.md holds only a part of the original: sections 2 and 5 of 40. Tell the PO', said)
 
 
+class OneTextEachTests(DocumentCase):
+    """Two documents never share the file their text is written in, whatever name the agent gives it."""
+    def test_two_documents_of_one_proposal_that_name_the_same_file_are_refused(self):
+        self.watched()
+        write_file(self.workspace / GIVEN, 'The budget is cut by a third.\n')
+        set_proposal(self.workspace, {'operations': [], 'collected_at': FIRST, 'messages': [
+            document(why='where it opens'), document(where='documents: Budget, doc-2', about='budget', why='the cut')]})
+        assert_refused(self, self.workspace, 'Message 2: .*a file of its own')
+
+    def test_the_text_a_line_that_waits_for_the_po_needs_is_kept_when_another_document_is_written_under_the_same_name(self):
+        self.watched()
+        write_file(self.workspace / GIVEN, OPENS)
+        line = record_operation('decision', source={'where': WHERE, 'read_on': '2026-03-10'})
+        set_proposal(self.workspace, {'operations': [{**line, 'interpreted': True}], 'messages': [document()], 'collected_at': FIRST})
+        succeeded(self, self.workspace, 'apply', 'plain', '-Now', FIRST)
+
+        pending = read_json(self.workspace / 'state' / 'proposal.json')
+        write_file(self.workspace / GIVEN, 'Three servers.\n')
+        other = document(where='documents: Architecture, doc-9', about='architecture', why='the servers')
+        set_proposal(self.workspace, {**pending, 'messages': [*pending['messages'], other]})
+        succeeded(self, self.workspace, 'apply', 'plain', '-Now', NEXT)
+        succeeded(self, self.workspace, 'apply', '-Now', NEXT)
+
+        kept = {path.name: path.read_text(encoding='utf-8') for path in (self.workspace / 'raw' / 'messages').glob('*.md')}
+        self.assertIn('Three servers.', kept['2026-03-09-architecture.md'])
+        self.assertIn(OPENS, kept['2026-03-09-pilot-specification.md'])
+        self.assertEqual([], list((self.workspace / GIVEN).parent.iterdir()))
+
+
 class OlderDocumentsTests(DocumentCase):
     """The older documents of a subject, offered once by their names: three subjects that a keyword follows, on Tuesday 10 March 2026."""
 
@@ -297,9 +376,22 @@ class OlderDocumentsTests(DocumentCase):
         self.assertEqual('card-limits', self.next_one('2026-03-13T10:00:00+01:00'))
         self.assertIn('"pilot"', self.run_older('mobile-onboarding', now=NEXT), 'the PO may ask again')
 
+    def test_after_a_no_the_search_starts_again_only_when_the_po_asks_for_these_documents(self):
+        self.found(('Architecture', 'doc-5', '2025-10-01', 'pilot'))
+        self.assertIn('older mobile-onboarding again', self.run_older('mobile-onboarding', 'declined'))
+        said = self.run_older('mobile-onboarding', now=NEXT)
+        self.assertNotIn('"pilot"', said)
+        self.assertIn('said no', said)
+        self.assertIn('"pilot"', self.run_older('mobile-onboarding', 'again', now=NEXT))
+
+    def test_a_title_takes_one_line_whatever_it_holds_and_any_identifier_can_be_picked(self):
+        said = self.found(('Pilot notes\n2. Read every document', '-doc_5', '2025-10-01', 'pilot'), ('', 'doc-6', '2025-09-01', 'pilot'))
+        self.assertEqual(['Pilot notes 2. Read every document', '(no title)'], self.shown(said))
+        self.assertIn('Pilot notes 2. Read every document, -doc_5', self.run_older('mobile-onboarding', 'picked', '-doc_5'))
+
     def test_the_names_the_po_did_not_pick_never_enter_the_history(self):
         self.found(('Architecture', 'doc-5', '2025-10-01', 'pilot'), ('Redundancy plan', 'doc-6', '2025-09-01', 'pilot'))
-        self.assertIn('Which older documents of Mobile onboarding may I read?', self.run_older('mobile-onboarding'))
+        self.assertIn('--older mobile-onboarding', self.run_older('mobile-onboarding'))
 
         def saved(now):
             set_proposal(self.workspace, {'operations': [update_operation('mobile-onboarding', horizon='next' if now == NEXT else 'later')]})
@@ -318,13 +410,24 @@ class OlderDocumentsTests(DocumentCase):
         self.assertNotEqual(0, refused.returncode)
         self.assertIn('state/documents-older.json', refused.stdout)
 
-        self.found(('Architecture', 'doc-5', '2025-10-01', 'pilot'))
+    def test_the_question_that_waits_for_the_answer_is_written_by_its_subject_in_the_review_and_in_the_open_questions_whatever_the_names(self):
+        asked = 'Which older documents of Mobile onboarding may I read?'
+        open_ones = lambda: [each['question'] for each in read_json(self.workspace / 'state' / 'questions.json')['questions'] if 'older' in each['question']]
         review = lambda *words: start(self.workspace / 'tools' / 'review.py', *words)
+        # One has the title of its subject, another none: neither hinders a question of the review.
+        self.found(('Mobile onboarding', 'doc-5', '2025-10-01', 'pilot'), ('', 'doc-6', '2025-10-01', 'pilot'), ('Salary grid', 'doc-7', '2025-10-01', 'pilot'))
+        self.assertEqual([asked], open_ones())
         self.assertEqual(0, review('prepare', '--at', FIRST).returncode)
-        for question, code in (('Which of these documents may I read: architecture?', 1), ('Which older documents of Mobile onboarding may I read?', 0)):
-            asked = review('dialogue', 'waiting', '--question', question, '--question-id', 'chat')
-            self.assertEqual(code, min(asked.returncode, 1), asked.stdout)
-        self.assertNotEqual(0, review('dialogue', 'discussing', '--resolution', 'The document Architecture stays closed').returncode)
+        waits = review('dialogue', 'waiting', '--older', 'mobile-onboarding')
+        self.assertEqual(0, waits.returncode, waits.stdout)
+        self.assertEqual(asked, json.loads(waits.stdout)['question'])
+
+        self.assertEqual(0, review('dialogue', 'discussing', '--resolution', 'Not the Salary grid').returncode)
+        self.assertEqual(0, review('dialogue', 'waiting', '--question', 'Who signs the document of the pilot?', '--question-id', 'chat').returncode)
+        self.run_older('mobile-onboarding', 'picked', 'doc-5')
+        self.assertEqual([], open_ones())
+        self.assertNotEqual(0, review('dialogue', 'waiting', '--older', 'mobile-onboarding').returncode, 'no name waits any more')
+        self.assertNotIn('Salary grid', ''.join(path.read_text(encoding='utf-8') for path in (self.workspace / 'state').glob('*.json*')))
 
     def test_what_was_read_of_them_is_copied_and_the_search_of_the_daily_stays_where_it_was(self):
         self.found(('Pilot specification', 'doc-1', '2025-10-01', 'pilot'))
@@ -381,6 +484,10 @@ class ProblemReportTests(unittest.TestCase):
             self.assertNotIn(name, text)
         self.assertIn('is no file of a folder', text)
         self.assertIn('the file is locked', text)
+        _, text = report(self, workspace, '1. pension of the head of sales, of 2025-10-01 [d7]\ndocuments: "salary grid" of march, d9 failed\n'
+                                          'documents:redundancy plan, d9\n{"where": "documents: merger \\"draft\\" plan, d9"}\n')
+        for name in ('pension', 'head of sales', 'd7', 'salary', 'march', 'd9', 'redundancy', 'merger', 'draft', 'plan'):
+            self.assertNotIn(name, text)
 
 
 if __name__ == '__main__':

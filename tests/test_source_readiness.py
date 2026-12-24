@@ -66,6 +66,32 @@ class SourceReadiness(unittest.TestCase):
         with self.assertRaises(ValueError):
             changed.capability(proof)
 
+    def test_a_word_that_does_not_say_where_a_source_is_read_leaves_what_was_read_and_proven_and_another_place_starts_again(self):
+        self.subject["watch_list"] = {"keywords": ["Loan"]}
+        m.write(self.path, self.subject)
+
+        def read_on():
+            return next(p for p in self.service().plan()["scopes"] if p["source"] == "chat" and p["active"])
+
+        def entry(**words):
+            self.connections["chat"] = words
+            m.write(self.ws / "connections.json", self.connections)
+        entry(mode="connector", connector="the-chat")
+        s = self.service()
+        s.capability({"source": "chat", "capability": "chat_keyword", "identity": s.state["connections"]["chat"]["identity"], "status": "supported",
+                      "evidence": "Synthetic matched-only keyword search", "tested_at": NOW, "bounded": True, "matched_only": True})
+        first = read_on()
+        s.state["scopes"][first["id"]]["cutoff"] = "2026-11-16T09:00:00+07:00"
+        s.save()
+        for words in ({"note": "of the squad"}, {"note": "of the squad", "writes": True}, {"note": "of the squad", "writes": False}):
+            entry(mode="connector", connector="the-chat", **words)
+            now = read_on()
+            self.assertEqual((first["id"], "2026-11-16T09:00:00+07:00", "ready"), (now["id"], now["query_from"], now["status"]))
+            self.assertEqual({"mode": "connector", "connector": "the-chat", **words}, self.service().state["connections"]["chat"]["configuration"])
+        entry(mode="connector", connector="another-chat", note="of the squad")
+        self.assertNotEqual(first["id"], read_on()["id"])
+        self.assertEqual("skipped", read_on()["status"])
+
     def test_evidence_suggestions_never_apply_and_rejection_sticks(self):
         s = self.service()
         suggestion = {"about": "loan", "field": "people", "value": "lending lead", "reason": "Owns an action in a permitted note",

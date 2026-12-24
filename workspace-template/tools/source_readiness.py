@@ -6,6 +6,7 @@ source reads or register records. A health check is not a search capability proo
 import argparse
 from datetime import datetime, timedelta
 import hashlib
+import itertools
 import json
 import os
 from pathlib import Path
@@ -28,6 +29,8 @@ FIELDS = {
 
 # The older documents of a subject: those the collect does not read, changed before this many days, and how many names the PO is shown.
 OLDER_THAN, SHOWN = 7, 10
+# How long the searches of one collect and its saving take at the very most.
+A_COLLECT = timedelta(hours=12)
 # What the search of them found, and the names shown that wait for the PO's answer, by subject: git ignores both files, since a name can
 # be private, and the PO picked none yet.
 OLDER_MATCHES, OLDER_OFFERED = "state/documents-older.json", "state/documents-offered.json"
@@ -45,6 +48,11 @@ def write(path, value):
         os.replace(tmp, path)
     finally:
         tmp.unlink(missing_ok=True)
+
+
+def older_asked(subject):
+    """The question on the older documents of a subject as the history keeps it: their names can be private."""
+    return f"Which older documents of {subject['title']} may I read?"
 
 
 def moment(value):
@@ -68,10 +76,20 @@ def key(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()[:24]
 
 
-def connection_id(connection):
-    # Verification is evidence, not configuration. Explicit connection_revision
-    # lets an adapter invalidate proofs after a tool/API change on the same URL.
-    return key({k: v for k, v in connection.items() if k != "verified"})
+def configured(connection):
+    # Verification is evidence, not configuration.
+    return {k: v for k, v in connection.items() if k != "verified"}
+
+
+# The words that say where a source is read: explicit connection_revision lets an adapter invalidate
+# proofs after a tool/API change on the same URL. Those of what may be written there say nothing of it.
+WHERE, WRITTEN = {"mode", "connector", "folder", "connection_revision"}, {"drafts", "writes"}
+
+
+def read_the_same(before, now):
+    """Whether an entry still reads what it read: another word may join it, but none of those that say where, and none it held may change."""
+    changed = {word for word in before.keys() | now.keys() if before.get(word) != now.get(word)} - WRITTEN
+    return not changed & (WHERE | before.keys())
 
 
 class Readiness:
@@ -88,6 +106,14 @@ class Readiness:
 
     def save(self):
         write(self.path, self.state)
+
+    def searches_begin(self):
+        """Writes down that the plan is asked for the searches of a collect: what changes from now on, one of them may miss. Asked again
+        before that collect is saved, as after a proof, the first time holds, but not one of a collect given up long ago."""
+        begun = self.state.get("searches", {})
+        if not begun or begun.get("saved") or not timedelta() <= moment(self.now) - moment(begun["from"]) < A_COLLECT:
+            self.state["searches"] = {"from": self.now, "saved": False}
+            self.save()
 
     def documentation(self):
         """Check declared working folders only; never scan document contents."""
@@ -127,9 +153,11 @@ class Readiness:
 
     def refresh(self):
         for source, connection in self.connections.items():
-            identity = connection_id(connection)
-            if self.state["connections"].get(source, {}).get("identity") != identity:
-                self.state["connections"][source] = {"identity": identity, "configuration": {k: v for k, v in connection.items() if k != "verified"}, "capabilities": {}}
+            saved, now = self.state["connections"].get(source), configured(connection)
+            if saved and read_the_same(saved["configuration"], now):
+                saved["configuration"] = now
+            else:
+                self.state["connections"][source] = {"identity": key(now), "configuration": now, "capabilities": {}}
         desired = {}
         gaps = {}
         documentation = self.documentation()
@@ -201,6 +229,10 @@ class Readiness:
             retained.append({"about": suggestion["about"], "question": f"Follow {suggestion['field']} entry '{suggestion['value']}', seen at {suggestion['source']['where']}?{effect}",
                              "recommended": "Confirm this exact watch-list addition, or reject it.", "added": suggestion["added"],
                              "readiness_id": "source:" + sid})
+        for subject, names in self.offered().items():
+            if names and subject in self.subjects:
+                retained.append({"about": subject, "question": older_asked(self.subjects[subject]), "recommended": "None, but for those whose name says they still hold.",
+                                 "added": self.state.get("older_documents", {}).get(subject, {}).get("on", self.now[:10]), "readiness_id": "source:older-" + subject})
         questions["questions"] = retained
         if questions != read(self.questions_path, {}):
             write(self.questions_path, questions)
@@ -288,11 +320,14 @@ class Readiness:
         names = self.offered().get(subject, [])
         if given[:1] == ("picked",) and given[1:] or given == ("declined",):
             return self.older_answer(subject, names, given[0], given[1:])
-        if len(given) == 1 and given[0] != "picked":
+        if len(given) == 1 and given[0] not in ("picked", "again"):
             if (self.workspace / given[0]).resolve() != (self.workspace / OLDER_MATCHES).resolve():
                 raise ValueError(f"Write what the searches returned in {OLDER_MATCHES} and nowhere else, since the history keeps the other files of state/. Delete {given[0]}.")
             return self.older_names(subject, read(self.workspace / given[0]))
-        if given:
+        if not given and not names and self.state["older_documents"].get(subject, {}).get("state") == "declined":
+            return [f"The PO said no on {self.state['older_documents'][subject]['on']}: these documents stay closed, and nothing is searched. "
+                    f"When the PO asks for them now, run readiness older {subject} again."]
+        if given and given != ("again",):
             raise ValueError("readiness older takes a subject, then the file of the matches, or picked and the identifiers picked, or declined.")
         return self.older_question(subject, names) if names else self.older_search(subject)
 
@@ -319,8 +354,10 @@ class Readiness:
         for match in matches:
             name, when, where = match["id"].rpartition("@")[0], moment(match["when"]), match["where"]
             title = where.removeprefix("documents: ").removesuffix(f", {name}")
-            if match["scope"] not in scopes or not name or where != f"documents: {title}, {name}":
+            if match["scope"] not in scopes or not name or not name.isprintable() or where != f"documents: {title}, {name}":
                 raise ValueError(f"A match gives its id, when, where and scope as readiness older {subject} shows them, and only what a search of its keywords returned.")
+            # A title is anybody's text: it stands on one line, among those this program prints.
+            title = " ".join("".join(c if c.isprintable() else " " for c in title).split()) or "(no title)"
             if when < recent and name not in read_before:
                 words = found.setdefault(name, {"id": name, "title": title, "when": when, "scopes": set()})["scopes"]
                 words.add(match["scope"])
@@ -333,6 +370,7 @@ class Readiness:
         self.state["older_documents"][subject] = {"state": "offered" if names else "nothing", "on": self.now[:10]}
         write(self.workspace / OLDER_OFFERED, self.offered() | {subject: names})
         self.save()
+        self.sync_questions()
         if not names:
             return ["None is older than seven days and still to read. Say nothing of it to the PO, unless they asked for these documents."]
         return self.older_question(subject, names, len(best) - len(names))
@@ -344,8 +382,8 @@ class Readiness:
                 *([f"{more} more fit less well: say how many, and that a narrower keyword finds them."] if more else []),
                 f"Open none before their answer; one they gave ahead counts. Then run readiness older {subject} picked <identifier> <identifier>, with what stands between "
                 f"brackets for each they picked, or readiness older {subject} declined.",
-                "A name can be private: write none in a file of this workspace. For the question that waits in the review, and in your open questions when the review ends "
-                f'before you asked, these words: "Which older documents of {self.subjects[subject]["title"]} may I read?"']
+                "A name can be private: write none in a file of this workspace. The open questions keep this one by its subject, until the answer: add nothing there. In a review, "
+                f"record that it waits with dialogue waiting --older {subject}, which writes it by its subject too."]
 
     def older_answer(self, subject, shown, answer, picked):
         names = {one["id"]: one for one in shown}
@@ -357,11 +395,14 @@ class Readiness:
         self.save()
         write(self.workspace / OLDER_OFFERED, {name: kept for name, kept in self.offered().items() if name != subject})
         (self.workspace / OLDER_MATCHES).unlink(missing_ok=True)
+        self.sync_questions()
         if not picked:
-            return ["Recorded: these documents stay closed, and this subject is never offered again. The PO may ask for them any day."]
+            return [f"Recorded: these documents stay closed, and this subject is never offered again. When the PO asks for them, any day, run readiness older {subject} again."]
+        # A line that waits for the PO may need the text of another there.
+        free = (name for name in (f"raw/messages/.received/{number}.txt" for number in itertools.count(1)) if not (self.workspace / name).exists())
         return ["Recorded: this subject is never offered again. Open these, one at a time, each done before the next, and no other:",
-                *(f"- documents: {names[name]['title']}, {name}" for name in picked),
-                "Read each to its end. When something in it lasts, keep it: write its whole text in raw/messages/.received/1.txt, name it in the `messages` of "
+                *(f"- documents: {names[name]['title']}, {name}. Its text: {text}" for name, text in zip(picked, free)),
+                "Read each to its end. When something in it lasts, keep it: write its whole text in the file named beside it, name it in the `messages` of "
                 'state/proposal.json, with its `why`, as "Documents" of collect/sources.md says, and run apply plain. Then take the copy it names into the wiki.',
                 "- That proposal holds `operations`, empty or the lines that wait there already, and `messages`. Add no `collected_at` and no `scope_reads` for these "
                 "documents: the search of the daily goes on from where it was.",
@@ -401,18 +442,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", required=True)
     parser.add_argument("--now", required=True)
-    parser.add_argument("command", choices=["refresh", "capability", "suggest", "defer", "reject", "older"])
-    parser.add_argument("value", nargs="*")
+    parser.add_argument("command", choices=["refresh", "searches", "capability", "suggest", "defer", "reject", "older"])
+    # What follows the command is taken as it is: an identifier may start with a dash.
+    parser.add_argument("value", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     service = Readiness(args.workspace, args.now)
     service.refresh()
+    if args.command == "searches":
+        service.searches_begin()
     # The register tool reads what it prints as UTF-8, whatever the console's code page.
     sys.stdout.reconfigure(encoding="utf-8")
     if args.command == "older":
         print("\n".join(service.older(*args.value)))
         return
     value = args.value[0] if args.value else None
-    if args.command == "refresh":
+    if args.command in ("refresh", "searches"):
         result = service.plan()
     elif args.command in ("capability", "suggest"):
         result = getattr(service, args.command)(read(Path(value)))

@@ -43,7 +43,7 @@ import apply_journal
 import wiki_folders as wiki
 from register import (NEWLINE, SPACE, WORKSPACE, assign, compare, differs, each, field, group_object, holds, is_iso_date, matches, piped, ps_json,
                       read_all_text, read_json, sort_object, stop, text_of, trim, truthy, unique, write_json)
-from source_readiness import COLLECTED
+from source_readiness import A_COLLECT, COLLECTED
 import copies
 import records
 import views
@@ -254,6 +254,10 @@ def save_collect(r):
         said.append(f"read {text_of(read['source'])} up to {read['cutoff']}: {text_of(read['items'])} item(s){views.format_cap_reached(read)}")
     write_json(state_path, state)
     said += save_scope_collect(r, collect)
+    planned = views.source_readiness()
+    if truthy(field(planned, 'searches')):
+        assign(field(planned, 'searches'), 'saved', True)
+        write_json(WORKSPACE / 'state' / 'source-readiness.json', planned)
     if truthy(state['not_covered']):
         said.append(f"not covered: {', '.join(text_of(source) for source in each(state['not_covered']))}")
 
@@ -421,8 +425,10 @@ def saved_connection(r, source, state):
 
 def batch(r, candidates, cutoff, seen, refusal, cap_given, more=lambda item: None):
     """The candidates to open, oldest first, up to the cap: those since the cutoff and up to now, but
-    those already seen; how far they reach and the identifiers read at that moment."""
+    those already seen; how far they reach and the identifiers read at that moment or since. They reach no further
+    than when the plan of the searches was asked: a search made then does not hold what changed after it."""
     now = moment(r.now)
+    searched = searched_from(r, cutoff)
     ids = set()
     valid = []
     for item in piped(candidates):
@@ -437,10 +443,19 @@ def batch(r, candidates, cutoff, seen, refusal, cap_given, more=lambda item: Non
     cap = per_source_cap(cap_given)
     selected = sort_object(valid, lambda item: moment(field(item, 'when')), lambda item: field(item, 'id'))[:cap]
     capped = len(valid) > cap
-    reached = (text_of(field(selected[-1], 'when')) if selected else '') if capped else r.now
+    reached = (text_of(field(selected[-1], 'when')) if selected else '') if capped else searched
+    if capped and selected and compare(moment(reached), moment(searched)) > 0:
+        reached = searched
     boundary = moment(reached)
-    cursor = [text_of(field(item, 'id')) for item in selected if boundary is not None and moment(field(item, 'when')) == boundary]
+    cursor = [text_of(field(item, 'id')) for item in selected if boundary is not None and compare(moment(field(item, 'when')), boundary) >= 0]
     return selected, capped, reached, boundary, cursor
+
+
+def searched_from(r, cutoff):
+    """When the searches of this collect began, as readiness refresh or the review wrote it: now, when neither did, and never before the cutoff."""
+    begun = text_of(field(field(views.source_readiness(), 'searches'), 'from'))
+    longest = int(A_COLLECT.total_seconds()) * 10_000_000
+    return begun if begun and max(cutoff, moment(r.now) - longest) <= moment(begun) <= moment(r.now) else r.now
 
 
 def select_scope_batch(r, source, identifier, candidates):
@@ -490,7 +505,7 @@ def select_collection_batch(r, source, candidates):
     cutoff = moment(field(prior, 'cutoff')) if truthy(field(prior, 'cutoff')) else moment(r.now) - 7 * 864_000_000_000
     seen = {text_of(i) for i in piped(field(prior, 'cursor_ids')) if truthy(i)}
     selected, capped, reached, boundary, cursor = batch(
-        r, candidates, cutoff, lambda i, when: when == cutoff and i in seen,
+        r, candidates, cutoff, lambda i, when: i in seen,
         'Each candidate needs a distinct stable id and a timestamp with offset in when. Only matched metadata belongs in this file.',
         field(r.settings, 'per_source_cap'))
     if cutoff == boundary:

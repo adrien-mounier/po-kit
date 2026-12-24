@@ -186,8 +186,10 @@ class Cleaner:
         text = re.sub(r'(?m)^(\s*- )".*"\s*$', rf'\1{NAME}', text)
         # Nor are the names of what was not copied, read or searched, which are of files that the kit does not hold.
         text = re.sub(r'(?m)^((?:\s*- )?(?:Not (?:copied|read|searched)|Cut from the copy)\b[^:\n]*: ).*$', rf'\1{NAME}', text)
-        # Nor may that of a document, which stands after the name of its source.
-        text = re.sub(r"""(?i)\bdocuments:[ \t]+(?:[^'"\n]|'(?=\w))+""", f'documents: {NAME}', text)
+        # Nor may that of a document, which stands after the name of its source, up to the quote that closes it, or before its day in a list to pick from.
+        text = re.sub(r"""(?i)(['"])documents:[^\n]*\1(?!\w)""", rf'\1documents: {NAME}\1', text)
+        text = re.sub(r'(?i)(?<![\'"])\bdocuments:[^\n]*', f'documents: {NAME}', text)
+        text = re.sub(r'(?m)^(.*?\b\d+\. ).*(, of \d{4}-\d\d-\d\d) \[.*\]', rf'\1{NAME}\2', text)
         # Addresses first, which an escaped space would cut once decoded; then again, once decoded.
         text = unicodedata.normalize('NFC', decoded(addresses(text)))
         text = self.without_names(self.without_folders(addresses(text)))

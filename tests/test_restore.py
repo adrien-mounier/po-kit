@@ -179,6 +179,58 @@ class RestoreTests(RestoreCase):
         self.save('decision', FRIDAY)
         self.assertEqual('D-2026-001 mobile-onboarding', records_written(self.workspace))
 
+    def test_an_invitation_approved_before_a_restore_is_never_sent_again_on_that_yes_the_calendar_is_looked_in_first_and_the_po_told(self):
+        draft = {'title': 'Pilot scope', 'start': '2026-03-18T14:00', 'end': '2026-03-18T15:00', 'online': True, 'text': '',
+                 'people': [{'who': 'the tech lead', 'address': 'tech.lead@example.com', 'from': 'you, just now'}]}
+        code_in = lambda said: re.search(r'code: ([0-9A-F]{6})\b', said)[1]
+        invite = lambda *words, now, code=0: self.said(code, 'invitation', *words, now=now)
+        for shown_in_the_backup in (True, False):
+            with self.subTest(shown_in_the_backup=shown_in_the_backup):
+                self.setUp()
+                edit_json(self.workspace / 'connections.json', lambda connections: connections.update(calendar={'mode': 'connector', 'connector': 'day-grid'}))
+                if shown_in_the_backup:
+                    write_json(self.workspace / 'state' / 'invitation-draft.json', draft)
+                    old = code_in(invite('show', now='2026-03-11T18:00:00+01:00'))
+                copy = self.backup()
+                write_json(self.workspace / 'state' / 'invitation-draft.json', draft)
+                old = code_in(invite('show', now='2026-03-11T18:20:00+01:00'))
+                invite('send', old, now='2026-03-11T18:30:00+01:00')
+                invite('sent', 'ev-1', '2026-03-18T14:00:00+01:00', '2026-03-18T15:00:00+01:00', 'Pilot scope', 'tech.lead@example.com', now='2026-03-11T18:31:00+01:00')
+
+                self.assertRegex(self.restore(copy)[0], 'Tell the PO.*invitations sent since')
+                write_json(self.workspace / 'state' / 'invitation-draft.json', draft)
+                self.assertNotIn('Create this one event', invite('send', old, now=LATER, code=1))
+                self.assertIn('may have been sent already', invite('show', now=LATER, code=1))
+                # None is there: the PO reads it again, and only what they answer now sends it.
+                invite('absent', now=LATER)
+                new = code_in(invite('show', now=LATER))
+                self.assertNotEqual(old, new)
+                invite('send', old, now='2026-03-13T10:05:00+01:00', code=1)
+                self.assertIn('Create this one event', invite('send', new, now='2026-03-13T10:06:00+01:00'))
+
+    def test_a_change_to_the_tracker_approved_before_a_restore_takes_a_new_code_after_it(self):
+        write_file(self.workspace / 'exports' / 'tracker' / 'ONB-142.txt', 'Title: Scan screen\n')
+        edit_json(self.workspace / 'connections.json', lambda connections: connections.update(tracker={'mode': 'folder', 'folder': 'exports/tracker'}))
+        write_json(self.workspace / 'state' / 'backlog-changes.json', {'changes': [
+            {'id': '1', 'kind': 'create', 'project': 'ONB', 'after': {'title': 'Progress bar'}, 'reason': 'Nothing says what is left.',
+             'source': {'where': 'the PO, in conversation', 'read_on': '2026-03-11'}, 'state': 'approved'}]})
+        code_in = lambda: re.search(r'code: ([0-9A-F]{6})\b', self.said(0, 'backlog', 'show', '1'))[1]
+        old, copy = code_in(), self.backup()
+        self.said(0, 'backlog', 'apply', '1', old)
+
+        self.assertRegex(self.restore(copy)[0], 'changes to the tracker .*since')
+        self.said(1, 'backlog', 'apply', '1', old, now=LATER)
+        new = code_in()
+        self.assertNotEqual(old, new)
+        self.said(1, 'backlog', 'apply', '1', old, now=LATER)
+        self.said(0, 'backlog', 'apply', '1', new, now=LATER)
+        self.said(1, 'backlog', 'apply', '1', new, now=LATER)
+
+    def said(self, code, *words, now=WEDNESDAY):
+        run = po(self.workspace, *words, '-Now', now)
+        self.assertEqual(code, run.returncode, run.stdout)
+        return run.stdout
+
     def test_restoring_the_backup_made_before_the_restore_undoes_it_and_no_later_backup_deletes_it(self):
         copy = self.worked_on()
         git(self.workspace, 'branch', 'an-idea')
@@ -334,6 +386,21 @@ class RestoreTests(RestoreCase):
             ignore.write(b'drafts/\n')
 
         self.refused(copy, self.preview(copy)[1], reasons=['- drafts/pitch.md', 'Nothing was restored.'])
+
+    def test_a_backup_that_holds_the_names_a_search_found_from_before_the_kit_kept_them_out_is_restored_without_them(self):
+        found = self.workspace / 'state' / 'documents-matches.json'
+        write_file(found, '[ { "where": "documents: Redundancy list, doc-2" } ]')
+        git(self.workspace, 'add', '-f', found)
+        git(self.workspace, 'commit', '-q', '-m', 'What a search found')
+        copy = self.backup()
+        self.assertIn('files/state/documents-matches.json', contents(self.place / copy))
+        git(self.workspace, 'rm', '-q', '--cached', found)
+        git(self.workspace, 'commit', '-q', '-m', 'No longer')
+        write_file(found, '[]')
+
+        self.restore(copy)
+        self.assertEqual('[]', found.read_text(encoding='utf-8'))
+        self.assertEqual(['state/documents-matches.json'], git(self.workspace, 'ls-files', '--others', '--ignored', '--exclude-standard', 'state/documents-matches.json').splitlines())
 
     def test_a_shortcut_to_a_folder_that_stands_where_the_backup_holds_a_file_is_never_replaced(self):
         write_file(self.workspace / 'archive', 'A file of Wednesday.')

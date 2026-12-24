@@ -64,6 +64,10 @@ class CopyTests(RemarkCase):
                 self.assertIn(f'opens with {PRIVATE}', said)
                 self.assertEqual([MAIL, COPY], self.written())
 
+    def test_a_remark_whose_words_before_it_stand_in_other_lines_is_told_apart_before_anything_is_cut(self):
+        self.received(MAIL, 'The tech lead owns the build.\n' + MAILED)
+        self.refused(collect([line()], message(cut=[{'after': PERSON, 'person': PERSON}])), f"'{PERSON}' stands in 2 lines")
+
     def test_only_the_exact_line_lifts_the_ban(self):
         for text in (f'Never: {LINES["en"]}\n', f'~~{LINES["en"]}~~\n', LINES['en'].replace('career', 'work') + '\n'):
             with self.subTest(text=text):

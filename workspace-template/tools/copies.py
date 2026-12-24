@@ -34,8 +34,11 @@ Standard library only.
 """
 from bisect import bisect_left, bisect_right
 import html
+from itertools import count
 import os
+import posixpath
 import re
+import shutil
 import subprocess
 
 import wiki_folders as wiki
@@ -50,7 +53,7 @@ TEXT, TEXTS = {'type': 'text'}, {'type': 'list', 'items': {'type': 'text'}}
 NEEDED = {'type': 'text', 'required': True}
 DEFINITION = {'type': 'object', 'fields': {
     'where': NEEDED, 'said_by': NEEDED, 'said_on': {'type': 'date', 'required': True}, 'about': NEEDED, 'why': TEXT, 'text': TEXT,
-    'answers': TEXTS, 'attachments': TEXTS, 'part': TEXT,
+    'answers': TEXTS, 'attachments': TEXTS, 'part': TEXT, 'forgotten': TEXT,
     'cut': {'type': 'list', 'items': {'type': 'object', 'fields': {'after': NEEDED, 'until': TEXT, 'what': TEXT, 'person': TEXT}}}}}
 # What is said of a text of the agent that holds_secret refuses.
 A_SECRET = 'holds a password or an access key, which is kept nowhere: leave it out'
@@ -183,6 +186,10 @@ def is_private(source, inside, text):
     return conversation not in watched('chat_channels')
 
 
+def text_given(message):
+    return text_of(field(message, 'text')).replace('\\', '/')
+
+
 def is_text_given(given):
     return re.fullmatch(rf'{re.escape(RECEIVED)}/[^/]+', given) is not None
 
@@ -197,7 +204,7 @@ def received(r, message):
             if is_private(found[0], found[2], text):
                 raise Refused(f"no watch list covers '{where}': it is private, and is not copied")
         else:
-            given = text_of(field(message, 'text')).replace('\\', '/') if where == field(message, 'where') else ''
+            given = text_given(message) if where == field(message, 'where') else ''
             if not found or not is_text_given(given) or not (WORKSPACE / given).is_file():
                 raise Refused(f"'{where}' is no file of a folder that connections.json names for a source of the collect; "
                               f"one read through a connector gives in 'text' the file of {RECEIVED} that holds its text, those it answers included")
@@ -226,6 +233,8 @@ def without_cuts(message, text, words):
         what = text_of(field(words, 'remark')) if person else what
         end = rf'(?s:.+?)(?=\s*{spaced(until)})' if until else r'[^\r\n]+'
         text, found = re.subn(rf'({spaced(after)}\s*){end}', lambda match: match[1] + (as_mark(what) if what else secret), text, flags=re.I)
+        if person and not until and found > 1:
+            raise Refused(f"'{after}' stands in {found} lines, and only the remark is left out: give more of the words before it in 'after', or those right after it in 'until'")
         if not found:
             raise Refused(f"nothing to cut after '{after}'" + (f" and until '{until}'" if until else '') + ': give these words as the message has them')
     return without_secrets(text, words)
@@ -459,13 +468,19 @@ def problems(r, messages, operations=()):
     """What is wrong with the messages to copy, one reason per problem."""
     if messages is not None and not isinstance(messages, list):
         return ["'messages' must be a list"]
-    found, seen, waiting = [], set(), waits()
+    found, seen, waiting, texts = [], set(), waits(), set()
+    held, gone = ([], []) if waiting or not messages else (there_already(), forgotten())
     for number, message in enumerate(messages or [], 1):
         reasons = records.check_value(r, DEFINITION, message, '') if message is not None else ['it is empty']
         if not reasons:
             if place(field(message, 'where')) in seen:
                 reasons.append('it is given twice: one entry per message')
             seen.add(place(field(message, 'where')))
+            given = text_given(message)
+            if is_text_given(given):
+                if given.casefold() in texts:
+                    reasons.append(f"its 'text' names the file of another message, {given}: write the text of each, whole, in a file of its own")
+                texts.add(given.casefold())
             if holds_secret(field(message, 'about')):  # It names the file.
                 reasons.append(f"its 'about' {A_SECRET}")
             if not trim(text_of(field(message, 'why'))) and not any(led_to(message, operation) for operation in operations):
@@ -473,7 +488,11 @@ def problems(r, messages, operations=()):
             try:
                 if not waiting:
                     text = received(r, message)
-                    without_cuts(message, text, words_of(r))
+                    kept = without_cuts(message, text, words_of(r))
+                    before = next((name for where, _, name in gone if where == place(field(message, 'where'))), None)
+                    if before and not trim(text_of(field(message, 'forgotten'))) and not its_copy(message, kept, [*held, *gone]):
+                        reasons.append(f"the PO had something forgotten from an earlier copy of it, {before}, and this version may hold it still. Tell them so, with its name, "
+                                       "before it is kept: what they want left out goes in 'cut', and what they answered in 'forgotten', without the words to forget")
                     if trim(text_of(field(message, 'part'))) and len(text) < A_PART:
                         reasons.append(f"its part holds {len(text)} characters, and only a very long document is kept in part, {A_PART} characters of it at least, "
                                        "about ten pages: give its whole text, as the connection gave it, without 'part'")
@@ -577,6 +596,18 @@ def is_forgotten(copy):
     return not wiki.listed('ls-files', '-z', '--', f':(literal){copy}') and any(wiki.key(name) == wiki.key(copy) for _, _, name in forgotten())
 
 
+def its_copy(message, text, copies_of_old):
+    """The path of the copy that holds a message already. What is as late as the last copy, or later, is that one or a new one: a document
+    may return to an earlier wording."""
+    def order(name):
+        name = posixpath.basename(name)
+        return name[:10], len(name), name  # The day, then the number a second copy takes.
+    of_it = [(name, copy) for where, copy, name in copies_of_old if where == place(field(message, 'where'))]
+    last = max((name for name, _ in of_it), key=order, default=None)
+    same = [name for name, copy in of_it if same_message(copy, text)]
+    return last if last in same else same[0] if same and text_of(field(message, 'said_on')) < order(last)[0] else None
+
+
 def plan(r, messages):
     """Where each message is copied: the message, the path, and the text to write, None when its copy is there already. No
     path when the PO had its copy deleted."""
@@ -585,7 +616,7 @@ def plan(r, messages):
     planned = []
     for message in messages:
         text = without_cuts(message, received(r, message), words_of(r))
-        path = next((name for where, copy, name in [*held, *gone] if where == place(field(message, 'where')) and same_message(copy, text)), None)
+        path = its_copy(message, text, [*held, *gone])
         if path:
             planned.append((message, path if is_there(path) else None, None))
             continue
@@ -623,9 +654,26 @@ def parts_told(planned):
             for message, path, text in planned if text is not None and (part := trim(text_of(field(message, 'part'))))]
 
 
-def forget_texts(messages):
-    """Deletes the texts the agent wrote for messages now copied, or that led to nothing."""
+def set_aside(messages):
+    """Copies the text of each message that stays pending under a name the agent never gives, and gives the messages with it: the agent
+    may write the next text under the name of this one."""
+    aside = []
     for message in messages:
-        given = text_of(field(message, 'text')).replace('\\', '/')
+        given = text_given(message)
+        if is_text_given(given) and not given.startswith(f'{RECEIVED}/waiting-') and (WORKSPACE / given).is_file():
+            name = next(name for name in (f'{RECEIVED}/waiting-{n}.txt' for n in count(1)) if not (WORKSPACE / name).exists())
+            shutil.copyfile(WORKSPACE / given, WORKSPACE / name)
+            message = {**{key: value for key, value in message.items() if key.casefold() != 'text'}, 'text': name}
+        aside.append(message)
+    return aside
+
+
+def forget_texts(messages, needed=()):
+    """Deletes the texts the agent wrote for messages now copied, or that led to nothing, but one that another message needs."""
+    needed = [text_given(message).casefold() for message in needed]
+    for message in messages:
+        given = text_given(message)
+        if given.casefold() in needed:
+            continue
         if is_text_given(given):
             (WORKSPACE / given).unlink(missing_ok=True)

@@ -357,13 +357,13 @@ class Workflows(unittest.TestCase):
         yesterday, morning, afternoon = '2026-11-16T17:00:00+07:00', '2026-11-17T07:30:00+07:00', '2026-11-17T16:00:00+07:00'
         self.reg('readiness', 'refresh', now=yesterday)
         scopes = {s['source']: k for k, s in review.read(self.ws / 'state/source-readiness.json')['scopes'].items()}
-        review.write(self.ws / 'state/matches.json', [])
 
         def collect(at, **reads):
             self.proposal(collected_at=at, operations=[], **reads)
             self.reg('apply', now=at)
 
         def scope_read(source, at):
+            review.write(self.ws / 'state/matches.json', [])
             return json.loads(self.reg('select', source, 'state/matches.json', scopes[source], now=at))['scope_read']
 
         # Chat collected the day before; mail collected by this morning's morning routine; the tracker never.

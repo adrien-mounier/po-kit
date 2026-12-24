@@ -177,6 +177,9 @@ def rebuilt(copy, stage, kit, now, present=None):
     if installed.returncode:
         stop('The workspace of this backup could not be brought to the present kit. Nothing was changed. The installer said:', *lines_of(installed))
 
+    # What a history followed before the kit's .gitignore named it, as the names a search found, does not come back.
+    git(new, 'clean', '-q', '-f', '-d', '-X', '--', 'state')
+
     # The check writes its report, a view: the backup's own stays.
     report = new / 'views' / 'check-report.md'
     before = report.read_bytes() if report.exists() else None
@@ -187,9 +190,12 @@ def rebuilt(copy, stage, kit, now, present=None):
         report.unlink(missing_ok=True)
     if checked.returncode and not copy.undoes:
         stop("The register of this backup does not pass the kit's check. Nothing was changed. Choose another backup. The check said:", *lines_of(checked))
-    # The calendar went on without this list of what the agent booked in it: bookings then writes nothing for the plan that comes back.
-    if field(field(read_json(new / 'connections.json'), 'calendar'), 'mode') == 'connector':
-        write_text(new / 'state' / 'bookings.json', json_text({**booked.kept(new), 'restored_at': now}) + '\n')
+    # The calendar and the tracker went on without these lists of what the agent did there: bookings then writes nothing for the plan
+    # that comes back, and no yes the PO gave before to an invitation or to a change to the tracker holds any more.
+    connections = read_json(new / 'connections.json')
+    for name, source in (('bookings', 'calendar'), ('invitations', 'calendar'), ('backlog-log', 'tracker')):
+        if field(field(connections, source), 'mode') in ('connector', 'folder') or name != 'bookings' and booked.kept(new, name):
+            write_text(new / 'state' / f'{name}.json', json_text({**booked.kept(new, name), 'restored_at': now}) + '\n')
     keep_the_word_on_the_calendar(new, present)
     return new, lines_of(checked) if checked.returncode else []
 
@@ -302,8 +308,12 @@ def not_here(workspace):
     return [f'{what} is not there: {folder}. Ask the PO where it is now. It is given in {where}.'
             for what, where, folder in named if isinstance(folder, str) and folder.strip()
             and not (workspace / folder.strip().replace('\\', '/')).is_dir()] + (
-        ['Nothing in the calendar was changed. Read it again into the calendar snapshot, then run bookings: it says where it differs from the plan of that day.']
-        if field(field(connections, 'calendar'), 'mode') == 'connector' else [])
+        ['Nothing in the calendar was changed. Read it again into the calendar snapshot, then run bookings: it says where it differs from the plan of that day.',
+         'Tell the PO that the kit no longer knows the invitations sent since that backup: before one is made again, you look for it in their calendar, and they say yes again.']
+        if field(field(connections, 'calendar'), 'mode') == 'connector' else []) + (
+        ['Tell the PO that the kit no longer knows the changes to the tracker applied since that backup: before one is made again, you read in the tracker whether it is '
+         'done, and they say yes again.']
+        if field(field(connections, 'tracker'), 'mode') in ('connector', 'folder') else [])
 
 
 # --- On a new computer ----------------------------------------------------------------------------

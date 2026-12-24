@@ -26,7 +26,7 @@ Each `daily` review invocation prepares bounded collection of the configured sou
 
 The readiness plan's `documentation` section checks the declared local directory links and the `documentation/` folder of each project folder tied to every active subject. Missing/unmapped/unverified document workspaces become due setup questions for Now/Next subjects; Later subjects expose the status during initialization or a requested review. A ready local folder proves its existence only. Source contents, remote access and approval to promote evidence remain separate.
 
-For each `probes_needed` entry, inspect the named connector's parameters and test that specific bounded search in its approved scope. Save actual evidence with `readiness capability <proof.json>`:
+For each `probes_needed` entry, inspect the named connector's parameters and test that specific bounded search in its approved scope. Save actual evidence, which names no item the search found, with `readiness capability <proof.json>`:
 
 ```json
 {"source":"chat","capability":"chat_keyword","identity":"from the plan",
