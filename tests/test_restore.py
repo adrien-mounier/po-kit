@@ -387,6 +387,21 @@ class RestoreTests(RestoreCase):
 
         self.refused(copy, self.preview(copy)[1], reasons=['- drafts/pitch.md', 'Nothing was restored.'])
 
+    def test_a_backup_that_holds_the_names_a_search_found_from_before_the_kit_kept_them_out_is_restored_without_them(self):
+        found = self.workspace / 'state' / 'documents-matches.json'
+        write_file(found, '[ { "where": "documents: Redundancy list, doc-2" } ]')
+        git(self.workspace, 'add', '-f', found)
+        git(self.workspace, 'commit', '-q', '-m', 'What a search found')
+        copy = self.backup()
+        self.assertIn('files/state/documents-matches.json', contents(self.place / copy))
+        git(self.workspace, 'rm', '-q', '--cached', found)
+        git(self.workspace, 'commit', '-q', '-m', 'No longer')
+        write_file(found, '[]')
+
+        self.restore(copy)
+        self.assertEqual('[]', found.read_text(encoding='utf-8'))
+        self.assertEqual(['state/documents-matches.json'], git(self.workspace, 'ls-files', '--others', '--ignored', '--exclude-standard', 'state/documents-matches.json').splitlines())
+
     def test_a_shortcut_to_a_folder_that_stands_where_the_backup_holds_a_file_is_never_replaced(self):
         write_file(self.workspace / 'archive', 'A file of Wednesday.')
         copy, outside = self.backup(), self.root / 'elsewhere'

@@ -65,6 +65,23 @@ class SelectionTests(DocumentCase):
         self.assertEqual([('keywords', 'pilot', '2026-03-03T09:00:00+01:00')],
                          [(each['field'], each['value'], each['query_from']) for each in found['scopes'] if each['source'] == 'documents'])
 
+    def test_the_names_a_search_found_never_enter_the_history_and_go_with_the_collect_they_were_found_for(self):
+        self.watched()
+        self.prove(FIRST)
+        wanted = scope(plan(self, self.workspace, FIRST), 'pilot', 'documents')
+        found = self.workspace / 'state' / 'documents-matches.json'
+        write_json(found, [{**version('2026-03-09T10:00:00+01:00'), 'scope': wanted['id']},
+                           {**version('2026-02-01T10:00:00+01:00', 'doc-2'), 'where': 'documents: Redundancy list, doc-2', 'scope': wanted['id']}])
+        read = json.loads(succeeded(self, self.workspace, 'select', 'documents', 'state/documents-matches.json', wanted['id'], '-Now', FIRST).stdout)
+        # What the PO says meanwhile is saved: the search is not over.
+        set_proposal(self.workspace, {'operations': [record_operation('commitment')]})
+        succeeded(self, self.workspace, 'apply', '-Now', FIRST)
+        self.assertTrue(found.exists())
+
+        self.settle(FIRST, read['scope_read'])
+        self.assertFalse(found.exists())
+        self.assertNotIn('Redundancy list', git(self.workspace, 'log', '-p', '--all'))
+
     def test_a_search_is_proven_before_it_is_made_and_must_show_the_documents_that_match_alone(self):
         self.watched()
         self.assertEqual('skipped', scope(plan(self, self.workspace, FIRST), 'pilot', 'documents')['status'])

@@ -177,6 +177,9 @@ def rebuilt(copy, stage, kit, now, present=None):
     if installed.returncode:
         stop('The workspace of this backup could not be brought to the present kit. Nothing was changed. The installer said:', *lines_of(installed))
 
+    # What a history followed before the kit's .gitignore named it, as the names a search found, does not come back.
+    git(new, 'clean', '-q', '-f', '-d', '-X', '--', 'state')
+
     # The check writes its report, a view: the backup's own stays.
     report = new / 'views' / 'check-report.md'
     before = report.read_bytes() if report.exists() else None

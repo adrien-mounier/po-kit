@@ -345,6 +345,29 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(contents, ignore.read_bytes(), 'the .gitignore after an update that brings nothing new')
         self.assertEqual(head, git(story.workspace, 'rev-parse', 'HEAD'), 'commits of an update that brings nothing new')
 
+    def test_a_file_the_history_followed_until_the_kit_named_it_in_gitignore_stops_being_followed_and_stays_and_what_the_po_staged_is_left(self):
+        kit = new_kit(self)
+        ignore = kit / 'workspace-template' / '.gitignore'
+        lines = ignore.read_text(encoding='utf-8')
+        write_file(ignore, lines.replace('/state/*matches*.json\n', ''))
+        save_kit(kit, 'v1')
+        workspace, skills = install_target(self)
+        self.assertEqual(0, installed(kit, workspace, skills).returncode)
+        found = workspace / 'state' / 'documents-matches.json'
+        write_file(found, '[ { "where": "documents: Redundancy list, doc-2" } ]')
+        git(workspace, 'add', 'state')
+        git(workspace, 'commit', '-q', '-m', 'What a search found')
+        write_file(workspace / 'inbox' / 'mine.md', 'Staged by the PO.')
+        git(workspace, 'add', 'inbox/mine.md')
+        write_file(ignore, lines)
+        save_kit(kit, 'v2')
+
+        run = installed(kit, workspace, skills)
+        self.assertEqual(0, run.returncode, run.stdout)
+        self.assertTrue(found.exists())
+        self.assertEqual('', git(workspace, 'ls-tree', '-r', '--name-only', 'HEAD', 'state/documents-matches.json', 'inbox/mine.md'))
+        self.assertEqual('A  inbox/mine.md', git(workspace, 'status', '--porcelain').strip())
+
     def test_an_update_replaces_the_layers_of_the_work_machine_as_it_replaces_the_others_their_tools_routines_and_references_and_leaves_what_they_wrote_as_it_was(self):
         story = updated_workspace(self)
 

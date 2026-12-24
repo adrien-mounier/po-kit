@@ -230,6 +230,7 @@ def run(r):
     r.copied = []
     identifiers = {}
     settling = not preserve or settle
+    searched = settling and collect.pending_collect()
     read_for_nothing = copies.read_for_nothing(r, collect.pending_collect(), messages, operations) if settling else []
     try:
         if copying or settling and field(collect.pending_collect(), 'notes_processed'):
@@ -363,6 +364,10 @@ def run(r):
     else:
         os.remove(collect.PROPOSAL)
     copies.forget_texts([message for message in messages if message not in later])
+    if searched:
+        # They name what a search found, opened or not: used once, they go.
+        for found in (WORKSPACE / 'state').glob('*matches*.json'):
+            insisting(lambda: remove(found))
     insisting(lambda: remove(WORKSPACE / apply_journal.FOLDER))
 
     print('Applied and committed:')

@@ -10,6 +10,7 @@ __pycache__/
 /views/.morning.html.*.tmp
 /state/daily-review/
 /state/kit-update.json
+/state/*matches*.json
 /state/documents-older.json
 /state/documents-offered.json
 /state/problem-error.txt

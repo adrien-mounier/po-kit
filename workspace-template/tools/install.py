@@ -131,9 +131,9 @@ def lines_of(data):
     return text_lines(data.decode('utf-8', 'replace').lstrip('\ufeff'))
 
 
-def git(*args):
-    """Runs git in the workspace, and stops the installation when git fails."""
-    if subprocess.run(['git', '-C', WORKSPACE, *args]).returncode:
+def git(*args, given=None, index=None):
+    """Runs git in the workspace, on its own index or on another, and stops the installation when git fails."""
+    if subprocess.run(['git', '-C', WORKSPACE, *args], input=given, env=dict(os.environ, GIT_INDEX_FILE=index) if index else None).returncode:
         stop(f'git {args[0]} failed. Run this installer again once the cause above is fixed.')
 
 
@@ -370,6 +370,18 @@ def install():
             stop(f'The workspace could not be moved to the shape of the new kit: {error}. The update was undone: the workspace is as it was, with its kit.',
                  'Correct the cause, then run this installer again.')
         say(f'The workspace moved to format {migration.FORMAT}, in a commit after the update.', *(f'  {line}' for line in migrating[1]), end=os.linesep)
+
+    # What the history followed before the kit's .gitignore named it, as the names a search found, is no longer
+    # followed, and stays where it is. An index of its own leaves what the PO staged out of that commit.
+    followed = subprocess.run(['git', '-C', WORKSPACE, 'ls-files', '-z', '--cached', '--ignored', '--exclude-from', str(TEMPLATE / '.gitignore')],
+                              stdout=subprocess.PIPE).stdout
+    if followed:
+        index = os.path.join(os.path.abspath(WORKSPACE), '.git', 'po-kit-index')
+        git('read-tree', 'HEAD', index=index)
+        git('update-index', '-z', '--force-remove', '--stdin', given=followed, index=index)
+        git('commit', '-q', '--allow-empty', '-m', 'The history no longer follows what the kit keeps out of it', index=index)
+        git('update-index', '-z', '--force-remove', '--stdin', given=followed)
+        os.remove(index)
 
     # --- The routines ---------------------------------------------------------------------------
     # Each routine replaces the folder installed before, and carries the mark of the installer.
