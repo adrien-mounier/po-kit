@@ -265,12 +265,16 @@ What the workspace remembers of the collects: for each source, how far it was re
 _Avoid_: sync state, cursor file, collect log
 
 **Calendar snapshot**:
-What the morning routine or the daily review read of the PO's calendar, the working day before today, today and the next ten working days: each meeting with its start, end, title, attendees, status and, when the calendar gives one, its identifier, and the all-day absences. The calendar is only read, but for one exception: a working session the PO accepted at its exact times, with no other attendee.
+What the morning routine or the daily review read of the PO's calendar, the working day before today, today and the next ten working days: each meeting with its start, end, title, attendees, status and, when the calendar gives one, its identifier, and the all-day absences. What the agent booked is in it, and is no meeting.
 _Avoid_: agenda, schedule, calendar sync
 
 **Day plan**:
 The PO's plan for one day, a table of times and activities: the meetings, the work blocks, the lunch break and the margins. The agent proposes it in the daily review and saves it only once the PO accepts it; once agreed it keeps its blocks and their identifiers when the calendar or the register changes, until the PO agrees a new one, and the progress made on each block is recorded beside it. A meeting the PO does not attend stays in it, skipped. A meeting the calendar adds or drops after the agreement is shown on the day page, and the agent offers a re-plan. Only the register tool's `dayplan` writes it.
 _Avoid_: schedule, agenda, timetable
+
+**Booking**:
+A work block of the agreed day plan, or a session agreed for a later day, that the agent wrote in the PO's calendar, for the PO alone, once the PO allowed it. The workspace keeps the list of them: an event that is not in it is the PO's, and the agent never touches it.
+_Avoid_: appointment, reservation, invitation
 
 **Occurrence**:
 One meeting at one start, as the calendar gives it, with its identifier when it has one. A brief and the agent's notes are tied to an occurrence, never to a title alone, and a meeting concerns only the subjects the PO confirmed for it.

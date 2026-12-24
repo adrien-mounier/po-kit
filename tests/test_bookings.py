@@ -1,0 +1,323 @@
+"""The day the PO agreed, booked in their calendar: what the command bookings asks, prints and keeps. The program decides and
+the agent carries out, so these tests read what it tells the agent to do, and the list it keeps of what was booked."""
+from copy import deepcopy
+import re
+import unittest
+
+from helpers import new_workspace, po, read_json, read_page, start, temporary_folder, write_json, write_file
+from morning_fixture import Fixture
+
+DAY = '2026-03-03'
+NOW = f'{DAY}T08:30:00+01:00'
+MARK = '.git/po-kit-practice-workspace.json'
+
+
+def block(name, start, end, title, kind='task'):
+    return {'id': name, 'kind': kind, 'start': start, 'end': end, 'title': title, 'completion': 'activity' if kind == 'task' else 'none', 'record_ids': [],
+            **({'success': 'It is written.'} if kind == 'task' else {})}
+
+
+BUDGET = block('budget-cut', '10:00', '11:00', 'Budget cut for the sponsor')
+REPLY = block('reply', '14:00', '14:30', 'Answer the tech lead')
+LUNCH, BUFFER = block('lunch', '12:00', '13:00', 'Lunch', 'break'), block('spare', '17:00', '17:30', 'Buffer', 'buffer')
+
+
+def event(name, title, start, end, offset='+01:00', day=DAY):
+    return {'id': name, 'title': title, 'start': f'{day}T{start}:00{offset}', 'end': f'{day}T{end}:00{offset}', 'attendees': [], 'status': 'accepted'}
+
+
+class BookingsTestCase(unittest.TestCase):
+    def workspace(self, *blocks, writes=True, meetings=(), day=DAY):
+        """A workspace with a calendar connected and a day plan the PO agreed, as dayplan agree leaves it."""
+        self.ws = new_workspace(self)
+        settings = read_json(self.ws / 'settings.json')
+        write_json(self.ws / 'settings.json', {**settings, 'timezone': 'Europe/Paris'})
+        self.connect(**({} if writes is None else {'writes': writes}))
+        self.calendar(*meetings, day=day)
+        self.plan(*(blocks or (BUDGET, LUNCH, REPLY, BUFFER)), day=day)
+
+    def connect(self, **more):
+        connections = read_json(self.ws / 'connections.json')
+        write_json(self.ws / 'connections.json', {**connections, 'calendar': {'mode': 'connector', 'connector': 'day-grid', **more}})
+
+    def plan(self, *blocks, day=DAY):
+        write_json(self.ws / 'state' / 'day-plan.json', {'version': 1, 'date': day, 'start': '09:00', 'end': '18:00', 'blocks': list(blocks), 'status': 'agreed'})
+
+    def calendar(self, *meetings, read_at='08:00:00+01:00', day=DAY):
+        write_json(self.ws / 'state' / 'calendar.json', {'read_at': f'{day}T{read_at}', 'from': day, 'to': day, 'meetings': list(meetings), 'absences': []})
+
+    def bookings(self, *words, now=NOW, refused=False):
+        done = po(self.ws, 'bookings', *words, '-Now', now)
+        self.assertEqual(refused, done.returncode != 0, done.stdout)
+        self.assertNotIn('Traceback', done.stdout)
+        return done.stdout
+
+    def kept(self):
+        path = self.ws / 'state' / 'bookings.json'
+        return read_json(path).get('bookings', []) if path.exists() else []
+
+    def asked(self, said):
+        """What an output has the agent do: the blocks to look for, then those to create."""
+        look, _, create = said.partition('Create in the PO')
+        if 'Look before' not in look:
+            look = ''
+        return tuple(re.findall(r'(?m)^- ([\w-]+): "', part) for part in (look, create))
+
+
+class OnlyWhatTheAgentBookedTests(BookingsTestCase):
+    """The rule that matters most: whatever stands in the calendar, nothing is printed on an event that is not in the list."""
+
+    def test_whatever_the_calendar_holds_no_event_of_the_po_is_ever_named(self):
+        self.workspace()
+        his = [event('po-1', 'Budget cut for the sponsor', '10:00', '11:00'), event('po-2', 'Budget cut for the sponsor', '09:00', '10:00', 'Z'),
+               event('po-3', 'Budget cut for the sponsor', '15:00', '16:00'), event('po-4', 'Dentist', '10:00', '11:00'),
+               event('po-5', 'Answer the tech lead', '14:00', '14:30'), event('po-6', 'Lunch', '12:00', '13:00'), event('po-7', 'Dentist', '14:00', '14:30')]
+        for name, held in {'nothing': [], 'everything': his, 'same instant, another offset': [his[1]], 'same title, other times': [his[2]],
+                           'same times, another title': [his[3], his[6]], 'lunch': [his[5]], 'no identifier': [{**his[0], 'id': None}, {**his[4], 'id': None}]}.items():
+            for already in ('nothing booked', 'one asked', 'one booked') if name == 'everything' else ('nothing booked',):
+                with self.subTest(calendar=name, already=already):
+                    (self.ws / 'state' / 'bookings.json').unlink(missing_ok=True)
+                    self.calendar()
+                    if already != 'nothing booked':
+                        self.bookings()
+                    if already == 'one booked':
+                        self.bookings('booked', 'budget-cut', 'mine-1')
+                    self.calendar(*held, read_at='08:40:00+01:00')
+                    said = self.bookings(now=f'{DAY}T08:50:00+01:00')
+                    self.assertNotRegex(said, r'po-\d|Dentist')
+                    self.assertNotRegex(said, '(?i)delete|move |cancel|change ')
+
+    def test_an_event_of_the_po_at_the_title_and_times_of_a_block_is_left_alone_and_the_block_is_not_booked_beside_it(self):
+        # Written at another offset, it is the same time.
+        self.workspace(meetings=[event('po-1', 'Budget cut for the sponsor', '09:00', '10:00', 'Z')])
+        said = self.bookings()
+        self.assertEqual(([], ['reply']), self.asked(said))
+        self.assertEqual(['reply'], [b['block'] for b in self.kept()])
+        self.assertRegex(self.bookings('booked', 'reply', 'mine-1'), r'Not booked: "Budget cut for the sponsor" 10:00 to 11:00 \(the calendar already holds it')
+
+    def test_an_event_that_was_there_before_the_creation_was_asked_is_never_recorded_as_the_agents(self):
+        self.workspace(meetings=[event('po-4', 'Dentist', '10:00', '11:00')])
+        self.bookings()
+        said = self.bookings('booked', 'budget-cut', 'po-4', refused=True)
+        self.assertIn("it is the PO's own", said)
+        self.assertEqual([None, None], [b['event'] for b in self.kept()])
+
+
+class BookingTheDayTests(BookingsTestCase):
+    def test_a_first_plan_books_each_work_block_and_neither_lunch_nor_buffer_and_run_again_says_what_is_missing(self):
+        self.workspace()
+        said = self.bookings()
+        self.assertEqual(([], ['budget-cut', 'reply']), self.asked(said))
+        self.assertIn('- budget-cut: "Budget cut for the sponsor", 2026-03-03T10:00:00+01:00 to 2026-03-03T11:00:00+01:00', said)
+        self.assertIn('no attendee', said)
+        said = self.bookings('booked', 'budget-cut', 'a1b2')
+        self.assertIn('No event is recorded yet for reply', said)
+        self.assertEqual((['reply'], []), self.asked(self.bookings()))
+        said = self.bookings('booked', 'reply', 'c3d4')
+        told = 'Booked in your calendar, for you alone: "Budget cut for the sponsor" 10:00 to 11:00, "Answer the tech lead" 14:00 to 14:30.'
+        self.assertIn(told, said)
+        self.assertIn(told, again := self.bookings())
+        self.assertEqual(([], []), self.asked(again))
+        self.assertEqual([('budget-cut', 'a1b2'), ('reply', 'c3d4')], [(b['block'], b['event']) for b in self.kept()])
+
+    def test_two_blocks_are_recorded_in_one_command(self):
+        self.workspace()
+        self.bookings()
+        self.assertIn('Nothing is left to book', self.bookings('booked', 'budget-cut', 'a1b2', 'reply', 'c3d4'))
+
+    def test_a_creation_without_a_clear_answer_is_looked_for_first_and_recorded_once_found(self):
+        self.workspace(BUDGET, LUNCH, BUFFER)
+        self.bookings()
+        said = self.bookings()
+        self.assertEqual((['budget-cut'], []), self.asked(said))
+        self.assertIn('between 2026-03-03T10:00:00+01:00 and 2026-03-03T11:00:00+01:00', said)
+        self.assertIn('Nothing is left to book', self.bookings('booked', 'budget-cut', 'a1b2'))
+
+    def test_one_looked_for_and_not_found_is_created_again_and_only_then(self):
+        self.workspace()
+        self.bookings()
+        self.bookings('booked', 'reply', 'c3d4')
+        self.assertEqual(([], ['budget-cut']), self.asked(self.bookings('absent', 'budget-cut')))
+        self.assertEqual((['budget-cut'], []), self.asked(self.bookings()))
+        self.assertIn('No event is awaited', self.bookings('absent', 'reply', refused=True))
+
+    def test_an_identifier_is_refused_when_it_is_none_or_the_one_of_another_block_and_corrected_when_given_again(self):
+        self.workspace()
+        self.bookings()
+        for words in (('budget-cut', '<identifier>'), ('budget-cut', 'a b'), ('budget-cut', ''), ('lunch', 'a1b2'), ('budget-cut', 'a1b2', 'reply', 'a1b2')):
+            with self.subTest(words=words):
+                self.assertIn('Nothing was recorded', self.bookings('booked', *words, refused=True))
+                self.assertEqual([None, None], [b['event'] for b in self.kept()])
+        self.bookings('booked', 'budget-cut', 'a1b2x')
+        self.bookings('booked', 'budget-cut', 'a1b2')
+        self.assertEqual('a1b2', self.kept()[0]['event'])
+
+    def test_a_block_whose_time_has_passed_is_not_booked_and_the_po_is_told(self):
+        self.workspace()
+        self.assertEqual(([], ['reply']), self.asked(self.bookings(now=f'{DAY}T11:30:00+01:00')))
+        self.assertIn('"Budget cut for the sponsor" 10:00 to 11:00 (its time has passed)', self.bookings('booked', 'reply', 'c3d4', now=f'{DAY}T11:31:00+01:00'))
+
+    def test_a_block_the_new_plan_moved_is_neither_booked_twice_nor_said_to_be_booked(self):
+        self.workspace(BUDGET, LUNCH, BUFFER)
+        self.bookings()
+        self.bookings('booked', 'budget-cut', 'a1b2')
+        self.plan({**BUDGET, 'start': '15:00', 'end': '16:00'}, LUNCH, BUFFER)
+        said = self.bookings()
+        self.assertEqual(([], []), self.asked(said))
+        self.assertIn('Not booked: "Budget cut for the sponsor" 15:00 to 16:00 (the calendar still holds it 10:00 to 11:00)', said)
+
+    def test_the_day_the_clocks_change_each_time_carries_the_offset_of_its_own_hour(self):
+        for day, night, offset in (('2026-03-29', '+01:00', '+02:00'), ('2026-10-25', '+02:00', '+01:00')):
+            with self.subTest(day=day):
+                early = block('early', '01:00', '01:30', 'Night watch')
+                self.workspace(early, BUDGET, LUNCH, BUFFER, day=day)
+                said = self.bookings(now=f'{day}T00:30:00{night}')
+                self.assertIn(f'- early: "Night watch", {day}T01:00:00{night} to {day}T01:30:00{night}', said)
+                self.assertIn(f'- budget-cut: "Budget cut for the sponsor", {day}T10:00:00{offset} to {day}T11:00:00{offset}', said)
+
+    def test_a_session_agreed_for_a_later_day_is_booked_too_and_once(self):
+        self.workspace(BUDGET, LUNCH, BUFFER)
+        self.bookings()
+        self.bookings('booked', 'budget-cut', 'a1b2')
+        # The clocks change in between.
+        words = ('session', 'Prepare the weekly', '2026-03-30T14:00', '2026-03-30T15:00')
+        said = self.bookings(*words)
+        self.assertEqual(([], ['session-20260330-1400']), self.asked(said))
+        self.assertIn('2026-03-30T14:00:00+02:00 to 2026-03-30T15:00:00+02:00', said)
+        self.assertIn('"Prepare the weekly" on 2026-03-30 14:00 to 15:00', self.bookings('booked', 'session-20260330-1400', 'e5f6'))
+        self.assertEqual(([], []), self.asked(self.bookings(*words)))
+        # On its day, the plan holds it under a name of its own.
+        self.plan(block('weekly-prep', '14:00', '15:00', 'Prepare the weekly'), LUNCH, BUFFER, day='2026-03-30')
+        self.assertEqual(([], []), self.asked(self.bookings(now='2026-03-30T08:30:00+02:00')))
+        for wrong in (('session', 'Prepare', '2026-03-03T14:00', '2026-03-03T15:00'), ('session', 'Prepare', '2026-04-01T15:00', '2026-04-01T14:00'),
+                      ('session', 'Prepare', '14:00', '15:00')):
+            self.assertIn('Nothing was recorded', self.bookings(*wrong, refused=True))
+
+
+class PermissionTests(BookingsTestCase):
+    def test_the_po_is_asked_first_and_told_that_titles_can_be_read_then_a_yes_books_and_is_kept(self):
+        self.workspace(writes=None)
+        said = self.bookings()
+        self.assertIn('May I write your work blocks in your calendar', said)
+        self.assertIn('Colleagues who may see the details of your calendar will read their titles', said)
+        self.assertEqual(([], []), self.asked(said))
+        self.assertEqual([], self.kept())
+        self.assertEqual(([], ['budget-cut', 'reply']), self.asked(self.bookings('yes')))
+        self.assertIs(True, read_json(self.ws / 'connections.json')['calendar']['writes'])
+
+    def test_after_a_no_nothing_is_booked_nor_asked_again_even_once_the_calendar_is_connected_again(self):
+        self.workspace(writes=None)
+        self.bookings('no')
+        for _ in range(2):
+            said = self.bookings()
+            self.assertNotIn('May I', said)
+            self.assertEqual(([], []), self.asked(said))
+            self.connect()
+        self.assertEqual([], self.kept())
+        # The PO may change their mind.
+        self.assertEqual(([], ['budget-cut', 'reply']), self.asked(self.bookings('yes')))
+
+    def test_without_a_calendar_that_can_be_written_or_a_plan_of_today_there_is_nothing_to_book_and_nothing_to_ask(self):
+        self.workspace(writes=None)
+        for calendar in ({'mode': 'off'}, {'mode': 'folder', 'folder': 'exports/calendar'}):
+            write_json(self.ws / 'connections.json', {**read_json(self.ws / 'connections.json'), 'calendar': calendar})
+            self.assertIn('nothing to book', self.bookings())
+            self.bookings('yes', refused=True)
+        self.connect()
+        self.assertIn('nothing to book', self.bookings(now='2026-03-04T08:30:00+01:00'))
+        (self.ws / 'state' / 'day-plan.json').unlink()
+        self.assertIn('nothing to book', self.bookings())
+
+    def test_the_practice_workspace_never_books(self):
+        self.workspace()
+        write_file(self.ws / MARK, '{}\n')
+        for words in ((), ('yes',), ('booked', 'budget-cut', 'a1b2')):
+            self.assertEqual(([], []), self.asked(self.bookings(*words)))
+        self.assertEqual([], self.kept())
+
+
+class NoMeetingTests(unittest.TestCase):
+    """What the agent booked is no meeting, through the launcher and a real agreement."""
+
+    def setUp(self):
+        self.f = f = Fixture(self)
+        connections = read_json(f.ws / 'connections.json')
+        write_json(f.ws / 'connections.json', {**connections, 'calendar': {'mode': 'connector', 'connector': 'day-grid', 'writes': True}})
+
+    def snapshot(self, *more):
+        calendar = deepcopy(self.f.calendar)
+        calendar['meetings'] += more
+        write_json(self.f.ws / 'state' / 'calendar.json', calendar)
+
+    def test_the_agreement_says_what_to_book_and_the_free_time_and_the_day_page_are_the_same_once_it_is(self):
+        f = self.f
+        agreed = f.agree().stdout
+        self.assertRegex(agreed, r'(?m)^- inputs: "Prepare the two decision inputs", 2026-11-25T13:00:00\+07:00 to 2026-11-25T14:00:00\+07:00')
+        self.assertNotRegex(agreed, r'(?m)^- (lunch|buffer-pm|weekly|architecture|chase):')
+        free, page = read_json(f.ws / 'state' / 'free-time.json'), self.facts()
+        f.launch('bookings', 'booked', 'inputs', 'a1', 'deck', 'b2')
+        tomorrow = f.launch('bookings', 'session', 'Prepare the weekly', '2026-11-26T09:00', '2026-11-26T12:00').stdout
+        self.assertIn('- session-20261126-0900', tomorrow)
+        # One whose identifier was never recorded is known by its title and times. One was renamed and moved by the PO.
+        self.snapshot(event('a1', 'Private', '16:45', '17:45', '+07:00', '2026-11-25'), event('b2', 'Start the steering deck', '08:00', '09:30', 'Z', '2026-11-25'),
+                      event('c3', 'Prepare the weekly', '02:00', '05:00', 'Z', '2026-11-26'))
+        printed = f.launch('morning').stdout
+        self.assertNotIn('since the plan', printed)
+        self.assertEqual(free, read_json(f.ws / 'state' / 'free-time.json'))
+        self.assertEqual(page, self.facts())
+        self.assertNotIn('Private', read_page(f.ws))
+        # An event of the PO's own still is a meeting.
+        self.snapshot(event('po-1', 'Prepare the weekly', '15:00', '16:30', '+07:00', '2026-11-25'))
+        self.assertIn('New since the plan', f.launch('morning').stdout)
+
+    def facts(self):
+        """The week's workload and the count of meetings, as the day page gives them."""
+        page = read_page(self.f.ws)
+        found = re.findall(r'<p class="free">.*?</p>', page, re.S) + re.findall(r'(?s)<[^>]*class="[^"]*load[^"]*".*?</\w+>', page)
+        self.assertTrue(found)
+        return found
+
+    def test_a_session_the_agent_booked_is_no_meeting_block_of_a_plan(self):
+        f = self.f
+        f.agree()
+        f.launch('bookings', 'booked', 'deck', 'b2')
+        self.snapshot(event('b2', 'Start the steering deck', '15:00', '16:30', '+07:00', '2026-11-25'))
+        plan = deepcopy(f.plan)
+        deck = next(b for b in plan['blocks'] if b['id'] == 'deck')
+        for name in ('completion', 'success', 'record_ids'):
+            deck.pop(name)
+        deck.update(kind='meeting', calendar_key='2026-11-25T15:00:00+07:00|Start the steering deck')
+        write_json(f.plan_file, plan)
+        self.assertIn('a session you booked is a task block', f.launch('dayplan', 'preview', f.plan_file, success=False).stdout)
+
+    def test_the_preview_of_a_day_names_the_session_agreed_ahead_for_it_that_the_plan_leaves_out(self):
+        f = self.f
+        f.launch('bookings', 'session', 'Prepare the weekly', '2026-11-25T17:00', '2026-11-25T17:30', at='2026-11-23T10:00:00+07:00')
+        said = f.launch('dayplan', 'preview', f.plan_file).stdout
+        self.assertIn('agreed_ahead', said)
+        self.assertIn('session-20261125-1700', said)
+
+    def test_without_the_permission_the_plan_is_saved_and_the_question_comes_with_it(self):
+        connections = read_json(self.f.ws / 'connections.json')
+        connections['calendar'].pop('writes')
+        write_json(self.f.ws / 'connections.json', connections)
+        self.assertIn('May I write your work blocks in your calendar', self.f.agree().stdout)
+        self.assertEqual('agreed', self.f.show()['plan']['status'])
+
+
+class ProblemReportTests(BookingsTestCase):
+    def test_a_problem_report_holds_no_title_of_an_event_nor_its_identifier(self):
+        self.workspace(block('x', '10:00', '11:00', 'Kestrel Harbour'), LUNCH, BUFFER, meetings=[event('q7Zk', 'Dinner with Ondine', '19:00', '20:00')])
+        self.bookings()
+        self.bookings('booked', 'x', 'kq9Wv2')
+        error = temporary_folder(self) / 'error.txt'
+        write_file(error, 'bookings failed on "Kestrel Harbour" (kq9Wv2), then on Dinner with Ondine.\n')
+        done = start(self.ws / 'tools' / 'problem_report.py', '--step', 'bookings', '--agent', 'an agent', '--error-file', error)
+        self.assertEqual(0, done.returncode, done.stdout)
+        report = (self.ws / 'state' / 'problem-report.md').read_text(encoding='utf-8')
+        for name in ('Kestrel', 'Harbour', 'kq9Wv2', 'Ondine'):
+            self.assertNotIn(name, report)
+
+
+if __name__ == '__main__':
+    unittest.main()

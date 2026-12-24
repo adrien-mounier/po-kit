@@ -18,6 +18,11 @@ import sys
 import tempfile
 from meetings import find_occurrence
 
+# The list of what the agent booked is read one folder up, in tools/booked.py.
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.append(str(Path(__file__).resolve().parents[1]))
+import booked
+
 VERSION = 1
 KINDS = {"task", "meeting", "break", "buffer"}
 STATUSES = {"open", "in_progress", "blocked", "done"}
@@ -261,7 +266,7 @@ def validate_plan(candidate, known, date, calendar=None, settings=None):
             # A skipped meeting gone from the calendar was declined by the PO (#58).
             declined = skipped and matching is None
             if not declined and (not matching or matching["start"][11:16] != value["start"] or matching["end"][11:16] != value["end"]):
-                raise ValueError("A planned meeting must match a calendar meeting read for this day; refresh or resolve it before agreeing the plan.")
+                raise ValueError("A planned meeting must match a calendar meeting read for this day; refresh or resolve it before agreeing the plan. It is not one when you booked it: a session you booked is a task block.")
         checked.append(value)
     if not any(b["kind"] == "break" for b in checked) or not any(b["kind"] == "buffer" for b in checked):
         raise ValueError("Include the protected break and buffer blocks when agreeing the day.")
@@ -270,8 +275,14 @@ def validate_plan(candidate, known, date, calendar=None, settings=None):
 
 
 def preview(workspace: Path, candidate, at):
+    calendar, held = read(workspace / "state/calendar.json"), booked.kept(workspace)
+    if calendar and held.get("bookings"):
+        calendar["meetings"] = booked.others(calendar.get("meetings", []), held["bookings"])
     checked = validate_plan(candidate, records(workspace), timestamp(at).date().isoformat(),
-                            read(workspace / "state/calendar.json"), read(workspace / "settings.json", {}))
+                            calendar, read(workspace / "settings.json", {}))
+    # A session agreed on an earlier day for this one: the plan is asked to hold it, under its name.
+    ahead = [each for each in held.get("ahead", []) if each["start"].startswith(checked["date"]) and
+             not any(b["id"] == each["block"] or b["title"] == each["title"] for b in checked["blocks"])]
     existing = read(workspace / PLAN)
     progress = read(workspace / PROGRESS, {"events": []})
     reset = [b["id"] for b in checked["blocks"] if any(
@@ -279,7 +290,8 @@ def preview(workspace: Path, candidate, at):
         for e in progress["events"])]
     return {"candidate": checked, "candidate_hash": digest(checked),
             "expected_plan": file_digest(workspace / PLAN), "replan": bool(existing and existing.get("date") == checked["date"]),
-            "changed_scope_ids": reset, "applied": False}
+            "changed_scope_ids": reset, "applied": False,
+            **({"agreed_ahead": ahead, "say": "The PO agreed these sessions for today on an earlier day: put each in the plan, with its name as the block ID, or ask the PO."} if ahead else {})}
 
 
 def commit_files(workspace, values, message):

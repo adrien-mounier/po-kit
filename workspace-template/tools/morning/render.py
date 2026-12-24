@@ -241,7 +241,8 @@ def compose(workspace: Path, context):
             foreseen = {occurrence_key(*key.split("|", 1)) for key in plan.get("calendar_known", [])}
             booked = {(b["title"], b["start"], b["end"]) for b in blocks if b["kind"] == "task"}
             for index, m in enumerate(meetings):
-                # The plan's own meeting, or the PO-only session the agent booked for a task block.
+                # The plan's own meeting, or an event of the PO's own that already holds a task block. What the
+                # agent booked is not among the meetings (booked.py).
                 if any(m is source for source in held) or not m["start"][11:16] < m["end"][11:16] or \
                         (m["title"], m["start"][11:16], m["end"][11:16]) in booked:
                     continue
