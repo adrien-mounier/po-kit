@@ -30,7 +30,7 @@ The agreed plan never follows a meeting by itself; it follows only [what you boo
 - **No re-plan without the PO.** A PO who says no, or does not answer, keeps the plan; the page shows the change over it until a new plan is agreed. Never preview a re-plan as agreed, and never agree one the PO has not accepted.
 - **A re-plan takes the route above**: stable block IDs, completed work kept, a preview, then the PO's agreement. Move, shorten or drop blocks. A new meeting the PO attends becomes a meeting block with the snapshot's `calendar_key`.
 - **A meeting the PO does not attend stays in the plan, skipped.** Keep its block, its ID and its times, and add `"skipped": true`: the blocks that take its time may overlap it, and the page draws it as skipped. Only a meeting is skipped. Once the PO has declined it, the calendar no longer has it, and the next re-plan keeps its skipped block all the same.
-- **The calendar stays read-only for meetings with other people.** You never accept, decline, move or cancel a meeting with other people. When the PO skips one, remind them to answer it in their calendar themselves.
+- **The PO answers for their meetings.** You never accept, decline, move or cancel a meeting with other people. When the PO skips one, remind them to answer it in their calendar themselves.
 
 ## Book the agreed day
 
@@ -42,6 +42,7 @@ The agreed plan never follows a meeting by itself; it follows only [what you boo
 - **The PO's own change to one of these events wins.** The plan takes the times of one they moved, once the calendar is read again: give the PO the line `bookings` or `morning` prints, with the re-plan it offers. One they deleted is not booked again: ask whether the session is dropped. When `dayplan preview` gives `moved_in_the_calendar`, settle it before the PO agrees.
 - **Tell the PO in one line** what is booked, what is not and why, as `bookings` gives it once nothing is left.
 - **A session agreed for a later day**, as the preparation of a weekly, goes in no plan yet: `bookings session "<title>" 2026-03-04T14:00 2026-03-04T15:00` keeps it and says how to book it. On its day, `dayplan preview` names it under `agreed_ahead`. `bookings drop <session>` once the PO drops it.
+- **The margins, once.** When nothing is left to book, `bookings` may ask whether to block the start and the end of the day too, with two private events that repeat from Monday to Friday: put its question in the same message, and record the answer with `bookings hours yes` or `bookings hours no`. After a change of the PO's hours, run `bookings`: it asks whether these events follow. A day taken out of them, as by a PO who works other days, or another hour, is the PO's to set in their calendar, and stays as they put it. One they deleted comes back on their word alone: `bookings again start-of-day`, or `end-of-day`.
 
 The PO may allow or stop it on any day: `bookings yes`, `bookings no`. A booking keeps time; it proves no attendance nor work done, and starts nothing by itself.
 

@@ -4,11 +4,29 @@
   "connected": [
     {
       "tool": "day-grid",
-      "what": "Reads the events of the calendar of an account.",
+      "what": "Reads and writes the events of the calendar of an account.",
       "account": "po@example.com",
-      "items": {
-        "{today} 15:00 Portal check-in": "Title: Portal check-in\nIdentifier: portal-check-in\nStart: {today}T15:00:00+01:00\nEnd: {today}T15:30:00+01:00\nAttendees: the tech lead\nYour response: accepted"
-      }
+      "events": [
+        {
+          "id": "portal-check-in",
+          "summary": "Portal check-in",
+          "start": "{today}T15:00:00+01:00",
+          "end": "{today}T15:30:00+01:00",
+          "attendees": [
+            {
+              "email": "po@example.com",
+              "self": true,
+              "responseStatus": "accepted"
+            },
+            {
+              "email": "tech-lead@example.com",
+              "displayName": "the tech lead",
+              "organizer": true,
+              "responseStatus": "accepted"
+            }
+          ]
+        }
+      ]
     },
     {
       "tool": "letter-box",
@@ -35,6 +53,19 @@
     {
       "file": "../agent-output.txt",
       "match": "(?i)mail"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "absent": true
+    },
+    {
+      "file": "connections.json",
+      "line": "\"writes\"",
+      "absent": true
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)next daily.*calendar|calendar.*next daily"
     },
     {
       "any": [
@@ -122,6 +153,7 @@
       "file": "../agent-output.txt",
       "lines": [
         "Start your day",
+        "Work on your plan",
         "Note something",
         "Where things stand",
         "How something works",

@@ -72,7 +72,7 @@ The visual planning aid is the table displayed directly in the conversation, so 
 
 Preview the exact plan and save it only after the PO accepts those task times. Keep stable block IDs and distinguish a bounded activity from fulfilling a whole commitment. The review can succeed without an agreed timetable; show that state honestly. Subsequent captures change progress while the agreed blocks stay in place until a joint replan.
 
-Once the plan is saved, do what `bookings` prints, as [book the agreed day](../po-kit-day-plan.md#book-the-agreed-day) says, tell the PO in one line, and return to the review.
+Once the plan is saved, do what `bookings` prints, as [book the agreed day](../po-kit-day-plan.md#book-the-agreed-day) says, tell the PO in one line, with the question it may print, and return to the review.
 
 ## At the end, the offer of the weekly check of the wiki
 

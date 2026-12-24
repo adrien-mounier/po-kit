@@ -321,7 +321,7 @@ class DeletedByThePoTests(ReplanTestCase):
         said = self.bookings('gone', 'budget-cut', now=at('09:02'))
         self.assertIn(f'"{TITLE}" 10:00 to 11:00 is no longer in the calendar, and is not booked again. Ask whether the session is dropped', said)
         said = self.bookings(now=at('09:03'))
-        self.assertNotIn('Ask', said)
+        self.assertNotIn('Ask whether', said)
         self.assertIn('Not booked: "Budget cut for the sponsor" 10:00 to 11:00 (its event was deleted from the calendar)', said)
         # Neither under a new plan.
         self.replan(LUNCH, REPLY, moved(BUDGET, '15:00', '16:00'), BUFFER, clock='09:30')

@@ -43,6 +43,7 @@ ask: once, at a daily review, or by the list of their tools, which "listed" reco
 import json
 import re
 
+import booked
 from source_readiness import Readiness
 from register import Stop, as_written, field, git, is_iso_date, is_practice, read_json, say, stop, text_lines, text_of, write_json, write_text
 import views
@@ -88,6 +89,12 @@ def in_tour(workspace):
     history = workspace / 'state' / 'daily-review-history.jsonl'
     return kept_state(workspace)['tour'] and not (history.exists() and any(json.loads(line).get('status') == 'complete'
                                                   for line in text_lines(history.read_text(encoding='utf-8')) if line.strip()))
+
+
+def tour_under_way(workspace):
+    """Whether the PO's tour has started and is not over."""
+    path = workspace / 'state' / 'daily-review.json'
+    return in_tour(workspace) and path.exists() and read_json(path).get('status') != 'complete'
 
 
 def keep_to_the_example(workspace, saving=False):
@@ -318,5 +325,7 @@ def run(r):
                                    else 'not asked again; the PO can answer it at any time.'))
     if told:
         say(told)
+    if hours_given and 'agreed' in booked.kept(r.workspace).get('hours', {}):
+        say('Events in the calendar block the start and the end of their day: run bookings, which says what to ask the PO about them.')
     if (state, name) == ('answered', 'backup') and has_place:
         tell_of_the_copies(r)

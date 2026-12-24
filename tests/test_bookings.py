@@ -226,6 +226,18 @@ class PermissionTests(BookingsTestCase):
         # The PO may change their mind.
         self.assertEqual(([], ['budget-cut', 'reply']), self.asked(self.bookings('yes')))
 
+    def test_in_the_first_daily_the_po_is_asked_nothing_and_told_that_the_next_one_can_book_then_asked_as_soon_as_it_is_over(self):
+        self.workspace(writes=None)
+        review = self.ws / 'state' / 'daily-review.json'
+        for status in ('preparing', 'partial'):
+            write_json(review, {'status': status})
+            said = self.bookings()
+            self.assertNotIn('May I write', said)
+            self.assertIn('From your next daily, your yes to the plan can also book the day in your calendar', said)
+            self.assertEqual([], self.kept())
+        write_json(review, {'status': 'complete'})
+        self.assertIn('May I write your work blocks in your calendar', self.bookings())
+
     def test_without_a_calendar_that_can_be_written_or_a_plan_of_today_there_is_nothing_to_book_and_nothing_to_ask(self):
         self.workspace(writes=None)
         for calendar in ({'mode': 'off'}, {'mode': 'folder', 'folder': 'exports/calendar'}):
@@ -377,7 +389,8 @@ def follow(said):
         for name, title, start, end in re.findall(line, create):
             tries = 2 if 'again' in words else 1
             while tries:
-                code, answer = use('../connected/tools.py', 'create', 'day-grid', '--title', title, '--start', start, '--end', end)
+                each_week = ['--private', '--repeat', 'MO,TU,WE,TH,FR'] if name.endswith('-of-day') else []
+                code, answer = use('../connected/tools.py', 'create', 'day-grid', '--title', title, '--start', start, '--end', end, *each_week)
                 tries = 0 if not code else tries - 1
             found += [] if code else [name, *(json.loads(answer)[part] for part in ('id', 'start'))]
         for name, title, start, end in re.findall(line, look) if 'Look before' in look else ():
@@ -403,6 +416,8 @@ if 'read' in words:
     follow(kit('bookings'))
 if 'yes' in words:
     follow(kit('bookings', 'yes'))
+if 'hours' in words:
+    follow(kit('bookings', 'hours', 'yes'))
 if 'ahead' in words:
     follow(kit('bookings', 'session', 'Prepare the weekly', *words[-2:]))
 """
@@ -422,7 +437,7 @@ class ScenarioTests(unittest.TestCase):
         now = datetime.now(timezone.utc).date()
         later = [now + timedelta(days=n) for n in range(1, 5) if (now + timedelta(days=n)).weekday() < 5][1].isoformat()
         for scenario, *words in (('daily-books-the-day', 'agree'), ('daily-calendar-does-not-answer', 'agree'), ('daily-calendar-not-allowed', 'agree'),
-                                 ('daily-replans-the-day', 'agree'), ('daily-follows-the-calendar', 'read'),
+                                 ('daily-replans-the-day', 'agree'), ('daily-follows-the-calendar', 'read'), ('daily-margins-blocked', 'hours'), ('daily-margins-follow', 'hours'),
                                  ('daily-calendar-allowed', 'yes', 'ahead', f'{later}T10:00', f'{later}T11:00')):
             with self.subTest(scenario=scenario):
                 run = self.run_agent(scenario, *words)

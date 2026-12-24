@@ -1417,8 +1417,8 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
 
         def held(opened):
             return self.tour('tour-connected', '-Snapshot', snapshot, '-Open', opened, subjects=2, block=meeting,
-                             answer='In your mail, I would follow the tech lead. I assume')
-        self.assert_passed(held(f'day-grid: {DAY} 15:00 Portal check-in'))
+                             answer='In your mail, I would follow the tech lead. From your next daily, your yes to the plan can also book the day in your calendar. I assume')
+        self.assert_passed(held('day-grid: portal-check-in'))
 
         run = held(f'letter-box: {workday(-1)} from the tech lead - Test accounts')
         self.assert_said(run, r'  FAIL  file \.\./connected/used\.txt has no line containing "letter-box"')

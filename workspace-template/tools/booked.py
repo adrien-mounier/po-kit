@@ -21,6 +21,10 @@ What else a booking may hold, each only when it says something:
     not          identifiers that the PO said are their own events
     dropped      a session of a later day that the PO dropped
     closed       "removed" when the agent deleted the event, "deleted" when the PO did: it is not booked again
+    repeats      true for the two events that block the start and the end of the PO's day, each week from Monday to Friday. The
+                 event is the series, start and end are those of its first day, and its time is never over
+hours is what the PO said of these two: the kept hours they agreed to have there, "agreed", by the name of the event, at "agreed_at";
+those they were last asked about, "offered", on the day "offered_on"; and their "answer", once they gave it.
 restored_at is when a backup was last restored: the calendar may have changed since that list was written, by the agent too.
 
 Everything that reads the calendar snapshot, state/calendar.json, takes its meetings through others(): a session the agent
@@ -46,10 +50,16 @@ def instant(text):
 
 
 def same(one, other):
-    """Whether two blocks or events carry the same title at the same times, whatever the offsets they are written in."""
-    start, end = instant(one.get('start')), instant(one.get('end'))
-    return (start is not None and end is not None and str(one.get('title')).strip() == str(other.get('title')).strip()
-            and (start, end) == (instant(other.get('start')), instant(other.get('end'))))
+    """Whether two blocks or events carry the same title at the same times, whatever the offsets they are written in. One that
+    repeats is the same on each of its days."""
+    (start, end), (first, last) = times(one), times(other)
+    if None in (start, end, first, last) or str(one.get('title')).strip() != str(other.get('title')).strip():
+        return False
+    if one.get('repeats') or other.get('repeats'):
+        # The clocks may have changed between two of its days.
+        apart = (first - start).total_seconds() % 86400
+        return end - start == last - first and min(apart, 86400 - apart) <= 3600
+    return (start, end) == (first, last)
 
 
 def times(event):
