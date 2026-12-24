@@ -31,9 +31,9 @@ def selected(test, workspace, now):
 
 
 def set_calendar(workspace, zone, read_at, start, end):
-    """The PO's time zone, and a calendar of one meeting read from a folder."""
+    """The PO's time zone, and a calendar of one meeting read from a folder; no hour is kept free."""
     settings = read_json(workspace / 'settings.json')
-    settings['timezone'] = zone
+    settings.update(timezone=zone, protected_hours=[])
     write_json(workspace / 'settings.json', settings)
     connections = read_json(workspace / 'connections.json')
     connections['calendar'] = {'mode': 'folder', 'folder': 'exports/calendar'}

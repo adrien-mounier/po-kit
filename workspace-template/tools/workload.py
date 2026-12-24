@@ -2,8 +2,10 @@
 counts it: the free time of each day for work, the share of it really usable for tasks, and the plan
 that sets the PO's open commitments against it.
 
-The free time of a day is the PO's working hours, working_hours of settings.json, less its
-accepted meetings and half its tentative ones, and none on a day of absence. The usable share starts
+The free time of a day is the PO's working hours, working_hours of settings.json, less the hours
+kept free of planned work inside them, protected_hours, its accepted meetings and half its tentative
+ones, and none on a day of absence. It is counted in days of the whole working hours: with an hour
+kept at each end of 09:00 to 18:00, an empty day gives 7/9 of a day. The usable share starts
 at 70%; it is learned from the real efforts of the PO's done tasks and the free time kept of each
 morning, in state/free-time.json, once they span ten working days. Day after day, the usable free
 time goes to the tasks begun, the earliest due first; what a task still needs after its last day
@@ -44,16 +46,25 @@ def minutes(timestamp):
     return at.hour * 60 + at.minute
 
 
-def free_time(r, meetings):
-    """The stretches of the PO's working hours that no meeting takes, each as its start and end in
-    minutes. A tentative meeting takes its time as an accepted one does."""
+def periods(r, name):
+    """The periods of a setting, working_hours or protected_hours, each as its start and end in minutes."""
+    return [{'start': int(start[0:2]) * 60 + int(start[3:5]), 'end': int(end[0:2]) * 60 + int(end[3:5])}
+            for start, end in ((field(period, 'from'), field(period, 'to')) for period in each(field(r.settings, name)))]
+
+
+def working_hours(r):
     # ponytail: settings written before the working hours have none, and read as the template's.
-    hours = field(r.settings, 'working_hours')
-    hours = hours if truthy(hours) else [{'from': '09:00', 'to': '18:00'}]
-    busy = sort_object([{'start': minutes(field(m, 'start')), 'end': minutes(field(m, 'end'))} for m in meetings], lambda m: m['start'])
+    return periods(r, 'working_hours') if truthy(field(r.settings, 'working_hours')) else [{'start': 540, 'end': 1080}]
+
+
+def free_time(r, meetings):
+    """The stretches of the PO's working hours that neither a meeting nor an hour kept free of planned
+    work takes, each as its start and end in minutes. A tentative meeting takes its time as an accepted one does."""
+    busy = sort_object([{'start': minutes(field(m, 'start')), 'end': minutes(field(m, 'end'))} for m in meetings]
+                       + (periods(r, 'protected_hours') if truthy(field(r.settings, 'protected_hours')) else []), lambda m: m['start'])
     stretches = []
-    for period in each(hours):
-        at, until = (int(t[0:2]) * 60 + int(t[3:5]) for t in (field(period, 'from'), field(period, 'to')))
+    for period in working_hours(r):
+        at, until = period['start'], period['end']
         for meeting in busy:
             if meeting['start'] > at and at < until:
                 stretches.append({'start': at, 'end': min(meeting['start'], until)})
@@ -69,15 +80,15 @@ def is_absent(calendar, day):
 
 
 def free_days(r, calendar, day):
-    """The free time of a day for work, in days of the PO's working hours: the working hours less
-    its accepted meetings and half its tentative ones, and none on a day of absence."""
+    """The free time of a day for work, in days of the PO's working hours: the working hours less the
+    hours kept free of planned work, its accepted meetings and half its tentative ones, and none on a day of absence."""
     if is_absent(calendar, day):
         return 0.0
     meetings = notes.day_meetings(calendar, day)
     total = lambda stretches: float(sum(s['end'] - s['start'] for s in stretches))
     every = total(free_time(r, meetings))
     accepted = total(free_time(r, [m for m in meetings if differs(field(m, 'status'), 'tentative', True)]))
-    hours = total(free_time(r, []))
+    hours = total([period for period in working_hours(r) if period['start'] < period['end']])
     # Working hours that hold no time give NaN, as .NET divides: the morning then keeps it in
     # state/free-time.json and stops at the workload view, an old fault kept until a ticket of its own.
     return (every + accepted) / 2 / hours if hours else math.nan

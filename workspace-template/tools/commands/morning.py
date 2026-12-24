@@ -620,7 +620,7 @@ class Morning:
         percent = records.format_number(records.to_decimal(share['share']) * 100, 0) + (' %' if self.culture == 'fr-FR' else '%')
         learned = said('share_learned') if share['learned'] else said('share_start')
         out = ['<div class="load" role="group" aria-labelledby="h-load">',
-               f'<h3 id="h-load">{html(said("workload"))} <span class="note">{html(said("note", percent, learned))}</span></h3>', '<div class="weeks">']
+               f'<h3 id="h-load">{html(said("workload"))} <span class="note">{html(said("note", percent, learned) + (" " + said("note_kept") if truthy(field(self.r.settings, "protected_hours")) else ""))}</span></h3>', '<div class="weeks">']
         for name, week in records.group_object(days, lambda day: monday(day).isoformat()):
             weeks = round((monday(week[0]) - this_monday).days / 7)
             label = said('this_week') if weeks == 0 else said('next_week') if weeks == 1 else said('week_of', self.format_day(name))

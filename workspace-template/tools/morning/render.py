@@ -288,7 +288,8 @@ def compose(workspace: Path, context):
             result.append(block)
         return result
 
-    conflicts = [b for b in blocks if b["kind"] in {"task", "meeting"} and b.get("change") != "cancelled" and not b.get("skipped") and
+    # A meeting of the agreed plan is settled: only one the plan does not hold is still to look at.
+    conflicts = [b for b in blocks if (b["kind"] == "task" or b["kind"] == "meeting" and (not active or b.get("change") == "new")) and not b.get("skipped") and
                  model.protected_overlap(b, periods) and not b.get("protected_time_exception")]
     lunch_conflicts = [p for p in breaks if any(model.protected_overlap(b, [p]) for b in blocks)]
     all_blocks, cursor = [], start
