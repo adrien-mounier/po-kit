@@ -173,6 +173,19 @@ class CopyTests(KeptMessageCase):
 
         self.assertEqual('raw/messages/2026-03-31-done.md', record(self.workspace, FIRST)['history'][-1]['source']['copy'])
 
+    def test_what_returns_to_an_earlier_wording_gives_a_new_copy_and_an_earlier_version_seen_again_does_not(self):
+        where = 'exports/tracker/ONB-142.txt'
+
+        def seen(status, day):
+            self.received(where, f'Key: ONB-142\nStatus: {status}\n')
+            self.apply({'operations': [], 'messages': [message(where, about='ONB-142', said_on=day, why='where the ticket stands')]})
+            return [body(self.workspace / name).split()[-1] for name in copies(self.workspace)]
+        seen('open', '2026-03-28')
+        seen('dropped', '2026-03-29')
+        self.assertEqual(['open', 'dropped'], seen('open', '2026-03-28'))
+        self.assertEqual(['open', 'dropped', 'open'], seen('open', '2026-03-30'))
+        self.assertEqual(['open', 'dropped', 'open'], seen('open', '2026-03-30'))
+
     def test_a_message_seen_again_is_not_copied_twice_and_a_ticket_that_changed_gives_a_second_copy(self):
         where = 'exports/tracker/ONB-142.txt'
         ticket = message(where, about='ONB-142 scan screen')
@@ -550,6 +563,19 @@ class ForgottenTests(KeptMessageCase):
         self.assertEqual({'where': MAIL, 'read_on': '2026-04-01'}, self.source(SECOND))
         self.assertIn('the PO had it forgotten', said)
         self.assertNotIn('Copy of a message', read_check_report(self.workspace))
+
+
+    def test_the_next_version_of_what_the_po_had_something_forgotten_from_is_not_kept_before_they_are_told(self):
+        self.forget('five days', passage='An access is opened within five days,')
+        self.received(MAIL, TEXT + 'One word more.\n')
+
+        self.refused(collect([line(title='Again')], message()), f'forgotten from an earlier copy of it, {COPY}')
+        self.assertEqual([COPY], copies(self.workspace))
+
+        self.apply(collect([line(title='Again')], message(forgotten='they were told, and keep the rest',
+                                                          cut=[{'after': 'An access is opened within', 'until': ',', 'what': 'what the PO had forgotten'}])))
+        self.assertEqual(2, len(copies(self.workspace)))
+        self.assertNotIn('five days', ''.join(body(self.workspace / name) for name in copies(self.workspace)))
 
 
 class AskedTests(KeptMessageCase):
