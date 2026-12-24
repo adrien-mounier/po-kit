@@ -259,6 +259,11 @@ class ThePoChangesThemTests(HoursTestCase):
             self.assertEqual((FIRST, '07:00', '08:00'), self.held(name))
         self.nothing_written()
 
+    def test_a_po_in_another_time_zone_has_their_events_left_as_they_are(self):
+        self.blocked()
+        edit_json(self.ws / 'settings.json', lambda settings: settings.update(timezone='Asia/Tokyo'))
+        self.assertNotIn('event "', self.bookings(now='2026-03-05T09:00:00+09:00'))
+
 
 class TheGuardStandsTests(HoursTestCase):
     def test_one_that_nothing_ties_to_the_booking_is_not_moved_and_one_with_people_in_it_is_left_to_the_po(self):

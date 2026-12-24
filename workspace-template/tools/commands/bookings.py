@@ -271,8 +271,11 @@ def of_hours(r, held):
         block, clock = None, hours['agreed'].get(name)
         if clock:
             day = booking['start'][:10] if booking else records.add_working_days(r.today, 1)
-            block = {'block': name, 'title': booking['title'] if booking else text_of(field(titles, name)), 'start': moment(r, f'{day}T{clock[0]}'),
-                     'end': moment(r, f'{day}T{clock[1]}'), 'agreed_at': hours['agreed_at'], 'repeats': True}
+            # The hours as they were written: a PO in another time zone since has changed none.
+            stands = booking and [booking['start'][11:16], booking['end'][11:16]] == clock
+            start, end = (booking['start'], booking['end']) if stands else (moment(r, f'{day}T{at}') for at in clock)
+            block = {'block': name, 'title': booking['title'] if booking else text_of(field(titles, name)), 'start': start, 'end': end,
+                     'agreed_at': hours['agreed_at'], 'repeats': True}
         if booking or block:
             pairs.append((booking, block))
     return pairs
