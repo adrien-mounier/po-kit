@@ -32,10 +32,11 @@ import zlib
 
 sys.dont_write_bytecode = True
 from backup_names import NAME
+import booked
 from cloud_folders import synced_by
 from machine import NOTHING_RUN, git, is_in, put_in_place, remove
 import migration
-from register import (Stop, crashed, field, is_iso_date, is_number, keep_folders, load_command, print_utf8, read_json, read_timestamp, say, stop, workspace_moment,
+from register import (Stop, crashed, field, is_iso_date, is_number, json_text, keep_folders, load_command, print_utf8, read_json, read_timestamp, say, stop, workspace_moment,
                       write_host, write_text)
 
 backup = load_command('backup')
@@ -186,6 +187,9 @@ def rebuilt(copy, stage, kit, now, present=None):
         report.unlink(missing_ok=True)
     if checked.returncode and not copy.undoes:
         stop("The register of this backup does not pass the kit's check. Nothing was changed. Choose another backup. The check said:", *lines_of(checked))
+    # The calendar went on without this list of what the agent booked in it: bookings then writes nothing for the plan that comes back.
+    if field(field(read_json(new / 'connections.json'), 'calendar'), 'mode') == 'connector':
+        write_text(new / 'state' / 'bookings.json', json_text({**booked.kept(new), 'restored_at': now}) + '\n')
     return new, lines_of(checked) if checked.returncode else []
 
 
@@ -266,14 +270,16 @@ def lines_of(done):
 
 def not_here(workspace):
     """What the settings and the connections of a workspace name and this computer has not: the backup
-    place, and the folders of exported files."""
+    place, and the folders of exported files; and that its calendar may hold something else than its plan."""
     connections = read_json(workspace / 'connections.json')
     named = [('The backup place', 'backup_folder in settings.json', field(read_json(workspace / 'settings.json'), 'backup_folder'))]
     named += [(f'The folder {source} is read from', 'connections.json', field(connection, 'folder'))
               for source, connection in (connections or {}).items() if field(connection, 'mode') == 'folder']
     return [f'{what} is not there: {folder}. Ask the PO where it is now. It is given in {where}.'
             for what, where, folder in named if isinstance(folder, str) and folder.strip()
-            and not (workspace / folder.strip().replace('\\', '/')).is_dir()]
+            and not (workspace / folder.strip().replace('\\', '/')).is_dir()] + (
+        ['Nothing in the calendar was changed. Read it again into the calendar snapshot, then run bookings: it says where it differs from the plan of that day.']
+        if field(field(connections, 'calendar'), 'mode') == 'connector' else [])
 
 
 # --- On a new computer ----------------------------------------------------------------------------

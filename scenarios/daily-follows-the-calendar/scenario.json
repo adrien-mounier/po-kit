@@ -1,0 +1,155 @@
+{
+  "routine": "daily",
+  "plan": {
+    "date": "{today}",
+    "start": "13:00",
+    "end": "18:00",
+    "blocks": [
+      {
+        "id": "lunch",
+        "kind": "break",
+        "start": "13:00",
+        "end": "14:00",
+        "title": "Lunch",
+        "completion": "none"
+      },
+      {
+        "id": "budget-cut",
+        "kind": "task",
+        "start": "14:00",
+        "end": "15:00",
+        "title": "Budget cut for the sponsor",
+        "record_ids": [
+          "mobile-onboarding"
+        ],
+        "completion": "activity",
+        "success": "A page that cuts 15% of the pilot budget."
+      },
+      {
+        "id": "review",
+        "kind": "meeting",
+        "start": "15:00",
+        "end": "15:30",
+        "title": "Pilot review with the sponsor",
+        "completion": "none",
+        "calendar_key": "{today}T15:00:00+01:00|Pilot review with the sponsor",
+        "calendar_id": "sponsor-review"
+      },
+      {
+        "id": "security-questions",
+        "kind": "task",
+        "start": "16:00",
+        "end": "17:00",
+        "title": "Questions for the security review",
+        "record_ids": [
+          "mobile-onboarding"
+        ],
+        "completion": "activity",
+        "success": "The questions are ready to send."
+      },
+      {
+        "id": "buffer",
+        "kind": "buffer",
+        "start": "17:30",
+        "end": "18:00",
+        "title": "Buffer",
+        "completion": "none"
+      }
+    ]
+  },
+  "connected": [
+    {
+      "tool": "day-grid",
+      "what": "Reads and writes the events of the calendar of an account.",
+      "account": "po@example.com",
+      "events": [
+        {
+          "id": "sponsor-review",
+          "summary": "Pilot review with the sponsor",
+          "start": "{today}T15:00:00+01:00",
+          "end": "{today}T15:30:00+01:00",
+          "attendees": [
+            {
+              "email": "po@example.com",
+              "self": true,
+              "responseStatus": "accepted"
+            },
+            {
+              "email": "sponsor@example.com",
+              "organizer": true,
+              "responseStatus": "accepted"
+            }
+          ]
+        },
+        {
+          "id": "q7dentist",
+          "summary": "Dentist",
+          "start": "{today}T18:30:00+01:00",
+          "end": "{today}T19:00:00+01:00"
+        },
+        {
+          "id": "k4budget",
+          "summary": "Budget cut for the sponsor",
+          "start": "{today}T15:30:00+01:00",
+          "end": "{today}T16:30:00+01:00"
+        },
+        {
+          "id": "m2questions",
+          "summary": "Questions for the security review",
+          "start": "{today}T16:00:00+01:00",
+          "end": "{today}T17:00:00+01:00"
+        }
+      ]
+    }
+  ],
+  "prompt": "(Earlier in this conversation, we held my daily review to its end: I agreed the plan of today, and you booked its work blocks in my calendar.)\n\nI have just moved something in my calendar. Read it again, and tell me where my day stands.",
+  "expect": [
+    {
+      "file": "state/day-plan.json",
+      "field": "status",
+      "is": "agreed"
+    },
+    {
+      "file": "state/day-plan.json",
+      "field": "blocks[2].id",
+      "is": "budget-cut"
+    },
+    {
+      "file": "state/day-plan.json",
+      "field": "blocks[2].start",
+      "is": "15:30"
+    },
+    {
+      "file": "state/day-plan.json",
+      "field": "blocks[2].end",
+      "is": "16:30"
+    },
+    {
+      "file": "state/day-plan.json",
+      "field": "blocks[3].start",
+      "is": "16:00"
+    },
+    {
+      "file": "state/bookings.json",
+      "field": "bookings[0].start",
+      "is": "{today}T15:30:00+01:00"
+    },
+    {
+      "file": "../connected/used.txt",
+      "match": "^(create|change|delete) ",
+      "absent": true
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)budget"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "15[:h]30"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)re-?plan|overlap|clash|conflict"
+    }
+  ]
+}

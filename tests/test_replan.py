@@ -1,0 +1,530 @@
+"""The calendar once the day changes: a new plan moves and deletes what the agent booked, the PO's own change to one of these
+events wins, and nothing else in the calendar is ever touched. The calendar here is a fictional one, written by an agent that does
+what bookings prints and no more, so these tests look at what is left in it, in the plan, and at what the PO is told."""
+import json
+import re
+
+from helpers import edit_json, git, po, read_json, read_page, write_json
+from test_restore import RestoreCase
+from test_bookings import BUDGET, BUFFER, DAY, LUNCH, REPLY, BookingsTestCase, block, event
+
+NEXT = '2026-03-04'
+WEEK = {'from': '2026-03-02', 'to': '2026-03-17'}
+TITLE, ANSWER = BUDGET['title'], REPLY['title']
+
+
+def at(clock):
+    return f'{DAY}T{clock}:00+01:00'
+
+
+def moved(given, start, end):
+    return {**given, 'start': start, 'end': end}
+
+
+class ReplanTestCase(BookingsTestCase):
+    def day(self, *blocks, events=(), read=True):
+        """A day agreed at 08:20, and booked by the agent."""
+        self.workspace(*(blocks or (BUDGET, LUNCH, REPLY, BUFFER)))
+        self.events = {each['id']: dict(each) for each in events}
+        self.done, self.number = [], 0
+        if read:
+            self.read('08:00')
+        else:
+            (self.ws / 'state' / 'calendar.json').unlink()
+        self.follow(self.bookings())
+
+    def read(self, clock, leave_out=(), **more):
+        """The agent reads the calendar into its snapshot."""
+        write_json(self.ws / 'state' / 'calendar.json', {'read_at': at(clock), **WEEK, 'absences': [], **more,
+                                                         'meetings': [each for name, each in self.events.items() if name not in leave_out]})
+
+    def follow(self, said, clock='08:31', silent=()):
+        """The agent does what bookings prints, to its end. A kind of request in silent is carried out and gives no answer, so
+        that the agent stops there."""
+        for _ in range(20):
+            look, _, create = said.partition('Create in the PO')
+            created = []
+            for name, title, start, end in re.findall(r'(?m)^- ([\w-]+): "(.+)", (\S+) to (\S+)$', create):
+                self.number += 1
+                self.events[f'mine-{self.number}'] = {'id': f'mine-{self.number}', 'title': title, 'start': start, 'end': end, 'attendees': []}
+                self.done.append(('create', f'mine-{self.number}'))
+                created += [name, f'mine-{self.number}', start]
+            to_delete = said.partition('Delete these events')[2].partition('Then open')[0]
+            hand_back = []
+            for name, identifier, start, end in re.findall(r'(?m)^- ([\w-]+), event "([^"]+)"(?:: start (\S+), end (\S+))?$', said):
+                kind = 'move' if start else 'delete' if f'"{identifier}"' in to_delete else 'open'
+                if kind == 'move':
+                    self.events[identifier].update(start=start, end=end)
+                elif kind == 'delete':
+                    del self.events[identifier]
+                if kind != 'open':
+                    self.done.append((kind, identifier))
+                if kind in silent:
+                    return said
+                hand_back.append((name, identifier))
+            if created and 'create' not in silent:
+                said = self.bookings('booked', *created, now=at(clock))
+            elif hand_back:
+                # One by one: bookings says each time what is left.
+                name, identifier = hand_back[0]
+                held = self.events.get(identifier)
+                said = self.bookings(*(('found', name, held['title'], held['start'], held['end'], len(held['attendees'])) if held else ('gone', name)), now=at(clock))
+            else:
+                return said
+        self.fail(f'bookings goes round in circles: {said}')
+
+    def replan(self, *blocks, clock='14:00', silent=()):
+        """The PO agrees a new plan, and the agent does what is printed."""
+        self.plan(*blocks, at=clock)
+        return self.follow(self.bookings(now=at(clock)), clock, silent)
+
+    def held(self, name):
+        found = self.events.get(name)
+        return found and (found['title'], found['start'][11:16], found['end'][11:16])
+
+    def planned(self):
+        return {b['id']: (b['start'], b['end']) for b in read_json(self.ws / 'state' / 'day-plan.json')['blocks']}
+
+    def nothing_written(self):
+        self.assertEqual([], [each for each in self.done if each[0] != 'create'])
+
+
+MEETING = {**event('po-1', 'Pilot review with the sponsor', '15:00', '15:30'), 'attendees': ['the sponsor']}
+DENTIST = event('po-2', 'Dentist', '17:30', '18:00')
+TWIN = event('po-3', TITLE, '16:00', '17:00')
+
+
+class ANewPlanTests(ReplanTestCase):
+    def test_a_new_plan_moves_and_deletes_what_the_agent_booked_and_nothing_else_changes(self):
+        self.day(events=(MEETING, DENTIST, TWIN))
+        self.assertEqual((TITLE, '10:00', '11:00'), self.held('mine-1'))
+        # At 09:00 the PO moves the budget to the afternoon, to the times of an event of their own with that same title, drops the reply and adds a session.
+        self.read('09:00')
+        said = self.replan(LUNCH, block('security', '14:00', '15:00', 'Questions for the security review'), moved(BUDGET, '16:00', '17:00'), BUFFER, clock='09:05')
+        self.assertEqual([('create', 'mine-1'), ('create', 'mine-2'), ('create', 'mine-3'), ('delete', 'mine-2'), ('move', 'mine-1')], sorted(self.done))
+        self.assertEqual((TITLE, '16:00', '17:00'), self.held('mine-1'))
+        for his in (MEETING, DENTIST, TWIN):
+            self.assertEqual(his, self.events[his['id']])
+        said = self.bookings(now=at('09:10'))
+        self.assertIn('Nothing is left to book', said)
+        self.assertIn('Questions for the security review" 14:00 to 15:00, "Budget cut for the sponsor" 16:00 to 17:00', said)
+        self.assertIn(f'Taken out of your calendar: "{ANSWER}" 14:00 to 14:30', said)
+
+    def test_nothing_is_moved_nor_deleted_before_the_event_was_opened_and_the_agent_is_not_told_what_to_expect(self):
+        self.day()
+        self.plan(moved(BUDGET, '15:00', '16:00'), LUNCH, BUFFER, at='09:00')
+        for _ in range(2):
+            said = self.bookings(now=at('09:00'))
+            self.assertRegex(said, r'(?s)change nothing yet:.*- budget-cut, event "mine-1".*- reply, event "mine-2"')
+            self.assertNotRegex(said, r'Move these|Delete these|Budget cut|Answer the tech lead|1\d:\d\d')
+
+    def test_a_block_under_a_new_name_keeps_its_event(self):
+        self.day(BUDGET, LUNCH, BUFFER)
+        self.replan({**moved(BUDGET, '15:00', '16:00'), 'id': 'budget-again'}, LUNCH, BUFFER, clock='09:00')
+        self.assertEqual({'mine-1': (TITLE, '15:00', '16:00')}, {name: self.held(name) for name in self.events})
+        self.assertEqual(['create', 'move'], [kind for kind, _ in self.done])
+
+    def test_a_block_that_was_missed_moves_later_and_the_event_of_one_whose_time_is_over_stays(self):
+        self.day()
+        self.replan(LUNCH, REPLY, moved(BUDGET, '16:00', '17:00'), BUFFER, clock='13:00')
+        self.assertEqual((TITLE, '16:00', '17:00'), self.held('mine-1'))
+        self.replan(LUNCH, BUFFER, clock='17:30')
+        self.assertEqual((ANSWER, '14:00', '14:30'), self.held('mine-2'))
+        self.assertEqual([('move', 'mine-1')], self.done[2:])
+
+    def test_a_change_without_an_answer_is_looked_at_and_made_once(self):
+        for kind, blocks in (('move', (moved(BUDGET, '15:00', '16:00'), LUNCH, BUFFER)), ('delete', (LUNCH, BUFFER))):
+            with self.subTest(kind=kind):
+                self.day(BUDGET, LUNCH, BUFFER)
+                self.replan(*blocks, clock='09:00', silent=[kind])
+                said = self.bookings(now=at('09:05'))
+                self.assertIn('change nothing yet', said)
+                self.assertIn('Nothing is left to book', self.follow(said, '09:06'))
+                self.assertEqual([('create', 'mine-1'), (kind, 'mine-1')], self.done)
+                self.assertNotIn('Ask whether', said)
+
+    def test_a_move_without_an_answer_then_a_plan_that_takes_it_back_puts_the_event_back(self):
+        self.day(BUDGET, LUNCH, BUFFER)
+        self.replan(LUNCH, moved(BUDGET, '15:00', '16:00'), BUFFER, clock='09:00', silent=['move'])
+        self.replan(BUDGET, LUNCH, BUFFER, clock='09:20')
+        self.assertEqual((TITLE, '10:00', '11:00'), self.held('mine-1'))
+        self.assertEqual(('10:00', '11:00'), self.planned()['budget-cut'])
+
+    def test_a_block_deleted_then_agreed_again_is_booked_again(self):
+        self.day(BUDGET, LUNCH, BUFFER)
+        for hour, silent in (('08', ()), ('09', ('delete',))):
+            self.replan(LUNCH, BUFFER, clock=f'{hour}:40', silent=silent)
+            self.assertEqual({}, self.events)
+            self.replan(BUDGET, LUNCH, BUFFER, clock=f'{hour}:50')
+            self.assertEqual([(TITLE, '10:00', '11:00')], [self.held(name) for name in self.events])
+
+    def test_a_plan_that_is_not_there_or_is_of_another_day_deletes_nothing(self):
+        self.day()
+        self.assertNotIn('event "', self.bookings(now='2026-03-02T09:00:00+01:00'))
+        (self.ws / 'state' / 'day-plan.json').unlink()
+        self.assertIn('nothing to book', self.bookings(now=at('09:00')))
+
+
+class ThePosOwnChangeTests(ReplanTestCase):
+    def po_moves(self, name, start, end, day=DAY):
+        self.events[name].update(start=f'{day}T{start}:00+01:00', end=f'{day}T{end}:00+01:00')
+
+    def test_a_block_the_po_moved_is_followed_by_the_plan_and_told_once_and_nothing_is_written(self):
+        self.day()
+        self.po_moves('mine-1', '15:00', '16:00')
+        self.read('09:00')
+        said = self.bookings(now=at('09:01'))
+        self.assertIn(f'"{TITLE}" is now 15:00 to 16:00 in the calendar: the plan follows (it was 10:00 to 11:00).', said)
+        self.assertNotIn('re-plan', said)
+        self.assertEqual({'budget-cut': ('15:00', '16:00'), 'lunch': ('12:00', '13:00'), 'reply': ('14:00', '14:30'), 'spare': ('17:00', '17:30')}, self.planned())
+        self.assertNotIn('is now', self.bookings(now=at('09:02')))
+        self.assertIn('15:00-16:00, "Budget cut for the sponsor"', po(self.ws, 'dayplan', 'session', '-Now', at('14:58')).stdout)
+        self.nothing_written()
+        # The PO agrees it back at its first times: the event goes back.
+        self.replan(BUDGET, LUNCH, REPLY, BUFFER, clock='09:30')
+        self.assertEqual((TITLE, '10:00', '11:00'), self.held('mine-1'))
+
+    def test_a_re_plan_is_offered_when_it_overlaps_a_block_a_meeting_or_lunch_and_not_when_two_change_places(self):
+        self.day(events=(MEETING,))
+        for start, end, over in (('12:30', '13:30', 'Lunch'), ('14:15', '15:15', f'{ANSWER}", "{MEETING["title"]}')):
+            self.po_moves('mine-1', start, end)
+            self.read(start)
+            self.assertIn(f'It overlaps "{over}": offer a re-plan.', self.bookings(now=at(start)[:-8] + '30+01:00'))
+        self.po_moves('mine-1', '14:00', '14:30')
+        self.po_moves('mine-2', '14:15', '15:00')
+        self.po_moves('mine-2', '10:00', '11:00')
+        self.read('14:20')
+        said = self.bookings(now=at('14:21'))
+        self.assertEqual(2, said.count('the plan follows'))
+        self.assertNotIn('overlaps', said)
+        self.nothing_written()
+
+    def test_the_day_page_shows_the_block_where_the_po_put_it(self):
+        self.day(events=(MEETING,))
+        self.po_moves('mine-1', '18:30', '19:00')
+        self.read('09:00')
+        said = po(self.ws, 'morning', '-Now', at('09:01')).stdout
+        self.assertIn('the plan follows', said)
+        self.assertNotIn('New since the plan of 08:20: "Budget', said)
+        self.assertRegex(read_page(self.ws), r'(?s)18:30.{0,200}19:00')
+        self.assertEqual(('18:30', '19:00'), self.planned()['budget-cut'])
+        self.assertEqual('', git(self.ws, 'status', '--porcelain', '--', 'state/day-plan.json', 'state/day-plan-history'))
+        self.assertNotIn('the plan follows', po(self.ws, 'morning', '-Now', at('09:02')).stdout)
+
+    def test_a_block_moved_to_another_day_leaves_the_plan_and_is_agreed_ahead_there(self):
+        self.day()
+        self.po_moves('mine-1', '09:30', '10:30', NEXT)
+        self.read('09:00')
+        self.assertIn(f'is now on {NEXT} 09:30 to 10:30 in the calendar: the plan follows', self.bookings(now=at('09:01')))
+        self.assertNotIn('budget-cut', self.planned())
+        # A later plan of today does not take it for one it dropped.
+        self.replan(LUNCH, REPLY, BUFFER, clock='09:30')
+        self.nothing_written()
+        # The PO moves it again, back to today, whose plan no longer holds it.
+        self.po_moves('mine-1', '16:00', '16:30')
+        self.read('10:00')
+        self.assertIn("Today's plan does not hold it: offer a re-plan", self.bookings(now=at('10:01')))
+        self.bookings(now=at('10:02'))
+        self.nothing_written()
+        self.replan(LUNCH, REPLY, moved(BUDGET, '16:00', '16:30'), BUFFER, clock='10:10')
+        self.assertEqual(2, len(self.events))
+
+    def test_an_event_renamed_and_moved_by_the_po_is_followed_and_keeps_its_name_when_a_new_plan_moves_it(self):
+        self.day()
+        self.events['mine-1'].update(title='Private', visibility='private')
+        self.read('08:45')
+        self.bookings(now=at('08:46'))
+        self.po_moves('mine-1', '15:00', '16:00')
+        self.events['mine-1'].update(title='Busy')
+        self.read('09:00')
+        self.assertIn('the plan follows', self.bookings(now=at('09:01')))
+        self.replan(LUNCH, REPLY, moved(BUDGET, '16:00', '17:00'), BUFFER, clock='09:30')
+        self.assertEqual(('Busy', '16:00', '17:00'), self.held('mine-1'))
+        self.assertEqual('private', self.events['mine-1']['visibility'])
+
+    def test_a_block_both_re_planned_and_moved_by_the_po_takes_the_times_of_the_plan_agreed_since(self):
+        for warned in (True, False):
+            with self.subTest(calendar_read_before_the_plan=warned):
+                self.day(BUDGET, LUNCH, BUFFER)
+                self.po_moves('mine-1', '16:00', '17:00')
+                if warned:
+                    self.read('13:50')
+                self.plan(LUNCH, moved(BUDGET, '15:00', '16:00'), BUFFER, at='14:00')
+                if not warned:
+                    self.read('14:05')
+                said = self.follow(self.bookings(now=at('14:06')), '14:06')
+                self.assertNotIn('the plan follows', said)
+                self.assertEqual((TITLE, '15:00', '16:00'), self.held('mine-1'))
+                self.assertEqual(('15:00', '16:00'), self.planned()['budget-cut'])
+
+    def test_the_preview_says_what_the_po_moved_and_the_same_plan_agreed_after_that_puts_it_back(self):
+        self.day(BUDGET, LUNCH, BUFFER)
+        self.po_moves('mine-1', '16:00', '17:00')
+        self.read('09:00')
+        draft = self.ws / 'state' / 'draft.json'
+        plan = read_json(self.ws / 'state' / 'day-plan.json')
+
+        def preview(*blocks):
+            write_json(draft, {'date': DAY, 'start': '09:00', 'end': '18:00', 'blocks': list(blocks)})
+            return json.loads(po(self.ws, 'dayplan', 'preview', draft, '-Now', at('09:10')).stdout)
+        self.assertNotIn('moved_in_the_calendar', preview(LUNCH, moved(BUDGET, '16:00', '17:00'), BUFFER))
+        shown = preview(BUDGET, LUNCH, BUFFER)
+        self.assertEqual([{'block': 'budget-cut', 'title': TITLE, 'start': f'{DAY}T16:00', 'end': f'{DAY}T17:00'}], shown['moved_in_the_calendar'])
+        # Even the very plan that stands.
+        edit_json(self.ws / 'state' / 'day-plan.json', lambda held: held.update(revision=shown['candidate_hash'], blocks=shown['candidate']['blocks']))
+        git(self.ws, 'commit', '-qam', 'The plan as agreed')
+        shown = preview(BUDGET, LUNCH, BUFFER)
+        said = po(self.ws, 'dayplan', 'agree', draft, '--candidate', shown['candidate_hash'], '--expected-plan', shown['expected_plan'], '--source', 'the PO, today', '-Now', at('09:11'))
+        self.assertEqual(0, said.returncode, said.stdout)
+        self.assertNotEqual(plan['agreed_at'], read_json(self.ws / 'state' / 'day-plan.json')['agreed_at'])
+        self.follow(said.stdout, '09:12')
+        self.assertEqual((TITLE, '10:00', '11:00'), self.held('mine-1'))
+        self.assertEqual(('10:00', '11:00'), self.planned()['budget-cut'])
+        # Moved once more, it is followed.
+        self.po_moves('mine-1', '15:00', '16:00')
+        self.read('09:20')
+        self.assertIn('the plan follows', self.bookings(now=at('09:21')))
+
+    def test_an_event_moved_that_no_preview_showed_is_followed_even_when_the_time_of_reading_is_rounded_down(self):
+        self.day(BUDGET, LUNCH, BUFFER)
+        self.plan(BUDGET, LUNCH, BUFFER, at='09:00')
+        self.po_moves('mine-1', '15:00', '16:00')
+        self.read('08:59')
+        self.assertIn('the plan follows', self.follow(self.bookings(now=at('09:01')), '09:01'))
+        self.nothing_written()
+
+    def test_a_calendar_read_before_the_booking_or_on_another_day_moves_no_block(self):
+        self.day()
+        for start, name in (('11:00', 'before'), ('15:00', 'another day')):
+            self.po_moves('mine-1', start, '16:00')
+            self.read('08:00' if name == 'before' else '09:00', **({} if name == 'before' else {'read_at': '2026-03-02T09:00:00+01:00'}))
+            self.assertNotIn('is now', self.bookings(now=at('09:10')))
+        self.assertEqual(('10:00', '11:00'), self.planned()['budget-cut'])
+
+
+class DeletedByThePoTests(ReplanTestCase):
+    def test_one_the_po_deleted_is_not_booked_again_and_the_po_is_asked_whether_the_session_is_dropped(self):
+        self.day()
+        self.events.pop('mine-1')
+        self.read('09:00')
+        self.assertIn('Run bookings', po(self.ws, 'morning', '-Now', at('09:01')).stdout)
+        said = self.bookings(now=at('09:01'))
+        self.assertIn('- budget-cut, event "mine-1"', said)
+        self.assertNotIn('dropped', said)
+        said = self.bookings('gone', 'budget-cut', now=at('09:02'))
+        self.assertIn(f'"{TITLE}" 10:00 to 11:00 is no longer in the calendar, and is not booked again. Ask whether the session is dropped', said)
+        said = self.bookings(now=at('09:03'))
+        self.assertNotIn('Ask', said)
+        self.assertIn('Not booked: "Budget cut for the sponsor" 10:00 to 11:00 (its event was deleted from the calendar)', said)
+        # Neither under a new plan.
+        self.replan(LUNCH, REPLY, moved(BUDGET, '15:00', '16:00'), BUFFER, clock='09:30')
+        self.assertEqual(['mine-2'], list(self.events))
+        # But on the PO's word.
+        self.follow(self.bookings('again', 'budget-cut', now=at('09:31')), '09:31')
+        self.assertEqual((TITLE, '15:00', '16:00'), self.held('mine-3'))
+        self.bookings('again', 'reply', refused=True)
+
+    def test_an_event_missing_from_the_calendar_read_is_never_said_to_be_deleted_on_that_alone(self):
+        self.day()
+        for name, how in {'an old one': {'read_at': '2026-03-02T09:00:00+01:00'}, 'one read before the booking': {'read_at': at('08:10')},
+                          'one of other days': {'from': NEXT}}.items():
+            with self.subTest(calendar=name):
+                self.read('09:00', leave_out=['mine-1'], **how)
+                self.assertNotRegex(self.bookings(now=at('09:01')), 'event "|dropped|deleted')
+        # Read in part: the event is there once opened, and it is looked at once for that reading.
+        self.read('09:00', leave_out=['mine-1'])
+        self.assertIn('Nothing is left to book', self.follow(self.bookings(now=at('09:02')), '09:02'))
+        self.assertIn('Nothing is left to book', self.bookings(now=at('09:03')))
+        self.nothing_written()
+        # Moved to a day the calendar was not read for.
+        self.events['mine-1'].update(start='2026-04-01T10:00:00+02:00', end='2026-04-01T11:00:00+02:00')
+        self.read('09:10', leave_out=['mine-1'])
+        self.assertIn('is now on 2026-04-01 10:00 to 11:00', self.follow(self.bookings(now=at('09:11')), '09:11'))
+        self.bookings('gone', 'budget-cut', refused=True)
+
+    def test_a_session_of_a_later_day_is_dropped_on_the_pos_word(self):
+        self.day(BUDGET, LUNCH, BUFFER)
+        self.follow(self.bookings('session', 'Prepare the weekly', f'{NEXT}T14:00', f'{NEXT}T15:00', now=at('08:40')), '08:41')
+        self.assertEqual(2, len(self.events))
+        # A new plan of today says nothing of it.
+        self.replan(BUDGET, LUNCH, BUFFER, clock='09:00')
+        self.nothing_written()
+        self.bookings('drop', 'budget-cut', refused=True)
+        self.follow(self.bookings('drop', 'session-20260304-1400', now=at('09:10')), '09:10')
+        self.assertEqual(['mine-1'], list(self.events))
+
+
+class AnIdentifierRecordedByMistakeTests(ReplanTestCase):
+    def mistaken(self, his, read=False):
+        """A creation without an answer, after which the agent records an event of the PO's."""
+        self.day(BUDGET, LUNCH, BUFFER, events=(his,), read=read)
+        kept = read_json(self.ws / 'state' / 'bookings.json')
+        for name in ('event', 'booked_at'):
+            kept['bookings'][0][name] = None
+        self.events.pop('mine-1')
+        write_json(self.ws / 'state' / 'bookings.json', kept)
+        self.assertIn('Look before', self.bookings())
+        self.bookings('booked', 'budget-cut', 'po-9', his['start'])
+
+    def test_an_event_that_nothing_ties_to_the_booking_is_neither_moved_deleted_nor_followed_and_the_po_is_asked(self):
+        for name, title, start, end in (('at the same times', 'Dentist', '10:00', '11:00'), ('elsewhere', 'Dentist', '17:00', '18:00'),
+                                        ('of the same title', TITLE, '16:00', '17:00'), ('a twin', TITLE, '10:00', '11:00')):
+            his = event('po-9', title, start, end)
+            for plan in ((moved(BUDGET, '15:00', '16:00'), LUNCH, BUFFER), (LUNCH, BUFFER), None):
+                if plan is None and (start, end) == ('10:00', '11:00'):
+                    continue
+                with self.subTest(event=name, plan='dropped' if plan and len(plan) == 2 else plan and 'moved' or 'the same'):
+                    self.mistaken(his)
+                    if plan:
+                        said = self.replan(*plan, clock='09:00')
+                    else:
+                        self.read('09:00')
+                        said = self.follow(self.bookings(now=at('09:01')), '09:01')
+                        self.assertNotIn('the plan follows', said)
+                        self.assertEqual(('10:00', '11:00'), self.planned()['budget-cut'])
+                    self.assertIn(f'"{title}", {start} to {end}: is it the event I booked for "{TITLE}"?', said)
+                    self.assertEqual({'po-9': his}, self.events)
+                    self.assertIn('is it the event', self.bookings(now=at('09:02')))
+
+    def test_the_pos_answer_settles_it(self):
+        his = event('po-9', 'Dentist', '10:00', '11:00')
+        plan = LUNCH, moved(BUDGET, '15:00', '16:00'), BUFFER
+        self.mistaken(his)
+        self.replan(*plan, clock='09:00')
+        said = self.bookings('theirs', 'budget-cut', now=at('09:01'))
+        self.assertIn('Look before', said)
+        self.assertIn('is their own', self.bookings('booked', 'budget-cut', 'po-9', at('15:00'), now=at('09:02'), refused=True))
+        self.follow(self.bookings('absent', 'budget-cut', now=at('09:02')), '09:02')
+        self.assertEqual({'po-9': his, 'mine-2': {'id': 'mine-2', 'title': TITLE, 'start': at('15:00'), 'end': at('16:00'), 'attendees': []}}, self.events)
+        # The PO had renamed and moved it: on their word, it is the one, and it is opened again before it moves.
+        self.mistaken(event('po-9', 'Private', '16:00', '16:30'))
+        self.replan(*plan, clock='09:00')
+        said = self.bookings('ours', 'budget-cut', now=at('09:01'))
+        self.assertIn('change nothing yet', said)
+        self.follow(said, '09:02')
+        self.assertEqual(('Private', '15:00', '16:00'), self.held('po-9'))
+        self.bookings('ours', 'budget-cut', refused=True)
+
+    def test_an_event_with_other_people_in_it_is_left_to_the_po(self):
+        for plan, told in (((LUNCH, moved(BUDGET, '15:00', '16:00'), BUFFER), 'the calendar still holds it 10:00 to 11:00, with other people in it or repeated: only the PO moves it'),
+                           ((LUNCH, BUFFER), 'Still in your calendar, with other people in it or repeated, for you to cancel: "Budget cut for the sponsor" 10:00 to 11:00')):
+            self.day(BUDGET, LUNCH, BUFFER)
+            self.events['mine-1']['attendees'] = ['the tech lead']
+            said = self.replan(*plan, clock='09:00')
+            self.assertIn(told, said)
+            self.nothing_written()
+            # It is not opened again for this plan.
+            self.assertNotIn('event "mine-1"', self.bookings(now=at('09:05')))
+
+    def test_an_event_the_po_made_repeat_is_left_to_the_po(self):
+        # The calendar gives each of its times under the one identifier: a change would be made to all of them.
+        for plan, told in (((LUNCH, moved(BUDGET, '15:00', '16:00'), BUFFER), 'only the PO moves it'), ((LUNCH, BUFFER), 'for you to cancel')):
+            self.day(BUDGET, LUNCH, BUFFER)
+            write_json(self.ws / 'state' / 'calendar.json', {'read_at': at('08:50'), **WEEK, 'absences': [], 'meetings': [
+                {**self.events['mine-1'], 'start': f'{day}T10:00:00+01:00', 'end': f'{day}T11:00:00+01:00'} for day in (NEXT, DAY)]})
+            self.assertNotIn('is now', self.bookings(now=at('08:55')))
+            self.assertIn(told, self.replan(*plan, clock='09:00'))
+            self.nothing_written()
+
+    def test_an_agent_that_sees_nobody_where_the_calendar_showed_people_asks_the_po(self):
+        self.day(BUDGET, LUNCH, BUFFER)
+        self.events['mine-1']['attendees'] = ['the tech lead']
+        self.read('08:50')
+        self.events['mine-1']['attendees'] = []
+        self.assertIn('is it the event I booked', self.replan(LUNCH, BUFFER, clock='09:00'))
+        self.nothing_written()
+
+    def test_what_is_handed_back_badly_records_nothing(self):
+        self.day(BUDGET, LUNCH, BUFFER)
+        self.bookings('found', 'budget-cut', TITLE, at('10:00'), at('11:00'), 0, refused=True)
+        self.plan(LUNCH, BUFFER, at='09:00')
+        self.bookings(now=at('09:00'))
+        for words in ((TITLE, '10:00', '11:00', 0), (TITLE, at('11:00'), at('10:00'), 0), (TITLE, at('10:00'), at('11:00'), 'nobody'), (TITLE, at('10:00'))):
+            self.assertIn('Nothing was recorded', self.bookings('found', 'budget-cut', *words, now=at('09:01'), refused=True))
+        # A time without its offset may be any clock's; at another offset, it is the same.
+        self.assertIn('with its offset', self.bookings('found', 'budget-cut', TITLE, f'{DAY}T10:00:00', f'{DAY}T11:00:00', 0, now=at('09:01'), refused=True))
+        self.assertIn('Delete these events', self.bookings('found', 'budget-cut', TITLE, f'{DAY}T09:00Z', f'{DAY}T10:00:00.000Z', 0, now=at('09:02')))
+
+
+class AfterARestoreTests(ReplanTestCase, RestoreCase):
+    """The workspace goes back, and the calendar does not: the list of what the agent booked may be older than what is there."""
+
+    def setUp(self):
+        RestoreCase.setUp(self)
+        self.ws, self.events, self.done, self.number = self.workspace, {MEETING['id']: dict(MEETING)}, [], 0
+        self.connect(writes=True)
+        self.read('08:00')
+        self.plan(BUDGET, LUNCH, REPLY, BUFFER)
+        self.follow(self.bookings())
+
+    def test_nothing_is_written_until_a_new_plan_is_agreed_and_the_po_is_told_where_the_two_differ(self):
+        copy = self.backup(now=at('08:40'))
+        self.replan(LUNCH, moved(BUDGET, '15:00', '16:00'), block('security', '16:00', '17:00', 'Questions for the security review'), BUFFER, clock='09:00')
+        left, done = json.loads(json.dumps(self.events)), list(self.done)
+        said, _ = self.restore(copy, now=at('10:00'))
+        self.assertIn('Nothing in the calendar was changed', said)
+
+        self.assertIn('Read the calendar again', self.follow(self.bookings(now=at('10:01')), '10:01'))
+        self.read('10:05')
+        said = self.follow(self.bookings(now=at('10:06')), '10:06')
+
+        for told in (f'"{TITLE}": 10:00 to 11:00 in the plan, 15:00 to 16:00 in the calendar', f'"{ANSWER}" 14:00 to 14:30: in the plan, not in the calendar',
+                     '"Questions for the security review" 16:00 to 17:00: in the calendar, not in the plan', 'offer a re-plan'):
+            self.assertIn(told, said)
+        self.assertNotIn('the plan follows', po(self.ws, 'morning', '-Now', at('10:07')).stdout)
+        # The new plan does not know of the session booked since the backup: that one is left alone.
+        said = self.replan(LUNCH, moved(BUDGET, '15:00', '16:00'), BUFFER, clock='10:30')
+        self.assertIn('Nothing is left to book', said)
+        self.assertEqual((left, done), (self.events, self.done))
+
+    def test_a_plan_agreed_but_not_carried_out_when_the_backup_was_made_is_not_carried_out_once_it_comes_back(self):
+        later = LUNCH, moved(BUDGET, '15:00', '16:00'), block('security', '16:00', '17:00', 'Questions for the security review'), BUFFER
+        self.plan(*later, at='09:00')
+        copy = self.backup(now=at('09:00'))
+        for carried_out in (False, True):
+            if carried_out:
+                self.read('10:10')
+                self.replan(*later, clock='10:20')
+            left = json.loads(json.dumps(self.events))
+            hour = '11' if carried_out else '10'
+            self.restore(copy, now=at(f'{hour}:00'))
+            self.read(f'{hour}:01')
+            said = self.follow(self.bookings(now=at(f'{hour}:02')), f'{hour}:02')
+            self.assertEqual(left, self.events)
+            (self.assertNotIn if carried_out else self.assertIn)(f'"{ANSWER}" 14:00 to 14:30: in the calendar, not in the plan', said)
+
+
+class CreatedAtAnotherHourTests(ReplanTestCase):
+    def test_an_event_created_at_the_wrong_hour_is_opened_and_moved_to_the_right_one(self):
+        self.day(BUDGET, LUNCH, BUFFER, REPLY)
+        self.plan(BUDGET, LUNCH, BUFFER, REPLY, block('late', '16:00', '17:00', 'Read the audit'), at='08:35')
+        self.assertIn('their offset included', self.bookings(now=at('08:36')))
+        self.events['z'] = {**event('z', 'Read the audit', '16:00', '17:00', 'Z'), 'attendees': []}
+        self.assertIn('with its offset', self.bookings('booked', 'late', 'z', f'{DAY}T16:00:00', now=at('08:37'), refused=True))
+        said = self.bookings('booked', 'late', 'z', f'{DAY}T16:00:00+00:00', now=at('08:37'))
+        self.assertNotIn('Booked in your calendar', said)
+        self.assertIn('Nothing is left to book', self.follow(said, '08:38'))
+        self.assertEqual(('Read the audit', '16:00', '17:00'), self.held('z'))
+        self.assertEqual(at('16:00'), self.events['z']['start'])
+        self.assertEqual([('move', 'z')], self.done[2:])
+
+    def test_an_event_of_the_po_recorded_at_another_hour_is_asked_about_and_not_moved(self):
+        his = event('po-9', 'Dentist', '17:00', '18:00')
+        self.day(BUDGET, LUNCH, BUFFER, events=(his,), read=False)
+        self.bookings('session', 'Prepare the weekly', f'{NEXT}T14:00', f'{NEXT}T15:00', now=at('08:40'))
+        said = self.follow(self.bookings('booked', 'session-20260304-1400', 'po-9', his['start'], now=at('08:41')), '08:42')
+        self.assertIn('is it the event I booked for "Prepare the weekly"', said)
+        self.assertEqual(his, self.events['po-9'])
+
+
+class NoToolCanWriteTests(BookingsTestCase):
+    def test_a_calendar_no_tool_can_write_is_no_refusal_of_the_pos_and_one_connected_later_is_asked_about(self):
+        self.workspace(writes=None)
+        self.assertIn('run bookings cannot', self.bookings())
+        said = self.bookings('cannot')
+        self.assertIn('say nothing of it', said)
+        self.assertNotIn('does not want', said)
+        self.assertEqual(([], []), self.asked(said))
+        self.connect()
+        self.assertIn('Ask the PO this one question', self.bookings())
+        self.assertEqual(([], ['budget-cut', 'reply']), self.asked(self.bookings('yes')))

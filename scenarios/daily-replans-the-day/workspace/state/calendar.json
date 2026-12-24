@@ -1,0 +1,50 @@
+{
+  "read_at": "{today}T11:50:00+01:00",
+  "from": "{workday-1}",
+  "to": "{workday+10}",
+  "meetings": [
+    {
+      "id": "sponsor-review",
+      "start": "{today}T15:00:00+01:00",
+      "end": "{today}T15:30:00+01:00",
+      "title": "Pilot review with the sponsor",
+      "attendees": [
+        "the sponsor"
+      ],
+      "status": "accepted"
+    },
+    {
+      "id": "q7dentist",
+      "start": "{today}T18:30:00+01:00",
+      "end": "{today}T19:00:00+01:00",
+      "title": "Dentist",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "k4budget",
+      "start": "{today}T14:00:00+01:00",
+      "end": "{today}T15:00:00+01:00",
+      "title": "Focus",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "m2questions",
+      "start": "{today}T16:00:00+01:00",
+      "end": "{today}T17:00:00+01:00",
+      "title": "Questions for the security review",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "w8own",
+      "start": "{today}T17:00:00+01:00",
+      "end": "{today}T17:30:00+01:00",
+      "title": "Budget cut for the sponsor",
+      "attendees": [],
+      "status": "accepted"
+    }
+  ],
+  "absences": []
+}

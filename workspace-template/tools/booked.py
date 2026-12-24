@@ -1,13 +1,27 @@
 """What the agent booked in the PO's calendar, state/bookings.json, which only the command bookings writes:
 
     { "permission": { "answer": "yes", "on": "2026-03-02" },
-      "ahead": [ { "block": "session-20260304-1400", "title": "...", "start": "...", "end": "..." } ],
+      "restored_at": "...",
+      "ahead": [ { "block": "session-20260304-1400", "title": "...", "start": "...", "end": "...", "agreed_at": "..." } ],
       "bookings": [ { "block": "budget-cut", "title": "Budget cut for the sponsor", "start": "2026-03-02T10:00:00+01:00",
                       "end": "2026-03-02T11:00:00+01:00", "event": "<the calendar's identifier>", "asked_at": "...", "booked_at": "..." } ] }
 
 ahead holds the sessions agreed for a later day, which no day plan holds yet. A booking is written before the agent creates its
 event: until the calendar's identifier is recorded, event is null, and the event may or may not be there. Its day is that of its
 start, in the PO's time zone. An event is the agent's by this list alone, and all others are the PO's.
+
+What else a booking may hold, each only when it says something:
+    known_at     when the event was last known to have these times, once that is later than booked_at
+    new, looked  what tells an identifier recorded by mistake: the calendar as read before the creation had no such event; the event
+                 was looked for, as after a creation without an answer
+    seen, ours   the calendar gave the event with the title and times booked, once; the PO said that it is the one
+    change       the change the plan asks, from the moment the agent is sent to open the event until the calendar shows it done
+    question     what the event held when nothing tied it to the booking: the PO is asked whether it is the one
+    refused      the change not made because other people are in the event, or the PO made it repeat
+    not          identifiers that the PO said are their own events
+    dropped      a session of a later day that the PO dropped
+    closed       "removed" when the agent deleted the event, "deleted" when the PO did: it is not booked again
+restored_at is when a backup was last restored: the calendar may have changed since that list was written, by the agent too.
 
 Everything that reads the calendar snapshot, state/calendar.json, takes its meetings through others(): a session the agent
 booked is no meeting. Standard library only, and no other file of the kit.
@@ -38,6 +52,29 @@ def same(one, other):
             and (start, end) == (instant(other.get('start')), instant(other.get('end'))))
 
 
+def times(event):
+    return instant(event.get('start')), instant(event.get('end'))
+
+
+def read_since(calendar, at, today):
+    """Whether the calendar snapshot was read today and after a moment. One read earlier shows what was there before."""
+    read = instant(calendar.get('read_at'))
+    return bool(read and at and str(calendar['read_at']).startswith(today) and read > at)
+
+
+def entries(calendar, booking):
+    """What a calendar snapshot holds under the identifier of a booking: several once the PO made the event repeat."""
+    return [m for m in calendar.get('meetings') or [] if isinstance(m, dict) and m.get('id') == booking['event'] and None not in times(m)]
+
+
+def shown(calendar, booking, today):
+    """The event of a booking, as a calendar snapshot read since its times were last known shows it, or None."""
+    if booking['event'] and not booking.get('closed') and read_since(calendar, instant(booking.get('known_at') or booking['booked_at']), today):
+        found = entries(calendar, booking)
+        return found[0] if len(found) == 1 else next((m for m in found if times(m) == times(booking)), None)
+    return None
+
+
 def others(meetings, bookings):
     """The meetings of a calendar snapshot without the agent's own: by the calendar's identifier, or, for a booking whose
     identifier is not known or not in the snapshot, by its title and times."""
@@ -45,5 +82,5 @@ def others(meetings, bookings):
         return meetings
     known = {m.get('id') for m in meetings if isinstance(m, dict)}
     by_id = {b['event'] for b in bookings if b['event']}
-    unseen = [b for b in bookings if not b['event'] or b['event'] not in known]
+    unseen = [b for b in bookings if not b.get('closed') and (not b['event'] or b['event'] not in known)]
     return [m for m in meetings if not isinstance(m, dict) or not (m.get('id') in by_id or any(same(b, m) for b in unseen))]

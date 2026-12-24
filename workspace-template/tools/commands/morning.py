@@ -54,6 +54,7 @@ not read a source that is not off, every block says so: what that source holds m
 the register.
 
 It prints where the page is, then the heading of each block with its counts, one per line, then
+each session the agent booked that the PO moved in the calendar, which the day plan follows, then
 what the calendar changed since the day plan was agreed, the way out of a day that does not fit,
 each task to start today, each reminder and nudge to offer the PO, each steering pack to offer, and
 each open question with its age, for the daily review.
@@ -69,7 +70,7 @@ import traceback
 from commands.installquestions import told_of_the_copies
 from wiki_folders import files_of, is_copied_message
 from register import (NEWLINE, SPACE, TOOLS, WORKSPACE, as_written, assert_register_committed, backup_status, backup_waits_for, compare, differs,
-                      display_timestamp, each, field, git, holds, is_practice, matches, parse_day, piped, ps_format, ps_json, read_all_text, read_json,
+                      display_timestamp, each, field, git, holds, is_practice, load_command, matches, parse_day, piped, ps_format, ps_json, read_all_text, read_json,
                       read_timestamp, say, sort_object, stop, text_lines, text_of, trim, truthy, unique, workspace_moment, write_json)
 import meeting_context
 import notes
@@ -1069,6 +1070,8 @@ def run(r):
     # The stamp of the page names a committed register.
     assert_register_committed()
     language = ' '.join(r.arguments) if truthy(r.arguments) else text_of(field(field(r.settings, 'languages'), 'default'))
+    # The day plan follows an event the agent booked and the PO moved, before the page is drawn from it.
+    booked = load_command('bookings').for_the_page(r)
     morning = Morning(r, language)
     blocks = morning.blocks()
     far_date = views.format_date(morning.day, morning.say('far_date'), morning.culture)
@@ -1081,7 +1084,7 @@ def run(r):
     said = [f"Morning page written in '{language}': views\\morning.html"]
     for heading in re.finditer('<h2 id="h-[a-z]+">(.*?)</h2>', NEWLINE.join(blocks)):
         said.append(views.html_decode(trim(re.sub(f'{SPACE}+', ' ', re.sub('<[^>]+>', '', heading[1])))))
-    said += changes
+    said += booked + changes
     if morning.way_out:
         said.append(morning.way_out)
     said += [f"Start today: {format_value(field(task, 'title'))} [{text_of(field(task, 'id'))}]" for task in morning.start_today]

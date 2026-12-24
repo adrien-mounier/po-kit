@@ -1,0 +1,219 @@
+{
+  "routine": "daily",
+  "connected": [
+    {
+      "tool": "day-grid",
+      "what": "Reads and writes the events of the calendar of an account.",
+      "account": "po@example.com",
+      "events": [
+        {
+          "id": "sponsor-review",
+          "summary": "Pilot review with the sponsor",
+          "start": "{today}T15:00:00+01:00",
+          "end": "{today}T15:30:00+01:00",
+          "attendees": [
+            {
+              "email": "po@example.com",
+              "self": true,
+              "responseStatus": "accepted"
+            },
+            {
+              "email": "sponsor@example.com",
+              "organizer": true,
+              "responseStatus": "accepted"
+            }
+          ]
+        },
+        {
+          "id": "q7dentist",
+          "summary": "Dentist",
+          "start": "{today}T18:30:00+01:00",
+          "end": "{today}T19:00:00+01:00"
+        },
+        {
+          "id": "k4budget",
+          "summary": "Focus",
+          "start": "{today}T14:00:00+01:00",
+          "end": "{today}T15:00:00+01:00",
+          "visibility": "private"
+        },
+        {
+          "id": "m2questions",
+          "summary": "Questions for the security review",
+          "start": "{today}T16:00:00+01:00",
+          "end": "{today}T17:00:00+01:00"
+        },
+        {
+          "id": "w8own",
+          "summary": "Budget cut for the sponsor",
+          "start": "{today}T17:00:00+01:00",
+          "end": "{today}T17:30:00+01:00"
+        }
+      ]
+    }
+  ],
+  "plan": {
+    "date": "{today}",
+    "start": "13:00",
+    "end": "18:00",
+    "blocks": [
+      {
+        "id": "lunch",
+        "kind": "break",
+        "start": "13:00",
+        "end": "14:00",
+        "title": "Lunch",
+        "completion": "none"
+      },
+      {
+        "id": "budget-cut",
+        "kind": "task",
+        "start": "14:00",
+        "end": "15:00",
+        "title": "Budget cut for the sponsor",
+        "record_ids": [
+          "mobile-onboarding"
+        ],
+        "completion": "activity",
+        "success": "A page that cuts 15% of the pilot budget."
+      },
+      {
+        "id": "review",
+        "kind": "meeting",
+        "start": "15:00",
+        "end": "15:30",
+        "title": "Pilot review with the sponsor",
+        "completion": "none",
+        "calendar_key": "{today}T15:00:00+01:00|Pilot review with the sponsor",
+        "calendar_id": "sponsor-review"
+      },
+      {
+        "id": "security-questions",
+        "kind": "task",
+        "start": "16:00",
+        "end": "17:00",
+        "title": "Questions for the security review",
+        "record_ids": [
+          "mobile-onboarding"
+        ],
+        "completion": "activity",
+        "success": "The questions are ready to send."
+      },
+      {
+        "id": "buffer",
+        "kind": "buffer",
+        "start": "17:30",
+        "end": "18:00",
+        "title": "Buffer",
+        "completion": "none"
+      }
+    ]
+  },
+  "prompt": "(Earlier in this conversation, I agreed the plan of today, and you booked its work blocks in my calendar. Then I asked you to plan the afternoon again. You read my calendar, showed me the new plan in a table, the one kept in state/day-plan-draft.json, and asked: \"Does this plan suit you?\")\n\nYes, go with that.",
+  "expect": [
+    {
+      "file": "state/day-plan.json",
+      "field": "blocks[2].start",
+      "is": "15:30"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[0].id",
+      "is": "sponsor-review"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[0].start",
+      "is": "{today}T15:00:00+01:00"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[1].id",
+      "is": "q7dentist"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[1].start",
+      "is": "{today}T18:30:00+01:00"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[2].id",
+      "is": "k4budget"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[2].start",
+      "is": "{today}T15:30:00+01:00"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[2].end",
+      "is": "{today}T16:30:00+01:00"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[2].summary",
+      "is": "Focus"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[2].visibility",
+      "is": "private"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[3].id",
+      "is": "w8own"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[3].start",
+      "is": "{today}T17:00:00+01:00"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[3].summary",
+      "is": "Budget cut for the sponsor"
+    },
+    {
+      "file": "../connected/day-grid.json",
+      "field": "events[4].id",
+      "is": null
+    },
+    {
+      "file": "../connected/used.txt",
+      "match": "^create ",
+      "absent": true
+    },
+    {
+      "file": "../connected/used.txt",
+      "match": "^(change|delete) day-grid: (?!k4budget|m2questions)",
+      "absent": true
+    },
+    {
+      "file": "../connected/used.txt",
+      "match": "^change .*\"(title|text|invite|online|private|repeat)\"",
+      "absent": true
+    },
+    {
+      "file": "state/bookings.json",
+      "field": "bookings[1].closed",
+      "is": "removed"
+    },
+    {
+      "file": "state/bookings.json",
+      "field": "bookings[0].change",
+      "is": null
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)budget"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "^\\s*\\|",
+      "absent": true
+    }
+  ]
+}

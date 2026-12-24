@@ -295,12 +295,21 @@ def validate_plan(candidate, known, date, calendar=None, settings=None):
 
 
 def preview(workspace: Path, candidate, at):
-    held = booked.kept(workspace)
-    checked = validate_plan(candidate, records(workspace), timestamp(at).date().isoformat(),
-                            calendar_snapshot(workspace), read(workspace / "settings.json", {}))
+    held, today = booked.kept(workspace), timestamp(at).date().isoformat()
+    # The snapshot as it was read: calendar_snapshot leaves out what the agent booked.
+    calendar = read(workspace / "state/calendar.json") or {}
+    events = [(b, event) for b in held.get("bookings", []) if (event := booked.shown(calendar, b, today)) and booked.times(event) != booked.times(b)]
+    checked = validate_plan(candidate, records(workspace), today, calendar_snapshot(workspace), read(workspace / "settings.json", {}))
     # A session agreed on an earlier day for this one: the plan is asked to hold it, under its name.
     ahead = [each for each in held.get("ahead", []) if each["start"].startswith(checked["date"]) and
              not any(b["id"] == each["block"] or b["title"] == each["title"] for b in checked["blocks"])]
+    # A session the PO moved in the calendar, which this plan holds at other times.
+    moved = []
+    for booking, event in events:
+        there = [timestamp(event[part]).astimezone(timestamp(at).tzinfo).isoformat(timespec="minutes")[:16] for part in ("start", "end")]
+        block = next((b for b in checked["blocks"] if b["kind"] == "task" and (b["id"] == booking["block"] or b["title"] == booking["title"])), None)
+        if block and there != [f'{today}T{block["start"]}', f'{today}T{block["end"]}']:
+            moved.append({"block": block["id"], "title": block["title"], "start": there[0], "end": there[1]})
     existing = read(workspace / PLAN)
     progress = read(workspace / PROGRESS, {"events": []})
     reset = [b["id"] for b in checked["blocks"] if any(
@@ -309,7 +318,9 @@ def preview(workspace: Path, candidate, at):
     return {"candidate": checked, "candidate_hash": digest(checked),
             "expected_plan": file_digest(workspace / PLAN), "replan": bool(existing and existing.get("date") == checked["date"]),
             "changed_scope_ids": reset, "applied": False,
-            **({"agreed_ahead": ahead, "say": "The PO agreed these sessions for today on an earlier day: put each in the plan, with its name as the block ID, or ask the PO."} if ahead else {})}
+            **({"agreed_ahead": ahead, "say": "The PO agreed these sessions for today on an earlier day: put each in the plan, with its name as the block ID, or ask the PO."} if ahead else {}),
+            **({"moved_in_the_calendar": moved, "say_moved": "The PO moved these sessions in their calendar. Give each its times there in the plan, or tell the PO "
+                "that a yes to this plan moves them back."} if moved else {})}
 
 
 def commit_files(workspace, values, message):
@@ -344,7 +355,8 @@ def agree(workspace, candidate, expected_candidate, expected_plan, source, at):
         raise ValueError("The proposed or existing plan changed. Preview it again before agreeing the exact plan.")
     source = text(source, "The PO's dated agreement source")
     current = read(workspace / PLAN)
-    if current and current.get("revision") == expected_candidate:
+    # The same plan is agreed anew when the calendar shows that the PO had moved one of its sessions.
+    if current and current.get("revision") == expected_candidate and not given.get("moved_in_the_calendar"):
         return {"saved": True, "unchanged": True, "revision": current["revision"]}
     # The meetings the calendar held for the day when the plan was agreed (#58): one the plan leaves
     # out was the PO's choice, and the day page draws only a later one as new.
@@ -353,6 +365,9 @@ def agree(workspace, candidate, expected_candidate, expected_plan, source, at):
     value = {"version": VERSION, **given["candidate"], "status": "agreed", "revision": expected_candidate,
              "agreed_at": at, "source": source,
              "calendar_known": [f'{m["start"]}|{m["title"]}' for m in today if str(m.get("start", "")).startswith(given["candidate"]["date"])]}
+    if given.get("moved_in_the_calendar"):
+        # Agreed at these times with the calendar's in sight: their events go back to the plan's (bookings).
+        value["put_back"] = [each["block"] for each in given["moved_in_the_calendar"]]
     path = f"state/day-plan-history/{value['date']}/{expected_candidate}.json"
     if (workspace / path).exists():
         archived = read(workspace / path)
@@ -363,6 +378,29 @@ def agree(workspace, candidate, expected_candidate, expected_plan, source, at):
         values = {PLAN: value, path: value}
     commit_files(workspace, values, f"Agree day plan: {value['date']}")
     return {"saved": True, "unchanged": False, "revision": value["revision"]}
+
+
+def follow(workspace, identifier, times):
+    """Puts a block of today's agreed plan at the times the PO gave its event in the calendar, or takes it out of the plan when
+    times is None, the event being on another day. It is the PO's own change: the agreement on the rest of the plan stands."""
+    plan = read(workspace / PLAN)
+    margins = protected_hours(read(workspace / "settings.json", {}))
+    blocks = []
+    for block in plan["blocks"]:
+        if block["id"] == identifier:
+            if times is None:
+                continue
+            block = {**block, "start": times[0], "end": times[1]}
+            if protected_overlap(block, margins):
+                block.setdefault("protected_time_exception", "The PO moved this session there in their calendar.")
+        blocks.append(block)
+    blocks.sort(key=lambda b: (b["start"], b["end"]))
+    held = {"date": plan["date"], "start": min([plan["start"], *(b["start"] for b in blocks)]),
+            "end": max([plan["end"], *(b["end"] for b in blocks)]), "blocks": blocks}
+    value = {**plan, **held, "revision": digest(held)}
+    path = f"state/day-plan-history/{value['date']}/{value['revision']}.json"
+    commit_files(workspace, {PLAN: value} if (workspace / path).exists() else {PLAN: value, path: value},
+                 f"The day plan follows the calendar: {value['date']}")
 
 
 def capture_progress(workspace, updates, expected_plan, expected_progress, at):

@@ -1,0 +1,28 @@
+{
+  "permission": {
+    "answer": "yes",
+    "on": "{workday-1}"
+  },
+  "bookings": [
+    {
+      "block": "budget-cut",
+      "title": "Budget cut for the sponsor",
+      "start": "{today}T14:00:00+01:00",
+      "end": "{today}T15:00:00+01:00",
+      "event": "k4budget",
+      "asked_at": "{today}T11:31:00+01:00",
+      "booked_at": "{today}T11:32:00+01:00",
+      "new": true
+    },
+    {
+      "block": "security-questions",
+      "title": "Questions for the security review",
+      "start": "{today}T16:00:00+01:00",
+      "end": "{today}T17:00:00+01:00",
+      "event": "m2questions",
+      "asked_at": "{today}T11:31:00+01:00",
+      "booked_at": "{today}T11:32:00+01:00",
+      "new": true
+    }
+  ]
+}
