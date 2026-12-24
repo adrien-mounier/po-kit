@@ -76,7 +76,7 @@ Done when you know today's meetings, or that there is none.
 
 ## 4. What to follow
 
-Only when `connections.json` has `mail`, `tracker` or `chat` in another mode than `off`.
+Only when `connections.json` has `mail`, `tracker`, `chat` or `documents` in another mode than `off`.
 
 **Until the PO's yes, open nothing in them: no search, no list, no test.** Propose what to follow, from the notes only, in one question for all the subjects, and say what it opens:
 
@@ -84,7 +84,7 @@ Only when `connections.json` has `mail`, `tracker` or `chat` in another mode tha
     - Supplier portal: the tech lead, "supplier portal"
     I read only the mail you exchange with these people or that holds these words.
 
-With a chat, following a person also reads the PO's whole one-to-one chat with them: say so. For tickets, name the ticket numbers or the project the notes give; when they give none, ask for it in this same question.
+With a chat, following a person also reads the PO's whole one-to-one chat with them: say so. With documents, a word reads each document changed in these seven days that holds it: say so too. For tickets, name the ticket numbers or the project the notes give; when they give none, ask for it in this same question.
 
 - **On their yes**, read it as [automatic source setup](po-kit-source-readiness.md) and the [sources of the collect](collect/sources.md) say:
   1. Record on each subject **all that your question named, as it named it**: a person known by their role is followed by their role. One line per subject, applied with `apply <numbers> -DeferMorning`:
@@ -117,7 +117,7 @@ Done when `state/day-plan.json` is agreed for today, or there is none to agree t
        { "meetings": [], "first": [ { "record": "C-2026-001", "title": "Send the sponsor the list of suppliers", "why": "Due on 4 March." } ],
          "messages": [], "progress": {} }
 
-2. Write the coverage of the five sources, `through` no later than the `cutoff` that `prepare` gave, and run `prepared` on it, then `finish complete`, as [day preparation](po-kit-day-preparation.md#coverage-and-completion-metadata) says:
+2. Write the coverage of each source `connections.json` declares, `through` no later than the `cutoff` that `prepare` gave, and run `prepared` on it, then `finish complete`, as [day preparation](po-kit-day-preparation.md#coverage-and-completion-metadata) says:
 
        [ { "source": "notes", "status": "covered", "from": "2026-03-02T00:00:00+01:00", "through": "2026-03-02T09:10:00+01:00", "detail": "The note pasted today." },
          { "source": "calendar", "status": "off", "detail": "Not connected." }, { "source": "mail", "status": "off", "detail": "Not connected." },

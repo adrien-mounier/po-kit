@@ -383,7 +383,7 @@ def run(r):
     for message, path, _ in planned:
         if not path:
             print(f"Not kept again: {text_of(field(message, 'where'))}, as the PO had it forgotten. Write nothing of it in the wiki.")
-    for told in copies.remarks_told(r, planned):
+    for told in [*copies.remarks_told(r, planned), *copies.parts_told(planned)]:
         print(told)
     filed = [*collect.raw_sources_filed(r), *r.copied]
     if filed:

@@ -11,6 +11,7 @@ deferred, with no receipt.
 import os
 
 from register import assign, differs, field, given_path, hashtable_key, holds, piped, ps_json, read_json, stop, text_of, trim, truthy
+from source_readiness import COLLECTED
 import collect
 import views
 
@@ -32,8 +33,8 @@ def run(r):
         scope = field(batch, 'scope')
         # A scope is told apart as a key of a hashtable.
         key = hashtable_key(scope)
-        if not holds(['mail', 'chat', 'tracker'], field(batch, 'source'), True) or not truthy(scope) or key in seen:
-            stop('Provide each matched mail/chat/tracker scope exactly once.')
+        if not holds(list(COLLECTED), field(batch, 'source'), True) or not truthy(scope) or key in seen:
+            stop('Provide each matched scope of a source of the collect exactly once.')
         seen.append(key)
         try:
             ready = collect.ready_scope(r, field(batch, 'source'), scope)
@@ -48,8 +49,7 @@ def run(r):
         inputs.append((batch, read_json(given_path(os.path.dirname(path), text_of(field(batch, 'metadata'))))))
 
     cap = collect.per_source_cap(field(r.settings, 'per_source_cap'))
-    # Each group in the order the shell's hashtables gave their fields.
-    totals = {'chat': 0, 'mail': 0, 'tracker': 0}
+    totals = dict.fromkeys(COLLECTED, 0)
     results = []
     for batch, matched in inputs:
         source = text_of(field(batch, 'source'))

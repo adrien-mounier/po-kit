@@ -20,7 +20,7 @@ import uuid
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.dont_write_bytecode = True
 from operation_lock import follow_parent, operation_lock
-from source_readiness import Readiness, sources_of
+from source_readiness import COLLECTED, Readiness, sources_of
 from time_zone import po_time
 
 
@@ -227,7 +227,7 @@ class Review:
         # A scope the plan skips (a search never proven, or proven unsupported) was not read.
         skipped = {s["source"] for s in Readiness(self.workspace, state["preparation_cutoff"]).plan()["scopes"]
                    if s["status"] == "skipped" and set(s["subjects"]) & set(state["scope"])}
-        # Mail, chat or the tracker is read once a collect of it was applied after the previous preparation's
+        # A source of the collect is read once a collect of it was applied after the previous preparation's
         # cutoff or, before a first preparation, on this preparation's day, as a morning's collect is; its
         # coverage then runs no later than that collect's cutoff, the latest when several count.
         previous = state.get("previous_preparation_cutoff")
@@ -250,7 +250,7 @@ class Review:
             if c["status"] in ("covered", "partial") and not (c.get("from") and c.get("through")):
                 raise ValueError(f"{c['source']} is {c['status']}: give the from and the through of what was read, two times with their offset, "
                                  f"no later than {state['preparation_cutoff']}.")
-            if c["status"] in ("covered", "partial") and c["source"] in ("mail", "chat", "tracker"):
+            if c["status"] in ("covered", "partial") and c["source"] in COLLECTED:
                 if c["source"] not in collected:
                     raise ValueError(f"{c['source']} was not collected {'since the previous review' if previous else 'today'}: "
                                      f"run the collect for {c['source']} now, "

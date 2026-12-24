@@ -75,6 +75,7 @@ import meeting_context
 import notes
 import records
 from records import format_value
+from source_readiness import COLLECTED
 import views
 from views import html_encode as html, web_encode
 import workload
@@ -283,7 +284,7 @@ class Morning:
 
     def source_name(self, source):
         fr = self.language == 'fr'
-        return {'mail': 'Mail', 'chat': 'Chat', 'tracker': 'Tracker', 'notes': 'Notes' if fr else 'Inbox notes',
+        return {'mail': 'Mail', 'chat': 'Chat', 'tracker': 'Tracker', 'documents': 'Documents', 'notes': 'Notes' if fr else 'Inbox notes',
                 'calendar': 'Agenda' if fr else 'Calendar'}.get(source, source)
 
     def format_source_status(self, source, status):
@@ -365,7 +366,9 @@ class Morning:
             return ['<p class="sources">Source readiness: not prepared.</p>']
         out = []
         # The count of the set-up questions is the morning's own line, in the PO's language.
-        for source in ('mail', 'tracker', 'chat'):
+        for source in COLLECTED:
+            if source == 'documents' and field(self.r.connections, source) is None:
+                continue
             scopes = field(state, 'scopes')
             scopes = [scope for scope in scopes.values() if truthy(field(scope, 'active')) and matches(field(scope, 'source'), source, True)] \
                 if isinstance(scopes, dict) else []

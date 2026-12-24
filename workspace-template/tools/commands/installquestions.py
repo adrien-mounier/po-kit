@@ -31,6 +31,9 @@ PO who wants none. A workspace that never asked that question has its first look
 
 "older_notes_offered" is the day the offer to fill the wiki from the notes filed before it was given to the agent, which is
 once, at a daily review: only a workspace that filed notes before the wiki, and has some left to take in, gets it.
+
+"documents_offered" is the day the PO was offered to have the collect read the documents they had put among the tools read when they
+ask: once, at a daily review, or by the list of their tools, which "listed" records.
 """
 import json
 
@@ -53,7 +56,7 @@ QUESTIONS = {
 }
 # The working hours of the template, in every new workspace: nobody's answer.
 TEMPLATE_HOURS = [{'from': '09:00', 'to': '18:00'}]
-TOLD, OFFERED = 'backup_told', 'older_notes_offered'
+TOLD, OFFERED, DOCUMENTS = 'backup_told', 'older_notes_offered', 'documents_offered'
 MADE_BEFORE = {'tour': False, 'questions': {'backup': {'state': 'skipped', 'times': 1}}}
 
 
@@ -148,6 +151,17 @@ def offer_of_older_notes(r):
                      'questions: this command does not give it again.')
 
 
+def offer_of_documents(r, kept):
+    """The offer to have the documents read as the mail is, or None: only the agent can tell which tool holds them."""
+    tools = [tool for tool in (r.on_request_tools if isinstance(r.on_request_tools, list) else ()) if field(tool, 'tool')]
+    if not tools or DOCUMENTS in kept or field(r.connections, 'documents') or kept['questions'].get('tools', {}).get('state') == 'declined':
+        return None
+    listed = '; '.join(f"{text_of(field(tool, 'tool'))} ({text_of(field(tool, 'what'))})" for tool in tools)
+    return (f'The PO has these tools read when they ask: {listed}. When one holds their documents, offer once, among your questions of this review: shall I also read, '
+            'at each daily, the documents that changed and that hold a keyword of your subjects? On a yes, do as "Connect what the PO picks" of po-kit-connected-tools.md '
+            'says. Without one, it stays as it is. This command does not give this offer again.')
+
+
 def run(r):
     path = r.workspace / 'state' / 'install-questions.json'
     kept, tour = kept_state(r.workspace), in_tour(r.workspace)
@@ -167,6 +181,10 @@ def run(r):
         say('One at a time, each recorded once the PO has replied: installquestions answered, declined or skipped, then its name. '
             'skipped is the PO\'s word, never yours: while they have not replied, record nothing and let the question wait.' if due
             else 'No question of the installation is due now.')
+        if not tour and not is_practice() and (offer := offer_of_documents(r, kept)):
+            kept = {**kept, DOCUMENTS: r.today}
+            write_json(path, kept)
+            say(offer)
         if OFFERED not in kept and not tour and not is_practice() and (offer := offer_of_older_notes(r)):
             write_json(path, {**kept, OFFERED: r.today})
             say(offer)
@@ -186,6 +204,8 @@ def run(r):
     names = [name.strip() for name in r.arguments[1:] if name.strip()]
     if r.arguments[0] in ('listed', 'newtools') and names:
         found = new_tools(r, kept, names)
+        if r.arguments[0] == 'listed':
+            kept.setdefault(DOCUMENTS, r.today)
         write_json(path, kept)
         say('Recorded: these tools are not offered again. Say nothing of it to the PO.' if r.arguments[0] == 'listed' else
             f'Offer the PO, once: {"; ".join(found)}.' if found else 'No new tool: say nothing of them to the PO.')

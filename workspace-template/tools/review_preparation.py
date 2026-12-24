@@ -67,7 +67,7 @@ def prepare(helper, origin, selected, at, new, output, budget):
         "preparation_deadline": deadline.isoformat(),
         "remaining_budget_seconds": max(0, round(budget - elapsed, 3)),
         "external_reads_performed": False, "collection_settled": False,
-        "next": "Read the context. Batch the mail, chat and tracker reads of requests.json through this machine's connections, then selectbatch. Record actual coverage before closure.",
+        "next": "Read the context. Batch the reads of requests.json through this machine's connections, then selectbatch. Record actual coverage before closure.",
     }
     if helper.tour():
         summary["tour"] = True

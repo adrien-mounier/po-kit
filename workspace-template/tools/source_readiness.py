@@ -13,9 +13,12 @@ import sys
 import uuid
 
 
+# The sources a collect reads by the watch lists. A workspace whose connections do not name the documents has them off, and is told nothing of it.
+COLLECTED = ("mail", "tracker", "chat", "documents")
+# The fields of a watch list, each with the sources it is searched in. A person searches no document: it would open all of their work.
 FIELDS = {
     "people": (("mail", "mail_person"), ("chat", "chat_person")),
-    "keywords": (("mail", "mail_keyword"), ("chat", "chat_keyword")),
+    "keywords": (("mail", "mail_keyword"), ("chat", "chat_keyword"), ("documents", "document_keyword")),
     "tracker_projects": (("tracker", "tracker_project"),),
     "tracker_tickets": (("tracker", "tracker_ticket"),),
     "tracker_queues": (("tracker", "tracker_queue"),),
@@ -208,8 +211,8 @@ class Readiness:
         if moment(proof["tested_at"]) > moment(self.now):
             raise ValueError("Capability evidence is in the future.")
         if proof["status"] == "supported" and (proof.get("bounded") is not True or
-                (capability == "chat_keyword" and proof.get("matched_only") is not True)):
-            raise ValueError("A supported search must be bounded; chat keyword search must expose matched messages only.")
+                (capability in ("chat_keyword", "document_keyword") and proof.get("matched_only") is not True)):
+            raise ValueError("A supported search must be bounded; a keyword search of the chat or of the documents must show what matches only (matched_only).")
         connection["capabilities"][capability] = proof
         self.save()
         return self.plan()

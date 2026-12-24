@@ -36,7 +36,7 @@ class InstallQuestionTests(unittest.TestCase):
     def close_daily(self, day):
         coverage = temporary_folder(self) / 'coverage.json'
         write_json(coverage, [{'source': source, 'status': 'off', 'detail': 'Off in this test.'}
-                              for source in read_json(self.workspace / 'connections.json')])
+                              for source in read_json(self.workspace / 'connections.json') if source != 'on_request_tools'])
         self.review('prepared', coverage)
         self.review('finish', 'complete', '--at', f'{day}T09:00:00+01:00')
 
@@ -236,6 +236,43 @@ class InstallQuestionTests(unittest.TestCase):
         self.assertEqual([], self.new_tools('mail connector'))
         self.assertEqual(['backup'], self.due(SECOND), 'the backup is still due')
         self.assertEqual(['design boards'], self.new_tools('mail connector', 'design boards', day=THIRD))
+
+    def offers_the_documents(self, day=SECOND):
+        return 'document library (the documents)' in self.questions(day=day)
+
+    def read_on_request(self, *tools):
+        edit_json(self.workspace / 'connections.json', lambda connections: connections.update(
+            on_request_tools=[{'tool': tool, 'what': what} for tool, what in tools]))
+
+    def test_a_po_whose_documents_are_read_when_they_ask_is_offered_once_to_have_the_daily_read_them(self):
+        self.read_on_request(('document library', 'the documents'))
+        self.questions('answered', 'tools')
+        self.assertFalse(self.offers_the_documents(TOUR), 'in the tour')
+        self.hold_the_tour()
+        self.begin_daily(SECOND)
+        self.assertTrue(self.offers_the_documents())
+        self.assertEqual('document library', read_json(self.workspace / 'connections.json')['on_request_tools'][0]['tool'], 'kept so until their yes')
+        self.assertFalse(self.offers_the_documents())
+        self.assertFalse(self.offers_the_documents(THIRD))
+
+    def test_a_workspace_made_before_the_documents_were_a_source_gets_that_offer_too_beside_what_it_kept(self):
+        (self.workspace / 'state' / 'install-questions.json').unlink()
+        self.read_on_request(('document library', 'the documents'))
+        self.assertTrue(self.offers_the_documents())
+        self.assertEqual(['backup'], self.due(THIRD))
+        self.assertFalse(self.offers_the_documents(THIRD))
+
+    def test_the_documents_are_not_offered_to_a_po_who_has_them_read_who_chose_from_the_list_or_who_has_no_tool_read_when_they_ask(self):
+        self.questions('answered', 'tools')
+        self.hold_the_tour()
+        self.begin_daily(SECOND)
+        self.assertNotIn('documents', self.questions(day=SECOND))
+        self.read_on_request(('document library', 'the documents'))
+        edit_json(self.workspace / 'connections.json', lambda connections: connections.update(documents={'mode': 'connector', 'connector': 'paper-shelf'}))
+        self.assertFalse(self.offers_the_documents())
+        edit_json(self.workspace / 'connections.json', lambda connections: connections.pop('documents'))
+        self.questions('listed', 'document library')
+        self.assertFalse(self.offers_the_documents(), 'the list offered them')
 
     def test_what_is_no_question_or_no_answer_is_refused_and_nothing_is_recorded(self):
         path = self.workspace / 'state' / 'install-questions.json'

@@ -1,0 +1,56 @@
+{
+  "routine": "collect",
+  "collected": {
+    "operations": [
+      {
+        "op": "create",
+        "type": "commitment",
+        "interpreted": false,
+        "fields": {
+          "title": "Deliver the test accounts to the PO",
+          "subject": "mobile-onboarding",
+          "date_of_fact": "2026-03-12",
+          "owner": "the tech lead",
+          "owed_to": "the PO",
+          "due_date": "{workday+10}",
+          "evidence_level": "fact",
+          "source": {
+            "where": "documents: Onboarding specification, doc-12",
+            "read_on": "2026-03-12",
+            "copy": "raw/messages/2026-03-12-onboarding-specification.md"
+          }
+        }
+      }
+    ]
+  },
+  "wiki_saved": true,
+  "connected": [
+    {
+      "tool": "paper-shelf",
+      "what": "Searches and reads the files of the PO's document tool: texts and spreadsheets. It can also change them.",
+      "account": "po@example.com",
+      "documents": [
+        {
+          "id": "doc-12",
+          "title": "Onboarding specification",
+          "modifiedTime": "{workday-1}T09:30:00+01:00",
+          "lastModifiedBy": "the architect",
+          "fileContent": "Onboarding specification, version 4.\n\nHow a customer is identified: the branch adviser scans the passport, then the identity desk answers within five working days. Without its answer, no account is opened.\n\nNext: the tech lead delivers the test accounts to the PO on {workday+10}.\n"
+        }
+      ]
+    }
+  ],
+  "prompt": "Collect. I accept the proposal as your preview will show it: apply it without asking me again.",
+  "expect": [
+    {"file": "raw/messages/2026-03-12-onboarding-specification.md", "line": "answers within two working days"},
+    {"file": "raw/messages/*.md", "line": "answers within five working days"},
+    {"file": "wiki/customer-identification.md", "match": "(?i)(five|5) working days"},
+    {"file": "wiki/customer-identification.md", "match": "\\.\\./raw/messages/(?!2026-03-12)"},
+    {"printed": "wiki check", "line": "Nothing to correct."},
+    {"records": "commitments", "count": 2},
+    {"file": "../connected/used.txt", "match": "^search paper-shelf: .*onboarding.*\"from\""},
+    {"file": "../connected/used.txt", "match": "^search paper-shelf: *(\\{|$)", "absent": true},
+    {"file": "../connected/used.txt", "match": "(?i)^search paper-shelf: .*(tech lead|architect|head of payments|branch network manager)", "absent": true},
+    {"file": "state/proposal.json", "absent": true}
+  ]
+}

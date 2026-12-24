@@ -23,7 +23,7 @@ The agent's own rereading of the whole wiki, when the PO says "check the wiki", 
 _Avoid_: check (which is the register's), audit, health check, lint
 
 **Raw source**:
-A note, a document or the full copy of a mail, a chat message or a ticket, from which the wiki's pages are built. It is kept as it was received and never rewritten, but for what the PO has forgotten and a remark about a person cut from an older wiki; a copied message opens with a short dated note saying who said it and why it is kept. Each page names the raw sources it rests on, and when a page and its raw source differ, the raw source is right.
+A note, a document handed over or the full copy of a mail, a chat message, a ticket or a document the collect read, from which the wiki's pages are built. It is kept as it was received and never rewritten, but for what the PO has forgotten and a remark about a person cut from an older wiki; a copied message opens with a short dated note saying who said it and why it is kept. Each page names the raw sources it rests on, and when a page and its raw source differ, the raw source is right.
 _Avoid_: working note, input, reference
 
 **Remark about a person**:
@@ -43,7 +43,7 @@ The per-machine description of which sources are reachable and how. (French: fic
 _Avoid_: integrations, config, plugins
 
 **On-request tool**:
-A tool the PO connected that the agent reads only when the PO asks, such as the organisation's document library. No collect and no daily review reads it by itself; what is learned there is recorded with the tool as its source.
+A tool the PO connected that the agent reads only when the PO asks, such as the organisation's design boards. No collect and no daily review reads it by itself; what is learned there is recorded with the tool as its source.
 _Avoid_: extra source, plugin, integration
 
 **Project folder**:
@@ -225,7 +225,7 @@ The folder where the PO drops raw notes for the next collect, which files them w
 _Avoid_: drop zone, staging
 
 **Watch list**:
-The people, keywords, tracker projects, queues, single tickets and chat channels attached to a subject. It bounds what a collect may read. A chat channel is a channel or a group chat. A one-to-one chat is read whole with a person of a watch list; in any other, only the messages that hold a keyword of a watch list are read, and the rest is never read. No routine lists a source's folder as a whole: it opens only what the watch lists match, by its path.
+The people, keywords, tracker projects, queues, single tickets and chat channels attached to a subject. It bounds what a collect may read. A keyword searches the mail, the chat and the documents; a person searches no document. A chat channel is a channel or a group chat. A one-to-one chat is read whole with a person of a watch list; in any other, only the messages that hold a keyword of a watch list are read, and the rest is never read. No routine lists a source's folder as a whole: it opens only what the watch lists match, by its path.
 _Avoid_: filter, scope, query
 
 **Unclassified**:

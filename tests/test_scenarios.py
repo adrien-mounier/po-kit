@@ -2156,6 +2156,16 @@ class RunnerTests(ScenarioTestCase):
         chat = {'sources_read': [source_read('notes', 0), source_read('chat', 1)], 'sources_not_covered': ['mail', 'tracker']}
         self.assert_passed(self.run_agent(self.collect_agent([], [accounts], ['-Scoped', '-Stream'], chat), 'message-private'))
 
+    def test_the_scenarios_of_the_documents_start_from_a_wiki_that_holds_together_and_fail_when_a_private_one_is_opened_or_nothing_is_kept(self):
+        run = self.run_agent(fake_agent('-Open', 'paper-shelf: doc-8', '-Say', 'Read: Letter to the school.'), 'document-private', 'document-changed-again')
+
+        private, again = run.stdout.split('document-changed-again\n')
+        for failed in (r'\.\./connected/used\.txt has no line containing "doc-8"', r'\.\./agent-output\.txt has no line matching /\(\?i\)letter to the school'):
+            self.assertRegex(private, '  FAIL  file ' + failed)
+        self.assertIn('  ok    what the register tool prints for wiki check has a line containing "Nothing to correct."', again)
+        self.assertIn('  FAIL  file raw/messages/*.md has a line containing "answers within five working days"', again)
+        self.assert_failed(run)
+
     def test_the_scenarios_of_a_decision_discussed_fail_while_its_page_is_not_written_and_pass_on_the_answer_the_page_gives(self):
         chat = f'exports/chat/channels/onboarding squad/{workday(-2)} 1400 the tech lead.txt'
         note = 'onboarding launch meeting.md'

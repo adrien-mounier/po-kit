@@ -1,6 +1,6 @@
 ---
 name: collect
-description: Turn the notes of the PO's inbox, any text the PO pastes, and the mail, tracker tickets and chat messages within the watch lists into a proposal of commitments, decisions, risks, subject updates and measured values of benefits, shown to the PO before anything is recorded. Use when the PO says "collect", has dropped notes in the inbox, or pastes notes to record.
+description: Turn the notes of the PO's inbox, any text the PO pastes, and the mail, tracker tickets, chat messages and documents within the watch lists into a proposal of commitments, decisions, risks, subject updates and measured values of benefits, shown to the PO before anything is recorded. Use when the PO says "collect", has dropped notes in the inbox, or pastes notes to record.
 ---
 
 Before this routine, read [workspace resolution](../po-kit-workspace-resolution.md), resolve the declared PO workspace and read its local context. All paths below are relative to that workspace.
@@ -13,7 +13,7 @@ Before each collect, use [automatic source setup](../po-kit-source-readiness.md)
 
 Work in the PO's workspace, under its rules: read `AGENTS.md` there first when it is not already in your context. It says how to call the register tool.
 
-**Mail, the tracker and chat are read only as `sources.md` says, never listed.** No `ls`, `ls -R`, `find`, `tree`, `dir` or `Get-ChildItem` on `exports` or on any folder `connections.json` names, not even for a first look: to look around the workspace, list `register`, `state`, `views`, `inbox`, `wiki` and `raw` only.
+**Mail, the tracker, chat and documents are read only as `sources.md` says, never listed.** No `ls`, `ls -R`, `find`, `tree`, `dir` or `Get-ChildItem` on `exports` or on any folder `connections.json` names, not even for a first look: to look around the workspace, list `register`, `state`, `views`, `inbox`, `wiki` and `raw` only.
 
 **The collect writes nothing in a source.** The one exception of the workspace rules is the backlog routine's, never the collect's: create a ticket or edit its text, only after the PO's approval of that exact change, one at a time; never delete, close or move a ticket, never change another field. When a note asks for a change to a ticket, tell the PO the backlog routine can propose it.
 
@@ -34,7 +34,7 @@ Done when no proposal is pending.
    It prints the time of this collect, as `2026-03-02T08:30:00+01:00`. Its first ten characters are today's date.
 2. Text the PO pasted into the conversation becomes a note first. Save it as it stands, but for a remark that rule 4 of `AGENTS.md` leaves out, under its date, today when it gives none, and its subject, as `inbox/2026-03-02-supplier-meeting.md`, written as UTF-8 without a byte order mark. When `inbox/` already holds that name, end it with `-2`, then `-3`.
 3. The notes are the files directly in `inbox/`, but for a hidden one such as `.gitkeep`. Read each one whole. A folder `inbox/done/` holds notes processed before the wiki.
-4. `connections.json` declares the other sources, `mail`, `tracker` and `chat`. A source whose `mode` is `off` is not read: it is not covered. To read one in any other mode, first run the register tool's `readiness refresh`, in each collect and before any search. Then follow `sources.md`, in the folder of this routine, before you look into the source, and never list its folder: it gives you the mails, the tickets and the chat messages to treat as notes. `connections.json` may also declare `calendar`: it is no source of the collect, which neither reads it nor names it among the sources read or not covered.
+4. `connections.json` declares the other sources, `mail`, `tracker`, `chat` and, in some workspaces, `documents`. A source whose `mode` is `off` is not read: it is not covered. To read one in any other mode, first run the register tool's `readiness refresh`, in each collect and before any search. Then follow `sources.md`, in the folder of this routine, before you look into the source, and never list its folder: it gives you the mails, the tickets, the chat messages and the documents to treat as notes. `connections.json` may also declare `calendar`: it is no source of the collect, which neither reads it nor names it among the sources read or not covered.
 
 A file that is not plain text, as a PDF or a Word document, is a note like any other when you can read it by your own means: `notes_processed` names it, it is filed as it is, and what lasts in it goes into the wiki. One you cannot read is not processed: it stays in the inbox, and you tell the PO.
 
@@ -210,11 +210,11 @@ Write `state/proposal.json` as UTF-8 without a byte order mark:
 ```
 
 - `collected_at` is the time read from the clock.
-- `sources_read` holds one entry per source read, in the order of `connections.json`. For `notes`, `cutoff` is the time read from the clock and `items` the number of notes read, 0 included. For `mail`, `tracker` and `chat`, `sources.md` says what the entry holds.
-- `scope_reads` holds the unchanged `scope_read` receipts for scoped mail/tracker/chat watches. It does not advance a global cursor. Use the shared source setup plan and preserve incomplete/capped scopes.
+- `sources_read` holds one entry per source read, in the order of `connections.json`. For `notes`, `cutoff` is the time read from the clock and `items` the number of notes read, 0 included. For the others, `sources.md` says what the entry holds.
+- `scope_reads` holds the unchanged `scope_read` receipts for scoped watches. It does not advance a global cursor. Use the shared source setup plan and preserve incomplete/capped scopes.
 - `sources_not_covered` names every source of `connections.json` but the calendar that was not read, in the same order.
 - `notes_processed` holds the file name of every note read, without `inbox/`. When the proposal is applied, the register tool files them with the raw sources, as `raw/2026-03-02-call-with-the-product-analyst.md`, and has each `source` name that file.
-- `messages`, beside `operations`, names each mail, ticket and chat message that led to something, as step 4 of `sources.md` says: the register tool refuses a line that rests on one it does not name.
+- `messages`, beside `operations`, names each mail, ticket, chat message and document that led to something, as step 4 of `sources.md` says: the register tool refuses a line that rests on one it does not name.
 - `fields` of an update holds only the fields that change, each with its whole new value, and the update carries its own `source`.
 - The register tool sets the identifiers, the dates recorded and the history.
 

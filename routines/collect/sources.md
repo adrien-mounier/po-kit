@@ -1,4 +1,4 @@
-# Reading mail, the tracker and chat
+# Reading mail, the tracker, chat and documents
 
 For mail retrieval, follow [bounded mail retrieval](../po-kit-mail-retrieval.md) before selecting query locations or claiming coverage.
 
@@ -6,11 +6,11 @@ For chat, follow [discovery and incremental collection](../po-kit-chat-retrieval
 
 Start with [automatic source setup](../po-kit-source-readiness.md). It defines capability proofs, approved per-entry intervals, discovery suggestions and settlement. For scoped watches, its `select ... <scope-id>` and `scope_reads` replace the global compatibility selector below. Health verification alone never grants a search capability.
 
-How the collect reads the sources `mail`, `tracker` and `chat` of `connections.json`. You only read them: you send nothing, and you create, change or delete nothing in a source. The backlog routine reads the tracker this way too, to find a ticket the PO names: its key is the word searched.
+How the collect reads the sources `mail`, `tracker` and `chat` of `connections.json`. You only read them: you send nothing, and you create, change or delete nothing in a source. The backlog routine reads the tracker this way too, to find a ticket the PO names: its key is the word searched. `documents`, when `connections.json` declares it, goes through the same steps, as [Documents](#documents) below says.
 
 **The watch lists bound what you read.** A source holds far more than the PO's subjects: private mail, the tickets of other teams, private one-to-one chats. You search it, and you open only what the search returns: step 2. Never list the folder of a source or its subfolders (`ls -R exports`, `find exports`, `Get-ChildItem -Recurse exports`, `ls exports/chat/one-to-one`): their names alone tell what is private, as who the PO chats with one to one.
 
-Take `mail`, then `tracker`, then `chat`. A source that cannot be read never stops the collect: it is **not covered**, you tell the PO why, and you go on.
+Take `mail`, then `tracker`, then `chat`, then `documents`. A source that cannot be read never stops the collect: it is **not covered**, you tell the PO why, and you go on.
 
 ## 1. Open the source
 
@@ -81,3 +81,13 @@ The routine goes on with what you read as it does with a note, in the order read
 Each covered source contributes the `sources_read` object returned by `select`, including when it selected zero items. Its `items` counts the bodies treated as notes. Its cutoff is the last selected instant when capped, or this run's time when the batch is complete. Its `cursor_ids` names processed IDs at the cutoff; `apply` merges those IDs when consecutive batches share the same boundary. Keep native fractional seconds.
 
 An unavailable source has no entry in `sources_read`; list it in `sources_not_covered`. Do not advance its cutoff. A source must be either covered with an applied cursor, or explicitly not covered. Searching metadata is distinct from opening the selected bodies.
+
+## Documents
+
+The files of the PO's document tool, spreadsheets included, read through its connection. A document the PO hands over is a note, and one they ask you to open is read on request: neither is of this section. The steps above hold, with these differences:
+
+- **Only a keyword searches them**, one search for each keyword of the watch lists, among what changed since its scope's `query_from`. A person of a watch list searches none: it would open all of their work. Never ask for a folder or for the recent files: a document that no search returned is not opened, listed or named.
+- **Its version is its identifier with the time of its last change**: `"id": "<identifier>@<time>"`, and that time is its `when`. Its `where` is `documents: <title>, <identifier>`, as `documents: Pilot specification, 1x7Q`, in the matches, the records and `messages`, the same at each version.
+- **Read each one `select` returns to its end**, every part of it. When a copy under `raw/messages/` holds its identifier, an earlier version was read: only what differs from it is new. A change that matters to nothing leaves it out, as a message that led to nothing.
+- **In `messages`**, `said_by` is who last changed it, or `not given` when the connection does not say: they are not always who decided what it says. `said_on` is the day of that change, and `text` its whole text. One too long to write whole, or that the connection cuts, is kept by whole sections, those that led to something, word for word, with `"part": "sections 2 and 5 of 40"`: `apply` then has you tell the PO.
+- **One that matched and cannot be read is named to the PO**, in your answer and in `unclassified`: `{ "source": "documents: Pilot figures, 9k2M", "text": "This document could not be read." }`. It is searched again once it changes.

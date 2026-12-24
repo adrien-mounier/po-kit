@@ -1,4 +1,4 @@
-"""The messages kept whole among the raw sources: a mail, a chat message or a ticket that led to something is one file of
+"""The messages kept whole among the raw sources: a mail, a chat message, a ticket or a document that led to something is one file of
 raw/messages, a short note on top, then the text as received.
 
 The agent says which messages and what the note holds; this program copies the text, so that no word of it is written
@@ -14,6 +14,7 @@ A message holds:
                file of an exported folder is read there by this program, whatever text says
   answers      in a chat, the places of the messages it answers, the first one first
   attachments  what came with it, each with its link
+  part         for a long document kept in part, which part text holds: the note says so, and apply has the PO told
   cut          the passages left out, each by the words around it, never by what it holds: "after", those before it, and
                "until", those after it, or else the end of the line; "what" it is, when it is no password nor key. With
                "person", it is a remark about that person: it stays when the PO's rules keep such remarks
@@ -25,7 +26,7 @@ the header of its column, is cut whatever the agent says. A copy is thus the mes
 apply copies a message once a line that names it is recorded or, when it gives why, once its collect is settled; every
 line that names it then names the copy too, as "copy" in its source. One that led to nothing is not copied; preview and apply
 name to the agent those it read that nothing in the proposal names, or its list to sort alone. A message whose copy is there
-already is not copied again; one that reads otherwise since, as a ticket, gets a second copy, and the first stays. What
+already is not copied again; one that reads otherwise since, as a ticket or a document, gets a second copy, and the first stays. What
 the PO had taken out of a copy, by wiki forget, does not come back with the message.
 
 Standard library only.
@@ -38,6 +39,7 @@ import subprocess
 
 import wiki_folders as wiki
 from register import WORKSPACE, each, field, git, matches, message_folders, ps_format, read_all_text, text_of, trim, write_text
+from source_readiness import COLLECTED
 import records
 import views
 
@@ -47,7 +49,7 @@ TEXT, TEXTS = {'type': 'text'}, {'type': 'list', 'items': {'type': 'text'}}
 NEEDED = {'type': 'text', 'required': True}
 DEFINITION = {'type': 'object', 'fields': {
     'where': NEEDED, 'said_by': NEEDED, 'said_on': {'type': 'date', 'required': True}, 'about': NEEDED, 'why': TEXT, 'text': TEXT,
-    'answers': TEXTS, 'attachments': TEXTS,
+    'answers': TEXTS, 'attachments': TEXTS, 'part': TEXT,
     'cut': {'type': 'list', 'items': {'type': 'object', 'fields': {'after': NEEDED, 'until': TEXT, 'what': TEXT, 'person': TEXT}}}}}
 # What is said of a text of the agent that holds_secret refuses.
 A_SECRET = 'holds a password or an access key, which is kept nowhere: leave it out'
@@ -97,7 +99,7 @@ def waits():
 
 def message_at(r, where):
     """The source a place names, then the file it is in and the path of that file in the folder of the source, both None
-    through a connector. None when the place is that of no mail, chat message or ticket of the connections."""
+    through a connector. None when the place is that of no mail, chat message, ticket or document of the connections."""
     from commands.backup import folder_spellings, named_from, spellings, within
     path = named_from(WORKSPACE, where)
     if os.path.isfile(path):
@@ -105,7 +107,7 @@ def message_at(r, where):
             if within(spellings(path), folder_spellings(folder)):
                 return source, path, os.path.relpath(os.path.realpath(path), os.path.realpath(named_from(WORKSPACE, folder))).replace('\\', '/')
     source = where.partition(':')[0]
-    if ':' in where and source in ('mail', 'tracker', 'chat') and matches(field(field(r.connections, source), 'mode'), 'connector', True):
+    if ':' in where and source in COLLECTED and matches(field(field(r.connections, source), 'mode'), 'connector', True):
         return source, None, None
     return None
 
@@ -152,7 +154,7 @@ def received(r, message):
         else:
             given = text_of(field(message, 'text')).replace('\\', '/') if where == field(message, 'where') else ''
             if not found or not is_text_given(given) or not (WORKSPACE / given).is_file():
-                raise Refused(f"'{where}' is no file of a folder that connections.json names for the mail, the tracker or the chat; "
+                raise Refused(f"'{where}' is no file of a folder that connections.json names for a source of the collect; "
                               f"one read through a connector gives in 'text' the file of {RECEIVED} that holds its text, those it answers included")
             text = text_in(WORKSPACE / given)
         if not trim(text):
@@ -509,7 +511,7 @@ def write(r, message, path, text, led=()):
     """Writes one copy: the note, then the text. led names the records it led to."""
     words, why = words_of(r), trim(text_of(field(message, 'why')))
     note = {'said_by': field(message, 'said_by'), 'said_on': field(message, 'said_on'), 'original': field(message, 'where'),
-            'why': '; '.join([*led, *([why] if why else [])]), 'attachments': '; '.join(map(text_of, each(field(message, 'attachments'))))}
+            'why': '; '.join([*led, *([why] if why else [])]), 'attachments': '; '.join(map(text_of, each(field(message, 'attachments')))), 'part': trim(text_of(field(message, 'part')))}
     lines = [without_secrets(f"- {ps_format(field(words, name), ' '.join(text_of(value).split()))}", words) for name, value in note.items() if value]
     if wiki.remarks_kept():
         lines += [f'- {private_mark(words, person)}' for person in people_remarked(message)]
@@ -525,6 +527,12 @@ def remarks_told(r, planned):
         f'The list, the log and your line to the PO say "a note on {person}", and nothing of what it holds.' if kept else
         f'Left out of {path}: a remark about a person. Tell the PO that one was left out, and nothing of what it said; no page, record or question holds it.'
         for message, path, text in planned if text is not None for person in people_remarked(message)))
+
+
+def parts_told(planned):
+    """What the agent is to tell the PO of each message just copied in part."""
+    return [f'{path} holds only a part of the original: {part}. Tell the PO, with the name of the document.'
+            for message, path, text in planned if text is not None and (part := trim(text_of(field(message, 'part'))))]
 
 
 def forget_texts(messages):

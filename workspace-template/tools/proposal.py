@@ -46,6 +46,7 @@ import collect
 import copies
 import records
 from records import format_value
+from source_readiness import FIELDS
 import views
 
 
@@ -77,11 +78,6 @@ def check_subject(subject, line, operations):
     return [] if exists else [f"subject '{subject}' exists neither in the register nor earlier in this proposal (the subject that line N creates is named 'line N')"]
 
 
-# The fields of a watch list, each with the sources it is searched in.
-WATCH_SOURCES = {'people': ('mail', 'chat'), 'keywords': ('mail', 'chat'), 'chat_channels': ('chat',), 'tracker_projects': ('tracker',),
-                 'tracker_tickets': ('tracker',), 'tracker_queues': ('tracker',)}
-
-
 def watch_added(operation, operations):
     """The entries a line adds to the watch list of a subject, as "people: the tech lead": all those
     of a subject it creates, and those an update gives that the subject did not hold, in the register
@@ -95,7 +91,7 @@ def watch_added(operation, operations):
         had = (field(field(line_of(operations, named), 'fields'), 'watch_list') if named
                else field((records.find_record(text_of(field(operation, 'id'))) or {}).get('record'), 'watch_list'))
     added = []
-    for name in WATCH_SOURCES:
+    for name in FIELDS:
         for value in piped(field(given, name)):
             if trim(text_of(value)) and not holds(field(had, name), value, True):
                 added.append(f'{name}: {text_of(value)}')
@@ -389,7 +385,7 @@ def preview(r):
                 old = records.find_record(text_of(field(fields, 'supersedes'))) or {}
                 details.append(f"supersedes: {text_of(field(fields, 'supersedes'))} ({text_of(old.get('type'))}: {format_value(field(old.get('record'), 'title'))})")
             details.append(records.format_fields(without_copy(fields), ('title', 'subject', 'evidence_level', 'supersedes', 'page')))
-        # A line that adds to a watch list says so, and what following a person opens in chat.
+        # A line that adds to a watch list says so, and what following a person opens in chat, or a keyword in the documents.
         added = watch_added(operation, operations)
         if added:
             details.append(f"adds to the watch list, which waits for the PO even in apply plain: {', '.join(added)}")
@@ -397,6 +393,9 @@ def preview(r):
             chat = field(r.connections, 'chat')
             if truthy(people) and truthy(chat) and differs(field(chat, 'mode'), 'off', True):
                 details.append(f"reads in full the one-to-one chat of the PO with: {', '.join(people)}")
+            keywords, documents = [entry[10:] for entry in added if entry.startswith('keywords: ')], field(r.connections, 'documents')
+            if keywords and truthy(documents) and differs(field(documents, 'mode'), 'off', True):
+                details.append(f"reads each document, private ones included, that holds: {', '.join(keywords)}")
         cells = [str(number), text_of(field(operation, 'op')), text_of(type_name), format_value(field(fields, 'title')), format_value(field(fields, 'subject')),
                  format_value(field(fields, 'evidence_level')), 'yes' if truthy(field(operation, 'interpreted')) else 'no',
                  '; '.join(detail for detail in details if detail)]

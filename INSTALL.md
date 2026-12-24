@@ -49,7 +49,7 @@ Ask all of this in **one message**, each question on its own line, whole, in the
 4. Do you have notes to start with, shall we use an example, or do you have a backup to bring back? *For a backup: in which folder?*
 5. (optional) Your working hours and lunch break?
 6. (optional) Where should I keep a daily backup copy? It is not encrypted: whoever can open that folder can read it. *A folder that is already there.*
-7. (optional) Which of the tools connected to me may I read? *List them from their names and descriptions alone, and open none: recommended (calendar, mail, tickets, chat), useful when they ask (documents, designs, code hosting, meeting transcripts), not recommended (server logs, databases, infrastructure, anything personal). Leave the question out when no tool is connected.*
+7. (optional) Which of the tools connected to me may I read? *List them from their names and descriptions alone, and open none: recommended (calendar, mail, tickets, chat, documents), useful when they ask (designs, code hosting, meeting transcripts), not recommended (server logs, databases, infrastructure, anything personal). Leave the question out when no tool is connected.*
 
 Say that they can skip 5 to 7 in a word, that 1 and 3 are enough for the example, and 1, 2 and 4 for a backup. Say too that you may show them a confirmation to accept, for a command or for a file in your own skills folder: it is this install, and they can refuse any.
 

@@ -54,16 +54,16 @@ A request a colleague sends the PO, whatever it is about and in any source, beco
 The PO explains something once. What lasts of it (how things work, who decides what, what a term means, why something was decided) goes into the wiki, a set of linked pages. What moves (a status, a date, who owes what) goes into the register only.
 
 - **No page is offered for approval.** The agent writes the pages alone and gives the PO one line, as "Added to the wiki: the architects meet on Thursdays." A correction by the PO replaces the old statement on every page that holds it.
-- **What a page rests on is kept whole, as it was received**: the PO's own words, their notes, the documents they hand over, and each mail, chat message or ticket within the watch lists that led to something. **These messages are copied whole, colleagues' included**, so that the proof stays when the original is deleted. One that led to nothing is not copied. A password or an access key is cut out of a copy, and a note in brackets stands in its place. The copies are in the workspace, and in its backups (below).
+- **What a page rests on is kept whole, as it was received**: the PO's own words, their notes, the documents they hand over, and each mail, chat message, ticket or document within the watch lists that led to something. **These messages are copied whole, colleagues' included**, so that the proof stays when the original is deleted. One that led to nothing is not copied. A password or an access key is cut out of a copy, and a note in brackets stands in its place. The copies are in the workspace, and in its backups (below).
 - **The PO can take it back.** "Do not save" keeps a message, and what follows on its topic, out of everything. "Forget that" removes something from the pages and from what they rest on, once the PO said yes to exactly what goes; the workspace's history and the earlier backups still hold it, and the agent says so.
 
 ## What the agent may and may not do
 
-- **It reads; the PO acts.** Mail, chat and the calendar are read-only. Outside the workspace the agent writes only a mail draft, and in the tracker only a ticket's text that the PO approved (below).
+- **It reads; the PO acts.** Mail, chat, documents and the calendar are read-only. Outside the workspace the agent writes only a mail draft, and in the tracker only a ticket's text that the PO approved (below).
 - **The tracker: one change at a time, approved with a code.** The agent may create a ticket or reword its title, description or acceptance criteria. It shows the exact text with a 6-character approval code; the change is applied only when the PO gives that code back in a later message. The register tool refuses any close, delete, reopen, move, or change of status, assignee, estimate, sprint or priority. Without a tracker connection that may write, the PO pastes the text.
 - **No judgement of people.** Nothing about a person's performance or career is recorded, and the agent says when it left such a remark out. A PO who needs these notes can lift this for their wiki alone, by a line of their own rules that they read and accept first: they are then in the backups, and the agent shows them only when the PO asks about that person. A backlog alert is about the ticket, never about who works on it.
 - **Facts and guesses are kept apart.** What someone said is `reported`; what the agent reads into it is `hypothesis`. Every record keeps its source.
-- **Only the watch lists are read.** Each subject has a watch list: people, keywords, chat channels, tracker projects. The agent searches the sources for them and opens only what the search returns. It never lists a source's folder, since the names alone can be private. The calendar folder is the one exception: the morning routine may list it.
+- **Only the watch lists are read.** Each subject has a watch list: people, keywords, chat channels, tracker projects. The agent searches the sources for them and opens only what the search returns. A document is searched by the keywords alone, never by a person. It never lists a source's folder, since the names alone can be private. The calendar folder is the one exception: the morning routine may list it.
 - **Values of benefits are stated by a person**, with their source. The agent never measures or estimates one.
 
 ### The chat rule
@@ -92,13 +92,13 @@ The agent can only spot what it may already read: the PO's notes, what the PO sa
 
 `settings.json` bounds what a record may say and tunes the views: the organisation's gates and the PO's objectives (adapt both to your organisation: the governance checklist and the objectives evidence follow them), the clients your subjects serve, when you want to tell them apart, the kinds of task, working hours, the hours the day page shows, the "start soon" margin, the words that mark a steering committee or a refinement session in a meeting title, how stale a ticket may get, the sponsor and the languages. `timezone`, a time zone name as Windows writes it (`Romance Standard Time`) or by its usual name (`Europe/Paris`), puts every hour the views show in the PO's time zone, whatever offset a source gave. `project_folders`, empty by default, ties each of the PO's project folders to one subject: a session the agent starts in one writes to that subject only.
 
-`connections.json` says how each source (`notes`, `mail`, `tracker`, `chat`, `calendar`) is read on this machine:
+`connections.json` says how each source (`notes`, `mail`, `tracker`, `chat`, `calendar` and, once connected, `documents`) is read on this machine:
 
 - `{ "mode": "off" }`: not read;
 - `{ "mode": "folder", "folder": "exports/mail" }`: read from exported files;
 - `{ "mode": "connector", "connector": "<name>" }`: read through a connector the agent knows, read-only. `"drafts": true` on mail lets the agent leave the weekly synthesis as a draft; `"writes": true` on the tracker, set by the PO alone, lets it apply approved changes. The approval code is checked before any such write (`backlog ready`); only a real `true` counts.
 
-A tool of another kind, such as the organisation's document library, is no source: it goes in the list `on_request_tools`, as `{ "tool": "<name>", "what": "the organisation's documents" }`, and the agent reads it only when the PO asks. The agent finds and sorts the tools it is connected to by itself, from their names and descriptions, and fills in `connections.json` for those the PO picks.
+A tool of another kind, such as the organisation's designs, is no source: it goes in the list `on_request_tools`, as `{ "tool": "<name>", "what": "the organisation's designs" }`, and the agent reads it only when the PO asks. The agent finds and sorts the tools it is connected to by itself, from their names and descriptions, and fills in `connections.json` for those the PO picks.
 
 ## Install
 

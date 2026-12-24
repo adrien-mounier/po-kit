@@ -43,6 +43,7 @@ import apply_journal
 import wiki_folders as wiki
 from register import (NEWLINE, SPACE, WORKSPACE, assign, compare, differs, each, field, group_object, holds, is_iso_date, matches, piped, ps_json,
                       read_all_text, read_json, sort_object, stop, text_of, trim, truthy, unique, write_json)
+from source_readiness import COLLECTED
 import copies
 import records
 import views
@@ -472,8 +473,10 @@ def select_scope_batch(r, source, identifier, candidates):
 def select_collection_batch(r, source, candidates):
     """The batch of a source without scoped watches, from the cutoff of its last collect, or seven
     days back, and its receipt."""
-    if source not in ('mail', 'tracker', 'chat'):
-        stop('select takes mail, tracker or chat, and a JSON file of matched metadata.')
+    if source == 'documents':
+        stop('Documents are read by the keywords of the watch lists alone: give the scope-id that readiness refresh prints for one.')
+    if source not in COLLECTED:
+        stop(f"select takes {', '.join(COLLECTED[:-1])} or {COLLECTED[-1]}, and a JSON file of matched metadata.")
     # Once saved, the source set-up matches the connections before a source is read whole: a source
     # turned on since may have watch lists, to read scope by scope once the set-up is refreshed (#110).
     state = views.source_readiness()
