@@ -32,6 +32,7 @@ Every file is found by look_in, and saved by commit, which takes files by their 
 link, is neither read, nor saved, nor deleted.
 """
 import bisect
+from collections import Counter
 from datetime import date, timedelta
 import os
 from pathlib import Path
@@ -198,6 +199,27 @@ def files_of(folder):
 def key(text):
     """A path or a text, to be compared whatever its case, its slashes and the way its accents are stored."""
     return unicodedata.normalize('NFC', text).replace('\\', '/').casefold()
+
+
+def plain_name(text):
+    """The name of a raw source without the spaces and the signs that break a link."""
+    return re.sub(r'[\s#%()\[\]<>|`-]+', '-', text).strip('-_.')
+
+
+def names_taken(folder):
+    """The names no new raw source of a folder may take, by their key: each that a file saved there has, or had, for one that was
+    deleted is to be put back, or was taken back by the PO."""
+    return {key(name) for name in listed('log', '--format=', '--name-only', '--no-renames', '--diff-filter=A', '-z', 'HEAD', '--', f':(literal){folder}')
+            + listed('ls-files', '-z', '--', f':(literal){folder}')}
+
+
+def free_name(path, taken):
+    """The path of a new raw source, and takes it: the one given, or another with a number."""
+    (stem, extension), name, number = posixpath.splitext(path), path, 2
+    while key(name) in taken or os.path.lexists(WORKSPACE / name):
+        name, number = f'{stem}-{number}{extension}', number + 1
+    taken.add(key(name))
+    return name
 
 
 def is_copied_message(name):
@@ -393,6 +415,8 @@ class Files:
         self.by_path, self.by_last = {key(name): name for name in names}, {}
         for name in names:
             self.by_last.setdefault(key(posixpath.basename(name)), []).append(name)
+        # The last names read from their end, in order: those that end the same stand side by side.
+        self.endings = sorted(key(posixpath.basename(name))[::-1] for name in names)
 
     def leads(self, page, target, bracketed):
         """Whether a link of a page leads somewhere, then the file of the two folders it means, or None."""
@@ -412,11 +436,13 @@ class Files:
         # One written from the workspace leads nowhere, but says which file it means: one slip makes one fault.
         return False, next((self.by_path[key(name)] for name in named if key(name) in self.by_path), None)
 
-    def written_in(self, name, text):
-        """Whether a text, given by its key, holds the name of a file: its last name, or its path when another file has that name."""
+    def is_named(self, name, text):
+        """Whether a text, given by its key, names a file: by its path, or by its last name when no other file's ends the same,
+        as "call.md" ends "long call.md"."""
         last = key(posixpath.basename(name))
-        named = last if len(self.by_last[last]) == 1 else key(name)
-        return named in text and bool(re.search(rf'(?<![\w-]){re.escape(named)}(?![\w-])', text))
+        at = bisect.bisect_left(self.endings, last[::-1])
+        alone = sum(ending.startswith(last[::-1]) for ending in self.endings[at:at + 2]) < 2
+        return any(named in text and re.search(rf'(?<![\w-]){re.escape(named)}(?![\w-])', text) for named in [key(name)] + [last] * alone)
 
 
 def survey(since='HEAD'):
@@ -434,13 +460,16 @@ def survey(since='HEAD'):
         lost[name], meant[name] = [target for target, there, _ in led if not there], {file for _, _, file in led if file}
 
     def names(one, other):
-        return other in meant[one] or files.written_in(other, keys[one])
+        return other in meant[one] or files.is_named(other, keys[one])
 
     faults = [f'{name} is a link, which leads elsewhere: nothing behind it is read nor saved.' for look in looks for name in look.links]
     faults += [f'{name} {A_REPOSITORY}' for look in looks for name in look.repositories]
     faults += [f'{name} is not in UTF-8: write it again, whole and in UTF-8, with the same words.' for name in texts if (held := text_in(name)) and held[2] != 'utf-8']
     # The log tells what was, and is only added to: a page it links to may have been renamed since.
     faults += [f'{name} links to {target}, which is not there.' for name in texts if name != LOG for target in lost[name]]
+    faults += entries_lost(since)
+    if len(pages) > 2 and OVERVIEW not in texts:
+        faults.append(f'{OVERVIEW}, which holds the pages together, is not there: write it.')
     if pages and LIST not in texts:
         faults.append(f'{LIST}, the list of the pages, is not there.')
     elif pages:
@@ -461,13 +490,13 @@ def survey(since='HEAD'):
     named_by = list(keys.values())
     messages = [key(page_text(name)) for name in sources if name.casefold().endswith('.md')]
     halfway = [name for name in sources if not name.startswith(f'{OLDER}/') and not any(name in found for found in meant.values())
-               and not any(files.written_in(name, text) for text in (named_by if name.casefold().endswith('.md') else named_by + messages))]
+               and not any(files.is_named(name, text) for text in (named_by if name.casefold().endswith('.md') else named_by + messages))]
     faults += [f'{name} is named neither by a page nor by the log: an item left halfway. Finish it, or say in {LOG}, by its name, that nothing in it lasts.' for name in halfway]
 
     # The log may name a source that the pages lost: only an entry added since then says that this was meant.
     before, log_before = [key(unquote(text)) for text in pages_before(since).values()], key(unquote(text_before(LOG, since)))
     faults += [f'{name}: a page named it at the last save, and none does any more. Put back what it says, with its link, or say in {LOG}, by its name, that nothing in it lasts.'
-               for name in sources if name not in halfway and any(files.written_in(name, text) for text in before)
+               for name in sources if name not in halfway and any(files.is_named(name, text) for text in before)
                and not any(names(page, name) for page in pages)
                and keys.get(LOG, '').count(key(posixpath.basename(name))) <= log_before.count(key(posixpath.basename(name)))]
     faults += repeated_dates({name: text for name, text in texts.items() if name != LOG}, files)
@@ -610,6 +639,18 @@ def text_before(name, since):
     """The text of a file of the workspace as a commit holds it; nothing when it holds none."""
     held = decoded(data_before(name, since) or b'')
     return held[1].replace('\r\n', '\n') if held else ''
+
+
+def entries_lost(since):
+    """The entries that the log lost since a commit, in one line and the command that puts them back; none while the PO takes
+    something back, which goes from the log too."""
+    entries = lambda text: Counter(re.findall(r'(?m)^## .*?(?=[ \t\r]*$)', text))
+    lost = (entries(text_before(LOG, since)) - entries(page_text(LOG) if (WORKSPACE / LOG).exists() else '')).total()
+    if not lost or (WORKSPACE / REQUEST).exists():
+        return []
+    from commands.backup import quoted
+    return [f'{LOG} lost {lost} of its entries since the last save, and is only added to. Put it back, then add the new entries again, at its end:\n'
+            f'  git -C {quoted(WORKSPACE.as_posix())} checkout {git("rev-parse", "--short", since)[0]} -- {LOG}']
 
 
 def pages_before(since):

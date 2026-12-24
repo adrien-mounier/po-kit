@@ -307,8 +307,7 @@ def plan(r, messages):
     """Where each message is copied: the message, the path, and the text to write, None when its copy is there already. No
     path when the PO had its copy deleted."""
     held, gone = there_already(), forgotten() if messages else []
-    # One deleted since it was saved is to be put back: its name is not free.
-    taken = {wiki.key(name) for name in wiki.listed('ls-files', '-z', '--', wiki.MESSAGES)}
+    taken = wiki.names_taken(wiki.MESSAGES)
     planned = []
     for message in messages:
         text = without_cuts(message, received(r, message), words_of(r))
@@ -317,11 +316,7 @@ def plan(r, messages):
             planned.append((message, path if is_there(path) else None, None))
             continue
         about = re.sub(r'[\W_]+', '-', text_of(field(message, 'about')).lower())[:60].strip('-')
-        name, n = f"{wiki.MESSAGES}/{field(message, 'said_on')}-{about or 'message'}", 2
-        path = f'{name}.md'
-        while wiki.key(path) in taken or (WORKSPACE / path).exists():
-            path, n = f'{name}-{n}.md', n + 1
-        taken.add(wiki.key(path))
+        path = wiki.free_name(f"{wiki.MESSAGES}/{field(message, 'said_on')}-{about or 'message'}.md", taken)
         planned.append((message, path, text))
     return planned
 

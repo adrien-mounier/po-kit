@@ -36,6 +36,7 @@ leaves pending are a proposal that no longer holds a collect. To settle it:
 A command imports it after register: import collect. Standard library only.
 """
 import os
+import posixpath
 import re
 
 import apply_journal
@@ -180,8 +181,7 @@ def filed_name(note, today):
     dated = next((found for found in re.findall(r'(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)', stem) if is_iso_date(found) and found <= today), None)
     if dated:
         stem = stem.replace(dated, ' ', 1)
-    stem = re.sub(r'[\s#%()\[\]<>|`-]+', '-', stem).strip('-_.')
-    return '-'.join(part for part in (dated or today, stem) if part) + extension
+    return '-'.join(part for part in (dated or today, wiki.plain_name(stem)) if part) + extension
 
 
 def place_of_notes(r):
@@ -214,20 +214,13 @@ def save_collect(r):
     place = place_of_notes(r) if notes else ''
     done = os.path.join(WORKSPACE, *place.split('/'))
     os.makedirs(done, exist_ok=True)
-    # A raw source deleted since it was saved is to be put back: its name is not free.
-    saved = {wiki.key(name) for name in wiki.listed('ls-files', '-z', '--', 'raw')}
+    taken = wiki.names_taken(place) if notes else set()
     for at, note in enumerate(notes):
         # Sort-Object -Unique: a note listed twice, whatever the case, is filed once.
         if at and compare(note, notes[at - 1]) == 0:
             continue
         # A note already filed under the same name stays: the new one is filed beside it.
-        name = filed_name(note, r.today) if place == 'raw' else note
-        dot = name.rfind('.')
-        stem, extension = (name, '') if dot < 0 else (name[:dot], name[dot:] if dot < len(name) - 1 else '')
-        n = 2
-        while os.path.exists(os.path.join(done, name)) or wiki.key(f'{place}/{name}') in saved:
-            name = f'{stem}-{n}{extension}'
-            n += 1
+        name = posixpath.basename(wiki.free_name(f"{place}/{filed_name(note, r.today) if place == 'raw' else note}", taken))
         original = os.path.abspath(os.path.join(inbox, note))
         archived = os.path.abspath(os.path.join(done, name))
         scope = os.path.abspath(WORKSPACE).rstrip('\\') + os.sep

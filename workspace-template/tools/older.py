@@ -23,8 +23,8 @@ import re
 from urllib.parse import quote, unquote
 
 from commands.backup import exported_test
-from commands.wiki import (OLDER, Files, assert_folders, commit, decoded, files_of, how_to_put_back, is_hidden, key, links_of, listed, not_saved, page_text,
-                           remarks_kept, rewritten, text_in)
+from commands.wiki import (OLDER, Files, assert_folders, commit, decoded, files_of, how_to_put_back, is_hidden, key, links_of, names_taken, not_saved,
+                           page_text, plain_name, remarks_kept, rewritten, text_in)
 import copies
 from forget import notes_of_project_folders
 from machine import is_in, is_link, put_in_place, remove
@@ -77,14 +77,8 @@ def left_of(sources, today):
     linked = {files.leads(name, *found)[1] for name, text in pages.items() for found in links_of(text)}
     written = key(unquote('\n'.join(pages.values())))
 
-    def named(name):
-        """By its path, or by its last name when no other file's ends the same, as "call.md" ends "long call.md"."""
-        last = key(posixpath.basename(name))
-        ways = [key(name)] + [last] * (sum(len(alike) for other, alike in files.by_last.items() if other.endswith(last)) == 1)
-        return name in linked or any(way in written and re.search(rf'(?<![\w-]){re.escape(way)}(?![\w-])', written) for way in ways)
-
     readable = {name: same(text) for name, text in sources.items() if text and re.search(r'[^\W_]', text)}
-    taken = {name for name in readable if named(name)}
+    taken = {name for name in readable if name in linked or files.is_named(name, written)}
     known = {readable[name] for name in taken} | {same(text) for name in raw if not name.startswith(f'{OLDER}/') and (text := text_of(name))}
     left = {}
     for name in sorted(readable):
@@ -132,9 +126,9 @@ def copy_of(r, given):
              'ask the PO to move it out. Nothing was copied.')
     if changed := rewritten():
         stop('Nothing was copied.', *(f'- {line}' for line in changed), *how_to_put_back(), 'Then run wiki older again.')
-    name = f'{OLDER}/' + (re.sub(r'[\s#%()\[\]<>|`]+', '-', folder.name).strip('-_.') or 'wiki')
+    name = f'{OLDER}/' + (plain_name(folder.name) or 'wiki')
     texts, left_out = text_under(folder, exported_test(r.connections))
-    ever = {key(path) for path in listed('log', '--format=', '--name-only', '--diff-filter=A', '-z', 'HEAD', '--', f':(literal){name}')}
+    ever = names_taken(name)
     new, cut, words = {}, [], copies.words_of(r)
     for path, whole in texts.items():
         copy = WORKSPACE / name / path

@@ -197,7 +197,7 @@ class Search:
 
     def names_what_goes(self, text):
         text = key(unquote(text))
-        return any(spans is None and self.files.written_in(name, text) for name, spans in self.goes.items())
+        return any(spans is None and self.files.is_named(name, text) for name, spans in self.goes.items())
 
     def tells(self, text):
         return bool(self.said(text)) or self.names_what_goes(text)

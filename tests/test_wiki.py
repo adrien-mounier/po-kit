@@ -268,6 +268,44 @@ class WikiCheckTests(unittest.TestCase):
 
         self.assertEqual([], self.faults(workspace))
 
+    def test_a_wiki_of_three_pages_without_its_overview(self):
+        workspace = workspace_with_wiki(self)
+        os.rename(workspace / 'wiki' / 'overview.md', workspace / 'wiki' / 'access-compared.md')
+        listed = workspace / 'wiki' / 'index.md'
+        write_file(listed, listed.read_text(encoding='utf-8').replace('overview.md', 'access-compared.md'))
+        fault = 'wiki/overview.md, which holds the pages together, is not there: write it.'
+        self.assertIn(fault, self.faults(workspace))
+
+        (workspace / 'wiki' / 'access-compared.md').unlink()
+        self.assertNotIn(fault, self.faults(workspace))
+
+    def test_a_log_that_lost_entries_since_the_last_save_is_named_with_the_line_that_puts_it_back_but_not_while_a_forget_is_under_way(self):
+        workspace = workspace_with_wiki(self)
+        log = workspace / 'wiki' / 'log.md'
+        whole = log.read_text(encoding='utf-8')
+        cut = '# The log of the wiki\n\n## [2026-04-02] source | Badges\nChanged: supplier-access.md\n'
+        for command in ('check', 'save'):
+            with self.subTest(command):
+                write_file(log, cut)
+                said = succeeded(self, workspace, 'wiki', command).stdout
+                self.assertIn('- wiki/log.md lost 1 of its entries since the last save, and is only added to.', said)
+                git(workspace, *re.search(r'^  git -C .*? (checkout \w+ -- wiki/log\.md)$', said, re.M)[1].split())
+                self.assertEqual(whole, log.read_text(encoding='utf-8'))
+
+        write_file(workspace / 'state' / 'forget.json', '{}')
+        write_file(log, cut)
+        self.assertNotIn('lost 1', succeeded(self, workspace, 'wiki', 'check').stdout)
+
+    def test_a_raw_source_is_not_named_by_a_longer_name_that_ends_as_its_own(self):
+        workspace = workspace_with_wiki(self)
+        write_file(workspace / 'raw' / 'call.md', 'One.\n')
+        write_file(workspace / 'raw' / 'long call.md', 'Two.\n')
+        add(workspace / 'wiki' / 'log.md', '\n## [2026-04-02] source | Calls\nNothing that lasts: raw/long call.md\n')
+        self.assertTrue(any(fault.startswith('raw/call.md is named neither') for fault in self.faults(workspace)), self.faults(workspace))
+        self.assertFalse(any(fault.startswith('raw/long call.md') for fault in self.faults(workspace)))
+        add(workspace / 'wiki' / 'log.md', 'Nothing that lasts: raw/call.md\n')
+        self.assertEqual([], self.faults(workspace))
+
     def test_a_page_missing_from_the_list_and_a_page_no_other_links_to(self):
         workspace = workspace_with_wiki(self)
         write_file(workspace / 'wiki' / 'badges.md', page('Badges', f'Asked with the access ([mail](../raw/{MAIL})). See [this page](badges.md).'))
