@@ -14,11 +14,10 @@ from html.entities import name2codepoint
 import os
 import re
 import subprocess
-import unicodedata
 
 # get_labels is here for the modules that take the labels of a view.
-from register import (NEWLINE, WORKSPACE, display_timestamp, each, field, get_labels, git, holds, label_files, matches, piped, ps_format, read_json,
-                      read_timestamp, read_all_text, sort_object, text_of, trim, trim_end, truthy, unique, write_text)
+from register import (IDENTIFIER_LENGTH, NEWLINE, WORKSPACE, display_timestamp, each, field, get_labels, git, holds, label_files, matches, piped, plain_letters,
+                      ps_format, read_json, read_timestamp, read_all_text, sort_object, text_of, trim, trim_end, truthy, unique, write_text)
 import records
 import wiki_folders as wiki
 
@@ -179,20 +178,51 @@ def listed_clients(r):
 
 def naming_no_other(r, labels, client, lines):
     """The lines of a view, as they are; kept to one client, with other words in place of the name of any other, wherever it stands: a
-    title, an identifier, a next step, who cleared a subject, a gate, the mark. The PO may send that view to the client.
+    title, an identifier, a next step, who cleared a subject, a gate, the mark, and whatever its capitals and its accents. The PO may
+    send that view to the client.
     ponytail: a client is known by its name, not by a short form or a clue; a client named as a label of the view hides that label."""
     if not client:
         return lines
-    unaccented = lambda text: ''.join(c for c in unicodedata.normalize('NFD', text) if unicodedata.category(c) != 'Mn')
-    words = lambda name: re.findall(r'[^\W_]+', name)
-    same = lambda one, other: words(unaccented(one).casefold()) == words(unaccented(other).casefold())
-    names = {text_of(name) for name in [*listed_clients(r), *(name for subject in records.read_records_of('subject') for name in piped(field(subject, 'clients')))]}
-    # An identifier leaves the accents out.
-    names |= {*map(unaccented, names)}
-    # The longest name first: "North Bank" does not name a client called "North". A bar parts the cells of a table.
-    known = '|'.join(r'(?:[^\w|]|_)+'.join(map(re.escape, words(name))) for name in sorted(names, key=len, reverse=True) if words(name))
+    subjects = records.read_records_of('subject')
     other = text_of(field(field(labels, 'portfolio'), 'another_client'))
-    return [re.sub(rf'(?<![^\W_])(?:{known})(?![^\W_])', lambda found: found[0] if same(found[0], client) else other, line, flags=re.I) for line in lines]
+    # A name by its words, as a text writes them, and as an identifier does, where a letter outside a to z is a dash.
+    letters = lambda text: plain_letters(text).replace('\xdf', 'ss').lower()
+    words = lambda text: tuple(re.findall(r'[^\W_]+', letters(text)))
+    slug = lambda text: tuple(re.findall('[a-z0-9]+', plain_letters(text).lower()))
+    names = {text_of(name) for name in [*listed_clients(r), *(name for subject in subjects for name in piped(field(subject, 'clients')))]}
+    in_texts = {words(name) for name in names} - {()}
+    in_identifiers = in_texts | {slug(name) for name in names} - {()}
+    own = {words(client), slug(client)}
+
+    def without(text, known):
+        """The names are sought in the plain letters of the text, and taken out of the text as it is."""
+        # The place in the text of each plain letter.
+        at = [i for i, c in enumerate(text) for _ in letters(c)] + [len(text)]
+        # The longest name first: "North Bank" does not name a client called "North". A bar parts the cells of a table.
+        sought = '|'.join(r'(?:[^\w|]|_)+'.join(name) for name in sorted(known, key=lambda name: len(' '.join(name)), reverse=True)) or '(?!)'
+        parts, end = [], 0
+        for found in re.finditer(rf'(?<![^\W_])(?:{sought})(?![^\W_])', ''.join(map(letters, text))):
+            if words(found[0]) not in own:
+                parts += [text[end:at[found.start()]], other]
+                end = at[found.end()]
+        return ''.join(parts) + text[end:]
+
+    def without_in_identifier(identifier):
+        kept = without(identifier, in_identifiers)
+        # One cut at its longest may end with the beginning of a name: less the dash it was cut at, plus the number of a second one.
+        whole = re.fullmatch(rf'.{{{IDENTIFIER_LENGTH - 1},{IDENTIFIER_LENGTH}}}?(-\d+)?', identifier)
+        if whole:
+            number = whole[1] or ''
+            body = kept[:len(kept) - len(number)]
+            begins = lambda known, end: any('-'.join(name).startswith(end.lower()) for name in known)
+            for start in [0, *(dash.end() for dash in re.finditer('-', body))]:
+                if begins(in_identifiers, body[start:]) and not begins(own, body[start:]):
+                    return body[:start] + other + number
+        return kept
+
+    identifiers = '|'.join(re.escape(text_of(field(subject, 'id'))) for subject in subjects)
+    return [''.join(without_in_identifier(part) if i % 2 else without(part, in_texts) for i, part in enumerate(re.split(rf'(?<=\[)({identifiers})(?=\])', line)))
+            for line in lines]
 
 
 def format_mark(subject, yes, no, not_given):

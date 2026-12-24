@@ -2,7 +2,7 @@
 
     wiki save    saves raw/ and wiki/, and only them, then says what wiki check finds. A fault there never stops
                  the save; a raw source changed or deleted since it was saved does, and so does a page that gains
-                 a password or a remark the PO's rules leave out: nothing is saved.
+                 a password or a remark the PO's rules leave out, or a new raw source that holds a password: nothing is saved.
     wiki check   writes nothing, and says: the links that lead nowhere, the pages missing from the list, the pages
                  no other page links to, two pages whose names hold the same words, the pages without a raw source, the
                  raw sources that neither a page nor the log names, which are items left halfway, the
@@ -21,10 +21,10 @@ What the two folders hold, and what does not hold together, is in tools/wiki_fol
 """
 import copies
 from records import every_record
-from register import WORKSPACE, field, git, say, stop
+from register import WORKSPACE, field, get_labels, git, ps_format, say, stop
 from wiki_folders import (A_REPOSITORY, FOLDERS, RULES, assert_folders, commit, give_folders, how_to_put_back, look_in, mark_of_a_cut, marks,
-                          not_saved, on_these, page_of, page_text, pages_there, remarks_kept, report, rewritten, starting_files, text_before, waiting,
-                          weekly_check)
+                          not_saved, on_these, page_of, page_text, pages_there, remarks_kept, report, rewritten, starting_files, text_before, text_in,
+                          waiting, weekly_check)
 
 
 def remarks_added(names):
@@ -37,14 +37,22 @@ def remarks_added(names):
 
 
 def secrets_added(names):
-    """The pages among these files that gained a password or an access key since the last save, but for one that moved from a page to another."""
+    """Each password or access key that a page among these files gained since the last save, but for one that moved from a page to
+    another: the page, and the words before it."""
     names = [name for name in names if name.casefold().endswith('.md')]
     before = {name: copies.secrets_in(text_before(name, 'HEAD')) for name in names}
     now = {name: copies.secrets_in(page_text(name)) for name in names if (WORKSPACE / name).is_file()}
 
     def pages_with(secret, held):
         return sum(secret in secrets for secrets in held.values())
-    return [name for name in now if any(pages_with(secret, now) > pages_with(secret, before) for secret in now[name] - before[name])]
+    return [(name, words) for name in now for secret in sorted(now[name] - before[name], key=page_text(name).find)
+            if pages_with(secret, now) > pages_with(secret, before) for words in copies.words_before(page_text(name), secret)]
+
+
+def secrets_in_new(sources):
+    """The same for the raw sources not saved yet. One saved already stays as it is."""
+    texts = {name: held[1] for name, happened in sources.items() if happened == 'A' and (held := text_in(name))}
+    return [(name, words) for name, text in texts.items() for secret in sorted(copies.secrets_in(text), key=text.find) for words in copies.words_before(text, secret)]
 
 
 def save(settings):
@@ -69,9 +77,11 @@ def save(settings):
     if marked:
         stop(f"Nothing was saved. The PO's rules do not keep remarks about a person's performance or career, and there is a new one in {', '.join(marked)}. "
              f'Take it out of the page and, when its raw source is not saved yet, put there {mark_of_a_cut(settings)} in its place, then run wiki save again.')
-    if secret := secrets_added(changed['wiki']):
-        stop(f'Nothing was saved. A password or an access key is kept nowhere, and there is a new one in {", ".join(secret)}. '
-             'Take it out of the page, and out of its raw source when that is not saved yet, then run wiki save again.')
+    if secrets := secrets_added(changed['wiki']) + secrets_in_new(changed['raw']):
+        words = field(get_labels(field(field(settings, 'languages'), 'default')), 'copied_message')
+        stop('Nothing was saved. A password or an access key is kept nowhere, and there is one at each of these places:',
+             *(f'- {name}, after "{before}"' for name, before in secrets),
+             f'Put {ps_format(field(words, "cut"), field(words, "secret"))} in place of each, in the page and in a raw source not saved yet, then run wiki save again.')
     cut = [name for name, happened in changed['raw'].items() if happened == 'M']  # rewritten lets no other change pass.
     sources, pages = map(len, changed.values())
     commit(f'Save the wiki: {sources} raw source(s), {pages} file(s) of the wiki', [name for names in changed.values() for name in names])

@@ -18,10 +18,9 @@ import os
 import re
 import subprocess
 import sys
-import unicodedata
 
-from register import (SPACE, WORKSPACE, Stop, assert_register_committed, assign, committer_known, field, git, holds, matches, piped, ps_number,
-                      read_json, stop, text_lines, text_of, truthy, write_host, write_json)
+from register import (IDENTIFIER_LENGTH, SPACE, WORKSPACE, Stop, assert_register_committed, assign, committer_known, field, git, holds, matches, piped, plain_letters,
+                      ps_number, read_json, stop, text_lines, text_of, truthy, write_host, write_json)
 import apply_journal
 import collect
 import wiki_folders as wiki
@@ -35,13 +34,8 @@ import views
 
 def new_identifier(title, folder):
     """A readable slug of the title, made distinct from the records already filed."""
-    # Lowered a character at a time, as .NET lowers a text: one that would become two stays itself.
-    text = ''.join(c.lower() if len(c.lower()) == 1 else c for c in title).replace('\u0153', 'oe').replace('\xe6', 'ae')
-    text = ''.join(c for c in unicodedata.normalize('NFD', text) if unicodedata.category(c) != 'Mn')
     # A capital left there (the I of a dotted I) stays, as the shell kept a letter whatever its case.
-    slug = re.sub('[^a-zA-Z0-9]+', '-', text).strip('-')
-    if len(slug) > 60:
-        slug = slug[:60].strip('-')
+    slug = re.sub('[^a-zA-Z0-9]+', '-', plain_letters(title)).strip('-')[:IDENTIFIER_LENGTH].strip('-')
     slug = slug or 'subject'
     identifier, n = slug, 2
     while os.path.exists(os.path.join(folder, f'{identifier}.json')):
