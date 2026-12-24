@@ -308,7 +308,9 @@ def preview(workspace: Path, candidate, at):
         if not put or booking.get("closed") or put["end"][:10] < today or stands and timestamp(put["at"]) < stands:
             continue
         there = [put["start"][:16], put["end"][:16]]
-        block = next((b for b in checked["blocks"] if b["kind"] == "task" and (b["id"] == booking["block"] or b["title"] == booking["title"])), None)
+        tasks = [b for b in checked["blocks"] if b["kind"] == "task"]
+        # By its title first: the plan of another day may give its ID to another activity.
+        block = next((b for b in tasks if booked.alike(b["title"], booking["title"])), None) or next((b for b in tasks if b["id"] == booking["block"]), None)
         if block and there != [f'{today}T{block["start"]}', f'{today}T{block["end"]}']:
             moved.append({"block": block["id"], "title": block["title"], "start": there[0], "end": there[1]})
     progress = read(workspace / PROGRESS, {"events": []})

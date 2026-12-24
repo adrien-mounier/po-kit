@@ -400,6 +400,17 @@ class ABlockRenamedTests(ReplanTestCase):
                 self.nothing_written()
 
 
+class TheNameOfABlockTests(ReplanTestCase):
+    def test_a_session_moved_to_a_day_is_not_said_moved_of_another_activity_that_has_its_name_there(self):
+        self.day(BUDGET, LUNCH, BUFFER)
+        self.events['mine-1'].update(start=f'{NEXT}T15:00:00+01:00', end=f'{NEXT}T16:00:00+01:00')
+        self.read('09:00')
+        self.bookings(now=at('09:01'))
+        shown = self.preview_day(block('budget-cut', '10:00', '11:00', 'Budget figures for the tech lead'), LUNCH, block('weekly', '15:00', '16:00', TITLE), BUFFER,
+                                 clock='08:30', day=NEXT)
+        self.assertNotIn('moved_in_the_calendar', shown)
+
+
 class DeletedByThePoTests(ReplanTestCase):
     def test_one_the_po_deleted_is_not_booked_again_and_the_po_is_asked_whether_the_session_is_dropped(self):
         self.day()
