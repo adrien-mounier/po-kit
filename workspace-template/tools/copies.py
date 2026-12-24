@@ -80,8 +80,8 @@ A_RULE = re.compile(rf'{RULE_SAID}\.?', re.I)
 # A mark of a password is read as so many \0, which announce nothing.
 SET_ASIDE = rf'(?:\0+|{RULE_SAID})'
 A_LINK, MAIL = r'\[[^\[\]\n]*\]\([^()\n]*\)', r'[\w.+-]+@[\w-]+\.\w'
-# The value: it holds a digit or a sign, and is no ticket's key, date, address, measure, link nor record cited. In a table, it ends with its cell.
-VALUE, CELL = (rf"""((?!(?-i:[A-Z]{{2,5}}-\d+\b)|\d{{4}}-\d\d-\d\d|https?:|{A_MEASURE}|\(?(?:{A_LINK}|\[[\w-]+\]))(?=[^\s\0{end}]*(?:\d|[!@#$%^&*+=~_]\w))[^\s\0{end}]{{3,}}[^\s\0{end}.,;:)"'”»`])"""
+# The value: it holds a digit or a sign, and is no ticket's key, date, address, measure nor link. In a table, it ends with its cell.
+VALUE, CELL = (rf"""((?!(?-i:[A-Z]{{2,5}}-\d+\b)|\d{{4}}-\d\d-\d\d|https?:|{A_MEASURE}|\(?{A_LINK})(?=[^\s\0{end}]*(?:\d|[!@#$%^&*+=~_]\w))[^\s\0{end}]{{3,}}[^\s\0{end}.,;:)"'”»`])"""
                for end in ('', '|'))
 # Further on, where no word brings to it: letters and digits together, and no hour, version, "2-step", "SHA256", mail address nor file.
 A_SIGHT = (rf"""(?<![^\s"'“«`(*_,;/|])((?!{A_MEASURE}|{MAIL}|(?-i:[A-Z]{{1,5}}-?\d[\d.-]*|\d{{1,3}}(?:-[a-z]+)+|\d\d?h[\dh-]*|v?\d+(?:\.\d+)+|\S+\.[a-z]{{2,4}}){ENDS})"""
@@ -102,6 +102,16 @@ NEXT = re.compile('|'.join((
     # In the same sentence, then in the next one.
     rf'(?:(?!\.\s){PASSED}){{0,50}}?(?:{BRINGS}{OPENING}(?!{MAIL})(?:{VALUE}|{SET_ASIDE})|{A_SIGHT}|{SET_ASIDE})',
     rf'{PASSED}{{0,50}}?{BRINGS}{OPENING}{A_SIGHT}')), re.I)
+# "Password: x" and "The password is x", with no word between that says whose it is.
+ALONE = re.compile(rf'(?:{A_CODE}|{A_KEY}){BRINGS}{OPENING}\0*', re.I)
+SEVERAL = re.compile(r'\b(?!pass\b|access\b|acc[èe]s\b|is\b|was\b)\w+s\b', re.I)
+# Right after such a password, what is plainly said to be something else, "user: pilot01" or "The server is srv-01a", is passed over. After
+# "Passwords: admin: x, user: y", y is a password, and so it is after "x (admin), user: y" and "x, live server: y".
+SOMETHING_ELSE = re.compile(
+    rf"""["'”»`*_)]*[.,;]?{SPACE}*(?:(?:and|et|the|le|l['’]) ?){{0,2}}(?:user(?:[ -]?(?:name|id))?|server|host(?:[ -]?name)?|(?:nom d['’])?utilisateur|identifiant"""
+    rf'|serveur|h[ôo]te){BRINGS}{OPENING}(?:https?://\S+|[^\s\0,;:/|()]+)', re.I)
+# A record cited, once it is found in the register.
+CITED = re.compile(r'\[([\w-]+)\]')
 # The name of a program, which "Password manager: 1Password" gives.
 A_MANAGER = re.compile(r'\b(?:manager|gestionnaire)', re.I)
 # What is a key wherever it stands.
@@ -352,16 +362,24 @@ def places_of_secrets(text):
     code = re.compile(A_CODE, re.I)
     # As long as what it stands for, so that the places are those of the text.
     text = wiki.marks().gap.sub(lambda mark: '\0' * len(mark[0]) if code.search(mark[0]) else mark[0], text)
+    if CITED.search(text) and re.search(rf'{A_CODE}|{A_KEY}', text, re.I):
+        # A record of the register holds no value; what else stands between brackets may be a password.
+        known = {file['id'] for file in records.record_files()}
+        text = CITED.sub(lambda cited: '\1' * len(cited[0]) if cited[1] in known else cited[0], text)
     places = [match.span(1) for pattern in KEYS for match in pattern.finditer(text)]
     at = 0
     while match := FIRST.search(text, at):
+        head = text[match.start():match.start(match.lastindex) if match.lastindex else match.end()]
+        alone = (match.lastindex or head.endswith('\0')) and ALONE.fullmatch(head) and not SEVERAL.search(head)
         while match:
             if match.lastindex:
                 start, end = match.span(match.lastindex)
                 if text[start:end].strip('*_') != '1Password' or not A_MANAGER.search(text, max(0, match.start() - 20), start):
                     places.append((start, end))
             at = match.end()
-            match = NEXT.match(text, at)
+            while alone and (other := SOMETHING_ELSE.match(text, at)):
+                at = other.end()
+            alone, match = False, NEXT.match(text, at)
     return sorted(places)
 
 

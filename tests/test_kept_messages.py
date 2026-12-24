@@ -349,6 +349,29 @@ class ProtectionTests(KeptMessageCase):
         said = po(self.workspace, 'wiki', 'save', '-Now', NOW).stdout
         self.assertEqual([], [text for number, text in enumerate(held) if f'wiki/held-{number}.md' not in said])
 
+    def test_a_password_between_brackets_is_cut_and_a_record_of_the_register_cited_there_is_not(self):
+        self.received(MAIL, f'Password: [{SECRET}]\nPassword: [k3strel]\n')
+        self.apply(collect([line()], message()))
+        self.assertEqual(f'Password: {MARK}\nPassword: {MARK}\n', body(self.workspace / COPY))
+
+        page = self.workspace / 'wiki/rule.md'
+        for cited, code in (('C-2026-001', 0), ('C-2026-099', 1), ('k3strel', 1)):
+            with self.subTest(cited=cited):
+                write_file(page, f'# Rule\n\nPassword rule: [{cited}], and the password : [{cited}] too.\n')
+                run = po(self.workspace, 'wiki', 'save', '-Now', NOW)
+                self.assertEqual(code, run.returncode, run.stdout)
+
+    def test_what_follows_a_password_stays_when_it_is_said_to_be_a_user_or_a_server_and_a_password_never_does(self):
+        other = 'Osprey' + '-3306'
+        stays = ('Password: {0}, user: pilot01', 'Password: {0}. The server is srv-01a, of the test site.', 'The password is {0}; user name: pilot01, server: srv-01a.',
+                 'Mot de passe : {0}, identifiant : pilot01. Le serveur est srv-01a.')
+        cut = ('Password: {0}, user: pilot01, {1}', 'Password: {0}, user: pilot01 / {1}', 'Password: {0}, user: pilot01, new password: {1}', 'Password: {0}. The server is srv-01a, and in May it is {1}.',
+               'Passwords: admin: {0}, user: {1}', 'Password (admin): {0}, user: {1}', 'Password: {0} (admin), user: {1}', 'Password: {0}, live server: {1}', 'Password: {0}, user password: {1}',
+               'Password: {0}, server code: {1}', 'Password for the server: {0}, login code: {1}')
+        self.received(MAIL, '\n\n'.join(text.format(SECRET, other) for text in (*stays, *cut)))
+        self.apply(collect([line()], message()))
+        self.assertEqual([text.format(MARK, MARK) for text in (*stays, *cut)], body(self.workspace / COPY).split('\n\n'))
+
     def test_a_refusal_names_the_words_before_the_password_and_a_new_raw_source_is_refused_as_a_page_is(self):
         page, source = self.workspace / 'wiki/portal.md', self.workspace / 'raw/2026-04-01-said.md'
         old = self.workspace / 'raw/2026-03-01-said.md'
