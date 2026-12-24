@@ -225,7 +225,8 @@ def give(r, what, sources, again):
         f" But a remark about a person's performance or career is cut from this copy: put `{mark_of_a_cut(r.settings)}` in place of its words, change "
         'nothing else, and write none of it on a page.' if wiki else
         " A remark about a person's performance or career in it is left out of the page.")
-    say(f'{what}: {taken} taken in, {len(left)} left. When the PO did not ask for it, as in a daily, stop here and say nothing of it to them. Take in these {len(now)} now, one at a time, in this order:',
+    say(f'{what}: {taken} taken in, {len(left)} left. **When you took in a batch since the PO last spoke, stop here:** tell the PO in one line what the wiki learned and how many are left, and ask whether to go on. '
+        f'When the PO did not ask for it, as in a daily, stop here too, and say nothing of it to them. Otherwise, take in these {len(now)} now, one at a time, in this order:',
         *(f'{number}. {name}, of {day}{how}. A page links to it so: [{day}]({link_to(name)})' for number, (name, (day, how)) in enumerate(now, 1)),
         f'After this batch: {len(left) - len(now)} left.',
         'Take in each as "Take in a source" of po-kit-wiki.md says, from its step 2 through to the log, before you open the next. It is old:',

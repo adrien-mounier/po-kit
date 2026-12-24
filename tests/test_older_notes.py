@@ -51,6 +51,8 @@ class OlderNotesTests(OlderCase):
         said = self.older(workspace)
 
         self.assertIn('0 taken in, 12 left', said)
+        # Counting after a batch, an agent took the next one in at once (#155): the stop stands before the order.
+        self.assertRegex(said, r'12 left\. \*\*When you took in a batch since the PO last spoke, stop here.*ask whether to go on.*take in these 5 now')
         self.assertEqual([f'inbox/done/2026-02/call {number:02d}.md' for number in (12, 11, 10, 9, 8)], batch(said))
         self.assertIn('[2026-02-12](../inbox/done/2026-02/call%2012.md)', said, 'the link a page gives it')
         self.assertIn('After this batch: 7 left.', said)

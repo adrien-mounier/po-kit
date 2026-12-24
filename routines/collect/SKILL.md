@@ -222,7 +222,7 @@ Done when the proposal holds one operation per change found in step 4, every not
 
 ## 6. Preview, then apply once the PO accepts
 
-**As soon as an `apply` has filed notes or copied messages, take each it names into the wiki**, one at a time, by "Take in a source" in [the wiki](../po-kit-wiki.md), from its step 2: the register already holds what moves in it. Tell the PO what the wiki now says in one line for the whole collect.
+**As soon as an `apply` has filed notes or copied messages, read the whole of [the wiki](../po-kit-wiki.md), then take each it names into it**, one at a time, from step 2 of its "Take in a source": the register already holds what moves in it. Tell the PO what the wiki now says in one line for the whole collect.
 
 A proposal with no line has nothing for the PO to validate: run `apply` at once.
 

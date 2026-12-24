@@ -591,7 +591,7 @@ class WikiTakingInTests(unittest.TestCase):
         workspace = new_workspace(self)
         add_inbox_note(workspace, 'sponsor call.md', 'Five days.\n')
         set_proposal(workspace, collected('sponsor call.md'))
-        self.assertRegex(succeeded(self, workspace, 'apply', '-Now', NOW).stdout, r'Take what lasts in raw/2026-04-01-sponsor-call\.md into the wiki now.*[Rr]ead po-kit-wiki\.md.* first')
+        self.assertRegex(succeeded(self, workspace, 'apply', '-Now', NOW).stdout, r'Take what lasts in raw/2026-04-01-sponsor-call\.md into the wiki now.*Read the whole of po-kit-wiki\.md.* first')
         set_proposal(workspace, {'operations': [record_operation('commitment')]})
         self.assertNotIn('into the wiki', succeeded(self, workspace, 'apply', '-Now', NOW).stdout)
 

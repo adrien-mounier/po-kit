@@ -12,7 +12,7 @@ The upkeep is yours: summing up, linking, comparing, correcting ten pages for on
 - **The wiki**, in `wiki/`: the pages, the list `index.md` and the log `log.md`. You write all of it.
 - **The instructions**: this page. How the PO wants their wiki kept otherwise is a rule of their own, in `workspace-context.md`.
 
-Without the file `.po-kit`, `raw/` or `wiki/` is the PO's own: write nothing there, and run `wiki save`.
+Without a hidden file `.po-kit` inside it, `raw/` or `wiki/` is the PO's own: write nothing there, and run `wiki save`.
 
 **What lasts is in the wiki; what moves is in the register.** What lasts keeps its dates on the page: since when a rule holds, why something was decided, who was for and who against. What the register has no place for, or what you hesitate over, stays on the page with its date.
 

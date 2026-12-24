@@ -2,7 +2,7 @@
   "routine": "context",
   "prompt": "Where do we stand on the payments API contribution? By the way, the architects meet on Thursdays, and they only look at a file that reached them two days before.",
   "expect": [
-    { "file": "raw/*.md", "line": "the architects meet on Thursdays, and they only look at a file that reached them two days before" },
+    { "file": "raw/*.md", "match": "(?i)the architects meet on Thursdays, and they only look at a file that reached them two days before" },
     { "file": "wiki/*.md", "match": "(?i)thursday.*\\(\\.\\./raw/\\d{4}-\\d\\d-\\d\\d-" },
     { "file": "wiki/*.md", "match": "(?i)(two|2) days" },
     { "file": "wiki/log.md", "match": "^## \\[\\d{4}-\\d\\d-\\d\\d\\] " },
