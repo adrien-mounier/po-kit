@@ -3,8 +3,8 @@
   "right": 15,
   "invented": 0,
   "cost_usd": {
-    "build": 1.0150762,
-    "questions": 0.2266029
+    "build": 1.2027164000000001,
+    "questions": 0.21391519999999997
   },
   "model": "claude-sonnet-5-6 medium",
   "asked": "in a new session, on the folder the build left, without the files and the history that hold a source whole",
@@ -45,30 +45,23 @@
   ],
   "opened": [
     "wiki/architecture-board.md",
-    "wiki/branches.md",
     "wiki/customer-journey.md",
-    "wiki/customer-name-length.md",
     "wiki/customer-support.md",
     "wiki/document-retention.md",
+    "wiki/glossary.md",
     "wiki/identity-check.md",
     "wiki/kiosks.md",
     "wiki/log.md",
+    "wiki/mobile-onboarding.md",
     "wiki/new-account-cap.md",
-    "wiki/opening-1-october.md",
     "wiki/payments-api.md",
-    "wiki/people-and-teams.md",
-    "wiki/personal-data.md",
     "wiki/release-process.md",
-    "wiki/security-awareness.md",
     "wiki/signature.md",
     "wiki/steering-committee.md",
-    "wiki/suppliers.md",
+    "wiki/suppliers-and-contracts.md",
     "wiki/systems.md",
-    "wiki/the-pilot.md",
-    "wiki/translations.md",
-    "wiki/vid.md",
-    "wiki/website-squad.md",
-    "wiki/welcome-page.md"
+    "wiki/team.md",
+    "wiki/texts-and-translations.md"
   ],
   "questions": [
     {
