@@ -3,7 +3,8 @@
     invitation                    how to write one, or what to look for when it is not known whether one was sent
     invitation show               the invitation as the people will get it, with its approval code, for the PO to read
     invitation send <code>        the PO gave this code back: what the agent creates in the calendar, once
-    invitation sent <identifier>  it is in the calendar, as the event of this identifier
+    invitation sent <identifier> <start>
+                                  it is in the calendar, as the event of this identifier, at the start the calendar gives back
     invitation absent             it is not: the agent looked for it there, or the calendar refused it
 
 An invitation leaves at once and cannot be taken back. So a yes is worth one sending of one text: send refuses a code that is not
@@ -22,7 +23,8 @@ from commands.backlog import clients_in, fingerprint, plain
 from commands.bookings import line, moment, record, save, waiting
 import notes
 import records
-from register import field, is_practice, parse_day, piped, ps_format, read_json, say, stop, text_of, trim, truthy, upper_text
+from register import (Moment, field, format_timestamp, is_practice, parse_day, piped, ps_format, read_json, say, stop, text_of, trim, truthy, upper_text,
+                      workspace_moment)
 import views
 
 DRAFT = 'state/invitation-draft.json'
@@ -51,27 +53,35 @@ def run(r):
     sent = held['invitations']
     awaited = waiting(r, sent)
     verb, words = (r.arguments[0], [word.strip() for word in r.arguments[1:]]) if r.arguments else ('', [])
-    if verb == 'sent' and len(words) == 1 and sent:
-        record(r, sent, (awaited or sent[-1:])[0]['block'], words[0])
+    if verb == 'sent' and len(words) == 2 and sent:
+        asked, start = (awaited or sent[-1:])[0], instant(words[1])
+        if start is None:
+            stop(f"'{words[1]}' is not the start of the event with its offset, as {asked['start']}: open the event again and copy what the calendar gives. "
+                 'Nothing was recorded.')
+        record(r, sent, asked['block'], words[0])
         save(r, held, 'invitations')
         (r.workspace / DRAFT).unlink(missing_ok=True)
+        if start != instant(asked['start']):
+            say(f"Recorded, but the invitation went out for the WRONG HOUR: sent for {at(r, words[1])}, agreed for {at(r, asked['start'])}, in the PO's time. "
+                'Tell the PO at once, first thing in your answer, with both hours, and that they correct it in their calendar themselves. '
+                'You move, cancel and send nothing, and offer none of it.')
+            return
         say('Recorded. Tell the PO in one line that the invitation is sent, to whom and for when. From now on it is a meeting like the others: moving it, '
-            'cancelling it or inviting somebody else to it is theirs, in their calendar. If the event is not what they approved, as another hour, change nothing in it, '
-            'offer no change, and tell them first what differs.')
+            'cancelling it or inviting somebody else to it is theirs, in their calendar.')
     elif verb == 'absent' and not words and awaited:
         sent.remove(awaited[0])
         save(r, held, 'invitations')
         say('Recorded as not sent. Tell the PO, and that sending it takes a new yes: run invitation show, which gives another code.')
-    elif verb in ('sent', 'absent') and len(words) == (verb == 'sent'):
+    elif verb in ('sent', 'absent') and len(words) == 2 * (verb == 'sent'):
         stop('No invitation waits for an answer of the calendar. Nothing was recorded.')
     elif verb not in ('', 'show', 'send') or len(words) > (verb == 'send'):
-        stop('invitation takes nothing, show, send <code>, sent <identifier> or absent. Nothing was done.')
+        stop('invitation takes nothing, show, send <code>, sent <identifier> <start> or absent. Nothing was done.')
     elif awaited:
         first, last = instant(awaited[0]['start']) - timedelta(days=1), instant(awaited[0]['end']) + timedelta(days=1)
         (stop if verb else say)(
             "This invitation may have been sent already: never create it again. Read the events of the PO's calendar "
             f"between {first.isoformat()} and {last.isoformat()}, every page, and look for:", *map(line, awaited),
-            'An event of this title that invites other people is there, even at another hour: run invitation sent "<its identifier>". None is: run invitation absent. '
+            'An event of this title that invites other people is there, even at another hour: run invitation sent "<its identifier>" "<its start>". None is: run invitation absent. '
             'Two are: record the first, touch neither, and tell the PO.')
     elif verb == 'show':
         show(r, held)
@@ -125,8 +135,13 @@ def send(r, held, code):
         f"- title: {asked['title']}", f"- start: {asked['start']}", f"- end: {asked['end']}", f"- invite: {' '.join(asked['people'])}",
         f"- online meeting: {'yes' if draft['online'] else 'no'}", *(['- text, word for word:', said_in(draft)] if said_in(draft) else ['- text: none']), '',
         f"Give the times with their offset, {asked['start'][-6:]}, as they are written here, or with the time zone it belongs to: without it, the calendar may take another hour.",
-        'Then open it by the identifier the calendar gave, and run invitation sent "<its identifier>". Without a clear answer, it may have been sent: do not '
+        'Then open it by the identifier the calendar gave, and run invitation sent "<its identifier>" "<its start>", the start as the calendar gives it back, with its offset. Without a clear answer, it may have been sent: do not '
         'create it again, run invitation, which says what to look for. When the calendar refuses it, run invitation absent.')
+
+
+def at(r, text):
+    there = format_timestamp(workspace_moment(r.settings, Moment(instant(text))))
+    return f'{there[:10]} at {there[11:16]}'
 
 
 def approved(held, text):
