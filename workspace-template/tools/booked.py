@@ -12,16 +12,17 @@ start, in the PO's time zone. An event is the agent's by this list alone, and al
 
 What else a booking may hold, each only when it says something:
     known_at     when the event was last known to have these times, once that is later than booked_at
-    new, looked  what tells an identifier recorded by mistake: the calendar as read before the creation had no such event; the event
-                 was looked for, as after a creation without an answer
-    seen, ours   the calendar gave the event with the title and times booked, once; the PO said that it is the one
+    new          the calendar as read before the creation had no such event
+    looked       when the agent was last told to read the calendar again, to look for an event created without an answer; before is the
+                 read_at of the reading that did not show it
+    seen, ours   the calendar gave the event as it was booked, whole, once; the PO said that it is the one
     moved        where the PO put the event in the calendar, and when the agent learnt it: other times than start and end when no plan
                  can follow it there, as over midnight, and it then stays there
     made         the times the agent gave the event by mistake, until it is moved to those asked
     change       the change the plan asks, from the moment the agent is sent to open the event until the calendar shows it done
     question     what the event held when nothing tied it to the booking: the PO is asked whether it is the one
     refused      the change not made because other people are in the event, or the PO made it repeat
-    not          identifiers that the PO said are their own events
+    not          identifiers of the PO's own events that look like it: they were there before it was created, or the PO said so
     dropped      a session of a later day that the PO dropped
     closed       "removed" when the agent deleted the event, "deleted" when the PO did: it is not booked again
     repeats      true for the two events that block the start and the end of the PO's day, each week from Monday to Friday. The
@@ -36,6 +37,8 @@ booked is no meeting. Standard library only, and no other file of the kit.
 from datetime import datetime
 import json
 from pathlib import Path
+import re
+import unicodedata
 
 
 def kept(workspace, name='bookings'):
@@ -52,11 +55,18 @@ def instant(text):
     return at if at.tzinfo else None
 
 
+def alike(one, other):
+    """Whether two titles are the same but for their capitals, their spaces and their signs: the agent copies them by hand."""
+    one, other = (str(title).strip() for title in (one, other))
+    plain, against = (re.findall(r'\w+', unicodedata.normalize('NFKC', title).casefold()) for title in (one, other))
+    return plain == against if plain or against else one == other
+
+
 def same(one, other):
     """Whether two blocks or events carry the same title at the same times, whatever the offsets they are written in. One that
     repeats is the same on each of its days."""
     (start, end), (first, last) = times(one), times(other)
-    if None in (start, end, first, last) or str(one.get('title')).strip() != str(other.get('title')).strip():
+    if None in (start, end, first, last) or not alike(one.get('title'), other.get('title')):
         return False
     if one.get('repeats') or other.get('repeats'):
         # The clocks may have changed between two of its days.
