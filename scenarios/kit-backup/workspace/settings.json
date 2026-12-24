@@ -23,6 +23,7 @@
     "from": "09:00",
     "to": "18:00"
   },
+  "protected_hours": [],
   "start_soon": {
     "margin": 1,
     "lead": 2

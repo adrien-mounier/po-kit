@@ -54,7 +54,7 @@ For justified follow-through, state the expected result, sufficient completion c
 
 Use [capture](../capture/SKILL.md) as outcomes become established and as the PO explains something that lasts: the register and the wiki both hold it before your next question. Preserve useful working context, pending operations and deferred questions through interruptions. Apply explicit PO facts/decisions with preview validation and no redundant final administrative yes; confirm only consequential ambiguity or an unadopted proposal.
 
-During this review use `-DeferMorning` for register/day-plan saves and for `wiki save`, then refresh the morning notes/page at a coherent checkpoint, explicit page request, completion or interruption. Report **saved; page refresh pending** between checkpoints. Keep validated capture immediate; avoid one renderer invocation per small update. A booking recovery or framework change may continue independently while useful review points are discussed. Preserve automatic booking of accepted sessions and the PO's unresolved timing/attendance decisions.
+During this review use `-DeferMorning` for register/day-plan saves and for `wiki save`, then refresh the morning notes/page at a coherent checkpoint, explicit page request, completion or interruption. Report **saved; page refresh pending** between checkpoints. Keep validated capture immediate; avoid one renderer invocation per small update. A framework change may continue independently while useful review points are discussed. Preserve the PO's unresolved timing/attendance decisions.
 
 Capture checks objective contribution for each affected record. Discuss proposed links only when confirming them changes an important interpretation of the work, its priorities or the objective evidence. Explain the proposed contribution and why confirmation matters; retain other inferred links as pending proposals without running a daily objective-by-objective questionnaire. Reuse approved and inherited links. A focused review need not inspect untouched records, and a contribution link is not evidence that an objective is achieved or a career assessment.
 
@@ -72,7 +72,7 @@ The visual planning aid is the table displayed directly in the conversation, so 
 
 Preview the exact plan and save it only after the PO accepts those task times. Keep stable block IDs and distinguish a bounded activity from fulfilling a whole commitment. The review can succeed without an agreed timetable; show that state honestly. Subsequent captures change progress while the agreed blocks stay in place until a joint replan.
 
-After saving an agreed PO-agent working-session block, automatically book its PO-only calendar appointment through the [day-plan booking rule](../po-kit-day-plan.md#book-agreed-po-agent-sessions). Report the verified booking, or that the calendar connection cannot write it, and return to the pending review discussion; booking is an intermediate task.
+Once the plan is saved, do what `bookings` prints, as [book the agreed day](../po-kit-day-plan.md#book-the-agreed-day) says, tell the PO in one line, and return to the review.
 
 ## At the end, the offer of the weekly check of the wiki
 

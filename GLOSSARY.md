@@ -265,7 +265,7 @@ What the workspace remembers of the collects: for each source, how far it was re
 _Avoid_: sync state, cursor file, collect log
 
 **Calendar snapshot**:
-What the morning routine or the daily review read of the PO's calendar, the working day before today, today and the next ten working days: each meeting with its start, end, title, attendees, status and, when the calendar gives one, its identifier, and the all-day absences. The calendar is only read, but for one exception: a working session the PO accepted at its exact times, with no other attendee.
+What the morning routine or the daily review read of the PO's calendar, the working day before today, today and the next ten working days: each meeting with its start, end, title, attendees, status and, when the calendar gives one, its identifier, and the all-day absences. What the agent booked is in it, and is no meeting.
 _Avoid_: agenda, schedule, calendar sync
 
 **Day plan**:
@@ -279,6 +279,10 @@ _Avoid_: buffer (a pause inside the plan), the margin of "Latest start", which i
 **Session**:
 One work block of the day plan, held by the PO with the agent on one subject. It opens when the PO says "let's start" and confirms which one, and it is over once what was done is noted on the plan and in the register, or the PO says that nothing was. Nothing starts it by itself.
 _Avoid_: meeting (which has other people), task, slot
+
+**Booking**:
+A work block of the agreed day plan, or a session agreed for a later day, that the agent wrote in the PO's calendar, for the PO alone, once the PO allowed it. The workspace keeps the list of them: an event that is not in it is the PO's, and the agent never touches it.
+_Avoid_: appointment, reservation, invitation
 
 **Occurrence**:
 One meeting at one start, as the calendar gives it, with its identifier when it has one. A brief and the agent's notes are tied to an occurrence, never to a title alone, and a meeting concerns only the subjects the PO confirmed for it.
