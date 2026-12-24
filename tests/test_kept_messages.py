@@ -366,6 +366,60 @@ class AskedTests(KeptMessageCase):
 
         self.assertEqual({'where': MAIL, 'read_on': '2026-04-01'}, self.source())
 
+    def reads(self, source, *matched):
+        """The receipts of a collect that read these, each an identifier, in the first scope of the source."""
+        plan = json.loads(succeeded(self, self.workspace, 'readiness', 'refresh', '-Now', NOW).stdout)
+        scope = next(scope['id'] for scope in plan['scopes'] if scope['source'] == source)
+        matches = self.workspace / 'state' / f'{source}-matches.json'
+        write_file(matches, json.dumps([{'id': identifier, 'scope': scope, 'when': identifier.rpartition('@')[2]} for identifier in matched]))
+        return [json.loads(succeeded(self, self.workspace, 'select', source, matches, scope, '-Now', NOW).stdout)['scope_read']]
+
+    def test_the_agent_is_told_at_the_preview_and_at_the_apply_which_messages_it_read_that_nothing_names(self):
+        # An agent read a mail that said how something works, marked it as read and kept nothing of it (#155).
+        self.watch(people=['the security lead'], tracker_projects=['ONB'])
+        others = ['exports/mail/received/kept.txt', 'exports/mail/received/to sort.txt', 'exports/mail/received/recorded.txt']
+        for where in others:
+            self.received(where, TEXT)
+        self.received('exports/tracker/ONB-7.txt', 'Key: ONB-7\nTitle: Scan screen, password: ' + SECRET + '\nUpdated: 2026-03-30T10:00:00+01:00\n\nText\n')
+        proposal = collect([line(others[2])], message(others[0], why='how fast'), message(others[2]), unclassified=[{'source': others[1], 'text': 'Whose is it?'}],
+                           scope_reads=self.reads('mail', *(f'{where}@2026-03-31T09:12:00+01:00' for where in [MAIL, *others]))
+                           + self.reads('tracker', 'ONB-7@2026-03-30T10:00:00+01:00'))
+        set_proposal(self.workspace, proposal)
+
+        shown = succeeded(self, self.workspace, 'preview', '-Now', NOW).stdout
+        applied = succeeded(self, self.workspace, 'apply', '-Now', NOW).stdout
+
+        for said in (shown, applied):
+            self.assertIn('2 message(s) that you read', said)
+            self.assertIn(f'- the security lead, 2026-03-31, "Access delay": {MAIL}\n', said)
+            self.assertIn(f'- 2026-03-30, "Scan screen, password: {MARK}": exports/tracker/ONB-7.txt\n', said)
+            self.assertIn('`messages`', said)
+            for where in others:
+                self.assertNotIn(f': {where}\n', said)
+        self.assertNotIn('that you read', succeeded(self, self.workspace, 'wiki', 'check').stdout)
+
+        # What the apply says can be done: a proposal that holds the message alone.
+        self.assertIn(f'copy {MAIL} as raw/messages/', self.apply({'operations': [], 'messages': [message(why='how fast')]}))
+
+    def test_more_than_ten_messages_that_nothing_names_are_counted_and_one_the_kit_cannot_know_or_name_is_not_told(self):
+        self.watch(people=['the security lead'])
+        twelve = [f'exports/mail/received/{number:02d}.txt' for number in range(12)]
+        for where in twelve:
+            self.received(where, 'No line on top says who wrote it.\n')
+        read = [f'{where}@2026-03-31T09:12:00+01:00' for where in twelve]
+        proposal = collect([], scope_reads=self.reads('mail', *read, 'a-native-id@2026-03-31T09:12:00+01:00'))
+        set_proposal(self.workspace, proposal)
+        said = succeeded(self, self.workspace, 'preview', '-Now', NOW).stdout
+        self.assertIn('12 message(s) that you read', said)
+        self.assertIn(f'- 2026-03-31: {twelve[9]}\n- and 2 more\n', said)
+        self.assertNotIn(twelve[10], said)
+        self.assertNotIn('a-native-id', said)
+
+        for proposal in (collect([], scope_reads=self.reads('mail', 'a-native-id@2026-03-31T09:12:00+01:00')),
+                         collect([], sources_read=[{'source': 'notes', 'cutoff': NOW, 'items': 0}])):
+            set_proposal(self.workspace, proposal)
+            self.assertNotIn('that you read', succeeded(self, self.workspace, 'preview', '-Now', NOW).stdout)
+
     def test_a_message_given_wrong_is_refused_with_its_reasons(self):
         for given, reason in (({'where': MAIL}, 'missing required field'), (message('exports/mail/received/none.txt', why='x'), 'is no file of a folder'),
                               (message('settings.json', why='x'), 'is no file of a folder')):

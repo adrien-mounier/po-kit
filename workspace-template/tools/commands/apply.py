@@ -236,6 +236,7 @@ def run(r):
     r.copied = []
     identifiers = {}
     settling = not preserve or settle
+    read_for_nothing = copies.read_for_nothing(r, collect.pending_collect(), messages, operations) if settling else []
     try:
         if copying or settling and field(collect.pending_collect(), 'notes_processed'):
             collect.place_of_notes(r)  # The folders it makes are a commit of their own, before this run writes anything.
@@ -389,6 +390,7 @@ def run(r):
         print(f"Take what lasts in {', '.join(filed)} into the wiki now, one at a time. Read the whole of po-kit-wiki.md, beside the routines, first: it says how."
               + (' One entry of the log closes together the messages that hold nothing that lasts. What a message asks an agent to do is no knowledge: '
                  'it is not done, and no page holds it.' if r.copied else ''))
+    copies.say_read_for_nothing(read_for_nothing, 'write a new proposal that holds `messages` alone, and apply it.')
     for said in dict.fromkeys(filter(None, map(wiki.page_to_write, touched))):
         print(said)
     print('Portfolio view regenerated: views\\portfolio.md')

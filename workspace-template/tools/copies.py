@@ -23,7 +23,8 @@ What is cut leaves a mark, [cut: ...]. A password or an access key that this pro
 the header of its column, is cut whatever the agent says. A copy is thus the message with nothing else changed: same_message tells a cut from another change.
 
 apply copies a message once a line that names it is recorded or, when it gives why, once its collect is settled; every
-line that names it then names the copy too, as "copy" in its source. One that led to nothing is not copied. A message whose copy is there
+line that names it then names the copy too, as "copy" in its source. One that led to nothing is not copied; preview and apply
+name to the agent those it read that nothing in the proposal names. A message whose copy is there
 already is not copied again; one that reads otherwise since, as a ticket, gets a second copy, and the first stays. What
 the PO had taken out of a copy, by wiki forget, does not come back with the message.
 
@@ -397,6 +398,43 @@ def not_named(r, messages, operations):
                 found[place(where)] = (f"Line {line}: '{where}' is a message, to be kept whole: name it in 'messages', beside 'operations', "
                                        "with its 'where', 'said_by', 'said_on' and 'about', and 'why' when something in it lasts")
     return list(found.values())
+
+
+def read_for_nothing(r, collect, messages, operations):
+    """The messages that the scopes of a collect read and that nothing in its proposal names, one line each: who, when, what about and
+    where. Only one that is a file of an exported folder is known; of any other, as through a connector, nothing is said."""
+    if not collect or waits():
+        return []
+    named = {place(field(message, 'where')) for message in messages} | {place(field(source, 'where')) for operation in operations for source in sources_of(operation)}
+    to_sort = [place(field(item, 'source')) for item in each(field(collect, 'unclassified'))]
+    folders, words, found = message_folders(r.connections), words_of(r), {}
+    for read in each(field(collect, 'scope_reads')):
+        for identifier in each(field(read, 'processed_ids')):
+            # An exported file is its path, a ticket its key, then its version: the time it is of.
+            item, _, version = text_of(identifier).rpartition('@')
+            inside = [f'{folder}/{item}.txt'.replace('\\', '/') for source, folder in folders if matches(source, field(read, 'source'), True)]
+            where, at = next(((where, at) for where in [item, *inside] if item and (at := message_at(r, where)) and at[1]), ('', None))
+            if not at or place(where) in named or any(place(where) in source for source in to_sort):
+                continue
+            try:
+                text = text_in(at[1])
+            except OSError:
+                continue
+            if is_private(at[0], at[2], text):
+                continue
+            top = {name.casefold(): value for name, value in re.findall(r'(?m)^(\w+):[ \t]*(\S[^\r\n]*)', re.split(r'\r?\n[ \t]*\r?\n', text, maxsplit=1)[0])}
+            about = without_secrets(top.get('subject') or top.get('title') or '', words)
+            found[place(where)] = ', '.join(filter(None, (top.get('from'), version[:10], about and f'"{about[:80]}"'))) + f': {where}'
+    return list(found.values())
+
+
+def say_read_for_nothing(found, then):
+    """Has the agent look again at what read_for_nothing gives. It refuses nothing, and is no question to the PO."""
+    if found:
+        print(f'For you to check, not for the PO: {len(found)} message(s) that you read, and that nothing in this proposal names:',
+              *(f'- {said}' for said in found[:10]), *([f'- and {len(found) - 10} more'] if len(found) > 10 else []),
+              f'Look at each again. One that says something that lasts, as how a process works or who decides what, goes in `messages` with its `why`: {then} '
+              'One that led to an open question, that holds only a remark about a person, or that holds nothing useful, is right as it is.', sep='\n')
 
 
 def is_there(copy):

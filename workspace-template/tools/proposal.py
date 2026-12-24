@@ -418,6 +418,11 @@ def preview(r):
             else:
                 print(f'{name}: none')
 
+        found = copies.read_for_nothing(r, pending, messages_asked() or [], operations)
+        if found:
+            print()
+            copies.say_read_for_nothing(found, 'add it, then preview again.')
+
     # Last, the validation mode of the settings: a routine reads here what waits for the PO.
     print()
     print(f"Validation mode: {text_of(field(r.settings, 'validation_mode'))}.")
