@@ -66,7 +66,7 @@ from types import SimpleNamespace
 
 sys.dont_write_bytecode = True
 from cloud_folders import synced_by
-from commands.wiki import give_folders, starting_files, waiting
+from wiki_folders import give_folders, starting_files, waiting
 from machine import ASIDE, RECORD, is_in, is_link, put_in_place, read_record, remove, write_record
 import migration
 from operation_lock import HALFWAY, JOURNAL, follow_parent

@@ -67,7 +67,7 @@ import sys
 import traceback
 
 from commands.installquestions import told_of_the_copies
-from commands.wiki import files_of, is_copied_message
+from wiki_folders import files_of, is_copied_message
 from register import (NEWLINE, SPACE, TOOLS, WORKSPACE, as_written, assert_register_committed, backup_status, backup_waits_for, compare, differs,
                       display_timestamp, each, field, git, holds, is_practice, matches, parse_day, piped, ps_format, ps_json, read_all_text, read_json,
                       read_timestamp, say, sort_object, stop, text_lines, text_of, trim, truthy, unique, workspace_moment, write_json)

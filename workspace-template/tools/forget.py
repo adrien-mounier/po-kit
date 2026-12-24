@@ -33,8 +33,8 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from commands.backup import exported_test
-from commands.wiki import (FORGET, LOG, REQUEST, Files, assert_folders, commit, files_of, how_to_put_back, is_copied_message, key, listed, look_in, not_saved,
-                           page_text, report, rewritten, text_in)
+from wiki_folders import (FORGET, LOG, REQUEST, Files, assert_folders, commit, files_of, how_to_put_back, is_copied_message, key, listed, look_in, not_saved,
+                          page_text, report, rewritten, text_in)
 from machine import is_link, put_in_place, remove
 from notes import texts
 from records import every_record

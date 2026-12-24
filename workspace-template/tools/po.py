@@ -90,7 +90,7 @@ def launch():
         if saves_wiki and not code and not defer_morning or forgets and saved:
             back_up(clock, ['morning', *through_windows_powershell(clock, 'git')], env)
         if saves_wiki and saved:
-            from commands.wiki import tell_the_po
+            from wiki_folders import tell_the_po
             tell_the_po(before)
         # A restore brought other connections in.
         remember_message_folders()

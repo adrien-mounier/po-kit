@@ -23,8 +23,8 @@ import re
 from urllib.parse import quote, unquote
 
 from commands.backup import exported_test
-from commands.wiki import (OLDER, Files, assert_folders, commit, decoded, files_of, how_to_put_back, is_hidden, key, links_of, mark_of_a_cut, names_taken, not_saved,
-                           page_text, plain_name, remarks_kept, rewritten, text_in)
+from wiki_folders import (OLDER, Files, assert_folders, commit, decoded, files_of, how_to_put_back, is_hidden, key, links_of, mark_of_a_cut, names_taken, not_saved,
+                          page_text, plain_name, remarks_kept, rewritten, text_in)
 import copies
 from forget import notes_of_project_folders
 from machine import is_in, is_link, put_in_place, remove

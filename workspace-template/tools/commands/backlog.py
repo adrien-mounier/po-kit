@@ -32,7 +32,7 @@ import hashlib
 import os
 import re
 
-from commands import wiki
+import wiki_folders as wiki
 from register import (NEWLINE, SPACE, assert_register_committed, field, matches, ps_equal, ps_format, piped, read_all_text, read_json,
                       same_text, say, stop, text_of, trim, truthy, upper_text, write_json, write_text)
 import notes

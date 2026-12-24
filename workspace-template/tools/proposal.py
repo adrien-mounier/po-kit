@@ -39,7 +39,7 @@ register: import proposal. Standard library only.
 import os
 import re
 
-from commands import wiki
+import wiki_folders as wiki
 from register import (SPACE, TOOLS, assert_register_committed, differs, field, holds, matches, piped, ps_json, read_json, stop,
                       text_of, trim, truthy)
 import collect

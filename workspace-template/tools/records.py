@@ -531,7 +531,7 @@ def check_findings(r, labels):
     """Every finding of the check on the register as it is on disk."""
     import copies
     import views
-    from commands import wiki
+    import wiki_folders as wiki
     details = field(field(labels, 'check'), 'details')
     detail = lambda name, *args: ps_format(field(details, name), *args)
     findings = []

@@ -5,6 +5,7 @@ installation record, read and written. Standard library only.
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess
@@ -125,3 +126,11 @@ def installation(workspace):
         stop(f'The installation record is that of another workspace: {record.workspace}. Nothing was changed. '
              'Run the installer of the kit on this one first.')
     return record
+
+
+def quoted(name):
+    """A folder as a line to paste gives it, the same in every shell but for a name that needs both kinds of
+    quotes, given for the shell of this machine. PowerShell also takes the curly quotes for quotes."""
+    if not re.search('[$`!"\u201c-\u201e]', name):
+        return f'"{name}"'
+    return "'" + (re.sub("(['\u2018-\u201b])", r'\1\1', name) if os.name == 'nt' else name.replace("'", "'\\''")) + "'"

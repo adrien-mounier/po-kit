@@ -514,6 +514,21 @@ def listed_files(folder):
     return sorted(found, key=lambda entry: upper_ordinal(entry.name))
 
 
+def label_files():
+    return [entry for entry in listed_files(TOOLS / 'labels') if entry.name.lower().endswith('.json')]
+
+
+def get_labels(language):
+    """The labels of a language. A language without labels ends the run."""
+    language = text_of(language)
+    path = TOOLS / 'labels' / f'{language}.json'
+    if not re.fullmatch('[a-z]+', language) or not path.exists():
+        known = ', '.join(entry.name[:-5] for entry in label_files())
+        stop(f"Unsupported language '{language}'. Nothing was written. Languages: {known}. view takes the language as an argument. "
+             'Without one it is, in settings.json, languages.default for view and apply. It is always languages.sponsor for export.')
+    return read_json(path)
+
+
 def read_all_text(path):
     """A text file as .NET's ReadAllText reads it: a byte order mark says its encoding, UTF-8
     otherwise, a byte that is no UTF-8 read as a replacement character."""

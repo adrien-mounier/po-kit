@@ -4,7 +4,6 @@ Driven as the agent does, on the fictional work of Example Bank."""
 import os
 import re
 import shutil
-import time
 import unittest
 
 from helpers import (IDENTITY, KIT, add_inbox_note, git, install, link, new_workspace, po, set_proposal, snapshot, start, succeeded, temporary_folder,

@@ -40,7 +40,7 @@ import posixpath
 import re
 
 import apply_journal
-from commands import wiki
+import wiki_folders as wiki
 from register import (NEWLINE, SPACE, WORKSPACE, assign, compare, differs, each, field, group_object, holds, is_iso_date, matches, piped, ps_json,
                       read_all_text, read_json, sort_object, stop, text_of, trim, truthy, unique, write_json)
 import records

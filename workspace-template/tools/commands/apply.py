@@ -24,7 +24,7 @@ from register import (SPACE, WORKSPACE, Stop, assert_register_committed, assign,
                       read_json, stop, text_lines, text_of, through_windows_powershell, truthy, write_host, write_json)
 import apply_journal
 import collect
-from commands import wiki
+import wiki_folders as wiki
 import copies
 from machine import insisting, remove
 from operation_lock import follow_parent

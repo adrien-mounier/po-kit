@@ -33,7 +33,7 @@ import os
 import re
 import subprocess
 
-from commands import wiki
+import wiki_folders as wiki
 from register import WORKSPACE, each, field, git, matches, message_folders, ps_format, read_all_text, text_of, trim, write_text
 import records
 import views

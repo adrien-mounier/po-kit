@@ -569,7 +569,7 @@ class WikiTakingInTests(unittest.TestCase):
                 self.assertEqual(filed, source_of(workspace, 1))
 
                 add(workspace / 'wiki' / 'security-team.md', f'\nIt has a list ([list of the buyer, 2026-04-01](../{filed})).\n')
-                add(workspace / 'wiki' / 'log.md', f'\n## [2026-04-01] source | A list\nChanged: security-team.md\n')
+                add(workspace / 'wiki' / 'log.md', '\n## [2026-04-01] source | A list\nChanged: security-team.md\n')
                 self.assertIn('Nothing to correct.', succeeded(self, workspace, 'wiki', 'save', '-Now', NOW).stdout)
                 saved = subprocess.run(['git', '-C', str(workspace), 'show', f'HEAD:{filed}'], capture_output=True).stdout
                 self.assertEqual(data, saved)

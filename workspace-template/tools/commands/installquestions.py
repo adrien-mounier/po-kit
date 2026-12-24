@@ -36,6 +36,7 @@ import json
 
 from register import Stop, field, git, is_iso_date, is_practice, read_json, say, stop, text_lines, text_of, write_json
 import views
+from wiki_folders import lacking_and_taken
 
 # What each question is about, the question as the agent asks it, and where its answer goes before it is recorded here.
 QUESTIONS = {
@@ -134,7 +135,6 @@ def tell_of_the_copies(r):
 
 def offer_of_older_notes(r):
     """The offer to fill the wiki from the notes filed before it, or None: the kit filed none in a workspace made since."""
-    from commands.wiki import lacking_and_taken
     if not (r.workspace / 'inbox' / 'done').is_dir() or lacking_and_taken(r.workspace)[0]:
         return None
     from older import BATCH, left_of, older_notes

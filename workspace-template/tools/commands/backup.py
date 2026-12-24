@@ -58,10 +58,10 @@ import zlib
 
 import backup_names
 from commands.installquestions import told_of_the_copies
-from commands.wiki import FOLDERS, MESSAGES, has_mark, is_copied_message, is_kits
-from machine import RECORD, is_in, put_in_place, read_record, skills_folder
+from machine import RECORD, is_in, put_in_place, quoted, read_record, skills_folder
 from register import (MESSAGE_FOLDERS, WORKSPACE, Stop, field, folders_remembered, git, is_iso_date, is_practice, keep_folders, message_folders, parse_day, read_json,
                       record_backup, say, stop, text_of, write_json)
+from wiki_folders import FOLDERS, MESSAGES, has_mark, is_copied_message, is_kits
 
 FORMAT = 1
 LIST = 'backup.json'
@@ -222,14 +222,6 @@ def namesakes(folder, places, held):
     last = written(named_from(WORKSPACE, folder)).rpartition('/')[2]
     kits = {written(WORKSPACE / name) for name in (*KIT_FOLDERS, *own_folders())}
     return [one for one in held() if (path := written(WORKSPACE / one)).rpartition('/')[2] == last and path not in kits]
-
-
-def quoted(name):
-    """A folder as a line to paste gives it, the same in every shell but for a name that needs both kinds of
-    quotes, given for the shell of this machine. PowerShell also takes the curly quotes for quotes."""
-    if not re.search('[$`!"\u201c-\u201e]', name):
-        return f'"{name}"'
-    return "'" + (re.sub("(['\u2018-\u201b])", r'\1\1', name) if os.name == 'nt' else name.replace("'", "'\\''")) + "'"
 
 
 def exported_test(connections, *others):

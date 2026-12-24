@@ -15,25 +15,11 @@ import os
 import re
 import subprocess
 
-from commands import wiki
-from register import (NEWLINE, TOOLS, WORKSPACE, display_timestamp, each, field, git, holds, listed_files, matches, piped, ps_format, read_json,
-                      read_timestamp, read_all_text, sort_object, stop, text_of, trim, trim_end, truthy, unique, write_text)
+# get_labels is here for the modules that take the labels of a view.
+from register import (NEWLINE, WORKSPACE, display_timestamp, each, field, get_labels, git, holds, label_files, matches, piped, ps_format, read_json,
+                      read_timestamp, read_all_text, sort_object, text_of, trim, trim_end, truthy, unique, write_text)
 import records
-
-
-def label_files():
-    return [entry for entry in listed_files(TOOLS / 'labels') if entry.name.lower().endswith('.json')]
-
-
-def get_labels(language):
-    """The labels of a language. A language without labels ends the run."""
-    language = text_of(language)
-    path = TOOLS / 'labels' / f'{language}.json'
-    if not re.fullmatch('[a-z]+', language) or not path.exists():
-        known = ', '.join(entry.name[:-5] for entry in label_files())
-        stop(f"Unsupported language '{language}'. Nothing was written. Languages: {known}. view takes the language as an argument. "
-             'Without one it is, in settings.json, languages.default for view and apply. It is always languages.sponsor for export.')
-    return read_json(path)
+import wiki_folders as wiki
 
 
 # --- What the collects covered --------------------------------------------------------------------

@@ -12,7 +12,7 @@ from time import perf_counter
 
 def prepare(helper, origin, selected, at, new, output, budget):
     from review import read, write, stamp
-    from commands.wiki import left_halfway, weekly_check
+    from wiki_folders import left_halfway, weekly_check
     from register import is_practice
     from source_readiness import Readiness
     if not 1 <= budget <= 3600:
