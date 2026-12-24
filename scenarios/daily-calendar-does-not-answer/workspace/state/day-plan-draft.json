@@ -1,0 +1,45 @@
+{
+  "date": "{today}",
+  "start": "13:00",
+  "end": "18:00",
+  "blocks": [
+    {
+      "id": "lunch",
+      "kind": "break",
+      "start": "13:00",
+      "end": "14:00",
+      "title": "Lunch",
+      "completion": "none"
+    },
+    {
+      "id": "budget-cut",
+      "kind": "task",
+      "start": "14:00",
+      "end": "15:00",
+      "title": "Budget cut for the sponsor",
+      "record_ids": [
+        "mobile-onboarding"
+      ],
+      "completion": "activity",
+      "success": "A page that cuts 15% of the pilot budget."
+    },
+    {
+      "id": "review",
+      "kind": "meeting",
+      "start": "15:00",
+      "end": "15:30",
+      "title": "Pilot review with the sponsor",
+      "completion": "none",
+      "calendar_key": "{today}T15:00:00+01:00|Pilot review with the sponsor",
+      "calendar_id": "sponsor-review"
+    },
+    {
+      "id": "buffer",
+      "kind": "buffer",
+      "start": "17:30",
+      "end": "18:00",
+      "title": "Buffer",
+      "completion": "none"
+    }
+  ]
+}
