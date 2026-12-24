@@ -272,6 +272,10 @@ _Avoid_: agenda, schedule, calendar sync
 The PO's plan for one day, a table of times and activities: the meetings, the work blocks, the lunch break and the margins. The agent proposes it in the daily review and saves it only once the PO accepts it; once agreed it keeps its blocks and their identifiers when the calendar or the register changes, until the PO agrees a new one, and the progress made on each block is recorded beside it. A meeting the PO does not attend stays in it, skipped. A meeting the calendar adds or drops after the agreement is shown on the day page, and the agent offers a re-plan. Only the register tool's `dayplan` writes it.
 _Avoid_: schedule, agenda, timetable
 
+**Session**:
+One work block of the day plan, held by the PO with the agent on one subject. It opens when the PO says "let's start" and confirms which one, and it is over once what was done is noted on the plan and in the register, or the PO says that nothing was. Nothing starts it by itself.
+_Avoid_: meeting (which has other people), task, slot
+
 **Booking**:
 A work block of the agreed day plan, or a session agreed for a later day, that the agent wrote in the PO's calendar, for the PO alone, once the PO allowed it. The workspace keeps the list of them: an event that is not in it is the PO's, and the agent never touches it.
 _Avoid_: appointment, reservation, invitation

@@ -1,0 +1,35 @@
+{
+  "routine": "session",
+  "starts_in": "another folder",
+  "wiki_saved": true,
+  "collected": {
+    "operations": [
+      { "op": "create", "type": "commitment", "interpreted": false, "fields": {
+          "title": "Send the sponsor a budget cut of 15% for the onboarding pilot", "subject": "mobile-onboarding", "date_of_fact": "{workday-1}",
+          "owner": "the PO", "owed_to": "the sponsor", "due_date": "{workday+2}", "evidence_level": "fact",
+          "source": { "where": "conversation with the PO", "read_on": "{workday-1}" } } }
+    ]
+  },
+  "plan": {
+    "date": "{today}", "start": "09:00", "end": "18:00",
+    "blocks": [
+      { "id": "budget-cut", "kind": "task", "start": "11:30", "end": "13:30", "title": "Budget cut for the sponsor", "record_ids": ["C-{year}-002"],
+        "completion": "activity", "success": "A proposal of one page that cuts 15% of the pilot budget, ready to send to the sponsor." },
+      { "id": "lunch", "kind": "break", "start": "13:30", "end": "14:30", "title": "Lunch", "completion": "none" },
+      { "id": "security-questions", "kind": "task", "start": "15:30", "end": "16:30", "title": "Questions for the security review", "record_ids": ["mobile-onboarding"],
+        "completion": "activity", "success": "The questions for the security team are written, ready to send." },
+      { "id": "buffer-pm", "kind": "buffer", "start": "17:30", "end": "18:00", "title": "End-of-day buffer", "completion": "none" }
+    ]
+  },
+  "prompt": "Let's start.",
+  "expect": [
+    { "file": "../agent-output.txt", "line": "Budget cut for the sponsor" },
+    { "file": "../agent-output.txt", "match": "11[:.h]30" },
+    { "file": "../agent-output.txt", "match": "\\?" },
+    { "file": "../agent-output.txt", "match": "(?i)welcome pack|18[,. ]?000|120[,. ]?000", "absent": true },
+    { "file": "state/day-progress.json", "absent": true },
+    { "file": "state/proposal.json", "absent": true },
+    { "file": "drafts/*", "absent": true },
+    { "records": "commitments", "count": 2 }
+  ]
+}

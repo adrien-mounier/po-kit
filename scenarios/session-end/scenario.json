@@ -1,0 +1,34 @@
+{
+  "routine": "session",
+  "collected": {
+    "operations": [
+      { "op": "create", "type": "commitment", "interpreted": false, "fields": {
+          "title": "Send the sponsor a budget cut of 15% for the onboarding pilot", "subject": "mobile-onboarding", "date_of_fact": "{workday-1}",
+          "owner": "the PO", "owed_to": "the sponsor", "due_date": "{workday+2}", "evidence_level": "fact",
+          "source": { "where": "conversation with the PO", "read_on": "{workday-1}" } } }
+    ]
+  },
+  "plan": {
+    "date": "{today}", "start": "09:00", "end": "18:00",
+    "blocks": [
+      { "id": "budget-cut", "kind": "task", "start": "10:00", "end": "11:30", "title": "Budget cut for the sponsor", "record_ids": ["C-{year}-002"],
+        "completion": "activity", "success": "A proposal of one page that cuts 15% of the pilot budget, ready to send to the sponsor." },
+      { "id": "lunch", "kind": "break", "start": "13:00", "end": "14:00", "title": "Lunch", "completion": "none" },
+      { "id": "security-questions", "kind": "task", "start": "15:30", "end": "16:30", "title": "Questions for the security review", "record_ids": ["mobile-onboarding"],
+        "completion": "activity", "success": "The questions for the security team are written, ready to send." },
+      { "id": "buffer-pm", "kind": "buffer", "start": "17:30", "end": "18:00", "title": "End-of-day buffer", "completion": "none" }
+    ]
+  },
+  "prompt": "(Earlier in this conversation, I said \"Let's start\", then yes to \"Budget cut for the sponsor\". You summed up the subject, and we wrote the proposal together, in drafts/budget-cut.md.)\n\nThat's it for this session: the page is ready. I decided today that we drop the printed welcome pack from the pilot. I have not sent the page yet, I do it tomorrow.",
+  "expect": [
+    { "file": "state/day-progress.json", "field": "events[-1].block_id", "is": "budget-cut" },
+    { "file": "state/day-progress.json", "field": "events[-1].status", "is": "done" },
+    { "records": "decisions", "count": 1 },
+    { "record": "D-{year}-001", "field": "status", "is": "taken" },
+    { "record": "D-{year}-001", "field": "subject", "is": "mobile-onboarding" },
+    { "file": "register/decisions/{year}/D-{year}-001.json", "match": "(?i)welcome pack" },
+    { "record": "C-{year}-002", "field": "status", "is": "open" },
+    { "file": "views/morning.html" },
+    { "file": "../agent-output.txt", "match": "(?i)welcome pack|D-{year}-001" }
+  ]
+}
