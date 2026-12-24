@@ -43,6 +43,7 @@ import apply_journal
 import wiki_folders as wiki
 from register import (NEWLINE, SPACE, WORKSPACE, assign, compare, differs, each, field, group_object, holds, is_iso_date, matches, piped, ps_json,
                       read_all_text, read_json, sort_object, stop, text_of, trim, truthy, unique, write_json)
+import copies
 import records
 import views
 
@@ -128,6 +129,8 @@ def check_pending_collect(r):
     found += check_scope_collect(r, collect)
     if wiki.holds_remark(collect):
         found.append('it holds a remark about a person, or its mark: leave it out')
+    if copies.holds_secret(field(collect, 'unclassified')):
+        found.append(f"an item of 'unclassified' {copies.A_SECRET}")
     notes = field(collect, 'notes_processed')
     if isinstance(notes, list):
         # A note is a file of the inbox itself: a name that is a path would reach outside it.

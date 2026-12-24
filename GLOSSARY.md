@@ -229,7 +229,7 @@ The people, keywords, tracker projects, queues, single tickets and chat channels
 _Avoid_: filter, scope, query
 
 **Unclassified**:
-Collected material that looks relevant but matches no subject, held for the PO to sort.
+Collected material that looks relevant but matches no subject, held for the PO to say which one it belongs to. What it explains goes into the wiki, which needs no subject.
 _Avoid_: misc, backlog, pending
 
 **Cutoff**:

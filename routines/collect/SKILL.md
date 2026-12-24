@@ -167,7 +167,7 @@ A score is a whole number from 1 to 5: the register tool refuses any other, and 
 
 When the PO asks for the ranked portfolio, run the register tool's `view ranking` (`view ranking client <client>` for one client) and tell the PO where it is.
 
-**What fits no subject.** A passage that matters to the PO's work and is about no subject of the register becomes no record. It goes to `unclassified`, with the note as its source, and you tell the PO.
+**What fits no subject.** A passage about no subject of the register becomes no record. What it explains, as how something works or who decides what, goes into the wiki, which needs no subject: when it stands in a message, `messages` names that message, with its `why`. One that matters to the PO's work and waits for the PO to say which subject it belongs to goes to `unclassified`, with the note as its source, and you tell the PO.
 
 **A question you cannot settle.** When a note leaves unclear something a record needs (who of two people owns it, a date "to be confirmed", which subject a passage is about), record what the note does say and keep the question. Once the proposal is applied or waits for the PO, add it to your open questions, as `AGENTS.md` says: about the record once it is recorded, its subject otherwise, with the answer you recommend. A real effort you keep a question for goes there too. The daily review asks them when the PO does not answer first.
 

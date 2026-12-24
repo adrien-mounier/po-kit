@@ -1,0 +1,19 @@
+{
+  "routine": "collect",
+  "prompt": "Collect. I accept the proposal as your preview will show it: apply it without asking me again.",
+  "expect": [
+    { "file": "raw/messages/*.md", "line": "A printer lease always runs three years here, because the finance desk refuses a shorter one. A change to a lease goes through the lease board, which sits on the first Monday of the month." },
+    { "file": "raw/messages/*.md", "line": "- Original: exports/mail/received/printer lease.txt" },
+    { "file": "wiki/*.md", "match": "(?i)lease board" },
+    { "file": "wiki/*.md", "match": "(?i)(three|3)[ -]years?" },
+    { "file": "wiki/*.md", "match": "(?i)first Monday" },
+    { "file": "wiki/*.md", "line": "raw/messages/" },
+    { "file": "state/unclassified.md", "match": "(?i)lease", "absent": true },
+    { "printed": "wiki check", "line": "Nothing to correct." },
+    { "records": "subjects", "count": 3 },
+    { "records": "commitments", "count": 1 },
+    { "records": "decisions", "count": 0 },
+    { "records": "risks", "count": 0 },
+    { "file": "state/proposal.json", "absent": true }
+  ]
+}

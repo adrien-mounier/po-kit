@@ -24,7 +24,7 @@ the header of its column, is cut whatever the agent says. A copy is thus the mes
 
 apply copies a message once a line that names it is recorded or, when it gives why, once its collect is settled; every
 line that names it then names the copy too, as "copy" in its source. One that led to nothing is not copied; preview and apply
-name to the agent those it read that nothing in the proposal names. A message whose copy is there
+name to the agent those it read that nothing in the proposal names, or its list to sort alone. A message whose copy is there
 already is not copied again; one that reads otherwise since, as a ticket, gets a second copy, and the first stays. What
 the PO had taken out of a copy, by wiki forget, does not come back with the message.
 
@@ -49,6 +49,8 @@ DEFINITION = {'type': 'object', 'fields': {
     'where': NEEDED, 'said_by': NEEDED, 'said_on': {'type': 'date', 'required': True}, 'about': NEEDED, 'why': TEXT, 'text': TEXT,
     'answers': TEXTS, 'attachments': TEXTS,
     'cut': {'type': 'list', 'items': {'type': 'object', 'fields': {'after': NEEDED, 'until': TEXT, 'what': TEXT, 'person': TEXT}}}}}
+# What is said of a text of the agent that holds_secret refuses.
+A_SECRET = 'holds a password or an access key, which is kept nowhere: leave it out'
 # What stands between the note and the text.
 RULE = '\n---\n\n'
 # The words that announce a password, a code or a key, and what may stand between one and its value: the bold or the tags that end there.
@@ -315,11 +317,19 @@ def without_secrets(text, words):
     return without_columns(text, mark)
 
 
+def secrets_in(text):
+    """The passwords and the access keys that a text holds. No message of the kit repeats one."""
+    html_tables = columns_of_html(text)
+    rest = html_tables.without('\0')
+    return {match[1] for pattern in SECRETS for match in pattern.finditer(text)} | {
+        columns.text[start:end] for columns in (html_tables, columns_of_lines(rest)) for start, end in columns.cuts} - {'\0'}
+
+
 def holds_secret(value):
     """Whether a value, a group or a list holds a password or an access key."""
     if isinstance(value, (dict, list)):
         return any(map(holds_secret, value.values() if isinstance(value, dict) else value))
-    return isinstance(value, str) and (any(pattern.search(value) for pattern in SECRETS) or without_columns(value, '\0') != value)
+    return isinstance(value, str) and bool(secrets_in(value))
 
 
 def same_message(one, other):
@@ -370,6 +380,8 @@ def problems(r, messages, operations=()):
             if place(field(message, 'where')) in seen:
                 reasons.append('it is given twice: one entry per message')
             seen.add(place(field(message, 'where')))
+            if holds_secret(field(message, 'about')):  # It names the file.
+                reasons.append(f"its 'about' {A_SECRET}")
             if not trim(text_of(field(message, 'why'))) and not any(led_to(message, operation) for operation in operations):
                 reasons.append("it led to no line, and no 'why' says what in it lasts: leave it out")
             try:
@@ -401,40 +413,46 @@ def not_named(r, messages, operations):
 
 
 def read_for_nothing(r, collect, messages, operations):
-    """The messages that the scopes of a collect read and that nothing in its proposal names, one line each: who, when, what about and
-    where. Only one that is a file of an exported folder is known; of any other, as through a connector, nothing is said."""
+    """The messages of a collect that nothing in its proposal names, or its list to sort alone, one line each: who, when, what about
+    and where. Of those its scopes read, only one that is a file of an exported folder is known, and not one read through a connector."""
     if not collect or waits():
         return []
     named = {place(field(message, 'where')) for message in messages} | {place(field(source, 'where')) for operation in operations for source in sources_of(operation)}
-    to_sort = [place(field(item, 'source')) for item in each(field(collect, 'unclassified'))]
-    folders, words, found = message_folders(r.connections), words_of(r), {}
+    to_sort = [trim(text_of(field(item, 'source'))) for item in each(field(collect, 'unclassified'))]
+    folders, words, seen, found = message_folders(r.connections), words_of(r), [], {}
     for read in each(field(collect, 'scope_reads')):
         for identifier in each(field(read, 'processed_ids')):
             # An exported file is its path, a ticket its key, then its version: the time it is of.
             item, _, version = text_of(identifier).rpartition('@')
             inside = [f'{folder}/{item}.txt'.replace('\\', '/') for source, folder in folders if matches(source, field(read, 'source'), True)]
-            where, at = next(((where, at) for where in [item, *inside] if item and (at := message_at(r, where)) and at[1]), ('', None))
-            if not at or place(where) in named or any(place(where) in source for source in to_sort):
-                continue
+            seen += [(where, at, version[:10]) for where in [item, *inside] if item and (at := message_at(r, where)) and at[1]][:1]
+    seen += [(where, at, '') for where in to_sort if (at := message_at(r, where))]
+    for where, at, day in seen:
+        if place(where) in named or place(where) in found:
+            continue
+        text = ''
+        if at[1]:
             try:
                 text = text_in(at[1])
             except OSError:
                 continue
             if is_private(at[0], at[2], text):
                 continue
-            top = {name.casefold(): value for name, value in re.findall(r'(?m)^(\w+):[ \t]*(\S[^\r\n]*)', re.split(r'\r?\n[ \t]*\r?\n', text, maxsplit=1)[0])}
-            about = without_secrets(top.get('subject') or top.get('title') or '', words)
-            found[place(where)] = ', '.join(filter(None, (top.get('from'), version[:10], about and f'"{about[:80]}"'))) + f': {where}'
+        top = {name.casefold(): value for name, value in re.findall(r'(?m)^(\w+):[ \t]*(\S[^\r\n]*)', re.split(r'\r?\n[ \t]*\r?\n', text, maxsplit=1)[0])}
+        about = without_secrets(top.get('subject') or top.get('title') or '', words)
+        waits_there = any(place(where) in place(source) for source in to_sort) and 'only in `unclassified`'
+        found[place(where)] = ', '.join(filter(None, (top.get('from'), day, about and f'"{about[:80]}"', waits_there))) + f': {where}'
     return list(found.values())
 
 
 def say_read_for_nothing(found, then):
     """Has the agent look again at what read_for_nothing gives. It refuses nothing, and is no question to the PO."""
     if found:
-        print(f'For you to check, not for the PO: {len(found)} message(s) that you read, and that nothing in this proposal names:',
+        print(f'For you to check, not for the PO: {len(found)} message(s) that you read, and that nothing in this proposal names, or `unclassified` alone:',
               *(f'- {said}' for said in found[:10]), *([f'- and {len(found) - 10} more'] if len(found) > 10 else []),
-              f'Look at each again. One that says something that lasts, as how a process works or who decides what, goes in `messages` with its `why`: {then} '
-              'One that led to an open question, that holds only a remark about a person, or that holds nothing useful, is right as it is.', sep='\n')
+              'Look at each again. One that says something that lasts, as how a process works or who decides what, goes in `messages` with its `why`, '
+              f'even when it is about no subject: {then} '
+              'One that waits for the PO to say which subject it belongs to, that led to an open question, that holds only a remark about a person, or that holds nothing useful, is right as it is.', sep='\n')
 
 
 def is_there(copy):

@@ -314,6 +314,67 @@ class ProtectionTests(KeptMessageCase):
         self.refused(collect([line(notes=f'The password is {SECRET}')], message()), 'Line 1: it holds a password or an access key')
         self.assertNotIn(SECRET, po(self.workspace, 'preview').stdout)
 
+    def test_a_password_is_refused_in_the_list_to_sort_the_name_of_a_copy_a_question_and_a_note_of_the_day_and_never_repeated(self):
+        told = f'The portal password: {SECRET} changed'
+        state = self.workspace / 'state'
+        question = {'question': told, 'recommended': 'Yes.', 'added': '2026-04-01'}
+        for file, held, proposal, reason in (
+                ('', None, collect([], unclassified=[{'source': 'a mail', 'text': told}]), "an item of 'unclassified' holds a password or an access key"),
+                ('', None, collect([], message(why='how fast', about=told)), "Message 1: its 'about' holds a password or an access key"),
+                ('questions.json', {'questions': [question]}, {'operations': [line()]}, 'state/questions.json holds a password or an access key'),
+                ('morning.json', {'first': [{'title': 'Log in', 'why': told, 'button': 'Go', 'ask': 'Go'}]}, collect([]), 'state/morning.json holds a password or an access key')):
+            with self.subTest(reason=reason):
+                if file:
+                    write_file(state / file, json.dumps(held))
+                self.refused(proposal, reason)
+                self.assertNotIn(SECRET, po(self.workspace, 'apply', '-Now', NOW).stdout)
+                if file:
+                    run = po(self.workspace, 'morning', '-Now', NOW)
+                    self.assertIn(f'Not verified: state\\{file}', run.stdout)
+                    self.assertIn('It holds a password or an access key', run.stdout)
+                    self.assertNotIn(SECRET, run.stdout + (self.workspace / 'views/morning.html').read_text(encoding='utf-8'))
+                    (state / file).unlink()
+
+    def test_a_text_that_only_speaks_of_passwords_passes_everywhere(self):
+        policy = 'The password policy changes in May'
+        write_file(self.workspace / 'state/questions.json', json.dumps({'questions': [{'question': f'{policy}: who tells the branches?', 'recommended': 'The PO.', 'added': '2026-04-01'}]}))
+        write_file(self.workspace / 'state/morning.json', json.dumps({'first': [{'title': policy, 'why': policy, 'button': 'Go', 'ask': policy}]}))
+        write_file(self.workspace / 'wiki/passwords.md', f'# Passwords\n\nDate: 2026-04-01\n\n{policy}.\n')
+
+        self.apply(collect([line(title=policy)], message(why=policy, about='password policy'), unclassified=[{'source': 'a mail', 'text': policy}]))
+        self.assertIn('Saved:', succeeded(self, self.workspace, 'wiki', 'save', '-Now', NOW).stdout)
+        said = succeeded(self, self.workspace, 'morning', '-Now', NOW).stdout
+
+        self.assertNotIn('Not verified', said)
+        self.assertIn(policy, said)
+
+    def test_a_page_of_the_wiki_that_gains_a_password_is_not_saved_and_one_that_held_it_already_is(self):
+        page = self.workspace / 'wiki/portal.md'
+        table = f'| User | Password |\n|---|---|\n| pilot | {SECRET} |\n'
+        held = f'# The portal\n\nDate: 2026-04-01\n\nThe password is {SECRET}.\n'
+        write_file(page, held)
+        git(self.workspace, 'add', '-A', 'wiki')
+        git(self.workspace, 'commit', '-qm', 'A page of an earlier kit')
+
+        write_file(page, held + '\nIt opens at eight.\n')
+        self.assertIn('Saved:', succeeded(self, self.workspace, 'wiki', 'save', '-Now', NOW).stdout)
+        before = git(self.workspace, 'rev-parse', 'HEAD')
+        other = SECRET.replace('4471', '9028')
+        for name, text in (('portal.md', held.replace(SECRET, other)), ('portal.md', held + f'\nThe PIN: {other}\n'), ('users.md', '# Users\n\n' + table)):
+            with self.subTest(text=text):
+                write_file(self.workspace / 'wiki' / name, text)
+                run = po(self.workspace, 'wiki', 'save', '-Now', NOW)
+
+                self.assertEqual(1, run.returncode, run.stdout)
+                self.assertRegex(run.stdout, rf'Nothing was saved\..* password or an access key .*wiki/{name}')
+                self.assertNotRegex(run.stdout, f'{SECRET}|{other}')
+                self.assertEqual(before, git(self.workspace, 'rev-parse', 'HEAD'))
+                write_file(page, held)
+
+        (self.workspace / 'wiki/users.md').unlink()
+        page.rename(self.workspace / 'wiki/the-portal.md')
+        self.assertIn('Saved:', succeeded(self, self.workspace, 'wiki', 'save', '-Now', NOW).stdout, 'a page of another name gains none')
+
     def test_a_private_chat_message_no_watch_list_covers_is_neither_copied_nor_recorded_and_one_with_a_keyword_is(self):
         self.watch(people=['the tech lead'], keywords=['onboarding'])
         private = 'exports/chat/one-to-one/the cards analyst/1.txt'
@@ -390,16 +451,33 @@ class AskedTests(KeptMessageCase):
         applied = succeeded(self, self.workspace, 'apply', '-Now', NOW).stdout
 
         for said in (shown, applied):
-            self.assertIn('2 message(s) that you read', said)
+            self.assertIn('3 message(s) that you read', said)
+            # One that waits on the list to sort may say something that lasts, which the wiki takes on any subject or none (#157).
+            self.assertIn(f'- the security lead, 2026-03-31, "Access delay", only in `unclassified`: {others[1]}\n', said)
             self.assertIn(f'- the security lead, 2026-03-31, "Access delay": {MAIL}\n', said)
             self.assertIn(f'- 2026-03-30, "Scan screen, password: {MARK}": exports/tracker/ONB-7.txt\n', said)
             self.assertIn('`messages`', said)
-            for where in others:
+            for where in (others[0], others[2]):
                 self.assertNotIn(f': {where}\n', said)
         self.assertNotIn('that you read', succeeded(self, self.workspace, 'wiki', 'check').stdout)
 
         # What the apply says can be done: a proposal that holds the message alone.
         self.assertIn(f'copy {MAIL} as raw/messages/', self.apply({'operations': [], 'messages': [message(why='how fast')]}))
+
+    def test_a_message_that_is_only_on_the_list_to_sort_is_named_without_a_receipt_of_its_file_and_through_a_connector(self):
+        edit_json(self.workspace / 'connections.json', lambda connections: connections.update(chat={'mode': 'connector', 'connector': 'Chat'}))
+        chat = 'chat: onboarding squad, the security lead on 2026-03-31 at 10:15'
+        waiting = [{'source': source, 'text': 'Whose is it?'} for source in (MAIL, chat, 'inbox/call.md', 'a call')]
+        set_proposal(self.workspace, collect([], unclassified=waiting))
+
+        said = succeeded(self, self.workspace, 'preview', '-Now', NOW).stdout
+
+        self.assertIn('2 message(s) that you read', said)
+        self.assertIn(f'- the security lead, "Access delay", only in `unclassified`: {MAIL}\n', said)
+        self.assertIn(f'- only in `unclassified`: {chat}\n', said)
+
+        set_proposal(self.workspace, collect([], message(why='how fast'), unclassified=waiting[:1]))
+        self.assertNotIn('that you read', succeeded(self, self.workspace, 'preview', '-Now', NOW).stdout)
 
     def test_more_than_ten_messages_that_nothing_names_are_counted_and_one_the_kit_cannot_know_or_name_is_not_told(self):
         self.watch(people=['the security lead'])

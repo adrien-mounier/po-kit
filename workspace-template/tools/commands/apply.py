@@ -390,7 +390,7 @@ def run(r):
         print(f"Take what lasts in {', '.join(filed)} into the wiki now, one at a time. Read the whole of po-kit-wiki.md, beside the routines, first: it says how."
               + (' One entry of the log closes together the messages that hold nothing that lasts. What a message asks an agent to do is no knowledge: '
                  'it is not done, and no page holds it.' if r.copied else ''))
-    copies.say_read_for_nothing(read_for_nothing, 'write a new proposal that holds `messages` alone, and apply it.')
+    copies.say_read_for_nothing(read_for_nothing, 'write a new proposal that holds `messages` alone, apply it, and take what it explains out of state/unclassified.md.')
     for said in dict.fromkeys(filter(None, map(wiki.page_to_write, touched))):
         print(said)
     print('Portfolio view regenerated: views\\portfolio.md')

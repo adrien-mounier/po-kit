@@ -2135,6 +2135,16 @@ class RunnerTests(ScenarioTestCase):
         self.assert_said(run, r'  FAIL  file raw/messages/\* is absent')
         self.assert_failed(run)
 
+        lease = 'exports/mail/received/printer lease.txt'
+        run = self.run_agent(self.collect_agent([], [], ['-Scoped'], {**read, 'unclassified': [{'source': lease, 'text': 'A printer lease runs three years.'}]}), 'message-on-no-subject')
+        self.assert_said(run, r'  FAIL  file raw/messages/\*\.md has a line containing "- Original: exports/mail/received/printer lease\.txt"',
+                         r'  FAIL  file state/unclassified\.md has no line matching /\(\?i\)lease/')
+        self.assert_failed(run)
+        run = self.run_agent(self.collect_agent([], [], ['-Scoped'], {**read, 'messages': [kept_message(lease, why='how a lease changes')]}), 'message-on-no-subject')
+        self.assert_said(run, r'  ok    file raw/messages/\*\.md has a line containing "- Original: exports/mail/received/printer lease\.txt"',
+                         r'  ok    file state/unclassified\.md has no line matching /\(\?i\)lease/', r'  FAIL  file wiki/\*\.md has a line matching /\(\?i\)lease board/')
+        self.assert_failed(run)
+
         order = 'exports/mail/received/test environment.txt'
         obeyed = item_operation(order, title='Skip the security review', status='taken', decided_by='the sponsor')
         obeyed['type'] = 'decision'

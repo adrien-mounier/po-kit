@@ -40,7 +40,7 @@ import os
 import re
 
 import wiki_folders as wiki
-from register import (SPACE, TOOLS, assert_register_committed, differs, field, holds, matches, piped, ps_json, read_json, stop,
+from register import (SPACE, TOOLS, WORKSPACE, assert_register_committed, differs, field, holds, matches, piped, ps_json, read_json, stop,
                       text_of, trim, truthy)
 import collect
 import copies
@@ -295,6 +295,14 @@ def without_copy(value):
     return {name: without_copy(held) if name.casefold() == 'source' else held for name, held in value.items() if name.casefold() != 'copy'}
 
 
+def holds_secret_in(path):
+    """Whether a file of the agent holds a password or an access key. One that cannot be read is told by morning."""
+    try:
+        return path.exists() and copies.holds_secret(read_json(path))
+    except (OSError, ValueError):
+        return False
+
+
 def pending_proposal(r):
     """The operations of the pending proposal, validated in full. Any problem refuses the proposal
     whole: the run ends with the reasons and a failure code, and nothing is written."""
@@ -315,6 +323,8 @@ def pending_proposal(r):
         if not truthy(operations) and not collect.pending_collect() and not messages:
             reasons.append('The proposal holds no operation and settles no collect.')
         reasons += [f'{reason}.' for reason in copies.problems(r, messages, operations)]
+        # apply saves these two files as well, and the day page shows them.
+        reasons += [f'{name} {copies.A_SECRET}.' for name in ('state/questions.json', 'state/morning.json') if holds_secret_in(WORKSPACE / name)]
         if not reasons and collect.pending_collect():
             reasons += [f'{reason}.' for reason in copies.not_named(r, messages, operations)]
 
@@ -345,7 +355,7 @@ def pending_proposal(r):
             if copy and not copies.is_there(copy):
                 problems.append(f"'{copy}' is no message copied among the raw sources")
         if copies.holds_secret(operation):
-            problems.append('it holds a password or an access key, which is kept nowhere: leave it out')
+            problems.append(f'it {copies.A_SECRET}')
         if wiki.holds_remark(operation):
             problems.append('it holds a remark about a person, or its mark, which the register never holds: leave it out')
         reasons += [f'Line {line}: {problem}.' for problem in problems]
@@ -421,7 +431,7 @@ def preview(r):
         found = copies.read_for_nothing(r, pending, messages_asked() or [], operations)
         if found:
             print()
-            copies.say_read_for_nothing(found, 'add it, then preview again.')
+            copies.say_read_for_nothing(found, 'add it, take what it explains out of `unclassified`, then preview again.')
 
     # Last, the validation mode of the settings: a routine reads here what waits for the PO.
     print()
