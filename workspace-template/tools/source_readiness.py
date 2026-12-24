@@ -48,6 +48,11 @@ def write(path, value):
         tmp.unlink(missing_ok=True)
 
 
+def older_asked(subject):
+    """The question on the older documents of a subject as the history keeps it: their names can be private."""
+    return f"Which older documents of {subject['title']} may I read?"
+
+
 def moment(value):
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if parsed.tzinfo is None:
@@ -202,6 +207,10 @@ class Readiness:
             retained.append({"about": suggestion["about"], "question": f"Follow {suggestion['field']} entry '{suggestion['value']}', seen at {suggestion['source']['where']}?{effect}",
                              "recommended": "Confirm this exact watch-list addition, or reject it.", "added": suggestion["added"],
                              "readiness_id": "source:" + sid})
+        for subject, names in self.offered().items():
+            if names and subject in self.subjects:
+                retained.append({"about": subject, "question": older_asked(self.subjects[subject]), "recommended": "None, but for those whose name says they still hold.",
+                                 "added": self.state.get("older_documents", {}).get(subject, {}).get("on", self.now[:10]), "readiness_id": "source:older-" + subject})
         questions["questions"] = retained
         if questions != read(self.questions_path, {}):
             write(self.questions_path, questions)
@@ -334,6 +343,7 @@ class Readiness:
         self.state["older_documents"][subject] = {"state": "offered" if names else "nothing", "on": self.now[:10]}
         write(self.workspace / OLDER_OFFERED, self.offered() | {subject: names})
         self.save()
+        self.sync_questions()
         if not names:
             return ["None is older than seven days and still to read. Say nothing of it to the PO, unless they asked for these documents."]
         return self.older_question(subject, names, len(best) - len(names))
@@ -345,8 +355,8 @@ class Readiness:
                 *([f"{more} more fit less well: say how many, and that a narrower keyword finds them."] if more else []),
                 f"Open none before their answer; one they gave ahead counts. Then run readiness older {subject} picked <identifier> <identifier>, with what stands between "
                 f"brackets for each they picked, or readiness older {subject} declined.",
-                "A name can be private: write none in a file of this workspace. For the question that waits in the review, and in your open questions when the review ends "
-                f'before you asked, these words: "Which older documents of {self.subjects[subject]["title"]} may I read?"']
+                "A name can be private: write none in a file of this workspace. The open questions keep this one by its subject, until the answer: add nothing there. In a review, "
+                f"record that it waits with dialogue waiting --older {subject}, which writes it by its subject too."]
 
     def older_answer(self, subject, shown, answer, picked):
         names = {one["id"]: one for one in shown}
@@ -358,6 +368,7 @@ class Readiness:
         self.save()
         write(self.workspace / OLDER_OFFERED, {name: kept for name, kept in self.offered().items() if name != subject})
         (self.workspace / OLDER_MATCHES).unlink(missing_ok=True)
+        self.sync_questions()
         if not picked:
             return ["Recorded: these documents stay closed, and this subject is never offered again. The PO may ask for them any day."]
         # A line that waits for the PO may need the text of another there.

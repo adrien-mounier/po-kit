@@ -345,7 +345,7 @@ class OlderDocumentsTests(DocumentCase):
 
     def test_the_names_the_po_did_not_pick_never_enter_the_history(self):
         self.found(('Architecture', 'doc-5', '2025-10-01', 'pilot'), ('Redundancy plan', 'doc-6', '2025-09-01', 'pilot'))
-        self.assertIn('Which older documents of Mobile onboarding may I read?', self.run_older('mobile-onboarding'))
+        self.assertIn('--older mobile-onboarding', self.run_older('mobile-onboarding'))
 
         def saved(now):
             set_proposal(self.workspace, {'operations': [update_operation('mobile-onboarding', horizon='next' if now == NEXT else 'later')]})
@@ -364,13 +364,24 @@ class OlderDocumentsTests(DocumentCase):
         self.assertNotEqual(0, refused.returncode)
         self.assertIn('state/documents-older.json', refused.stdout)
 
-        self.found(('Architecture', 'doc-5', '2025-10-01', 'pilot'))
+    def test_the_question_that_waits_for_the_answer_is_written_by_its_subject_in_the_review_and_in_the_open_questions_whatever_the_names(self):
+        asked = 'Which older documents of Mobile onboarding may I read?'
+        open_ones = lambda: [each['question'] for each in read_json(self.workspace / 'state' / 'questions.json')['questions'] if 'older' in each['question']]
         review = lambda *words: start(self.workspace / 'tools' / 'review.py', *words)
+        # One has the title of its subject, another none: neither hinders a question of the review.
+        self.found(('Mobile onboarding', 'doc-5', '2025-10-01', 'pilot'), ('', 'doc-6', '2025-10-01', 'pilot'), ('Salary grid', 'doc-7', '2025-10-01', 'pilot'))
+        self.assertEqual([asked], open_ones())
         self.assertEqual(0, review('prepare', '--at', FIRST).returncode)
-        for question, code in (('Which of these documents may I read: architecture?', 1), ('Which older documents of Mobile onboarding may I read?', 0)):
-            asked = review('dialogue', 'waiting', '--question', question, '--question-id', 'chat')
-            self.assertEqual(code, min(asked.returncode, 1), asked.stdout)
-        self.assertNotEqual(0, review('dialogue', 'discussing', '--resolution', 'The document Architecture stays closed').returncode)
+        waits = review('dialogue', 'waiting', '--older', 'mobile-onboarding')
+        self.assertEqual(0, waits.returncode, waits.stdout)
+        self.assertEqual(asked, json.loads(waits.stdout)['question'])
+
+        self.assertEqual(0, review('dialogue', 'discussing', '--resolution', 'Not the Salary grid').returncode)
+        self.assertEqual(0, review('dialogue', 'waiting', '--question', 'Who signs the document of the pilot?', '--question-id', 'chat').returncode)
+        self.run_older('mobile-onboarding', 'picked', 'doc-5')
+        self.assertEqual([], open_ones())
+        self.assertNotEqual(0, review('dialogue', 'waiting', '--older', 'mobile-onboarding').returncode, 'no name waits any more')
+        self.assertNotIn('Salary grid', ''.join(path.read_text(encoding='utf-8') for path in (self.workspace / 'state').glob('*.json*')))
 
     def test_what_was_read_of_them_is_copied_and_the_search_of_the_daily_stays_where_it_was(self):
         self.found(('Pilot specification', 'doc-1', '2025-10-01', 'pilot'))

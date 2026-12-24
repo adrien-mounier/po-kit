@@ -20,7 +20,7 @@ import uuid
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.dont_write_bytecode = True
 from operation_lock import follow_parent, operation_lock
-from source_readiness import COLLECTED, OLDER_OFFERED, Readiness, sources_of
+from source_readiness import COLLECTED, OLDER_OFFERED, Readiness, older_asked, sources_of
 from time_zone import po_time
 
 
@@ -197,15 +197,18 @@ class Review:
                                  'Only when the PO asked for the example in this conversation, run prepare again with --example.')
         return prepare(self, origin, selected, at, new, output, budget)
 
-    def dialogue(self, phase, question, question_id, resolution):
+    def dialogue(self, phase, question, question_id, resolution, older=None):
         state = read(self.state)
         if not state or state.get("status") == "complete":
             raise ValueError("Begin an unfinished review before recording its discussion checkpoint.")
-        said = f"{question or ''} {resolution or ''}".casefold()
-        if "document" in said and any(one[part].casefold() in said for names in read(self.workspace / OLDER_OFFERED, {}).values() for one in names for part in ("title", "id")):
-            raise ValueError("This names an older document that the PO has not picked, and the history keeps what the review holds. Say \"the older documents\" of the subject, "
-                             "without a name.")
+        if older:
+            # The names shown to the PO can be private, and the history keeps what the review holds.
+            if not read(self.workspace / OLDER_OFFERED, {}).get(older):
+                raise ValueError(f"No older document of '{older}' waits for the PO's answer.")
+            question, question_id = older_asked(read(self.workspace / "register/subjects" / f"{older}.json")), f"older:{older}"
         previous = state.get("dialogue", {})
+        if resolution and resolution.strip() and str(previous.get("question_id")).startswith("older:"):
+            resolution = "Answered. The names are left out: readiness older takes them."
         if phase == "waiting":
             if not question or not question.strip() or not question_id or not question_id.strip():
                 raise ValueError("Waiting needs the exact pending question and its interactive tool ID.")
@@ -364,6 +367,7 @@ def main():
     dialogue.add_argument("phase", choices=["ready", "discussing", "waiting"])
     dialogue.add_argument("--question")
     dialogue.add_argument("--question-id")
+    dialogue.add_argument("--older", metavar="SUBJECT", help="In place of the two others: the question on the older documents of this subject.")
     dialogue.add_argument("--resolution", help="Actual PO answer or explicit deferral; never elapsed time.")
     sub.add_parser("prepared").add_argument("coverage")
     finish = sub.add_parser("finish")
@@ -385,7 +389,7 @@ def main():
         elif args.command == "prepare":
             result = helper.prepare(args.origin, args.subject, args.at, args.new, args.output, args.budget_seconds, args.example)
         elif args.command == "dialogue":
-            result = helper.dialogue(args.phase, args.question, args.question_id, args.resolution)
+            result = helper.dialogue(args.phase, args.question, args.question_id, args.resolution, args.older)
         elif args.command == "prepared":
             result = helper.prepared(args.coverage)
         elif args.command == "finish":
