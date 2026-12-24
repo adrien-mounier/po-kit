@@ -398,6 +398,57 @@ def block_state(block, known, progress, date):
     return result
 
 
+def described(block, state, known):
+    """One session of the plan, as the agent needs it: when, what, on which records and subjects, what it must produce."""
+    status = {"open": "", "in_progress": ": started", "partial": ": partly done", "needs_review": ": a record it rests on was dropped, replaced or is missing"}
+    lines = [f'{block["start"]}-{block["end"]}, "{block["title"]}" (block {block["id"]}){status.get(state["status"], ": " + state["status"])}']
+    named = {r["id"]: r for r in state["records"]}
+    named.update({r["subject"]: known[r["subject"]] for r in state["records"] if r.get("subject") in known})
+    if named:
+        lines.append("On: " + "; ".join(f'{r["title"]} [{identifier}]' for identifier, r in named.items()))
+    lines.append(f'Must produce: {block["success"]}')
+    if state["evidence"]:
+        lines.append(f'Noted so far: {state["evidence"]["note"]}')
+    return "\n    ".join(lines)
+
+
+def session(workspace, at):
+    """The session planned for this hour, or else the nearest one not done, then the others of the day."""
+    moment = timestamp(at)
+    date, clock = moment.date().isoformat(), moment.hour * 60 + moment.minute
+    plan = read(workspace / PLAN) or {}
+    if plan.get("date") != date:
+        return (f"No day plan was agreed for today, {date}.\n"
+                "Tell the PO so and ask what they want to work on. Begin once they answered.")
+    known, progress = records(workspace), read(workspace / PROGRESS, {"events": []})
+    states = {b["id"]: block_state(b, known, progress, date) for b in plan["blocks"]}
+    sessions = [b for b in plan["blocks"] if b["kind"] == "task"]
+    left = [b for b in sessions if states[b["id"]]["status"] != "done"]
+
+    def away(block):
+        """Minutes to its start or since its end, 0 while it runs; of two as near, the one ahead."""
+        start, end = minutes(block["start"]), minutes(block["end"])
+        return (max(start - clock, clock - end, 0), end <= clock)
+
+    lines = [f'It is {moment:%H:%M} on {date}.']
+    nearest = min(left, key=away, default=None)
+    if nearest:
+        text_of_it = described(nearest, states[nearest["id"]], known)
+        if away(nearest) == (0, False):
+            lines.append(f"Planned for this hour: {text_of_it}")
+        else:
+            when = f'It ended at {nearest["end"]}' if minutes(nearest["end"]) <= clock else f'It starts at {nearest["start"]}'
+            lines.append(f"No session is planned for this hour. The nearest one. {when}: {text_of_it}")
+    else:
+        lines.append("Every session of today's plan is done." if sessions else "Today's plan holds no session.")
+    others = [b for b in sessions if b is not nearest]
+    if others:
+        lines += ["The other sessions of today:", *(f"  {described(b, states[b['id']], known)}" for b in others)]
+    lines.append("Ask the PO which one to start, naming the first one above with its time, and end your turn there: nothing begins before their yes."
+                 if nearest else "Tell the PO so and ask what they want to work on. Begin once they answered.")
+    return "\n".join(lines)
+
+
 def current_status(workspace):
     receipt = read(workspace / RECEIPT, {})
     view = read(workspace / VIEW, {})
@@ -429,6 +480,7 @@ def main():
     parser.add_argument("--at", default=now())
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("show")
+    sub.add_parser("session")
     p = sub.add_parser("preview")
     p.add_argument("file", type=Path)
     a = sub.add_parser("agree")
@@ -452,11 +504,13 @@ def main():
     ws = args.workspace.resolve()
     if not (ws / "settings.json").is_file() or not (ws / "register").is_dir():
         raise ValueError("Use the resolved PO workspace.")
-    if args.command not in {"show", "preview"}:
+    if args.command not in {"show", "session", "preview"}:
         require_launcher(ws)
     if args.command == "show":
         result = {"plan": read(ws / PLAN), "progress": read(ws / PROGRESS, {"version": VERSION, "events": []}),
                   "plan_hash": file_digest(ws / PLAN), "progress_hash": file_digest(ws / PROGRESS)}
+    elif args.command == "session":
+        result = session(ws, args.at)
     elif args.command == "preview":
         result = preview(ws, read(args.file), args.at)
     elif args.command == "agree":
@@ -475,7 +529,7 @@ def main():
         result = {"view_refreshed": False}
     # The register reads what is printed as UTF-8 whatever the console: a plan holds the calendar's titles.
     sys.stdout.reconfigure(encoding="utf-8")
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    print(result if isinstance(result, str) else json.dumps(result, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

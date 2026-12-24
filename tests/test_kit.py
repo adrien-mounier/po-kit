@@ -140,7 +140,8 @@ Look after the kit     "update" · "backup" · "restore" · "report a problem"
                 self.assertEqual(11, len(started), started)
                 self.assertEqual({}, {request: names for request, names in started.items() if len(names) != 1}, 'requests that start no routine, or two')
                 # capture is that line; collect and morning are what "daily" does first and last, and wiki is for what the PO asks of it by name, as the daily tells them to.
-                self.assertEqual(set(said), {name for names in started.values() for name in names} | {'capture', 'collect', 'morning', 'wiki'})
+                # The card gains the line of session with #169, which takes it out of this list.
+                self.assertEqual(set(said), {name for names in started.values() for name in names} | {'capture', 'collect', 'morning', 'session', 'wiki'})
         daily = text_of(KIT / 'routines' / 'daily' / 'SKILL.md')
         self.assertIn('follow the collect routine', daily)
         self.assertIn('do steps 1 and 2 of the morning routine', daily)

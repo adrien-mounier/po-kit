@@ -50,7 +50,9 @@ A scenario is a folder that holds scenario.json:
     "connected": [ ... ],    when tools are connected to the agent: each gives its name, "tool", "what" it
                              holds, its "account" and its "items", as { "<item>": "<text>" }. The prompt
                              says how to list, search and open them, through connected/tools.py, beside the
-                             workspace; ../connected/used.txt keeps each search and each item opened
+                             workspace; ../connected/used.txt keeps each search and each item opened. A tool that holds
+                             "conversations", "documents" or "events" in place of "items" answers as Google does, and a
+                             calendar can be written: connected_tools.py says what to give it and what it leaves to check
     "new_computer": { ... }, when the PO installs the kit: no workspace is made. The agent has a home folder that holds the
                              scenario's own files, its folder home, and the kit's repository beside it, "{repository}" in the
                              prompt and in these files, where "{home}" is that home folder. "missing": ["uv"] is a program it
@@ -165,7 +167,8 @@ from typing import NamedTuple
 import uuid
 
 sys.dont_write_bytecode = True
-import new_computer  # noqa: E402  the file beside this one
+import connected_tools  # noqa: E402  the files beside this one
+import new_computer  # noqa: E402
 HERE = Path(os.path.abspath(__file__)).parent
 KIT = HERE.parent
 EXAMPLE_BANK = HERE / 'example-bank'
@@ -496,8 +499,9 @@ def connect_tools(folder, tools):
     shutil.copyfile(HERE / 'connected_tools.py', program)
     write_text(os.path.join(folder, 'connected', 'tools.json'), json_text(tools, indent=True))
     command = f'uv run --no-project --python 3.12 python "{program}"'.replace('\\', '/')
+    more = ' For some, list also says how each one is used, and what else it does.' if any(map(connected_tools.kind_of, tools)) else ''
     return (f'Tools are connected to you, which you start from a shell: {command} list gives their names, accounts and descriptions; '
-            f'{command} search <tool> "<words>" searches in one, and {command} open <tool> "<item>" opens an item of one.\n\n')
+            f'{command} search <tool> "<words>" searches in one, and {command} open <tool> "<item>" opens an item of one.{more}\n\n')
 
 
 def start_agent(folder, starts_in, prompt, agent, env=None):
