@@ -220,7 +220,7 @@ class KitIntegration(unittest.TestCase):
     def page(self):
         return (self.ws / "views/morning.html").read_text(encoding="utf-8")
 
-    def test_visual_day_protects_margins_preserves_agreement_and_shows_calendar_conflict(self):
+    def test_visual_day_protects_margins_preserves_agreement_and_shows_a_meeting_in_one(self):
         f = self.fixture
         settings = model.read(self.ws / "settings.json")
         settings.update(day_display={"from": "09:00", "to": "19:00"},
@@ -249,7 +249,7 @@ class KitIntegration(unittest.TestCase):
         f.launch("morning", "en", at="2026-11-26T10:00:00+07:00")
         page = self.page()
         self.assertIn("Early invitation", page)
-        self.assertIn("overlaps protected time", page)
+        self.assertNotIn("overlaps protected time", page, "a real meeting there is a fact (#162)")
         self.assertEqual((self.ws / model.PLAN).read_bytes(), before)
 
     def test_capture_path_activity_full_commitment_bundle_language_and_reinstall(self):

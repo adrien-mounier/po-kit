@@ -82,6 +82,9 @@ class KeptHoursTests(unittest.TestCase):
 
         set_calendar(self.workspace, ('09:15', '09:30', 'Stand-up'))
         stand_up = {'id': 'stand-up', 'kind': 'meeting', 'start': '09:15', 'end': '09:30', 'title': 'Stand-up', 'calendar_key': f'{DAY}T09:15:00+01:00|Stand-up'}
+        self.morning()
+        intro = lambda: re.search(r'(?s)<p class="lede">.*?</p>', read_page(self.workspace))[0]
+        self.assertNotIn('overlaps protected time', intro(), 'before any plan')
         shown = self.preview(stand_up, task('10:00', '12:00'))
         self.assertEqual(0, shown.returncode, shown.stdout)
         given = json.loads(shown.stdout)
@@ -89,8 +92,18 @@ class KeptHoursTests(unittest.TestCase):
                   '--expected-plan', given['expected_plan'], '--source', 'The PO, 2 March 2026', '-Now', NOW)
         self.morning()
         self.assertEqual([('buffer', '09:00', '09:15'), ('meeting', '09:15', '09:30'), ('buffer', '09:30', '10:00')], day_of(self.workspace)[:3])
-        intro = re.search(r'(?s)<p class="lede">.*?</p>', read_page(self.workspace))[0]
-        self.assertNotIn('overlaps protected time', intro, 'a meeting of the agreed plan')
+        self.assertNotIn('overlaps protected time', intro(), 'a meeting of the agreed plan')
+
+        set_calendar(self.workspace, ('09:15', '09:30', 'Stand-up'), ('09:30', '10:30', 'Incident'))
+        self.morning()
+        self.assertIn(('meeting', '09:30', '10:30'), day_of(self.workspace))
+        self.assertNotIn('overlaps protected time', intro(), 'a meeting that came since the plan')
+        self.assertIn('Overlaps Incident at 09:30', read_page(self.workspace), 'the block it takes the time of is told')
+        # Work that stands in a kept hour nobody agreed to give, as when the hours changed since.
+        self.give('10:00-18:00')
+        git(self.workspace, 'commit', '-qam', 'Other hours')
+        self.morning()
+        self.assertIn('overlaps protected time', intro())
 
     def test_the_workload_leaves_these_hours_out_says_so_and_a_meeting_in_them_takes_nothing_more(self):
         self.record_a_commitment()
