@@ -246,6 +246,51 @@ class ProtectionTests(KeptMessageCase):
                          f'Use {MARK} today: https://{MARK}@example.com/a\nThe PIN of the test phone is {MARK}.\n', body(self.workspace / COPY))
         self.assertEqual([MAIL], [name for name, data in snapshot(self.workspace).items() if SECRET.encode() in data or key.encode() in data])
 
+    def test_the_cells_under_the_header_of_a_password_a_key_or_a_token_are_cut_until_the_table_ends_and_the_other_columns_stay(self):
+        plain = 'correct horse'
+        tables = {
+            'pipes': '| User | Password | Owner |\n|---|:---:|---|\n| anna | {0} | the PO |\n| ben | {1} | the buyer, room 12 |\n| carl | | none |\n\n| Room | Floor | Seats |\n| B12 | 4 | 30 |\n',
+            'pipes, bare': 'User | **Mot de passe**\r\nanna | {0}\r\nben | {1}\r\nMerci, 2 comptes.\r\n',
+            'pipes, boxed': '+------+----------+\n| user | password |\n+------+----------+\n| anna | {0} |\n| ben  | {1} |\n+------+----------+\n',
+            'a pipe in the value': '| Password | Owner |\n| {0} | the PO |\n| {1} | the buyer |\n',
+            'pipes, quoted': '> | User | Password |\n> | anna | {0} |\n> | ben | {1} |\nSee you at 9:00.\n',
+            'tabs': 'User\tPassword\tOwner\nanna\t{0}\tthe PO\n\t{1}\tthe buyer\nben\t\tthe tester 2\n\nRoom\tB12\t30 seats\n',
+            'an empty last cell': 'User\tPassword\nanna\t{0}\ncarl\t\ndora\nben\t{1}\n',
+            'spaces, an empty last cell': 'User    Password\nanna    {0}\ncarl\nben     {1}\n',
+            'tabs that align': 'User\t\tPassword\nanna.of.the.pilot\t{0}\nben\t\t{1}\n',
+            'tabs, a line in two': 'User\tPassword\n\nanna\t{0}\n\nben\t{1}\n\n\nRoom\tB12\n',
+            'spaces': 'User    Temporary password    Owner\nanna    {0}          the PO\nben     {1}         the buyer\n        {0}          room 12\n\nRoom    B12    30 seats\n',
+            'french': '| Compte | Mot de passe provisoire | R\u00f4le |\n| anna | {0} | testeur 1 |\n| ben | {1} | testeur 2 |\n',
+            'token': 'Service\tToken\tTokens used\nsearch\t{0}\t12000\nmail\t{1}\t400\n',
+            'jeton': 'Service\tJeton d\u2019acc\u00e8s\tClient\nsearch\t{0}\tNorth Bank\nmail\t{1}\tHarbour Bank\n',
+            'api key': '| Service | API key (test) |\n| search | {0} |\n| mail | {1} |\n',
+            'html': '<table><tr><th>User</th><th width="120px"><b>Password</b></th><th>Owner</th></tr>\n<tr><td>anna</td><td>{0}</td><td>the PO</td></tr>\n'
+                    '<tr><td>ben<td><p class="x">{1}</p><td>the buyer</table>\n<table><tr><td>Room</td><td>B12</td></tr></table>\n',
+        }
+        for number, (name, table) in enumerate(tables.items()):
+            self.received(f'exports/mail/received/table {number}.txt', 'Hello,\n' + table.format(SECRET, plain) + 'Bye.\n')
+        self.apply(collect([], *(message(f'exports/mail/received/table {number}.txt', about=f'table {number}', why='who opens it') for number in range(len(tables)))))
+        for number, (name, table) in enumerate(tables.items()):
+            with self.subTest(name):
+                expected = 'Hello,\n' + table.replace('<p class="x">{1}</p>', '{1}').format(MARK, MARK) + 'Bye.\n'
+                self.assertEqual(expected, body(self.workspace / f'raw/messages/2026-03-31-table-{number}.md'))
+
+    def test_the_columns_that_only_speak_of_a_password_stay_whole_and_so_do_the_keys_of_tickets(self):
+        text = ('| Password policy | Token count | Owner |\n| 12 characters | 4096 | the PO |\n\nPassword policy\tToken count\n12 signs\t4096\n\n'
+                'Politique de mot de passe    Nombre de jetons\n12 signes    4096\n\nKey\tSummary\tStatus\nONB-142\tScan screen 2\tOpen\n\n'
+                '| Setting | Value 1 |\n| Password | required |\n| Session | 30 minutes |\n\n'
+                'Send me the password.  Thank you.\nThe 2 screens  are ready.\n\n<table><tr><th>Password policy</th></tr><tr><td>12 characters</td></tr></table>\n')
+        self.received(MAIL, text)
+        self.apply(collect([line()], message()))
+        self.assertEqual(text, body(self.workspace / COPY))
+
+    def test_a_long_message_with_a_column_of_passwords_is_copied_at_once(self):
+        rows = ''.join(f'user{number}\t{SECRET}\tthe PO\n' for number in range(20_000))
+        self.received(MAIL, 'User\tPassword\tOwner\n' + rows + 'Password\t' * 20_000 + '\n' + 'a  ' * 20_000 + '\n' + '<tr><td' * 20_000 + '\n')
+        set_proposal(self.workspace, collect([line()], message()))
+        succeeded(self, self.workspace, 'apply', '-Now', NOW, timeout=40)
+        self.assertNotIn(SECRET, body(self.workspace / COPY))
+
     def test_what_only_looks_like_a_password_stays(self):
         text = 'The password is required. Password reset: ONB-142, by 2026-04-12. The access key is stored in the vault. Access token: https://example.com/a1.\n'
         self.received(MAIL, text)

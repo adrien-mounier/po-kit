@@ -19,8 +19,8 @@ A message holds:
                "person", it is a remark about that person: it stays when the PO's rules keep such remarks
                (wiki.remarks_kept), and the note says so by the mark [private: ...]
 
-What is cut leaves a mark, [cut: ...]. A password or an access key that this program recognises is cut whatever the agent
-says. A copy is thus the message with nothing else changed: same_message tells a cut from another change.
+What is cut leaves a mark, [cut: ...]. A password or an access key that this program recognises, by the words before it or by
+the header of its column, is cut whatever the agent says. A copy is thus the message with nothing else changed: same_message tells a cut from another change.
 
 apply copies a message once a line that names it is recorded or, when it gives why, once its collect is settled; every
 line that names it then names the copy too, as "copy" in its source. One that led to nothing is not copied. A message whose copy is there
@@ -29,6 +29,8 @@ the PO had taken out of a copy, by wiki forget, does not come back with the mess
 
 Standard library only.
 """
+from bisect import bisect_left, bisect_right
+import html
 import os
 import re
 import subprocess
@@ -59,7 +61,7 @@ VALUE, CELL = (rf'''((?!(?-i:[A-Z]{{2,5}}-\d+\b)|\d{{4}}-\d\d-\d\d|https?:)(?=[^
                for end in ('', '|'))
 SECRETS = [re.compile(pattern, re.I | re.S) for pattern in (
     # "Password: x", "**Password:** x", "The password for the test is x", "will be x".
-    rf'(?:{A_CODE}[^\n:=]{{0,50}}?|{A_KEY}{MARKUP}*)(?:\s*[:=](?:\s|{MARKUP})*+|\s+(?:is|are|will be|est|sont|sera|seront)\s+(?:{MARKUP})*+){OPENING}{VALUE}',
+    rf'(?:{A_CODE}(?:[^\n:=<]|<(?![a-z/])|</?[a-z][^<>\n:=]*>){{0,50}}?|{A_KEY}{MARKUP}*)(?:\s*[:=](?:\s|{MARKUP})*+|\s+(?:is|are|will be|est|sont|sera|seront)\s+(?:{MARKUP})*+){OPENING}{VALUE}',
     # "Password - x", and "Password for the test - x", but not "The policy on passwords changes - 2026".
     rf'(?:{A_CODE}|{A_KEY}){MARKUP}*(?:[ \t]+(?:for|of|to|de|du|des|pour)\b[^\n:=|–—-]{{0,40}}?)?[ \t]+[-–—][ \t]+{MARKUP}*+{OPENING}{VALUE}',
     # The next cell of a table.
@@ -67,6 +69,16 @@ SECRETS = [re.compile(pattern, re.I | re.S) for pattern in (
     r'(-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z))',
     r'\b((?:AKIA|ASIA)[0-9A-Z]{16}|gh[pousr]_\w{20,}|github_pat_\w{20,}|glpat-[\w-]{20,}|sk-[\w-]{20,}|xox[abeprs]-[\w-]{10,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]+)',
     r'://([^\s/:@]+:[^\s/@]+)@')]
+# The header of a column that holds a password, a key or a token, and no "Password policy", "Token count" nor "Nombre de jetons".
+# One that says "Key" or "Tokens" may be that of the tickets or of a count: there, a cell goes only when it looks like a key.
+HEADER, HEADER_IN_DOUBT = (re.compile(
+    rf"""(?:(?!(?:of|for|about|to|per|by|with|without|on|de|du|des|sur|par|avec|sans)\b)[\w.'’-]+\s+){{0,3}}(?:{names})"""
+    r"""(?:\s*\([^()]*\)|\s*\d+|\s+(?:for|of|to|de|du|des|d['’]\w+|pour|provisoires?|temporaires?|initia(?:l|le|ux|les)|actuel(?:s|le|les)?|admin|api|ssh|wi-?fi)\b.*)?""", re.I)
+    for names in (rf'{A_CODE}|{A_KEY}|token|jeton|secrets?', 'tokens|jetons|keys?|cl[ée]s?'))
+LIKE_A_KEY = re.compile(r'(?![A-Z]{2,10}-\d+$|\d{4}-\d\d-\d\d|https?:)(?:(?=.*\d)(?=.*[^\W\d_]).{4,}|\S{16,})')
+A_VALUE = re.compile(VALUE, re.I)
+# A cell that holds nothing, and a line that only draws the table.
+NOTHING, DRAWN = re.compile(r'[\s.–—*•?/-]*'), re.compile(r'[\s>+=:|_\u2500-\u257f-]*')
 
 
 class Refused(Exception):
@@ -178,18 +190,135 @@ def private_mark(words, person):
     return ps_format(field(words, 'private'), re.sub(r'[\[\]\s]+', ' ', person))
 
 
+class Columns:
+    """The cells of a text to cut: those under the header of a password. It is given each table row by row, then its end.
+    ponytail: a cell that spans several columns shifts those after it; read colspan if such a list ever comes."""
+
+    def __init__(self, text):
+        self.text, self.cuts = text, []
+        self.end()
+
+    def end(self):
+        self.header, self.before = None, 0
+
+    def row(self, cells, line=None):
+        """Takes a row, its cells by where each starts and ends; line, where it starts, when spaces alone align them."""
+        words = [' '.join(html.unescape(re.sub(r'<[^<>]*>', ' ', self.text[start:end])).split()) for start, end in cells]
+        before, self.before = self.before, len(cells)
+        if self.header is None:
+            self.open(cells, words, line, before)
+            return
+        if words == self.header:
+            return
+        filled = [i for i, word in enumerate(words) if word]
+        more, place = max(0, len(cells) - len(self.header)), None
+        if len(cells) != len(self.header) and line is None and len(filled) == len(self.filled):
+            # Tabs that align the columns: more of them after a short cell.
+            more, place = 0, dict(zip(filled, self.filled))
+        for i in filled:
+            first, last = (place[i],) * 2 if place else (i - more, i)
+            if line is not None and len(cells) != len(self.header):
+                first, last = bisect_right(self.starts, cells[i][0] - line) - 1, bisect_left(self.starts, cells[i][1] - line) - 1
+            if NOTHING.fullmatch(words[i]) or wiki.marks().gap.fullmatch(words[i]):
+                continue
+            if self.among(self.sure, first, last) or self.among(self.in_doubt, first, last) and LIKE_A_KEY.match(words[i]):
+                self.cuts.append(cells[i])
+
+    def open(self, cells, words, line, before):
+        """Takes a row as the header of a table when it names a password; one that gives it beside its name is none."""
+        def named(header):
+            return [i for i, word in enumerate(words) if len(word) <= 60 and any(header.fullmatch(part.strip(' *_`:')) for part in re.split(r'[/&+,]|\b(?:and|or|et|ou)\b', word))]
+        sure = named(HEADER)
+        beside = [i + 1 for i in sure if i + 1 < len(words) and (A_VALUE.fullmatch(words[i + 1]) or wiki.marks().gap.search(words[i + 1]))]
+        if beside:
+            self.cuts += [cells[i] for i in beside if not wiki.marks().gap.search(words[i])]
+        elif (sure or named(HEADER_IN_DOUBT)) and not len(cells) == before == 2:
+            self.header, self.sure, self.in_doubt = words, sure, named(HEADER_IN_DOUBT)
+            self.filled, self.starts = [i for i, word in enumerate(words) if word], [start - (line or 0) for start, _ in cells]
+
+    def among(self, columns, first, last):
+        at = bisect_left(columns, first)
+        return at < len(columns) and columns[at] <= last
+
+    def without(self, mark):
+        parts, at = [], 0
+        for start, end in self.cuts:
+            parts += [self.text[at:start], mark]
+            at = end
+        return ''.join(parts) + self.text[at:]
+
+
+def columns_of_html(text):
+    columns, cells, opened = Columns(text), [], None
+    for tag in re.finditer(r'<(/?)(table|tr|t[hd])\b[^<>]*>', text, re.I):
+        if opened is not None:
+            cells.append((opened, tag.start()))
+        opened = None if tag[1] or tag[2].lower() in ('table', 'tr') else tag.end()
+        if tag[2].lower() in ('table', 'tr'):
+            if cells:
+                columns.row(cells)
+            cells = []
+            if tag[2].lower() == 'table':
+                columns.end()
+    return columns
+
+
+def columns_of_lines(text):
+    """The tables of pipes, of tabs and of several spaces. A blank line ends one, unless a blank line follows its header: it then has one after each row."""
+    columns, at, piped, blank, spaced = Columns(text), 0, False, False, None
+    for whole in text.splitlines(keepends=True):
+        line, at = at, at + len(whole)
+        lead = re.match(r'(?: *>)* *', whole).end()
+        held = whole[lead:].rstrip(' \r\n')
+        if not held.strip():
+            spaced = spaced is not False and columns.header is not None
+            if blank or not spaced:
+                columns.end()
+                spaced = None
+            blank = True
+            continue
+        blank = False
+        if DRAWN.fullmatch(held):
+            continue
+        piped = piped if columns.header else bool(re.search('[|\u2502]', held))
+        held = held.rstrip() if piped else held
+        between = r'(?<!\\)[|\u2502]' if piped else r'\t' if '\t' in held else r' {2,}'
+        ends = [(gap.start(), gap.end()) for gap in re.finditer(between, held)]
+        cells = list(zip([0, *(end for _, end in ends)], [*(start for start, _ in ends), len(held)]))
+        if piped and len(cells) > 1:
+            cells = cells[held[0] in '|\u2502':len(cells) - (held[-1] in '|\u2502')]
+        elif len(cells) < 2:
+            # One word alone is a row whose last cells are empty.
+            if ' ' in held:
+                columns.end()
+                spaced = None
+            continue
+        # Each without the spaces around it.
+        cells = [(line + lead + start + len(cell) - len(cell.lstrip()), line + lead + start + len(cell.rstrip()) if cell.strip() else line + lead + end)
+                 for start, end in cells for cell in [held[start:end]]]
+        opened = columns.header is None
+        columns.row(cells, line if between == r' {2,}' else None)
+        spaced = None if opened else spaced or False
+    return columns
+
+
+def without_columns(text, mark):
+    """The text with the mark in place of each cell under the header of a password, a key or a token. In linear time."""
+    return columns_of_lines(columns_of_html(text).without(mark)).without(mark)
+
+
 def without_secrets(text, words):
     mark = ps_format(field(words, 'cut'), field(words, 'secret'))
     for pattern in SECRETS:
         text = pattern.sub(lambda match: match[0][:match.start(1) - match.start()] + mark + match[0][match.end(1) - match.start():], text)
-    return text
+    return without_columns(text, mark)
 
 
 def holds_secret(value):
     """Whether a value, a group or a list holds a password or an access key."""
     if isinstance(value, (dict, list)):
         return any(map(holds_secret, value.values() if isinstance(value, dict) else value))
-    return isinstance(value, str) and any(pattern.search(value) for pattern in SECRETS)
+    return isinstance(value, str) and (any(pattern.search(value) for pattern in SECRETS) or without_columns(value, '\0') != value)
 
 
 def same_message(one, other):
