@@ -670,6 +670,31 @@ class CreatedAtAnotherHourTests(ReplanTestCase):
         self.nothing_written()
 
 
+class WhatColleaguesMayReadTests(ReplanTestCase):
+    def test_a_title_that_holds_a_password_is_refused_before_the_plan_is_agreed_and_so_is_that_of_a_later_session(self):
+        self.day(BUDGET, LUNCH, BUFFER)
+        for title in ('Reset the test account, password: Zebra-4417-kite', 'Budget\nsession'):
+            with self.subTest(title=title):
+                write_json(self.ws / 'state' / 'day-plan-draft.json', {'date': DAY, 'start': '09:00', 'end': '18:00',
+                                                                       'blocks': [{**BUDGET, 'title': title}, LUNCH, BUFFER]})
+                shown = po(self.ws, 'dayplan', 'preview', self.ws / 'state' / 'day-plan-draft.json', '-Now', at('09:00'))
+                self.assertEqual(1, shown.returncode, shown.stdout)
+                self.assertIn('cannot go in the calendar', shown.stdout)
+                self.assertNotIn('Zebra', shown.stdout)
+                if '\n' not in title:
+                    self.bookings('session', title, f'{NEXT}T14:00', f'{NEXT}T15:00', refused=True)
+        # In a plan agreed before, it stays out of the calendar all the same.
+        self.replan({**REPLY, 'title': 'Reset the test account, password: Zebra-4417-kite'}, LUNCH, BUFFER, clock='09:10')
+        self.assertNotIn('Zebra', json.dumps(list(self.events.values())) + self.bookings(now=at('09:11')))
+
+    def test_a_block_takes_no_name_of_a_margin(self):
+        self.day(BUDGET, LUNCH, BUFFER)
+        write_json(self.ws / 'state' / 'day-plan-draft.json', {'date': DAY, 'start': '09:00', 'end': '18:00', 'blocks': [{**BUDGET, 'id': 'end-of-day'}, LUNCH, BUFFER]})
+        shown = po(self.ws, 'dayplan', 'preview', self.ws / 'state' / 'day-plan-draft.json', '-Now', at('09:00'))
+        self.assertEqual(1, shown.returncode, shown.stdout)
+        self.assertIn('another ID', shown.stdout)
+
+
 class NoToolCanWriteTests(BookingsTestCase):
     def test_a_calendar_no_tool_can_write_is_no_refusal_of_the_pos_and_one_connected_later_is_asked_about(self):
         self.workspace(writes=None)

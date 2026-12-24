@@ -53,6 +53,7 @@ import re
 import sys
 
 from booked import alike, entries, instant, kept, others, read_since, same, shown, times
+import notes
 import records
 from register import (TOOLS, Moment, field, format_timestamp, is_practice, json_text, read_json, read_timestamp, say, stop, text_of, workspace_moment,
                       write_json, write_text)
@@ -287,8 +288,22 @@ def search(r, held):
     return left
 
 
+def title_problems(title):
+    """What keeps a title out of the calendar, where colleagues may read it. A remark about a person is the agent's to see."""
+    return notes.check_kept_out(title) + ([] if title.isprintable() else ['It holds a line break or a hidden character.'])
+
+
+def plan_problems(blocks):
+    """What keeps the blocks of a plan from being booked, said before the PO agrees it."""
+    tasks = [(b, b['title']) for b in blocks if isinstance(b, dict) and b.get('kind') == 'task' and isinstance(b.get('title'), str)]
+    return [f"The title of the block '{b.get('id')}' cannot go in the calendar. {each}" for b, title in tasks for each in title_problems(title)] + \
+        [f"'{b['id']}' is the name of an event that blocks a margin: give the block another ID." for b, _ in tasks if b.get('id') in ENDS.values()]
+
+
 def agreed_ahead(r, held, title, start, end):
     form = r'\d{4}-\d\d-\d\dT\d\d:\d\d'
+    if problems := title_problems(title):
+        stop('The title of this session cannot go in the calendar.', *problems, 'Nothing was recorded.')
     if not title or not re.fullmatch(form, start) or not re.fullmatch(form, end) or start[:10] != end[:10] or not start < end:
         stop('A session takes its title, its start and its end on the same day, as "Prepare the weekly" 2026-03-04T14:00 2026-03-04T15:00. Nothing was recorded.')
     if start[:10] <= r.today:
@@ -770,6 +785,8 @@ def show(r, held, acts=(), lines=()):
                                  + (', with other people in it or repeated: only the PO moves it' if booking.get('refused') else '')))
         elif instant(block['end']) <= instant(r.now):
             left_out.append((block, 'its time has passed'))
+        elif title_problems(block['title']):
+            left_out.append(({**block, 'title': block['block']}, 'its title holds what stays out of the calendar: change it in the plan'))
         elif any(same(m, block) for m in meetings_of(snapshot(r))):
             left_out.append((block, "the calendar already holds it, in an event of the PO's own"))
         elif behind(held, block['agreed_at']):
