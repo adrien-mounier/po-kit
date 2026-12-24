@@ -327,11 +327,11 @@ The header of a view stating when it was generated, which register state it refl
 _Avoid_: header, metadata, footer
 
 **Portfolio view**:
-The view listing every active subject by horizon, with its clearance and its clients. Asked for one client, it keeps to that client's subjects and those that name no client.
+The view listing every active subject by horizon, with its clearance and its clients. Asked for one client, it keeps to that client's subjects and those that name no client, and names no other client: "another client" stands in place of a name. The governance checklist does the same.
 _Avoid_: roadmap, board, portfolio overview
 
 **Ranked portfolio**:
-The view ranking the active subjects by value times feasibility, highest first, with risk, the mark and whether the work changes beside the score; the subjects without both scores follow, not scored. Asked for one client, it keeps to that client's subjects and those that name no client.
+The view ranking the active subjects by value times feasibility, highest first, with risk, the mark and whether the work changes beside the score; the subjects without both scores follow, not scored. Asked for one client, it keeps to the subjects the portfolio view keeps, and names no other client.
 _Avoid_: priority list, leaderboard, scoring board
 
 **Proposed order**:

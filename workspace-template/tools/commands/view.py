@@ -3,7 +3,8 @@
     view                     with the labels of the default language of settings.json
     view fr                  with the labels of another language; what the records say is never translated
     view client Acme Retail  the subjects of one client of settings.json and those that name no
-                             client; its stamp says so. view fr client Acme Retail does both.
+                             client; its stamp says so. It names no other client, nor does another
+                             view of one client. view fr client Acme Retail does both.
     view intake <subject>    the intake card of a subject, views\\intake\\<subject>.md; view intake
                              <subject> fr in another language
     view ranking             the ranked portfolio, views\\ranking.md; it takes a language and a client
@@ -104,7 +105,7 @@ def write_ranking_view(r, labels, client):
     # the work changes.
     def cells(subject):
         work_changes = field(subject, 'work_changes')
-        return ([views.subject_title(subject)] + [text_of(field(subject, score)) if field(subject, score) is not None else '-' for score in ('value_score', 'feasibility_score', 'risk_score')]
+        return ([views.subject_title(subject, client)] + [text_of(field(subject, score)) if field(subject, score) is not None else '-' for score in ('value_score', 'feasibility_score', 'risk_score')]
                 + ([views.format_mark(subject, word('mark_yes'), word('mark_no'), '-')] if mark else [])
                 + [field(field(field(labels, 'intake'), 'work_changes'), text_of(work_changes)) if truthy(work_changes) else '-'])
     ranked = views.ranked_subjects(client)
@@ -114,11 +115,11 @@ def write_ranking_view(r, labels, client):
         rows.append(views.table_row([str(rank), given[0], text_of(views.score(subject))] + given[1:]))
     others = [views.table_row(cells(subject)) for subject in ranked['others']]
     columns = [word('value'), word('feasibility'), word('risk')] + ([mark] if mark else []) + [word('work_changes')]
-    lines = [f"# {word('title')}", ''] + views.stamp(r, labels, client) + ['', ps_format(word('note'), f', {mark}' if mark else ''), '', f"## {word('ranked')}", '']
+    lines = ['', ps_format(word('note'), f', {mark}' if mark else ''), '', f"## {word('ranked')}", '']
     lines += views.write_table([word('rank'), portfolio('subject'), word('score')] + columns, rows) if rows else [portfolio('no_subject')]
     lines += ['', f"## {word('not_scored')}", '']
     lines += views.write_table([portfolio('subject')] + columns, others) if others else [portfolio('no_subject')]
-    write_view('ranking.md', lines)
+    write_view('ranking.md', [f"# {word('title')}", ''] + views.stamp(r, labels, client) + views.naming_no_other(r, labels, client, lines))
 
 
 def write_governance_view(r, labels, client):
@@ -137,7 +138,7 @@ def write_governance_view(r, labels, client):
     state = lambda subject, gate: field((stated(subject, gate) or [None])[0], 'state')
     rows = []
     for subject in subjects:
-        cells = [views.subject_title(subject), clearance(subject)]
+        cells = [views.subject_title(subject, client), clearance(subject)]
         for gate in gates:
             cells.append(field(field(words, 'states'), text_of(state(subject, gate))) if truthy(state(subject, gate)) else '-')
         rows.append(views.table_row(cells))
@@ -166,7 +167,7 @@ def write_governance_view(r, labels, client):
             confirm_tier.append(entry(subject, f' ({horizon})', [word('pending') if pending else None,
                                                                 ps_format(word('unknown'), ', '.join(map(text_of, unknown))) if truthy(unknown) else None,
                                                                 ps_format(word('not_stated'), ', '.join(map(text_of, unstated))) if truthy(unstated) else None]))
-    lines = [f"# {word('title')}", ''] + views.stamp(r, labels, client) + ['', word('note'), '', f"## {word('gates')}", '']
+    lines = ['', word('note'), '', f"## {word('gates')}", '']
     if not truthy(gates):
         lines += [word('no_gate'), '']
     header = views.table_row([field(portfolio, 'subject'), field(portfolio, 'clearance')] + gates)
@@ -179,7 +180,7 @@ def write_governance_view(r, labels, client):
         lines += confirm_tier or [word('none')]
     else:
         lines.append(word('nothing'))
-    write_view('governance.md', lines)
+    write_view('governance.md', [f"# {word('title')}", ''] + views.stamp(r, labels, client) + views.naming_no_other(r, labels, client, lines))
 
 
 def write_objectives_view(r, labels):

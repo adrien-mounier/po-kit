@@ -90,7 +90,8 @@
     "clearances": { "cleared": "Accordé", "pending": "En attente", "missing gate": "**Validation manquante**", "none": "Aucun" },
     "cleared_by": "par {0}",
     "cleared_on": "le {0}",
-    "benefits": "{0} bénéfice(s)"
+    "benefits": "{0} bénéfice(s)",
+    "another_client": "un autre client"
   },
   "intake": {
     "not_given": "non renseigné",

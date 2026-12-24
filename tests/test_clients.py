@@ -84,10 +84,45 @@ class ClientsTests(unittest.TestCase):
         view = read_view(workspace)
         self.assertRegex(view, r'(?i)\[mobile-onboarding\] \(Harbour Bank\)', 'the subject of the client')
         self.assertRegex(view, r'(?i)\[card-dispute-handling\] +\|', 'the subject that names no client')
-        self.assertRegex(view, r'(?i)\[loan-calculator\] \(Alpine Bank, Harbour Bank\)', 'the subject of the client and another')
+        self.assertRegex(view, r'(?i)\[loan-calculator\] \(Harbour Bank\) ', 'the subject of the client and another')
         self.assertNotRegex(view, '(?i)branch-kiosks-pilot', 'the subject of another client is in the view')
         self.assertRegex(view, r'\n> Filtered on the client Harbour Bank: its subjects and those that name no client\.\r?\n\r?\n## Now', 'stamp')
         self.assertRegex(run.stdout, r"Portfolio view written in 'en' for the client Harbour Bank: views\\portfolio\.md", 'output')
+
+    def test_a_view_for_one_client_names_no_other_wherever_its_name_stands_and_the_view_of_all_names_them_all(self):
+        workspace = new_workspace(self)
+        # One client is named as another begins; one has an accent, which an identifier leaves out.
+        others = 'Alpine Bank', 'Harbour', 'Cr\u00e9dit Nord'
+        set_clients(workspace, ['Harbour Bank', *others])
+        settings = read_json(workspace / 'settings.json')
+        settings.update(gates=['Alpine Bank review'], mark='Uses data of Alpine Bank')
+        write_json(workspace / 'settings.json', settings)
+        for_all = {'work_changes': 'no', 'work_changes_reason': 'x', 'value_score': 3, 'value_reason': 'x', 'feasibility_score': 3, 'feasibility_reason': 'x'}
+        set_proposal(workspace, {'operations': [
+            subject_operation(title='Loan calculator', clients=['Alpine Bank', 'Harbour Bank'], next_step='Harbour Bank and Harbour show it to ALPINE  bank',
+                              clearance='cleared', cleared_by='the security lead of Alpine Bank', cleared_on='2026-02-20',
+                              gates=[{'name': 'Alpine Bank review', 'state': 'done'}]),
+            subject_operation(title='Cr\u00e9dit Nord pilot', horizon='next', mark=True, mark_reason='x', **for_all)]})
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
+
+        for kind, file in ((), 'portfolio.md'), (('ranking',), 'ranking.md'), (('governance',), 'governance.md'):
+            for language, another in (('en', 'another client'), ('fr', 'un autre client')):
+                with self.subTest(view=file, language=language):
+                    succeeded(self, workspace, 'view', *kind, language, '-Now', '2026-03-02T09:15:00+01:00')
+                    view = read_view(workspace, file)
+                    self.assertIn('Loan calculator [loan-calculator] (Alpine Bank, Harbour Bank)', view)
+                    self.assertIn('Cr\u00e9dit Nord pilot [credit-nord-pilot]', view)
+                    self.assertNotIn(another, view)
+
+                    succeeded(self, workspace, 'view', *kind, language, 'client', 'Harbour Bank', '-Now', '2026-03-02T09:15:00+01:00')
+                    view = read_view(workspace, file)
+                    self.assertIn('Loan calculator [loan-calculator] (Harbour Bank)', view)
+                    self.assertNotRegex(view, r'(?i)alpine|cr[\u00e9e]dit.nord|harbour(?! bank)')
+                    self.assertIn(f'{another} pilot', view)
+        succeeded(self, workspace, 'view', 'client', 'Harbour Bank', '-Now', '2026-03-02T09:15:00+01:00')
+        self.assertIn('Harbour Bank and another client show it to another client', read_view(workspace))
+        succeeded(self, workspace, 'view', 'client', 'Cr\u00e9dit Nord', '-Now', '2026-03-02T09:15:00+01:00')
+        self.assertIn('Cr\u00e9dit Nord pilot [credit-nord-pilot]', read_view(workspace), 'its own name stays, with its accents or without them')
 
     def test_view_for_one_client_in_another_language_with_the_name_given_whole_an_unlisted_client_is_refused_and_bank_is_no_longer_taken(self):
         workspace = workspace_with_clients(self)

@@ -14,6 +14,7 @@ from html.entities import name2codepoint
 import os
 import re
 import subprocess
+import unicodedata
 
 # get_labels is here for the modules that take the labels of a view.
 from register import (NEWLINE, WORKSPACE, display_timestamp, each, field, get_labels, git, holds, label_files, matches, piped, ps_format, read_json,
@@ -146,9 +147,10 @@ def table_row(cells):
     return [records.LINE_BREAK.sub(' ', text_of(cell)).replace('|', '\\|') for cell in cells]
 
 
-def subject_title(subject):
-    """A subject as a row names it: its title, its identifier, and its clients when it names any."""
-    clients = field(subject, 'clients')
+def subject_title(subject, client=None):
+    """A subject as a row names it: its title, its identifier, and its clients when it names any; that client alone in a view
+    kept to one."""
+    clients = client if client and truthy(field(subject, 'clients')) else field(subject, 'clients')
     return f"{text_of(field(subject, 'title'))} [{text_of(field(subject, 'id'))}]" + (f' ({records.format_value(clients)})' if truthy(clients) else '')
 
 
@@ -173,6 +175,24 @@ def mark_name(r):
 def listed_clients(r):
     """The clients the settings list; none when they list none."""
     return [client for client in piped(field(r.settings, 'clients')) if truthy(client)]
+
+
+def naming_no_other(r, labels, client, lines):
+    """The lines of a view, as they are; kept to one client, with other words in place of the name of any other, wherever it stands: a
+    title, an identifier, a next step, who cleared a subject, a gate, the mark. The PO may send that view to the client.
+    ponytail: a client is known by its name, not by a short form or a clue; a client named as a label of the view hides that label."""
+    if not client:
+        return lines
+    unaccented = lambda text: ''.join(c for c in unicodedata.normalize('NFD', text) if unicodedata.category(c) != 'Mn')
+    words = lambda name: re.findall(r'[^\W_]+', name)
+    same = lambda one, other: words(unaccented(one).casefold()) == words(unaccented(other).casefold())
+    names = {text_of(name) for name in [*listed_clients(r), *(name for subject in records.read_records_of('subject') for name in piped(field(subject, 'clients')))]}
+    # An identifier leaves the accents out.
+    names |= {*map(unaccented, names)}
+    # The longest name first: "North Bank" does not name a client called "North". A bar parts the cells of a table.
+    known = '|'.join(r'(?:[^\w|]|_)+'.join(map(re.escape, words(name))) for name in sorted(names, key=len, reverse=True) if words(name))
+    other = text_of(field(field(labels, 'portfolio'), 'another_client'))
+    return [re.sub(rf'(?<![^\W_])(?:{known})(?![^\W_])', lambda found: found[0] if same(found[0], client) else other, line, flags=re.I) for line in lines]
 
 
 def format_mark(subject, yes, no, not_given):
@@ -262,7 +282,7 @@ def portfolio_horizons(labels, client=None):
                        else benefits.get(text_of(get('id')).casefold()))
             # A date that is not confirmed is not shown, so that the view never promises it. The
             # clients of a subject follow its title; a subject that names none concerns them all.
-            title = subject_title(subject) + (', ' + ps_format(words('benefits'), counted) if truthy(counted) else '')
+            title = subject_title(subject, client) + (', ' + ps_format(words('benefits'), counted) if truthy(counted) else '')
             cells = [title, field(field(portfolio, 'kinds'), text_of(get('kind'))), clearance,
                      text_of(get('next_date')) if truthy(get('next_date_confirmed')) else '', text_of(get('next_step'))]
             rows.append(table_row(cells))
@@ -272,9 +292,9 @@ def portfolio_horizons(labels, client=None):
 
 def write_portfolio_view(r, labels, client=None):
     """Writes the portfolio view, views/portfolio.md: its title, its stamp, then its horizons. Given a
-    client, the view keeps to its subjects, and its stamp says so. view writes it, and apply
-    after every write."""
-    lines = [f"# {text_of(field(field(labels, 'portfolio'), 'title'))}", ''] + stamp(r, labels, client) + portfolio_horizons(labels, client)
+    client, the view keeps to its subjects, names no other, and its stamp says so. view writes it, and
+    apply after every write."""
+    lines = [f"# {text_of(field(field(labels, 'portfolio'), 'title'))}", ''] + stamp(r, labels, client) + naming_no_other(r, labels, client, portfolio_horizons(labels, client))
     write_text(WORKSPACE / 'views' / 'portfolio.md', NEWLINE.join(lines) + NEWLINE)
 
 

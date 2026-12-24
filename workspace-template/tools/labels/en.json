@@ -90,7 +90,8 @@
     "clearances": { "cleared": "Cleared", "pending": "Pending", "missing gate": "**Missing gate**", "none": "None" },
     "cleared_by": "by {0}",
     "cleared_on": "on {0}",
-    "benefits": "{0} benefit(s)"
+    "benefits": "{0} benefit(s)",
+    "another_client": "another client"
   },
   "intake": {
     "not_given": "not given",
