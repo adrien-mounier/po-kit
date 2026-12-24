@@ -10,8 +10,8 @@ class SessionTestCase(unittest.TestCase):
     def setUp(self):
         self.f = Fixture(self)
 
-    def said(self, clock, day='2026-11-25'):
-        return self.f.launch('dayplan', 'session', at=f'{day}T{clock}:00+07:00').stdout
+    def said(self, clock, *hour, day='2026-11-25'):
+        return self.f.launch('dayplan', 'session', *hour, at=f'{day}T{clock}:00+07:00').stdout
 
     def test_on_time_it_gives_the_session_of_this_hour_with_its_subject_and_what_it_must_produce_then_the_others_and_changes_nothing(self):
         self.f.agree()
@@ -53,6 +53,25 @@ class SessionTestCase(unittest.TestCase):
         self.assertIn('It starts at 13:00: 13:00-14:00, "Prepare the two decision inputs"', proposed)
         self.assertIn('10:00-10:15, "Chase the missing dataset" (block chase): done', others)
         self.assertIn('10:15-10:45, "Confirm test scope" (block scope): done', others)
+
+    def test_when_a_meeting_stands_at_the_hour_it_says_so_and_names_the_nearest_session(self):
+        self.f.agree()
+
+        for clock, hour, nearest in (('10:50', ['11:00'], 'It ended at 10:45: 10:15-10:45, "Confirm test scope"'),
+                                     ('09:00', ['11'], 'It starts at 10:15: 10:15-10:45, "Confirm test scope"'),
+                                     ('11:55', [], 'It starts at 13:00: 13:00-14:00, "Prepare the two decision inputs"')):
+            with self.subTest(clock=clock, hour=hour):
+                proposed = self.said(clock, *hour).split(OTHERS)[0]
+                self.assertIn('there is a meeting, "Architecture review", 11:00-12:00', proposed)
+                self.assertIn(nearest, proposed)
+
+    def test_the_hour_the_po_names_is_the_one_looked_at_and_one_that_cannot_be_read_is_refused(self):
+        self.f.agree()
+
+        proposed = self.said('09:15', '15:00').split(OTHERS)[0]
+        self.assertIn('Planned for 15:00: 15:00-16:30, "Start the steering deck"', proposed)
+        self.assertNotIn('meeting', proposed)
+        self.f.launch('dayplan', 'session', 'eleven', success=False)
 
     def test_with_no_plan_for_today_it_says_so_whether_none_was_ever_agreed_or_the_last_is_of_another_day(self):
         self.assertIn('No day plan was agreed for today, 2026-11-25.', self.said('10:20'))

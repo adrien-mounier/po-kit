@@ -479,10 +479,22 @@ def described(block, state, known):
     return "\n    ".join(lines)
 
 
-def session(workspace, at):
-    """The session planned for this hour, or else the nearest one not done, then the others of the day."""
+def meeting_at(workspace, plan, clock):
+    """The meeting that stands at an hour: by the calendar when it was read this day, or else by the plan."""
+    calendar = calendar_snapshot(workspace)
+    if str(calendar.get("read_at")).startswith(plan["date"]):
+        meetings = [{"title": m["title"], "start": m["start"][11:16], "end": m["end"][11:16]} for m in calendar["meetings"] if m["start"][:10] == plan["date"]]
+    else:
+        meetings = [b for b in plan["blocks"] if b["kind"] == "meeting"]
+    return next((m for m in meetings if minutes(m["start"]) <= clock < minutes(m["end"])), None)
+
+
+def session(workspace, at, hour=None):
+    """The session planned for this hour, or for the one the PO named, or else the nearest one not done, then the others of the day."""
     moment = timestamp(at)
-    date, clock = moment.date().isoformat(), moment.hour * 60 + moment.minute
+    date, time = moment.date().isoformat(), moment.hour * 60 + moment.minute
+    named = (hour if ":" in hour else f"{hour}:00").zfill(5) if hour else ""
+    clock = minutes(named) if named else time
     plan = read(workspace / PLAN) or {}
     if plan.get("date") != date:
         return (f"No day plan was agreed for today, {date}.\n"
@@ -502,10 +514,13 @@ def session(workspace, at):
     if nearest:
         text_of_it = described(nearest, states[nearest["id"]], known)
         if away(nearest) == (0, False):
-            lines.append(f"Planned for this hour: {text_of_it}")
+            lines.append(f"Planned for {named or 'this hour'}: {text_of_it}")
         else:
-            when = f'It ended at {nearest["end"]}' if minutes(nearest["end"]) <= clock else f'It starts at {nearest["start"]}'
-            lines.append(f"No session is planned for this hour. The nearest one. {when}: {text_of_it}")
+            if meeting := meeting_at(workspace, plan, clock):
+                lines.append(f'At {named or f"{moment:%H:%M}"} there is a meeting, "{meeting["title"]}", {meeting["start"]}-{meeting["end"]}, and no session with you: say so to the PO.')
+            when = (f'It ended at {nearest["end"]}' if minutes(nearest["end"]) <= time else
+                    f'It {"starts" if minutes(nearest["start"]) > time else "started"} at {nearest["start"]}')
+            lines.append(f"No session is planned for {named or 'this hour'}. The nearest one. {when}: {text_of_it}")
     else:
         lines.append("Every session of today's plan is done." if sessions else "Today's plan holds no session.")
     others = [b for b in sessions if b is not nearest]
@@ -547,7 +562,8 @@ def main():
     parser.add_argument("--at", default=now())
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("show")
-    sub.add_parser("session")
+    s = sub.add_parser("session")
+    s.add_argument("hour", nargs="?")
     p = sub.add_parser("preview")
     p.add_argument("file", type=Path)
     a = sub.add_parser("agree")
@@ -577,7 +593,7 @@ def main():
         result = {"plan": read(ws / PLAN), "progress": read(ws / PROGRESS, {"version": VERSION, "events": []}),
                   "plan_hash": file_digest(ws / PLAN), "progress_hash": file_digest(ws / PROGRESS)}
     elif args.command == "session":
-        result = session(ws, args.at)
+        result = session(ws, args.at, args.hour)
     elif args.command == "preview":
         result = preview(ws, read(args.file), args.at)
     elif args.command == "agree":
