@@ -245,7 +245,7 @@ class OlderWikiTests(RemarkCase):
 
     def test_a_note_filed_before_the_wiki_stays_as_it_is_and_nothing_is_said_of_a_cut_once_the_po_keeps_the_remarks(self):
         write_file(self.workspace / 'inbox/done/2026-02/call.md', 'The reviews are on Mondays.\n')
-        self.assertIn('stays where it is, as it is. A remark', self.older())
+        self.assertIn('write no copy of it in raw/. A remark', self.older())
         self.keep()
         self.assertNotIn('A remark', self.older() + self.older('raw/older/team-wiki'))
 

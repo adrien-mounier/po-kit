@@ -371,6 +371,17 @@ class WikiCheckTests(unittest.TestCase):
 
         self.assertEqual(['wiki/badges.md names no raw source.'], self.faults(workspace))
 
+    def test_a_page_without_its_date_is_named_and_one_that_writes_it_in_another_language_is_not(self):
+        # Four agents that had read the instructions in part wrote pages without one, and the save found nothing to correct (#155).
+        workspace = workspace_with_wiki(self)
+        undated = workspace / 'wiki' / 'security-team.md'
+        text = undated.read_text(encoding='utf-8')
+        write_file(undated, text.replace('Date: 2026-04-01\n\n', ''))
+        self.assertEqual(['wiki/security-team.md has no line `Date: YYYY-MM-DD`, the date of its latest source, under its title.'], self.faults(workspace))
+
+        write_file(undated, text.replace('Date: 2026-04-01', '**Date :** 2026-04-01'))
+        self.assertEqual([], self.faults(workspace))
+
     def test_a_raw_source_is_an_item_left_halfway_until_a_page_or_the_log_names_it_whatever_the_register_names(self):
         workspace = workspace_with_wiki(self)
         left = {name: f'raw/{name} is named neither by a page nor by the log: an item left halfway. Finish it, or say in wiki/log.md, by its name, that nothing in it lasts.'

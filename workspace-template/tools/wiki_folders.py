@@ -442,6 +442,7 @@ def survey(since='HEAD'):
     # The overview stands above the other pages: none has to lead to it, and it may rest on them alone.
     below = [name for name in pages if name != OVERVIEW]
     faults += [f'{name}: no other page links to it.' for name in below if len(pages) > 1 and not any(names(other, name) for other in pages if other != name)]
+    faults += [f'{name} has no line `Date: YYYY-MM-DD`, the date of its latest source, under its title.' for name in pages if not DATED.search(texts[name])]
     faults += [f'{name} names no raw source.' for name in below if not is_worked_out(texts[name]) and not rests_on_a_source(keys[name], meant[name])]
 
     same = {}
@@ -472,6 +473,8 @@ def survey(since='HEAD'):
 
 
 DAY = r'\d{4}-\d{2}-\d{2}'
+# The line of a page's date, in whatever language says "date", and what follows it there.
+DATED = re.compile(rf'(?im)^\W*date\b[^\n]*?{DAY}([^\n]*)$')
 # A link to a raw source, or its bare path: the date in it is the source's.
 OF_A_SOURCE = re.compile(r'\[[^\[\]\n]*\]\([^()\n]*\b(?:raw|inbox|documentation)/(?:[^()\n]|\([^()\n]*\))*\)|(?:(?<!\S)|(?<=\)))\S*\braw/\S*')
 DECIDED = re.compile(r'\b(decided|agreed|approved|décidée?s?|convenue?s?|approuvée?s?|validée?s?)\b', re.I)
@@ -691,7 +694,7 @@ def weekly_check(today):
 
 def is_worked_out(text):
     """Whether a whole page is the agent's own conclusion: words follow the date it opens with, in whatever language."""
-    dated = re.search(r'(?im)^\W*date\b[^\n]*?[0-9]{4}-[0-9]{2}-[0-9]{2}([^\n]*)$', text)
+    dated = DATED.search(text)
     return bool(dated and re.search(r'[^\W\d_]{3}', dated[1]))
 
 
