@@ -11,7 +11,7 @@ A **session** is one work block of the day plan the PO agreed. It needs the plan
 
 ## 1. Ask which one
 
-Run `dayplan session` through the workspace's launcher. It says which session fits the hour, or the nearest one, then the others of the day; take its word for it, never count the hours yourself. Then ask, in the PO's language:
+Run `dayplan session` through the workspace's launcher, with the hour when the PO named one: `dayplan session 11:00`. It says which session fits that hour, or the nearest one with the meeting that stands there, then the others of the day; take its word for it, never count the hours yourself. Then ask, in the PO's language:
 
     Start what? At 10:00 you planned "Budget cut for the sponsor". Is that the one?
 

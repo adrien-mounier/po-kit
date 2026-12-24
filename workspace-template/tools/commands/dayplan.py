@@ -7,7 +7,7 @@ launcher, tools/po.py, holds the operation lock.
     dayplan agree <file> --candidate <hash> --expected-plan <hash> --source <agreement>
     dayplan progress <file> --expected-plan <hash> --expected-progress <hash>
     dayplan show
-    dayplan session     which session of the plan fits the hour, for the PO who says "let's start"
+    dayplan session [11:00]     which session of the plan fits the hour, or the one the PO named, for the PO who says "let's start"
 
 What model.py prints is printed as it is, and its exit code is the command's.
 """

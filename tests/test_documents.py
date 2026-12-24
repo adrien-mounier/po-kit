@@ -4,7 +4,7 @@ import json
 import re
 import unittest
 
-from helpers import (assert_refused, edit_json, po, read_json, read_page, record, record_operation, set_proposal, start, subject_operation, succeeded,
+from helpers import (assert_refused, edit_json, git, po, read_json, read_page, record, record_operation, set_proposal, start, subject_operation, succeeded,
                      temporary_folder, update_operation, workspace_with_subject, write_file, write_json)
 from test_problem_report import report
 from test_readiness import plan, readiness_workspace, scope
@@ -296,6 +296,35 @@ class OlderDocumentsTests(DocumentCase):
         self.assertIn('never offered again', self.run_older('branch-tablets', 'declined', now=NEXT))
         self.assertEqual('card-limits', self.next_one('2026-03-13T10:00:00+01:00'))
         self.assertIn('"pilot"', self.run_older('mobile-onboarding', now=NEXT), 'the PO may ask again')
+
+    def test_the_names_the_po_did_not_pick_never_enter_the_history(self):
+        self.found(('Architecture', 'doc-5', '2025-10-01', 'pilot'), ('Redundancy plan', 'doc-6', '2025-09-01', 'pilot'))
+        self.assertIn('Which older documents of Mobile onboarding may I read?', self.run_older('mobile-onboarding'))
+
+        def saved(now):
+            set_proposal(self.workspace, {'operations': [update_operation('mobile-onboarding', horizon='next' if now == NEXT else 'later')]})
+            succeeded(self, self.workspace, 'apply', '-Now', now)
+            return git(self.workspace, 'log', '-p', '--all')
+        self.assertNotRegex(saved(FIRST), 'Redundancy plan|doc-6')
+        self.assertEqual(['Architecture', 'Redundancy plan'], self.shown(self.run_older('mobile-onboarding')), 'they still wait for the answer')
+        self.run_older('mobile-onboarding', 'picked', 'doc-5')
+        self.assertNotRegex(saved(NEXT), 'Redundancy plan|doc-6')
+        self.assertEqual([], [file.name for file in (self.workspace / 'state').glob('*.json') if 'Redundancy plan' in file.read_text(encoding='utf-8')])
+
+    def test_the_names_found_are_written_nowhere_but_where_the_history_does_not_go(self):
+        found = self.workspace / 'state' / 'found.json'
+        write_json(found, [])
+        refused = po(self.workspace, 'readiness', 'older', 'mobile-onboarding', 'state/found.json', '-Now', FIRST)
+        self.assertNotEqual(0, refused.returncode)
+        self.assertIn('state/documents-older.json', refused.stdout)
+
+        self.found(('Architecture', 'doc-5', '2025-10-01', 'pilot'))
+        review = lambda *words: start(self.workspace / 'tools' / 'review.py', *words)
+        self.assertEqual(0, review('prepare', '--at', FIRST).returncode)
+        for question, code in (('Which of these documents may I read: architecture?', 1), ('Which older documents of Mobile onboarding may I read?', 0)):
+            asked = review('dialogue', 'waiting', '--question', question, '--question-id', 'chat')
+            self.assertEqual(code, min(asked.returncode, 1), asked.stdout)
+        self.assertNotEqual(0, review('dialogue', 'discussing', '--resolution', 'The document Architecture stays closed').returncode)
 
     def test_what_was_read_of_them_is_copied_and_the_search_of_the_daily_stays_where_it_was(self):
         self.found(('Pilot specification', 'doc-1', '2025-10-01', 'pilot'))

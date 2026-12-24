@@ -30,7 +30,7 @@ For each `probes_needed` entry, inspect the named connector's parameters and tes
 
 ```json
 {"source":"chat","capability":"chat_keyword","identity":"from the plan",
- "status":"unsupported","tested_at":"2026-11-18T09:00:00+07:00",
+ "status":"unsupported",
  "evidence":"The connector lists conversations but has no matched-message keyword search."}
 ```
 

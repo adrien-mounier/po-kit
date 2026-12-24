@@ -223,7 +223,9 @@ systems.md, weekly.md and [[Supplier access]] cannot be read
     def test_a_password_said_in_a_sentence_and_a_word_that_holds_a_name_go_whole(self):
         workspace = a_workspace_with_names(self)
         for said, expected in (('The password is Kestrel-7719.', 'The password is [name].'), ('le mot de passe du portail est kes-7719, merci', 'est [name], merci'),
-                               ('Mot de passe : kes-7719', 'Mot de passe : [name]'), ('Oksana-7719 is refused', '[name] is refused'), ('see 7719-Oksana_b-x', 'see [name]')):
+                               ('Mot de passe : kes-7719', 'Mot de passe : [name]'), ('password: "kes-7719", the new one: "Osprey-7719"', 'the new one: "[name]"'),
+                               ('The password is kes-7719 until May, then Osprey-7719, line 12', '[name] until May, then [name], line 12'),
+                               ('Oksana-7719 is refused', '[name] is refused'), ('see 7719-Oksana_b-x', 'see [name]')):
             with self.subTest(said):
                 _, text = report(self, workspace, f'{said}\nThe password is refused: C-2026-001')
                 self.assertHoldsNone(text, '7719', 'kes', 'oksana')

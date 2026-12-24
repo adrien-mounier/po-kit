@@ -17,7 +17,7 @@ import subprocess
 
 # get_labels is here for the modules that take the labels of a view.
 from register import (IDENTIFIER_LENGTH, NEWLINE, WORKSPACE, display_timestamp, each, field, get_labels, git, holds, label_files, matches, piped, plain_letters,
-                      ps_format, read_json, read_timestamp, read_all_text, sort_object, text_of, trim, trim_end, truthy, unique, write_text)
+                      parse_day, ps_format, read_json, read_timestamp, read_all_text, sort_object, text_of, trim, trim_end, truthy, unique, write_text)
 import records
 import wiki_folders as wiki
 
@@ -517,3 +517,9 @@ def format_date(day, pattern, culture):
             return f'{day.month:0{count}d}' if count < 3 else MONTH_NAMES[culture][count > 3][day.month - 1]
         return f'{day.year % 100:02d}' if count < 3 else f'{day.year:0{count}d}'
     return re.sub('d+|M+|y+', part, pattern)
+
+
+def day_in_words(r, day):
+    """A day as the PO is told of it, in the language of the workspace: "Thursday 5 March 2026", so that nobody works out its weekday."""
+    labels = get_labels(field(field(r.settings, 'languages'), 'default'))
+    return format_date(parse_day(day[:10]), 'dddd d MMMM yyyy', text_of(field(field(labels, 'morning'), 'culture')))

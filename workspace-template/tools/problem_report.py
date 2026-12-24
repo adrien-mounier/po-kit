@@ -378,6 +378,18 @@ def decoded(text):
     return re.sub(r'[^\x00-\x7f\ue000-\uf8ff]{2,}', of_code_page, text)
 
 
+# A password said on a line, then what else there may be one: it holds a digit, and is no short number, date nor record.
+A_PASSWORD = re.compile(r"""(?i)\b(?:pass(?:word|code|phrase|e)s?|passwd|pwd|mdp|pin)\b(?:["']?\s*[=:]\s*(?:"[^"\n]*"|'[^'\n]*'|[^\s"'&,;]+)"""
+                        r"""|[^\n:=]{0,50}?\s(?:is|est)\s+(?=\S*\d)[^\s"',;]+)""")
+ANOTHER = re.compile(r"""(?<![\w-])(?!\d{4}-\d\d-\d\d\b|[A-Z]-\d{4}-\d{3}\b)(?=[^\s"',;]*\d)[^\s"',;]{3,}[^\s"',;.:)]""")
+
+
+def without_the_others(line):
+    """A line without what follows its first password and may be a second one."""
+    first = A_PASSWORD.search(line)
+    return line[:first.end()] + ANOTHER.sub(NAME, line[first.end():]) if first else line
+
+
 def addresses(text):
     """A text without its mail and web addresses, but the kit's own page, nor its tokens and passwords."""
     text = re.sub(rf'{re.escape(KIT_PAGE)}(?:\.git)?((?:/(?:issues|releases|tags))?)(?=[\s"\'<>),;]|\.(?:\s|$)|$)', rf'{PAGE}\1', text)
@@ -386,6 +398,7 @@ def addresses(text):
     text = re.sub(r'''(?:mailto:)?[^\s<>"'(),;:\[\]=]+@[^\s<>"'(),;]*\w''', ADDRESS, text)
     text = re.sub(rf'''(?<![\w.-])(?:www\.[\w.-]+|(?:[\w-]+\.)+(?:{DOMAINS}))(?![\w-]|\.\w)(?::\d+)?(?:[/?#][^\s"'<>]*)?''', ADDRESS, text, flags=re.IGNORECASE)
     text = re.sub(r'(?<![\d.])(?!127\.0\.0\.1\b)\d{1,3}(?:\.\d{1,3}){3}(?![\d.]*\d)(?::\d+)?', ADDRESS, text)
+    text = '\n'.join(map(without_the_others, text.split('\n')))
     text = re.sub(r"""(?i)\b((?:\w+[_-])?(?:token|password|passe|mdp|pin|passwd|pwd|secret|key|signature|sig)["']?\s*[=:]\s*|authorization:\s*\w+\s+|bearer\s+)"""
                   r"""(?:"[^"\n]*"|'[^'\n]*'|[^\s"'&,;]+)""", rf'\1{NAME}', text)
     # "The password is x", when x holds a digit.

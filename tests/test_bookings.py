@@ -148,7 +148,7 @@ class BookingTheDayTests(BookingsTestCase):
         self.bookings()
         said = self.bookings()
         self.assertEqual((['budget-cut'], []), self.asked(said))
-        self.assertIn('between 2026-03-03T10:00:00+01:00 and 2026-03-03T11:00:00+01:00', said)
+        self.assertIn('between 2026-03-03T00:00:00+01:00 and 2026-03-03T23:59:00+01:00', said)
         self.assertIn('Nothing is left to book', self.booked('budget-cut', 'a1b2'))
 
     def test_one_looked_for_and_not_found_is_created_again_and_only_then(self):
@@ -193,7 +193,7 @@ class BookingTheDayTests(BookingsTestCase):
         said = self.bookings(*words)
         self.assertEqual(([], ['session-20260330-1400']), self.asked(said))
         self.assertIn('2026-03-30T14:00:00+02:00 to 2026-03-30T15:00:00+02:00', said)
-        self.assertIn('"Prepare the weekly" on 2026-03-30 14:00 to 15:00', self.booked('session-20260330-1400', 'e5f6'))
+        self.assertIn('"Prepare the weekly" on Monday 30 March 2026 14:00 to 15:00', self.booked('session-20260330-1400', 'e5f6'))
         self.assertEqual(([], []), self.asked(self.bookings(*words)))
         # On its day, the plan holds it under a name of its own.
         self.plan(block('weekly-prep', '14:00', '15:00', 'Prepare the weekly'), LUNCH, BUFFER, day='2026-03-30')

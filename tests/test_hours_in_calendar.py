@@ -143,6 +143,18 @@ class TheOfferTests(HoursTestCase):
         self.assertEqual(([], ['end-of-day']), self.asked(said))
         self.assertNotIn('event "', said)
 
+    def test_one_the_po_moved_before_it_was_recorded_is_asked_about_and_stays_where_they_put_it(self):
+        self.day()
+        self.bookings('hours', 'yes')
+        self.assertIn('bookings like', self.bookings(now=at('08:40')))
+        said = self.bookings('like', 'start-of-day', 's1', FIRST, '2026-03-05T07:00:00+01:00', '2026-03-05T08:00:00+01:00', now=at('08:41'))
+        self.assertIn('07:00 to 08:00: is it the event I booked', said)
+        self.assertIn('it stays there', self.bookings('ours', 'start-of-day', now=at('08:42')))
+        self.bookings('absent', 'end-of-day', now=at('08:43'))
+        said = self.bookings('booked', 'end-of-day', 's2', f'{NEXT}T17:00:00+01:00', now=at('08:44'))
+        self.assertNotIn('event "', said)
+        self.assertIn(f'"{FIRST}" 07:00 to 08:00, Monday to Friday', said)
+
 
 class TheyAreNoMeetingsTests(HoursTestCase):
     def test_their_days_are_no_meeting_and_change_neither_the_free_time_nor_the_plan(self):
@@ -255,7 +267,7 @@ class ThePoChangesThemTests(HoursTestCase):
         for clock, leave_out in (('09:00', []), ('09:10', [name])):
             self.read(clock, leave_out=leave_out)
             said = self.follow(self.bookings(now=at('09:11')), '09:12')
-            self.assertNotRegex(said, f'{CHANGED}|the plan follows')
+            self.assertNotRegex(said, f'{CHANGED}|I changed your plan')
             self.assertEqual((FIRST, '07:00', '08:00'), self.held(name))
         self.nothing_written()
 

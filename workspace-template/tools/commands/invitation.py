@@ -16,6 +16,7 @@ agent creates it, as a booking does (see bookings.py): one without a clear answe
 the calendar snapshot counts it as the meeting it is, and nothing in the kit moves it, cancels it or answers it.
 """
 from datetime import timedelta
+from functools import partial
 import re
 
 from booked import instant, kept
@@ -23,7 +24,7 @@ from commands.backlog import clients_in, fingerprint, plain
 from commands.bookings import line, moment, record, save, waiting
 import notes
 import records
-from register import (Moment, field, format_timestamp, is_practice, parse_day, piped, ps_format, read_json, say, stop, text_of, trim, truthy, upper_text,
+from register import (Moment, field, format_timestamp, is_practice, piped, ps_format, read_json, say, stop, text_of, trim, truthy, upper_text,
                       workspace_moment)
 import views
 
@@ -66,7 +67,8 @@ def run(r):
                 'Tell the PO at once, first thing in your answer, with both hours, and that they correct it in their calendar themselves. '
                 'You move, cancel and send nothing, and offer none of it.')
             return
-        say('Recorded. Tell the PO in one line that the invitation is sent, to whom and for when. From now on it is a meeting like the others: moving it, '
+        say(f"Recorded. Tell the PO in one line that the invitation is sent, to {', '.join(asked['people'])}, for {at(r, asked['start'])}. "
+            'From now on it is a meeting like the others: moving it, '
             'cancelling it or inviting somebody else to it is theirs, in their calendar.')
     elif verb == 'absent' and not words and awaited:
         sent.remove(awaited[0])
@@ -141,7 +143,7 @@ def send(r, held, code):
 
 def at(r, text):
     there = format_timestamp(workspace_moment(r.settings, Moment(instant(text))))
-    return f'{there[:10]} at {there[11:16]}'
+    return f'{views.day_in_words(r, there)} at {there[11:16]}'
 
 
 def approved(held, text):
@@ -202,9 +204,7 @@ def words_of(r):
 
 def text_shown(r, draft):
     """The invitation whole, as the PO reads it, with a warning when it names a client it is not for."""
-    word, (start, end) = words_of(r), (draft['start'], draft['end'])
-    culture = text_of(field(field(views.get_labels(field(field(r.settings, 'languages'), 'default')), 'morning'), 'culture'))
-    day = lambda at: views.format_date(parse_day(at[:10]), 'dddd d MMMM yyyy', culture)
+    word, (start, end), day = words_of(r), (draft['start'], draft['end']), partial(views.day_in_words, r)
     zone = ', '.join(filter(None, [text_of(field(r.settings, 'timezone')).strip(), f'UTC{moment(r, start)[-6:]}']))
     lines = [word('title', trim(draft['title'])),
              word('when', day(start), start[11:], end[11:] if end[:10] == start[:10] else f'{day(end)}, {end[11:]}', zone), word('people'),
