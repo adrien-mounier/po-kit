@@ -464,17 +464,20 @@ def taken_back(plan, session):
 
 
 def paired(r, blocks, bookings):
-    """Each booking with the block it stands for, or None: under its name on its day, or else at its title and times, or else
-    under a title that one booking alone has on that day, or else under its name and title on the day the PO moved it to. One the
-    agent deleted stands for nothing, nor one that was never recorded and whose time is over."""
+    """Each booking with the block it stands for, or None: under its name and title on its day, or else at its title and times, or
+    else under a title that one booking alone has on that day, or else under its name alone, as a block renamed, while its event is
+    ahead, or else under its name and title on the day the PO moved it to. One the agent deleted stands for nothing, nor one that was
+    never recorded and whose time is over; one that the PO dropped stands only for the same session agreed again."""
     left = [b for b in bookings if not b.get('repeats') and b.get('closed') != 'removed' and (b['event'] or instant(b['end']) > instant(r.now))]
     blocks, pairs = list(blocks), []
-    by_title = lambda b, block: (b['title'], b['start'][:10]) == (block['title'], block['start'][:10])
-    moved = lambda b, block: b.get('moved') and (b['block'], b['title']) == (block['block'], block['title'])
-    for alike in (lambda b, block: (b['block'], b['start'][:10]) == (block['block'], block['start'][:10]), same, by_title, moved):
+    by_title = lambda b, block: alike(b['title'], block['title']) and b['start'][:10] == block['start'][:10]
+    whole_name = lambda b, block: b['block'] == block['block'] and by_title(b, block)
+    renamed = lambda b, block: (b['block'], b['start'][:10]) == (block['block'], block['start'][:10]) and not b.get('closed') and instant(b['end']) > instant(r.now)
+    moved = lambda b, block: b.get('moved') and b['block'] == block['block'] and alike(b['title'], block['title'])
+    for fits in (whole_name, same, by_title, renamed, moved):
         for block in list(blocks):
-            of_it = [b for b in left if alike(b, block)]
-            if of_it and (alike is not by_title or len(of_it) == 1):
+            of_it = [b for b in left if fits(b, block) and (fits is same or not b.get('dropped'))]
+            if of_it and (fits is not by_title or len(of_it) == 1):
                 pairs.append((of_it[0], block))
                 left = [b for b in left if b is not of_it[0]]
                 blocks.remove(block)
@@ -496,11 +499,12 @@ def wanted(r, held):
             pass
         elif block and not (block.get('planned') and behind(held, block['agreed_at'])):
             there = shown(calendar, booking, r.today)
+            renamed = not alike(block['title'], booking['title']) or 'title' in (booking.get('change') or {})
             if stays and instant(block['agreed_at']) < instant(booking['moved']['at']):
                 pass
-            elif times(block) != times(booking) or booking.get('change') or stays:
+            elif times(block) != times(booking) or booking.get('change') or stays or renamed:
                 if instant(block['end']) > now:
-                    what = {'start': block['start'], 'end': block['end']}
+                    what = {'start': block['start'], 'end': block['end'], **({'title': block['title']} if renamed and not title_problems(block['title']) else {})}
             elif (not there and instant(booking['end']) > now and read_since(calendar, known, r.today)
                   and str(calendar.get('from')) <= booking['start'][:10] <= str(calendar.get('to')) and not any(same(booking, m) for m in meetings_of(calendar))):
                 what = 'open'
@@ -529,12 +533,17 @@ def is_ours(held, booking, there):
     one that carries the title of another booking is that one, under an identifier recorded in its place."""
     if booking.get('ours'):
         return True
-    title, hour = alike(there.get('title'), booking['title']), times(there) in known_times(booking)
+    title, hour = given_by_the_agent(booking, there), times(there) in known_times(booking)
     if not title and any(alike(there.get('title'), b['title']) for b in held['bookings'] if b['event'] and not b.get('closed')):
         return False
     if title and hour and (booking.get('new') or not booking.get('looked')):
         booking['seen'] = True
     return bool(booking.get('seen'))
+
+
+def given_by_the_agent(booking, there):
+    """Whether an event carries a title that the agent gave it: the one booked, or the one it was sent to give it since."""
+    return any(alike(there.get('title'), title) for title in (booking['title'], (booking.get('change') or {}).get('title')) if title)
 
 
 def apart(booking):
@@ -564,7 +573,11 @@ def found(r, held, booking, block, want, there):
     if at not in known_times(booking) and not (asked and (repeats or at == times(want))):
         return None, taken(r, held, booking, block, start, end)
     booking.update(start=start, end=end, known_at=r.now)
-    if not asked or (at[1] <= instant(r.now) and not repeats if want.get('delete') else at == times(want)):
+    if asked and 'title' in want and (alike(there['title'], want['title']) or not given_by_the_agent(booking, there)):
+        # Done, or the PO gave it a name of their own, which it keeps.
+        booking['title'] = want['title']
+        want = {part: want[part] for part in ('start', 'end')}
+    if not asked or 'title' not in want and (at[1] <= instant(r.now) and not repeats if want.get('delete') else at == times(want)):
         for name in ('change', 'moved', 'made'):
             booking.pop(name, None)
         return None, None
@@ -778,6 +791,7 @@ def show(r, held, acts=(), lines=()):
         if booking and booking.get('closed'):
             left_out.append((block, 'its event was deleted from the calendar'))
         elif booking and booking['event']:
+            booking.pop('dropped', None)
             if times(booking) == times(block) and not apart(booking):
                 booked.append(booking)
             else:
@@ -851,8 +865,8 @@ def changes(r, needs, acts):
     GONE = 'When the calendar answers that there is no such event, or that it is cancelled: bookings gone "<its identifier>".'
     moves, deletes = [each for each in acts if 'start' in each[1]], [booking for booking, want in acts if 'delete' in want]
     if moves:
-        out += ['Move these events, and nothing else in the calendar. Change the start and the end only: the title and who sees the event stay as they are.',
-                *(f"- {b['block']}, event \"{b['event']}\": start {want['start']}, end {want['end']}" for b, want in moves)]
+        out += ['Move these events, and nothing else in the calendar. Change the start and the end, and the title only where a new one is given: who sees the event stays as it is.',
+                *(f"- {b['block']}, event \"{b['event']}\": start {want['start']}, end {want['end']}" + (f", title \"{want['title']}\"" if 'title' in want else '') for b, want in moves)]
     if deletes:
         out += ['Delete these events, and nothing else in the calendar:', *(f"- {b['block']}, event \"{b['event']}\"" for b in deletes)]
     if acts:

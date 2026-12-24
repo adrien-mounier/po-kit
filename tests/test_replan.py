@@ -53,10 +53,10 @@ class ReplanTestCase(BookingsTestCase):
             self.told += re.findall('is now .*', said)
             to_delete = said.partition('Delete these events')[2].partition('Then open')[0]
             hand_back = []
-            for name, identifier, start, end in re.findall(r'(?m)^- ([\w-]+), event "([^"]+)"(?:: start (\S+), end (\S+))?$', said):
+            for name, identifier, start, end, title in re.findall(r'(?m)^- ([\w-]+), event "([^"]+)"(?:: start (\S+), end ([^\s,]+)(?:, title "(.+)")?)?$', said):
                 kind = 'move' if start else 'delete' if f'"{identifier}"' in to_delete else 'open'
                 if kind == 'move':
-                    self.events[identifier].update(start=start, end=end)
+                    self.events[identifier].update(start=start, end=end, **({'title': title} if title else {}))
                 elif kind == 'delete':
                     del self.events[identifier]
                 if kind != 'open':
@@ -361,6 +361,43 @@ class ThePosOwnChangeTests(ReplanTestCase):
             self.read('08:00' if name == 'before' else '09:00', **({} if name == 'before' else {'read_at': '2026-03-02T09:00:00+01:00'}))
             self.assertNotIn('is now', self.bookings(now=at('09:10')))
         self.assertEqual(('10:00', '11:00'), self.planned()['budget-cut'])
+
+
+class ABlockRenamedTests(ReplanTestCase):
+    OTHER = {**BUDGET, 'title': 'Budget cut, second draft'}
+
+    def test_a_block_renamed_renames_its_event_unless_the_po_renamed_it(self):
+        for his, kept in ((None, 'Budget cut, second draft'), ('Private', 'Private')):
+            with self.subTest(his=his):
+                self.day(BUDGET, LUNCH, BUFFER)
+                if his:
+                    self.events['mine-1']['title'] = his
+                self.read('09:00')
+                said = self.replan(self.OTHER, LUNCH, BUFFER, clock='09:05')
+                self.assertEqual({'mine-1': (kept, '10:00', '11:00')}, {name: self.held(name) for name in self.events})
+                self.assertIn('Booked in your calendar, for you alone: "Budget cut, second draft" 10:00 to 11:00', said)
+                self.assertNotIn('event "', self.bookings(now=at('09:06')))
+                # Moved later, it keeps that name.
+                self.replan(LUNCH, moved(self.OTHER, '15:00', '16:00'), BUFFER, clock='09:10')
+                self.assertEqual((kept, '15:00', '16:00'), self.held('mine-1'))
+
+    def test_a_renaming_without_an_answer_is_looked_at_and_one_taken_back_too(self):
+        self.day(BUDGET, LUNCH, BUFFER)
+        self.replan(self.OTHER, LUNCH, BUFFER, clock='09:05', silent=['move'])
+        self.replan(BUDGET, LUNCH, BUFFER, clock='09:10')
+        self.assertEqual((TITLE, '10:00', '11:00'), self.held('mine-1'))
+
+    def test_another_activity_under_the_name_of_one_the_po_deleted_or_that_is_over_is_another_booking(self):
+        for how, clock in (('deleted', '09:05'), ('over', '11:30')):
+            with self.subTest(first=how):
+                self.day(BUDGET, LUNCH, BUFFER)
+                if how == 'deleted':
+                    del self.events['mine-1']
+                self.read('09:00')
+                self.follow(self.bookings(now=at('09:01')), '09:01')
+                self.replan(LUNCH, {**moved(BUDGET, '15:00', '16:00'), 'title': 'Read the audit'}, BUFFER, clock=clock)
+                self.assertEqual(('Read the audit', '15:00', '16:00'), self.held('mine-2'))
+                self.nothing_written()
 
 
 class DeletedByThePoTests(ReplanTestCase):

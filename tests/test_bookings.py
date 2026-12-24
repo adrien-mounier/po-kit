@@ -399,7 +399,7 @@ def carry_out(said):
     # The events to open, to move or to delete, one at a time.
     for _ in range(20):
         to_delete, hand_back = said.partition('Delete these events')[2].partition('Then open')[0], []
-        for name, identifier, start, end in re.findall(r'(?m)^- ([\w-]+), event "([^"]+)"(?:: start (\S+), end (\S+))?$', said):
+        for name, identifier, start, end in re.findall(r'(?m)^- ([\w-]+), event "([^"]+)"(?:: start (\S+), end ([^\s,]+))?$', said):
             if start:
                 use('../connected/tools.py', 'change', 'day-grid', identifier, '--start', start, '--end', end)
             elif f'"{identifier}"' in to_delete:
