@@ -35,7 +35,7 @@ import re
 from booked import kept
 import copies
 import wiki_folders as wiki
-from register import (NEWLINE, SPACE, assert_register_committed, field, matches, ps_equal, ps_format, piped, read_all_text, read_json,
+from register import (NEWLINE, SPACE, assert_register_committed, field, matches, ps_equal, ps_format, piped, plain_letters, read_all_text, read_json,
                       same_text, say, stop, text_of, trim, truthy, upper_text, write_json, write_text)
 import notes
 import records
@@ -393,7 +393,8 @@ def clients_named(r, change):
 
 
 def plain(text):
-    return re.sub(r'[\W_]+', ' ', text_of(text)).strip().casefold()
+    """The words of a text, whatever their capitals and their accents, as a view for one client is read (views.naming_no_other)."""
+    return ' '.join(re.findall(r'[^\W_]+', plain_letters(text_of(text)).replace('\xdf', 'ss').lower()))
 
 
 def clients_in(r, text):

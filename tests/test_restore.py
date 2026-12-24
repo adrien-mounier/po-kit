@@ -195,7 +195,7 @@ class RestoreTests(RestoreCase):
                 write_json(self.workspace / 'state' / 'invitation-draft.json', draft)
                 old = code_in(invite('show', now='2026-03-11T18:20:00+01:00'))
                 invite('send', old, now='2026-03-11T18:30:00+01:00')
-                invite('sent', 'ev-1', '2026-03-18T14:00:00+01:00', now='2026-03-11T18:31:00+01:00')
+                invite('sent', 'ev-1', '2026-03-18T14:00:00+01:00', '2026-03-18T15:00:00+01:00', 'Pilot scope', 'tech.lead@example.com', now='2026-03-11T18:31:00+01:00')
 
                 self.assertRegex(self.restore(copy)[0], 'Tell the PO.*invitations sent since')
                 write_json(self.workspace / 'state' / 'invitation-draft.json', draft)

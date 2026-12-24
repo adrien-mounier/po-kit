@@ -460,6 +460,7 @@
     "text": "Texte :",
     "no_text": "Texte : aucun",
     "other_client": "Attention : elle est pour {0} et nomme un autre client, {1}.",
+    "one_client": "Attention : elle nomme un client, {0}. Vérifiez que toutes les personnes invitées peuvent le lire.",
     "several_clients": "Attention : elle nomme plusieurs clients, {0}.",
     "code": "Code d'approbation : {0}. Pour envoyer cette invitation exacte, répondez avec ce code. Elle part aussitôt et ne peut pas être reprise.",
     "paste": "À coller dans votre calendrier, dans une nouvelle réunion : je ne peux pas l'envoyer pour vous."

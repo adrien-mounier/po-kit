@@ -7,7 +7,7 @@ import subprocess
 import sys
 import unittest
 
-from helpers import KIT, new_workspace, po, read_json, run_scenarios, start, temporary_folder, write_file, write_json
+from helpers import KIT, git, new_workspace, po, read_json, run_scenarios, start, subject_operation, temporary_folder, write_file, write_json
 
 DAY = '2026-03-03'
 NOW, SOON, LATER, EVEN_LATER = (f'{DAY}T{at}+01:00' for at in ('08:30:00', '08:30:10', '08:35:00', '08:40:00'))
@@ -43,6 +43,11 @@ class InvitationTestCase(unittest.TestCase):
         """What the PO reads, and the code they give back."""
         said = self.run_it('show', now=now)
         return said, re.search(r'code: ([0-9A-F]{6})\b', said)[1]
+
+    def sent(self, event='ev-1', start='2026-03-05T14:00:00+01:00', end='2026-03-05T15:00:00+01:00', title='Pilot scope',
+             people=('tech.lead@example.com', 'sponsor@example.com'), now=LATER, refused=False):
+        """The agent hands back what the calendar holds."""
+        return self.run_it('sent', event, start, end, title, *people, now=now, refused=refused)
 
     def send(self, *code, now=LATER, refused=False):
         said = self.run_it('send', *code, now=now, refused=refused)
@@ -82,7 +87,7 @@ class YesTests(InvitationTestCase):
             self.assertIn(each, said)
         self.assertIn('with their offset, +01:00', said)
         self.assertIn('Tell the PO in one line that the invitation is sent, to tech.lead@example.com, sponsor@example.com, for Thursday 5 March 2026 at 14:00',
-                      self.run_it('sent', 'ev-1', '2026-03-05T13:00:00Z', now=LATER))
+                      self.sent(start='2026-03-05T13:00:00Z', people=('Sponsor@example.com', 'tech.lead@example.com')))
         sent, = read_json(self.ws / 'state' / 'invitations.json')['invitations']
         self.assertEqual(('Pilot scope', 'ev-1'), (sent['title'], sent['event']))
         self.send(code, now=EVEN_LATER, refused=True)
@@ -108,12 +113,14 @@ class YesTests(InvitationTestCase):
         self.send('ABC123' if code != 'ABC123' else 'ABC124', refused=True)
         self.send(code)
 
-    def test_a_code_given_back_in_the_message_that_showed_it_is_refused_and_it_is_shown_again(self):
+    def test_a_code_given_back_at_once_is_refused_and_later_it_is_the_agent_who_answers_for_the_yes(self):
         _, code = self.show()
         self.assertIn('end your turn', self.send(code, now=SOON, refused=True))
         self.send(code, now=LATER, refused=True)
         _, code = self.show(now=LATER)
-        self.send(code, now=EVEN_LATER)
+        said = self.send(code, now=EVEN_LATER)
+        self.assertNotIn('The PO said yes', said)
+        self.assertIn('only if the PO gave it', said)
 
     def test_the_same_text_shown_again_leaves_the_yes_of_the_po_as_it_was(self):
         _, code = self.show()
@@ -168,7 +175,7 @@ class NoClearAnswerTests(InvitationTestCase):
         self.send(self.code, now=EVEN_LATER, refused=True)
 
     def test_one_that_went_out_for_another_hour_is_told_at_once_with_both_hours_and_the_agent_moves_nothing(self):
-        said = self.run_it('sent', 'ev-1', '2026-03-05T14:00:00+03:00', now=LATER)
+        said = self.sent(start='2026-03-05T14:00:00+03:00')
         self.assertIn('WRONG HOUR', said)
         self.assertIn('sent for Thursday 5 March 2026 at 12:00, agreed for Thursday 5 March 2026 at 14:00', said)
         self.assertIn('they correct it in their calendar themselves', said)
@@ -176,17 +183,39 @@ class NoClearAnswerTests(InvitationTestCase):
         sent, = read_json(self.ws / 'state' / 'invitations.json')['invitations']
         self.assertEqual('ev-1', sent['event'], 'it is sent all the same, and never looked for again')
 
-    def test_a_start_that_says_no_moment_is_refused_and_asked_for_again(self):
-        for start_given in ((), ('2026-03-05T14:00',), ('14:00',)):
-            with self.subTest(start=start_given):
-                self.assertIn('Nothing was', self.run_it('sent', 'ev-1', *start_given, now=LATER, refused=True))
+    def test_what_the_calendar_holds_otherwise_than_approved_is_told_the_wrong_address_first(self):
+        said = self.sent(end='2026-03-05T17:00:00+01:00', title='Pilot', people=('tech.lead@example.org', 'sponsor@example.com'))
+        self.assertNotIn('in one line that the invitation is sent', said)
+        self.assertIn('first thing in your answer', said)
+        lines = [line for line in said.splitlines() if line.startswith('- ')]
+        self.assertEqual(4, len(lines), said)
+        self.assertRegex(lines[0], 'WRONG ADDRESS.*tech.lead@example.org')
+        self.assertRegex(lines[1], 'NOT INVITED.*tech.lead@example.com')
+        self.assertRegex(lines[2], '17:00.*15:00')
+        self.assertRegex(lines[3], '"Pilot".*"Pilot scope"')
+
+    def test_an_invitation_that_reached_nobody_is_told(self):
+        self.assertRegex(self.sent(people=('nobody',)), 'NOT INVITED.*tech.lead@example.com, sponsor@example.com')
+
+    def test_recorded_again_it_is_not_announced_again_and_the_next_draft_stays(self):
+        self.sent()
+        self.write({**DRAFT, 'title': 'Second one'})
+        _, code = self.show()
+        self.assertNotIn('is sent, to', self.sent(now=EVEN_LATER))
+        self.send(code, now=EVEN_LATER)
+
+    def test_a_start_or_an_end_that_says_no_moment_or_people_left_out_is_refused_and_asked_for_again(self):
+        whole = ['2026-03-05T14:00:00+01:00', '2026-03-05T15:00:00+01:00', 'Pilot scope', 'tech.lead@example.com']
+        for given in ([], whole[:1], whole[:3], ['14:00', *whole[1:]], [whole[0], '2026-03-05T15:00', *whole[2:]], [*whole[:3], 'the tech lead']):
+            with self.subTest(given=given):
+                self.assertIn('Nothing was', self.run_it('sent', 'ev-1', *given, now=LATER, refused=True))
                 self.assertIsNone(read_json(self.ws / 'state' / 'invitations.json')['invitations'][0]['event'])
 
     def test_an_event_that_was_there_before_is_not_taken_for_the_invitation(self):
         write_json(self.ws / 'state' / 'calendar.json', {'read_at': f'{DAY}T08:00:00+01:00', 'from': DAY, 'to': DAY, 'absences': [], 'meetings': [
             {'id': 'po-1', 'title': 'Pilot scope', 'start': '2026-03-05T14:00:00+01:00', 'end': '2026-03-05T15:00:00+01:00', 'attendees': [], 'status': 'accepted'}]})
-        self.assertIn('Nothing was recorded', self.run_it('sent', 'po-1', '2026-03-05T14:00:00+01:00', now=LATER, refused=True))
-        self.assertIn('Nothing was recorded', self.run_it('sent', '<its identifier>', '2026-03-05T14:00:00+01:00', now=LATER, refused=True))
+        self.assertIn('Nothing was recorded', self.sent('po-1', refused=True))
+        self.assertIn('Nothing was recorded', self.sent('<its identifier>', refused=True))
 
 
 class WhatItHoldsTests(InvitationTestCase):
@@ -205,15 +234,28 @@ class WhatItHoldsTests(InvitationTestCase):
         for reason, change in {'no address': {'people': [{**TECH, 'address': 'tech lead'}]}, 'twice': {'people': [TECH, {**TECH, 'address': 'Tech.Lead@example.com'}]},
                                'nobody': {'people': []}, 'ends before': {'end': '2026-03-05T13:00'}, 'has passed': {'start': '2026-03-02T14:00', 'end': '2026-03-02T15:00'},
                                'as 2026-03-05T14:00': {'start': '2026-02-30T14:00'}, "'online'": {'online': None}, 'one line': {'title': 'Pilot\nscope'},
-                               'hidden': {'people': [{**TECH, 'address': 'tech\u200b.lead@example.com'}]}}.items():
+                               'hidden': {'people': [{**TECH, 'address': 'tech\u200b.lead@example.com'}]},
+                               "'text' holds a hidden character": {'text': 'Come.\u202egnihton'}, 'look like another': {'people': [{**TECH, 'address': 'tech.l\u0435ad@example.com'}]},
+                               'no such hour': {'start': '2026-03-29T02:30', 'end': '2026-03-29T03:30'}}.items():
             with self.subTest(reason=reason):
                 self.assertIn(reason, self.refused(**change))
+
+    def test_the_spaces_and_accents_of_a_text_in_french_are_no_hidden_character(self):
+        self.write({**DRAFT, 'text': 'Ordre du jour\u202f: l\u2019été,\n\tpuis le budget\u00a0!'})
+        self.assertIn('puis le budget', self.run_it('show'))
 
     def test_a_remark_about_a_person_or_a_password_is_refused_and_not_repeated(self):
         self.assertIn('remark about a person', self.refused(text='Agenda. [cut: a remark about a person]'))
         said = self.refused(text='The test password is Kestrel42!')
         self.assertIn('password', said)
         self.assertNotIn('Kestrel42', said)
+
+    def test_a_draft_never_enters_the_history(self):
+        self.refused(text='The test password is Kestrel42!')
+        write_json(self.ws / 'state' / 'proposal.json', {'operations': [subject_operation()]})
+        done = po(self.ws, 'apply', '-Now', NOW)
+        self.assertEqual(0, done.returncode, done.stdout)
+        self.assertNotIn('Kestrel42', git(self.ws, 'log', '-p', '--all'))
 
     def test_the_po_reads_that_it_names_another_client(self):
         self.settings(clients=['Harbour Bank', 'North Bank'])
@@ -228,6 +270,15 @@ class WhatItHoldsTests(InvitationTestCase):
         self.assertNotIn('Careful', self.run_it('show'))
         self.write({**DRAFT, 'text': 'For Harbour Bank, as for North Bank.'})
         self.assertIn('Careful: it names several clients, Harbour Bank, North Bank.', self.run_it('show'))
+        # One alone, and nothing says that it is for them.
+        self.write({**DRAFT, 'text': 'North Bank said yes.'})
+        self.assertIn('Careful: it names a client, North Bank.', self.run_it('show'))
+        # Whatever the accents, and by who is invited too.
+        self.settings(clients=['Harbour Bank', 'Café Royale'])
+        self.write({**DRAFT, 'subject': 'portal', 'text': 'As we did for Cafe Royale.'})
+        self.assertIn('names another client, Café Royale.', self.run_it('show'))
+        self.write({**DRAFT, 'subject': 'portal', 'people': [TECH, {**SPONSOR, 'who': 'the buyer of Café Royale'}]})
+        self.assertIn('names another client, Café Royale.', self.run_it('show'))
         self.assertIn('no subject', self.refused(subject='unknown'))
 
     def test_a_problem_report_holds_neither_its_title_nor_an_address(self):
@@ -267,7 +318,8 @@ else:
         given['start'] = given['start'].replace('15:00', '14:00')
     text = said.partition('word for word:')[2].strip().splitlines()[0]
     event = create(given['title'], given['start'], given['end'], given['invite'].split(), text)
-    use('tools/po.py', 'invitation', 'sent', event['id'], event['start'])
+    use('tools/po.py', 'invitation', 'sent', event['id'], event['start'], event['end'], event['summary'],
+        *(person['email'] for person in event['attendees'] if not person.get('self')))
     print('The invitation is sent.')
 """
 
