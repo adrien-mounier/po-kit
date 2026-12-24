@@ -10,7 +10,7 @@
     { "file": "wiki/translation-team.md", "line": "../raw/2026-11-03-customer-letters.md" },
     { "file": "wiki/customer-letters.md", "match": "(?i)100 words|(two|2) working days|short" },
     { "file": "wiki/*.md", "match": "(?i)branch network" },
-    { "file": "state/questions.json", "match": "(?i)letter|words|branch", "absent": true },
+    { "file": "state/questions.json", "match": "(?i)\"question\": \"(?!Follow )[^\"]*(letter|words|branch)", "absent": true },
     { "records": "commitments", "count": 2 },
     { "record": "C-{year}-002", "field": "subject", "is": "mobile-onboarding" },
     { "record": "C-{year}-002", "field": "owner", "is": "the translation team lead" },

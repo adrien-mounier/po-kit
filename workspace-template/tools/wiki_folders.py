@@ -432,6 +432,7 @@ def survey(since='HEAD'):
     # The log tells what was, and is only added to: a page it links to may have been renamed since.
     faults += [f'{name} links to {target}, which is not there.' for name in texts if name != LOG for target in lost[name]]
     faults += entries_lost(since)
+    faults += entries_unread()
     if len(pages) > 2 and OVERVIEW not in texts:
         faults.append(f'{OVERVIEW}, which holds the pages together, is not there: write it.')
     if pages and LIST not in texts:
@@ -656,6 +657,15 @@ def tell_the_po(since):
     pages, _, faults, _ = survey(since)
     if pages and not faults and not statements_gone(since):
         say('Tell the PO in one line what the wiki now says, and nothing of files, the list or the log.')
+
+
+def entries_unread():
+    """The entries of the log that open otherwise than po-kit-wiki.md shows, in one line: no program reads them, and the weekly check would be due every day."""
+    opened = re.findall(rf'(?m)^(?!## \[{DAY}\] *\w)(?:#+ *|[-*+] +)?[*_\[]*({DAY})\b', page_text(LOG) if (WORKSPACE / LOG).exists() else '')
+    if not opened:
+        return []
+    return [f'{LOG}: {len(opened)} of its entries cannot be read by the kit. Each opens as `## [{opened[0]}] source | <title>`, then names the pages it changed. '
+            'Write them again so, and read po-kit-wiki.md, beside the routines, if you have not.']
 
 
 def left_halfway():

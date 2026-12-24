@@ -296,6 +296,19 @@ class WikiCheckTests(unittest.TestCase):
         write_file(log, cut)
         self.assertNotIn('lost 1', succeeded(self, workspace, 'wiki', 'check').stdout)
 
+    def test_an_entry_of_the_log_that_opens_otherwise_is_named_as_no_program_reads_it(self):
+        # Two agents that had not read the instructions logged a list of days (#155): the weekly check would then be due every day.
+        workspace = workspace_with_wiki(self)
+        log = workspace / 'wiki' / 'log.md'
+        whole = log.read_text(encoding='utf-8')
+        for line in ('- 2026-04-02: took in raw/2026-04-01-access-delay.md into [supplier-access.md](supplier-access.md).', '## 2026-04-02 source | Badges', '**2026-04-02** Badges'):
+            with self.subTest(line):
+                write_file(log, f'{whole}\n{line}\n')
+                fault, = self.faults(workspace)
+                self.assertRegex(fault, r'^wiki/log\.md: 1 of its entries .* `## \[2026-04-02\] source \| <title>`.*po-kit-wiki\.md')
+        write_file(log, f'{whole}Read: raw/2026-04-01-access-delay.md\n- the mail of 2026-04-01\n\n## [2026-04-02] réponse | Badges\nChanged: overview.md\n')
+        self.assertEqual([], self.faults(workspace))
+
     def test_a_raw_source_is_not_named_by_a_longer_name_that_ends_as_its_own(self):
         workspace = workspace_with_wiki(self)
         write_file(workspace / 'raw' / 'call.md', 'One.\n')
@@ -578,7 +591,7 @@ class WikiTakingInTests(unittest.TestCase):
         workspace = new_workspace(self)
         add_inbox_note(workspace, 'sponsor call.md', 'Five days.\n')
         set_proposal(workspace, collected('sponsor call.md'))
-        self.assertRegex(succeeded(self, workspace, 'apply', '-Now', NOW).stdout, r'Take what lasts in raw/2026-04-01-sponsor-call\.md into the wiki now.*po-kit-wiki\.md')
+        self.assertRegex(succeeded(self, workspace, 'apply', '-Now', NOW).stdout, r'Take what lasts in raw/2026-04-01-sponsor-call\.md into the wiki now.*[Rr]ead po-kit-wiki\.md.* first')
         set_proposal(workspace, {'operations': [record_operation('commitment')]})
         self.assertNotIn('into the wiki', succeeded(self, workspace, 'apply', '-Now', NOW).stdout)
 
