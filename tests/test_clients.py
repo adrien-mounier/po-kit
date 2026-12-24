@@ -124,6 +124,32 @@ class ClientsTests(unittest.TestCase):
         succeeded(self, workspace, 'view', 'client', 'Cr\u00e9dit Nord', '-Now', '2026-03-02T09:15:00+01:00')
         self.assertIn('Cr\u00e9dit Nord pilot [credit-nord-pilot]', read_view(workspace), 'its own name stays, with its accents or without them')
 
+    def test_a_view_for_one_client_hides_the_name_of_another_however_its_letters_are_written(self):
+        workspace = new_workspace(self)
+        set_clients(workspace, ['Harbour Bank', 'Credit Nord', '\u00c9pargne Sud', 'C\u0153ur Assurance', 'Stra\u00dfe Bank', 'Port'])
+        set_proposal(workspace, {'operations': [
+            subject_operation(title='Portal', next_step='D\u00e9j\u00e0 vu: Cr\u00e9dit Nord re\u00e7oit la d\u00e9mo, e\u0301te\u0301. Import, report'),
+            subject_operation(title='Pilot of C\u0153ur Assurance', next_step='COEUR ASSURANCE signs, STRASSE BANK too'),
+            subject_operation(title='Visit of Stra\u00dfe Bank', next_step='E\u0301pargne Sud signs, then EPARGNE SUD'),
+            # The identifier is cut at 60 characters, within the name of the client.
+            subject_operation(title='A shared calendar of the releases and of the visits with Credit Nord'),
+            subject_operation(title='A shared calendar of the releases and of all visits to Harbour Bank')]})
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
+        self.assertIn('[a-shared-calendar-of-the-releases-and-of-the-visits-with-cre]', read_view(workspace))
+
+        for kind, file in ((), 'portfolio.md'), (('ranking',), 'ranking.md'), (('governance',), 'governance.md'):
+            with self.subTest(view=file):
+                succeeded(self, workspace, 'view', *kind, 'client', 'Harbour Bank', '-Now', '2026-03-02T09:15:00+01:00')
+                view = read_view(workspace, file)
+                self.assertNotRegex(view, '(?i)nord|with-cre|pargne|c(\u0153|oe)ur|assurance|stra(\u00df|ss|-)e|\\bport\\b')
+                self.assertIn('Pilot of another client [pilot-of-another client]', view)
+                self.assertIn('Portal [portal]', view)
+                self.assertIn('all visits to Harbour Bank [a-shared-calendar-of-the-releases-and-of-all-visits-to-harbo]', view, 'its own name')
+        succeeded(self, workspace, 'view', 'client', 'Harbour Bank', '-Now', '2026-03-02T09:15:00+01:00')
+        self.assertIn('D\u00e9j\u00e0 vu: another client re\u00e7oit la d\u00e9mo, e\u0301te\u0301. Import, report', read_view(workspace), 'the words around keep their accents')
+        succeeded(self, workspace, 'view', 'client', 'C\u0153ur Assurance', '-Now', '2026-03-02T09:15:00+01:00')
+        self.assertIn('Pilot of C\u0153ur Assurance [pilot-of-coeur-assurance]', read_view(workspace), 'its own name stays')
+
     def test_view_for_one_client_in_another_language_with_the_name_given_whole_an_unlisted_client_is_refused_and_bank_is_no_longer_taken(self):
         workspace = workspace_with_clients(self)
 
