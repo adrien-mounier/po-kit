@@ -81,7 +81,8 @@ class YesTests(InvitationTestCase):
                      'invite: tech.lead@example.com sponsor@example.com', 'online meeting: yes', 'Which branches open first.\n\nBring your list.'):
             self.assertIn(each, said)
         self.assertIn('with their offset, +01:00', said)
-        self.assertIn('Tell the PO in one line that the invitation is sent', self.run_it('sent', 'ev-1', '2026-03-05T13:00:00Z', now=LATER))
+        self.assertIn('Tell the PO in one line that the invitation is sent, to tech.lead@example.com, sponsor@example.com, for Thursday 5 March 2026 at 14:00',
+                      self.run_it('sent', 'ev-1', '2026-03-05T13:00:00Z', now=LATER))
         sent, = read_json(self.ws / 'state' / 'invitations.json')['invitations']
         self.assertEqual(('Pilot scope', 'ev-1'), (sent['title'], sent['event']))
         self.send(code, now=EVEN_LATER, refused=True)
@@ -169,7 +170,7 @@ class NoClearAnswerTests(InvitationTestCase):
     def test_one_that_went_out_for_another_hour_is_told_at_once_with_both_hours_and_the_agent_moves_nothing(self):
         said = self.run_it('sent', 'ev-1', '2026-03-05T14:00:00+03:00', now=LATER)
         self.assertIn('WRONG HOUR', said)
-        self.assertIn('sent for 2026-03-05 at 12:00, agreed for 2026-03-05 at 14:00', said)
+        self.assertIn('sent for Thursday 5 March 2026 at 12:00, agreed for Thursday 5 March 2026 at 14:00', said)
         self.assertIn('they correct it in their calendar themselves', said)
         self.assertNotIn('in one line that the invitation is sent', said)
         sent, = read_json(self.ws / 'state' / 'invitations.json')['invitations']

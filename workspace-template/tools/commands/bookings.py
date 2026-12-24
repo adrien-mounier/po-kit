@@ -6,6 +6,8 @@
     bookings booked <block> <identifier> <start> ...   these blocks are in the calendar, as the events of these identifiers, which
                                               start there at these times, with their offset
     bookings absent <block> ...               the agent looked for these blocks in the calendar, and they are not there
+    bookings like <block> <identifier> <title> <start> <end>
+                                              an event found while looking for this block, of its title alone or at its times alone
     bookings found <block> <title> <start> <end> <people> ...   what the calendar holds now under the identifier of this block
     bookings gone <block> ...                 the calendar answered that there is no such event any more
     bookings ours <block>                     the PO said that this event is the one booked; theirs: that it is their own
@@ -29,7 +31,8 @@ the plan. Otherwise the plan follows an event the PO moved, and one they deleted
 and the plan may both be older than the calendar: nothing is written until the PO agrees a new plan.
 
 A block enters the list when its creation is printed, before the agent makes it. So a creation that gave no answer, or an agent
-that stopped halfway, leaves a block without an identifier, and the next run has it looked for before it is created again.
+that stopped halfway, leaves a block without an identifier, and the next run has it looked for before it is created again. The PO
+may have moved or renamed it meanwhile: one that has only its title or only its times is asked about, never passed over.
 
 The permission is "writes": true on the calendar's entry in connections.json. The answer is kept in the list too: a no stands
 when the calendar is connected again. A practice workspace books nothing.
@@ -43,6 +46,7 @@ import sys
 from booked import entries, instant, kept, others, read_since, same, shown, times
 from register import (TOOLS, Moment, field, format_timestamp, is_practice, json_text, read_json, read_timestamp, say, stop, text_of, workspace_moment,
                       write_json, write_text)
+import views
 
 QUESTION = ('May I write your work blocks in your calendar, each time you agree a plan? They are for you alone: nobody is invited. '
             'Colleagues who may see the details of your calendar will read their titles.')
@@ -73,6 +77,9 @@ def run(r):
         for block in words:
             bookings.remove(next((b for b in waiting(r, bookings) if b['block'] == block), None) or unknown(r, bookings, block))
         save(r, held)
+    elif verb == 'like' and len(words) == 5:
+        alike(r, bookings, *words)
+        save(r, held)
     elif verb == 'found' and words and len(words) % 5 == 0:
         given = [handed_back(r, held, *words[at:at + 5]) for at in range(0, len(words), 5)]
         for each in given:
@@ -85,7 +92,7 @@ def run(r):
         lines = [line for each in given if (line := gone(r, *each))]
         save(r, held)
     elif verb in ('ours', 'theirs') and len(words) == 1:
-        settled(r, held, verb, *words)
+        lines = settled(r, held, verb, *words)
     elif verb == 'again' and len(words) == 1:
         booking = next((b for b in bookings if b['block'] == words[0] and b.get('closed') == 'deleted'), None)
         if not booking:
@@ -98,7 +105,7 @@ def run(r):
         dropped(r, held, *words)
     elif verb:
         stop('bookings takes nothing; yes, no or cannot; booked, then a block, its identifier and the start it has in the calendar; absent or gone, then a block; '
-             'found, then a block, a title, a start, an end and a number of people; ours, theirs or again, then a block; '
+             'like, then a block, an identifier, a title, a start and an end; found, then a block, a title, a start, an end and a number of people; ours, theirs or again, then a block; '
              'session, then a title, a start and an end; or drop, then a session. Nothing was recorded.')
     show(r, held, acts, lines)
 
@@ -182,6 +189,19 @@ def record(r, bookings, block, event, start=None):
             booking['change'] = {'start': booking['start'], 'end': booking['end']}
         elif start and booking.get('new') and not booking.get('looked'):
             booking['seen'] = True
+
+
+def alike(r, bookings, block, event, title, start, end):
+    """An event found while looking for a block. The PO may have moved or renamed the one the agent made: they are asked."""
+    booking = next((b for b in waiting(r, bookings) if b['block'] == block), None) or unknown(r, bookings, block)
+    start, end = with_offset(r, block, start), with_offset(r, block, end)
+    given = {'title': title, 'start': start, 'end': end}
+    fits = title == booking['title'].strip(), times(given) == times(booking)
+    if not any(fits) or not instant(start) < instant(end):
+        stop(f'This event has neither the title nor the times of {block}: it is another one. Nothing was recorded.')
+    record(r, bookings, block, event)
+    if not all(fits):
+        booking['question'] = given
 
 
 def agreed_ahead(r, held, title, start, end):
@@ -369,9 +389,12 @@ def settled(r, held, answer, block):
     booking = next((b for b in held['bookings'] if b['block'] == block and b.get('question') and b['event']), None)
     if not booking:
         stop(f"There is no question for the PO on '{block}'. Nothing was recorded.")
-    booking.pop('question')
+    there, lines = booking.pop('question'), []
     if answer == 'ours':
         booking['ours'] = True
+        of_it = next((each for b, each, _ in wanted(r, held) if b is booking), None)
+        if of_it and times(of_it) == times(booking) != times(there) and not booking.get('change') and not (of_it.get('planned') and behind(held, of_it['agreed_at'])):
+            lines = [taken(r, held, booking, of_it, there['start'], there['end'])]
     else:
         booking.setdefault('not', []).append(booking['event'])
         for name in ('change', 'known_at', 'refused', 'seen'):
@@ -381,6 +404,7 @@ def settled(r, held, answer, block):
         if booking not in waiting(r, held['bookings']):
             held['bookings'].remove(booking)
     save(r, held)
+    return lines
 
 
 # --- The plan follows the PO's own change ---------------------------------------------------------
@@ -412,9 +436,9 @@ def taken(r, held, booking, block, start, end):
     """The block at the times of its event, in today's plan or among the sessions of later days. Gives the line for the PO, and
     the booking when it is worth saying what it now overlaps."""
     now = {'title': block['title'], 'start': start, 'end': end}
-    said = f"\"{block['title']}\" is now {when(r, now)} in the calendar"
+    said = f"\"{block['title']}\" is now {when(r, now)} in the calendar, where you moved it"
     if start[:10] != end[:10] or start[:10] < r.today:
-        return f'{said}, from {start[:16]} to {end[:16]}, which the plan cannot follow: ask the PO what they want.', None
+        return f'{said}, which your plan cannot follow, and I did not change it: ask the PO what they want.', None
     today, ahead = start[:10] == r.today, held.setdefault('ahead', [])
     if block.get('planned'):
         try:
@@ -426,10 +450,9 @@ def taken(r, held, booking, block, start, end):
     if not (block.get('planned') and today):
         ahead.append({'block': booking['block'], **now, 'agreed_at': r.now})
     booking.update(start=start, end=end, known_at=r.now)
-    was = f'{said}: the plan follows (it was {when(r, block)}).'
     if today and not block.get('planned') and plan_of(r):
-        return f"{was} Today's plan does not hold it: offer a re-plan.", None
-    return was, {**now, 'block': block['block']}
+        return f"{said} (it was {when(r, block)}). Today's plan does not hold it: offer a re-plan.", None
+    return f"{said}. I changed your plan to match: your plan now says {when(r, now).removeprefix('on ')} (it was {when(r, block)}).", {**now, 'block': block['block']}
 
 
 def told_of(r, held, followed):
@@ -534,10 +557,12 @@ def show(r, held, acts=(), lines=()):
         for booking in look:
             booking['looked'] = True
         out += ["Look before you create anything: these may be in the calendar already. Read the events of the PO's calendar "
-            f"between {first['start']} and {last['end']}, every page, and look for:",
+            f"between {moment(r, local(r, first['start'])[:10] + 'T00:00')} and {moment(r, local(r, last['end'])[:10] + 'T23:59')}, every page, and look for:",
             *map(line, look),
-            'An event with exactly this title and these times is there: run bookings booked <block> "<its identifier>" <its start>. None is: run bookings absent <block>, '
-            'which says what comes next. Two or more are: record nothing, touch none, and tell the PO.']
+            'An event with exactly this title and these times is there: run bookings booked <block> "<its identifier>" <its start>. Two or more are: record nothing, touch none, and tell the PO.',
+            'Else, one of that day has this title at another hour, or another title at exactly these times and nobody else in it: the PO may have moved or renamed it. '
+            'Run bookings like <block> "<its identifier>" "<its title>" <its start> <its end>, for the one of this title first.',
+            'None is, or each one was refused: run bookings absent <block>, which says what comes next.']
     if create:
         calendar = snapshot(r)
         for block in create:
@@ -641,4 +666,5 @@ def line(block):
 
 def when(r, block):
     start, end = local(r, block['start']), local(r, block['end'])
-    return f"{'' if start[:10] == r.today else f'on {start[:10]} '}{start[11:16]} to {end[11:16]}"
+    until = '' if start[:10] == end[:10] else f'{views.day_in_words(r, end)} '
+    return f"{'' if start[:10] == r.today else f'on {views.day_in_words(r, start)} '}{start[11:16]} to {until}{end[11:16]}"

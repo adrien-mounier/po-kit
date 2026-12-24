@@ -174,7 +174,7 @@ class ThePosOwnChangeTests(ReplanTestCase):
         self.po_moves('mine-1', '15:00', '16:00')
         self.read('09:00')
         said = self.bookings(now=at('09:01'))
-        self.assertIn(f'"{TITLE}" is now 15:00 to 16:00 in the calendar: the plan follows (it was 10:00 to 11:00).', said)
+        self.assertIn(f'"{TITLE}" is now 15:00 to 16:00 in the calendar, where you moved it. I changed your plan to match: your plan now says 15:00 to 16:00 (it was 10:00 to 11:00).', said)
         self.assertNotIn('re-plan', said)
         self.assertEqual({'budget-cut': ('15:00', '16:00'), 'lunch': ('12:00', '13:00'), 'reply': ('14:00', '14:30'), 'spare': ('17:00', '17:30')}, self.planned())
         self.assertNotIn('is now', self.bookings(now=at('09:02')))
@@ -195,7 +195,7 @@ class ThePosOwnChangeTests(ReplanTestCase):
         self.po_moves('mine-2', '10:00', '11:00')
         self.read('14:20')
         said = self.bookings(now=at('14:21'))
-        self.assertEqual(2, said.count('the plan follows'))
+        self.assertEqual(2, said.count('your plan now says'))
         self.assertNotIn('overlaps', said)
         self.nothing_written()
 
@@ -204,18 +204,18 @@ class ThePosOwnChangeTests(ReplanTestCase):
         self.po_moves('mine-1', '18:30', '19:00')
         self.read('09:00')
         said = po(self.ws, 'morning', '-Now', at('09:01')).stdout
-        self.assertIn('the plan follows', said)
+        self.assertIn('your plan now says', said)
         self.assertNotIn('New since the plan of 08:20: "Budget', said)
         self.assertRegex(read_page(self.ws), r'(?s)18:30.{0,200}19:00')
         self.assertEqual(('18:30', '19:00'), self.planned()['budget-cut'])
         self.assertEqual('', git(self.ws, 'status', '--porcelain', '--', 'state/day-plan.json', 'state/day-plan-history'))
-        self.assertNotIn('the plan follows', po(self.ws, 'morning', '-Now', at('09:02')).stdout)
+        self.assertNotIn('your plan now says', po(self.ws, 'morning', '-Now', at('09:02')).stdout)
 
     def test_a_block_moved_to_another_day_leaves_the_plan_and_is_agreed_ahead_there(self):
         self.day()
         self.po_moves('mine-1', '09:30', '10:30', NEXT)
         self.read('09:00')
-        self.assertIn(f'is now on {NEXT} 09:30 to 10:30 in the calendar: the plan follows', self.bookings(now=at('09:01')))
+        self.assertIn('your plan now says Wednesday 4 March 2026 09:30 to 10:30', self.bookings(now=at('09:01')))
         self.assertNotIn('budget-cut', self.planned())
         # A later plan of today does not take it for one it dropped.
         self.replan(LUNCH, REPLY, BUFFER, clock='09:30')
@@ -229,6 +229,13 @@ class ThePosOwnChangeTests(ReplanTestCase):
         self.replan(LUNCH, REPLY, moved(BUDGET, '16:00', '16:30'), BUFFER, clock='10:10')
         self.assertEqual(2, len(self.events))
 
+    def test_the_day_is_named_in_the_language_of_the_workspace(self):
+        self.day()
+        edit_json(self.ws / 'settings.json', lambda settings: settings['languages'].update(default='fr'))
+        self.po_moves('mine-1', '09:30', '10:30', NEXT)
+        self.read('09:00')
+        self.assertIn('your plan now says mercredi 4 mars 2026 09:30 to 10:30', self.bookings(now=at('09:01')))
+
     def test_an_event_renamed_and_moved_by_the_po_is_followed_and_keeps_its_name_when_a_new_plan_moves_it(self):
         self.day()
         self.events['mine-1'].update(title='Private', visibility='private')
@@ -237,7 +244,7 @@ class ThePosOwnChangeTests(ReplanTestCase):
         self.po_moves('mine-1', '15:00', '16:00')
         self.events['mine-1'].update(title='Busy')
         self.read('09:00')
-        self.assertIn('the plan follows', self.bookings(now=at('09:01')))
+        self.assertIn('your plan now says', self.bookings(now=at('09:01')))
         self.replan(LUNCH, REPLY, moved(BUDGET, '16:00', '17:00'), BUFFER, clock='09:30')
         self.assertEqual(('Busy', '16:00', '17:00'), self.held('mine-1'))
         self.assertEqual('private', self.events['mine-1']['visibility'])
@@ -253,7 +260,7 @@ class ThePosOwnChangeTests(ReplanTestCase):
                 if not warned:
                     self.read('14:05')
                 said = self.follow(self.bookings(now=at('14:06')), '14:06')
-                self.assertNotIn('the plan follows', said)
+                self.assertNotIn('your plan now says', said)
                 self.assertEqual((TITLE, '15:00', '16:00'), self.held('mine-1'))
                 self.assertEqual(('15:00', '16:00'), self.planned()['budget-cut'])
 
@@ -283,14 +290,14 @@ class ThePosOwnChangeTests(ReplanTestCase):
         # Moved once more, it is followed.
         self.po_moves('mine-1', '15:00', '16:00')
         self.read('09:20')
-        self.assertIn('the plan follows', self.bookings(now=at('09:21')))
+        self.assertIn('your plan now says', self.bookings(now=at('09:21')))
 
     def test_an_event_moved_that_no_preview_showed_is_followed_even_when_the_time_of_reading_is_rounded_down(self):
         self.day(BUDGET, LUNCH, BUFFER)
         self.plan(BUDGET, LUNCH, BUFFER, at='09:00')
         self.po_moves('mine-1', '15:00', '16:00')
         self.read('08:59')
-        self.assertIn('the plan follows', self.follow(self.bookings(now=at('09:01')), '09:01'))
+        self.assertIn('your plan now says', self.follow(self.bookings(now=at('09:01')), '09:01'))
         self.nothing_written()
 
     def test_a_calendar_read_before_the_booking_or_on_another_day_moves_no_block(self):
@@ -339,7 +346,7 @@ class DeletedByThePoTests(ReplanTestCase):
         # Moved to a day the calendar was not read for.
         self.events['mine-1'].update(start='2026-04-01T10:00:00+02:00', end='2026-04-01T11:00:00+02:00')
         self.read('09:10', leave_out=['mine-1'])
-        self.assertIn('is now on 2026-04-01 10:00 to 11:00', self.follow(self.bookings(now=at('09:11')), '09:11'))
+        self.assertIn('is now on Wednesday 1 April 2026 10:00 to 11:00', self.follow(self.bookings(now=at('09:11')), '09:11'))
         self.bookings('gone', 'budget-cut', refused=True)
 
     def test_a_session_of_a_later_day_is_dropped_on_the_pos_word(self):
@@ -352,6 +359,59 @@ class DeletedByThePoTests(ReplanTestCase):
         self.bookings('drop', 'budget-cut', refused=True)
         self.follow(self.bookings('drop', 'session-20260304-1400', now=at('09:10')), '09:10')
         self.assertEqual(['mine-1'], list(self.events))
+
+
+class ACreationWithoutAnAnswerThenThePosHandTests(ReplanTestCase):
+    """The event was made, the agent was never told so, and the PO changed it before it was looked for."""
+
+    def unanswered(self, **changed):
+        self.workspace(BUDGET, LUNCH, BUFFER)
+        self.events, self.done, self.number = {}, [], 0
+        self.read('08:00')
+        self.follow(self.bookings(), silent=['create'])
+        self.events['mine-1'].update(changed)
+        said = self.bookings(now=at('09:00'))
+        self.assertIn(f'between {DAY}T00:00:00+01:00 and {DAY}T23:59:00+01:00', said)
+        self.assertNotIn('Create in the PO', said)
+
+    def like(self, name='mine-1', clock='09:01', **more):
+        held = self.events[name]
+        return self.bookings('like', 'budget-cut', name, held['title'], held['start'], held['end'], now=at(clock), **more)
+
+    def test_one_moved_is_asked_about_then_followed_by_the_plan_and_never_booked_twice(self):
+        self.unanswered(start=at('15:00'), end=at('16:00'))
+        said = self.like()
+        self.assertIn(f'"{TITLE}", 15:00 to 16:00: is it the event I booked for "{TITLE}"?', said)
+        self.assertNotIn('Create in the PO', said + self.bookings(now=at('09:02')))
+        said = self.follow(self.bookings('ours', 'budget-cut', now=at('09:03')), '09:03')
+        self.assertIn('your plan now says 15:00', said)
+        self.assertIn('Nothing is left to book', said)
+        self.assertEqual(('15:00', '16:00'), self.planned()['budget-cut'])
+        self.assertEqual({'mine-1': (TITLE, '15:00', '16:00')}, {name: self.held(name) for name in self.events})
+
+    def test_one_renamed_is_asked_about_and_keeps_its_name(self):
+        self.unanswered(title='Private')
+        self.assertIn(f'"Private", 10:00 to 11:00: is it the event I booked for "{TITLE}"?', self.like())
+        self.assertIn('Nothing is left to book', self.follow(self.bookings('ours', 'budget-cut', now=at('09:03')), '09:03'))
+        self.assertEqual({'mine-1': ('Private', '10:00', '11:00')}, {name: self.held(name) for name in self.events})
+        self.nothing_written()
+
+    def test_one_the_po_says_is_their_own_is_left_alone_and_the_block_is_booked_once_nothing_else_fits(self):
+        self.unanswered(title='Private')
+        self.like()
+        self.assertIn('Look before', self.bookings('theirs', 'budget-cut', now=at('09:02')))
+        self.assertIn('is their own', self.like(clock='09:03', refused=True))
+        self.follow(self.bookings('absent', 'budget-cut', now=at('09:04')), '09:04')
+        self.assertEqual({'mine-1': 'Private', 'mine-2': TITLE}, {name: each['title'] for name, each in self.events.items()})
+
+    def test_one_that_fits_in_nothing_or_that_was_there_before_is_refused_and_one_that_fits_in_all_needs_no_question(self):
+        self.unanswered()
+        self.events['po-1'] = event('po-1', 'Dentist', '15:00', '16:00')
+        self.assertIn('neither', self.like('po-1', refused=True))
+        self.events['po-1'] = event('po-1', TITLE, '15:00', '16:00')
+        self.read('08:10', leave_out=['mine-1'])
+        self.assertIn("the PO's own", self.like('po-1', refused=True))
+        self.assertIn('Nothing is left to book', self.like())
 
 
 class AnIdentifierRecordedByMistakeTests(ReplanTestCase):
@@ -380,7 +440,7 @@ class AnIdentifierRecordedByMistakeTests(ReplanTestCase):
                     else:
                         self.read('09:00')
                         said = self.follow(self.bookings(now=at('09:01')), '09:01')
-                        self.assertNotIn('the plan follows', said)
+                        self.assertNotIn('your plan now says', said)
                         self.assertEqual(('10:00', '11:00'), self.planned()['budget-cut'])
                     self.assertIn(f'"{title}", {start} to {end}: is it the event I booked for "{TITLE}"?', said)
                     self.assertEqual({'po-9': his}, self.events)
@@ -471,7 +531,7 @@ class AfterARestoreTests(ReplanTestCase, RestoreCase):
         for told in (f'"{TITLE}": 10:00 to 11:00 in the plan, 15:00 to 16:00 in the calendar', f'"{ANSWER}" 14:00 to 14:30: in the plan, not in the calendar',
                      '"Questions for the security review" 16:00 to 17:00: in the calendar, not in the plan', 'offer a re-plan'):
             self.assertIn(told, said)
-        self.assertNotIn('the plan follows', po(self.ws, 'morning', '-Now', at('10:07')).stdout)
+        self.assertNotIn('your plan now says', po(self.ws, 'morning', '-Now', at('10:07')).stdout)
         # The new plan does not know of the session booked since the backup: that one is left alone.
         said = self.replan(LUNCH, moved(BUDGET, '15:00', '16:00'), BUFFER, clock='10:30')
         self.assertIn('Nothing is left to book', said)
