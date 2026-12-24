@@ -65,6 +65,26 @@ class SelectionTests(DocumentCase):
         self.assertEqual([('keywords', 'pilot', '2026-03-03T09:00:00+01:00')],
                          [(each['field'], each['value'], each['query_from']) for each in found['scopes'] if each['source'] == 'documents'])
 
+    def test_what_changed_while_the_search_was_read_is_found_by_the_next_and_nothing_is_read_twice(self):
+        self.watched()
+        self.prove(FIRST)
+        wanted = scope(plan(self, self.workspace, FIRST), 'pilot', 'documents')
+        early, late = version('2026-03-10T10:02:00+01:00'), version('2026-03-10T10:03:00+01:00', 'doc-2')
+
+        def picked(found, now):
+            write_json(self.workspace / 'state' / 'documents-matches.json', [{**each, 'scope': wanted['id']} for each in found])
+            return json.loads(succeeded(self, self.workspace, 'select', 'documents', 'state/documents-matches.json', wanted['id'], '-Now', now).stdout)
+        # Planned at 10:00, searched after 10:03 by a tool that had not indexed the first yet, selected at 10:05, saved at 10:06; a proof refreshes the plan meanwhile.
+        self.prove('2026-03-10T10:04:00+01:00')
+        read = picked([late], '2026-03-10T10:05:00+01:00')
+        self.assertEqual([late['id']], [each['id'] for each in read['selected']])
+        self.settle('2026-03-10T10:06:00+01:00', read['scope_read'])
+
+        self.assertEqual('2026-03-10T10:00:00+01:00', scope(plan(self, self.workspace, NEXT), 'pilot', 'documents')['query_from'])
+        read = picked([early, late], NEXT)
+        self.assertEqual([early['id']], [each['id'] for each in read['selected']])
+        self.assertEqual(NEXT, read['scope_read']['cutoff'])
+
     def test_the_names_a_search_found_never_enter_the_history_and_go_with_the_collect_they_were_found_for(self):
         self.watched()
         self.prove(FIRST)

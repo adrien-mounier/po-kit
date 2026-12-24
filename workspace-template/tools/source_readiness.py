@@ -29,6 +29,8 @@ FIELDS = {
 
 # The older documents of a subject: those the collect does not read, changed before this many days, and how many names the PO is shown.
 OLDER_THAN, SHOWN = 7, 10
+# How long the searches of one collect and its saving take at the very most.
+A_COLLECT = timedelta(hours=12)
 # What the search of them found, and the names shown that wait for the PO's answer, by subject: git ignores both files, since a name can
 # be private, and the PO picked none yet.
 OLDER_MATCHES, OLDER_OFFERED = "state/documents-older.json", "state/documents-offered.json"
@@ -94,6 +96,14 @@ class Readiness:
 
     def save(self):
         write(self.path, self.state)
+
+    def searches_begin(self):
+        """Writes down that the plan is asked for the searches of a collect: what changes from now on, one of them may miss. Asked again
+        before that collect is saved, as after a proof, the first time holds, but not one of a collect given up long ago."""
+        begun = self.state.get("searches", {})
+        if not begun or begun.get("saved") or not timedelta() <= moment(self.now) - moment(begun["from"]) < A_COLLECT:
+            self.state["searches"] = {"from": self.now, "saved": False}
+            self.save()
 
     def documentation(self):
         """Check declared working folders only; never scan document contents."""
@@ -420,19 +430,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", required=True)
     parser.add_argument("--now", required=True)
-    parser.add_argument("command", choices=["refresh", "capability", "suggest", "defer", "reject", "older"])
+    parser.add_argument("command", choices=["refresh", "searches", "capability", "suggest", "defer", "reject", "older"])
     # What follows the command is taken as it is: an identifier may start with a dash.
     parser.add_argument("value", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     service = Readiness(args.workspace, args.now)
     service.refresh()
+    if args.command == "searches":
+        service.searches_begin()
     # The register tool reads what it prints as UTF-8, whatever the console's code page.
     sys.stdout.reconfigure(encoding="utf-8")
     if args.command == "older":
         print("\n".join(service.older(*args.value)))
         return
     value = args.value[0] if args.value else None
-    if args.command == "refresh":
+    if args.command in ("refresh", "searches"):
         result = service.plan()
     elif args.command in ("capability", "suggest"):
         result = getattr(service, args.command)(read(Path(value)))

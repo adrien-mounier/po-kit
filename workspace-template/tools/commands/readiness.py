@@ -25,6 +25,8 @@ def run(r):
     if r.arguments == ['older'] and not may_offer_older_documents(r):
         say('No older document is to be offered today: say nothing of it to the PO.')
         return
+    if action == 'refresh':
+        action = 'searches'  # The searches of a collect come next; apply refreshes the plan itself, and none does.
     given = through_windows_powershell([action, *r.arguments[1:]])
     sys.stdout.flush()
     done = subprocess.run([sys.executable, '-B', str(r.tools / 'source_readiness.py'), '--workspace', str(r.workspace), '--now', r.now, *given],
