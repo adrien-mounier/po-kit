@@ -80,7 +80,8 @@ class YesTests(InvitationTestCase):
         for each in ('title: Pilot scope', 'start: 2026-03-05T14:00:00+01:00', 'end: 2026-03-05T15:00:00+01:00',
                      'invite: tech.lead@example.com sponsor@example.com', 'online meeting: yes', 'Which branches open first.\n\nBring your list.'):
             self.assertIn(each, said)
-        self.assertIn('Tell the PO', self.run_it('sent', 'ev-1', now=LATER))
+        self.assertIn('with their offset, +01:00', said)
+        self.assertIn('change nothing in it', self.run_it('sent', 'ev-1', now=LATER))
         sent, = read_json(self.ws / 'state' / 'invitations.json')['invitations']
         self.assertEqual(('Pilot scope', 'ev-1'), (sent['title'], sent['event']))
         self.send(code, now=EVEN_LATER, refused=True)
@@ -112,6 +113,13 @@ class YesTests(InvitationTestCase):
         self.send(code, now=LATER, refused=True)
         _, code = self.show(now=LATER)
         self.send(code, now=EVEN_LATER)
+
+    def test_the_same_text_shown_again_leaves_the_yes_of_the_po_as_it_was(self):
+        _, code = self.show()
+        said, again = self.show(now=LATER)
+        self.assertEqual(code, again)
+        self.assertIn('already shown', said)
+        self.send(code, now=LATER)
 
     def test_the_permission_for_the_bookings_neither_gives_nor_refuses_an_invitation(self):
         for writes in (False, True):
@@ -145,7 +153,9 @@ class NoClearAnswerTests(InvitationTestCase):
         for words in ((), ('show',), ('send', self.code)):
             with self.subTest(words=words):
                 said = self.run_it(*words, now=EVEN_LATER, refused=bool(words))
-                self.assertIn('between 2026-03-05T14:00:00+01:00 and 2026-03-05T15:00:00+01:00', said)
+                # Created at another hour by mistake, it was sent all the same.
+                self.assertIn('between 2026-03-04T14:00:00+01:00 and 2026-03-06T15:00:00+01:00', said)
+                self.assertIn('even at another hour', said)
                 self.assertIn('"Pilot scope"', said)
                 self.assertNotIn('Create this one event', said)
 

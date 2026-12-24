@@ -14,6 +14,7 @@ state/invitations.json, which only this command writes, keeps what was shown and
 agent creates it, as a booking does (see bookings.py): one without a clear answer is looked for, never sent again. It is no booking:
 the calendar snapshot counts it as the meeting it is, and nothing in the kit moves it, cancels it or answers it.
 """
+from datetime import timedelta
 import re
 
 from booked import instant, kept
@@ -55,7 +56,8 @@ def run(r):
         save(r, held, 'invitations')
         (r.workspace / DRAFT).unlink(missing_ok=True)
         say('Recorded. Tell the PO in one line that the invitation is sent, to whom and for when. From now on it is a meeting like the others: moving it, '
-            'cancelling it or inviting somebody else to it is theirs, in their calendar.')
+            'cancelling it or inviting somebody else to it is theirs, in their calendar. If the event is not what they approved, as another hour, change nothing in it, '
+            'offer no change, and tell them first what differs.')
     elif verb == 'absent' and not words and awaited:
         sent.remove(awaited[0])
         save(r, held, 'invitations')
@@ -65,10 +67,11 @@ def run(r):
     elif verb not in ('', 'show', 'send') or len(words) > (verb == 'send'):
         stop('invitation takes nothing, show, send <code>, sent <identifier> or absent. Nothing was done.')
     elif awaited:
+        first, last = instant(awaited[0]['start']) - timedelta(days=1), instant(awaited[0]['end']) + timedelta(days=1)
         (stop if verb else say)(
             "This invitation may have been sent already: never create it again. Read the events of the PO's calendar "
-            f"between {awaited[0]['start']} and {awaited[0]['end']}, every page, and look for:", *map(line, awaited),
-            'An event with exactly this title and these times is there: run invitation sent "<its identifier>". None is: run invitation absent. '
+            f"between {first.isoformat()} and {last.isoformat()}, every page, and look for:", *map(line, awaited),
+            'An event of this title that invites other people is there, even at another hour: run invitation sent "<its identifier>". None is: run invitation absent. '
             'Two are: record the first, touch neither, and tell the PO.')
     elif verb == 'show':
         show(r, held)
@@ -84,9 +87,14 @@ def show(r, held):
     if field(field(r.connections, 'calendar'), 'mode') != 'connector':
         say(text, '', word('paste'), '', f'No calendar is connected: you cannot send it. {above}.')
         return
-    held['shown'] = {'fingerprint': approved(held, text), 'at': r.now}
-    save(r, held, 'invitations')
-    say(text, '', word('code', held['shown']['fingerprint'][:6].upper()), '',
+    stands = approved(held, text)
+    # Shown again as it was, it keeps the time the PO first had it: an agent that has their code may look once more before it sends.
+    already = (held.get('shown') or {}).get('fingerprint') == stands
+    if not already:
+        held['shown'] = {'fingerprint': stands, 'at': r.now}
+        save(r, held, 'invitations')
+    say(text, '', word('code', stands[:6].upper()), '',
+        *(['This text was already shown to the PO. When their last message gives this code, run invitation send <code> now. Otherwise:'] if already else []),
         f'{above}, then end your turn. Only that code, in their next message, sends it: invitation send <code>. '
         f"When none of your tools can invite people, give them this in place of the code: {word('paste')}")
 
@@ -116,6 +124,7 @@ def send(r, held, code):
     say('The PO said yes. Create this one event in their calendar, through your calendar connection, once: it leaves at once and cannot be taken back.',
         f"- title: {asked['title']}", f"- start: {asked['start']}", f"- end: {asked['end']}", f"- invite: {' '.join(asked['people'])}",
         f"- online meeting: {'yes' if draft['online'] else 'no'}", *(['- text, word for word:', said_in(draft)] if said_in(draft) else ['- text: none']), '',
+        f"Give the times with their offset, {asked['start'][-6:]}, as they are written here, or with the time zone it belongs to: without it, the calendar may take another hour.",
         'Then open it by the identifier the calendar gave, and run invitation sent "<its identifier>". Without a clear answer, it may have been sent: do not '
         'create it again, run invitation, which says what to look for. When the calendar refuses it, run invitation absent.')
 
