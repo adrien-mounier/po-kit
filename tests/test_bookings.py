@@ -106,7 +106,7 @@ class OnlyWhatTheAgentBookedTests(BookingsTestCase):
                     said = self.bookings(now=f'{DAY}T08:50:00+01:00')
                     if already == 'one asked':
                         # Created without an answer, it may be any of those that fit: the PO alone is asked.
-                        self.assertIn('leave these events as they are', said)
+                        self.assertIn('is it the event I booked', said)
                     else:
                         self.assertNotRegex(said, r'po-\d|Dentist')
                     self.assertNotRegex(said, '(?i)delete|move |cancel|change ')

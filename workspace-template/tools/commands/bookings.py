@@ -2,6 +2,7 @@
 
     bookings                                  what the agent does now in the calendar, or asks the PO
     bookings yes                              the PO allows it, for every plan they agree; no: they do not, and are not asked again
+    bookings remove                           after a no, the PO wants what was booked and is still ahead taken out of their calendar
     bookings cannot                           no tool of the agent can write in this calendar: it is no answer of the PO's
     bookings booked <block> <identifier> <title> <start> <end> <people> <once or repeats> ...
                                               this block is in the calendar, as the event of this identifier, which holds this
@@ -43,7 +44,8 @@ once each time the hours change; one the PO deleted or moved in the calendar sta
 moved or deleted, as a whole series and on the same evidence as the others.
 
 The permission is "writes": true on the calendar's entry in connections.json. The answer is kept in the list too: a no stands
-when the calendar is connected again. The tour, a PO's first daily, does not ask: it says that the next daily will.
+when the calendar is connected again. The question is asked on one day; left without an answer, it waits until the PO speaks of it.
+After a no, the events booked stay until the PO wants them out: that is asked once, with the no. The tour, a PO's first daily, does not ask: it says that the next daily will.
 A practice workspace books nothing.
 """
 from datetime import datetime, timezone
@@ -81,6 +83,15 @@ def run(r):
     acts, lines = [], []
     if verb in ('yes', 'no', 'cannot') and not words:
         answered(r, held, verb)
+    elif verb == 'remove' and not words:
+        if field(field(r.connections, 'calendar'), 'writes') is True:
+            stop('The PO lets you write in their calendar: the plan says what stays there. When they want none of it any more, bookings no comes first. Nothing was recorded.')
+        for booking in standing(r, held):
+            booking['dropped'] = True
+            booking.pop('refused', None)
+        if held.get('hours', {}).pop('agreed', None):
+            held['hours']['answer'] = 'no'
+        save(r, held)
     elif verb == 'booked' and words and len(words) % 7 == 0:
         for at in range(0, len(words), 7):
             record(r, bookings, *words[at:at + 2], handed_back(r, *words[at + 2:at + 7]))
@@ -105,7 +116,8 @@ def run(r):
     elif verb in ('ours', 'theirs') and len(words) == 1:
         lines = settled(r, held, verb, *words)
     elif verb == 'again' and len(words) == 1:
-        booking = next((b for b in bookings if b['block'] == words[0] and b.get('closed') == 'deleted'), None)
+        # The last one, when that of another day had the same name.
+        booking = next((b for b in reversed(bookings) if b['block'] == words[0] and b.get('closed') == 'deleted' and (b.get('repeats') or instant(b['end']) > instant(r.now))), None)
         if not booking:
             stop(f"The PO deleted no event of '{words[0]}'. Nothing was recorded.")
         bookings.remove(booking)
@@ -117,10 +129,10 @@ def run(r):
     elif verb == 'hours' and words in (['yes'], ['no']):
         hours_answered(r, held, *words)
     elif verb:
-        stop(f'bookings takes nothing; yes, no or cannot; booked <block> "<identifier>" {HOLDS}; found "<identifier>" {HOLDS}; gone, ours or theirs "<identifier>"; again, then a block; '
+        stop(f'bookings takes nothing; yes, no, remove or cannot; booked <block> "<identifier>" {HOLDS}; found "<identifier>" {HOLDS}; gone, ours or theirs "<identifier>"; again, then a block; '
              'session, then a title, a start and an end; drop, then a session; or hours, then yes or no. Nothing was recorded.',
              *([COPIED] if verb in ('booked', 'found') else []))
-    show(r, held, acts, lines)
+    show(r, held, acts, lines, verb)
 
 
 def save(r, held, name='bookings'):
@@ -140,8 +152,12 @@ def answered(r, held, answer):
         r.connections = connections
     elif answer == 'yes':
         stop('No calendar is connected: nothing was recorded.')
-    held['permission'] = {'answer': answer, 'on': r.today}
+    before = held.get('permission', {})
+    held['permission'] = {**{name: before[name] for name in ('asked_on',) if name in before}, 'answer': answer, 'on': r.today}
     save(r, held)
+    if answer == 'yes' and 'asked_on' not in before:
+        # The question says it: this PO gave their yes before it was asked.
+        say('Tell the PO in one line: colleagues who may see the details of your calendar will read the titles of what I book.')
 
 
 # --- The list -------------------------------------------------------------------------------------
@@ -402,6 +418,18 @@ def hours_answered(r, held, answer):
         if not now and not hours.get('agreed'):
             stop('The settings keep no hour free of planned work: there is nothing to block. Nothing was recorded.')
         hours.update(agreed=now, agreed_at=r.now)
+        for booking in held['bookings']:
+            if booking.get('repeats'):
+                booking.pop('question', None)
+    elif hours.get('agreed'):
+        # Those not created yet are not wanted any more, those that stand stay as they are.
+        undone = [b for b in waiting(r, held['bookings']) if b.get('repeats')]
+        held['bookings'] = [b for b in held['bookings'] if not any(b is each for each in undone)]
+        hours['agreed'] = {name: clock for name, clock in hours['agreed'].items() if any(b['block'] == name and b.get('repeats') for b in held['bookings'])}
+        if not hours['agreed']:
+            hours.pop('agreed')
+        if undone:
+            say('Create none of these events. When you tried one without a clear answer, it may be in the calendar: tell the PO, who deletes it there.')
     hours.update(answer=answer, offered=now)
     save(r, held)
 
@@ -515,8 +543,25 @@ def wanted(r, held):
                 what = {'delete': True}
         needs.append((booking, block, what))
     needs += [(booking, block, wanted_of_hours(r, held, booking, block)) for booking, block in of_hours(r, held) if booking]
-    return [(booking, block, 'ask' if booking.get('question') and booking['event'] else None if what and what == booking.get('refused') else what)
+    if field(field(r.connections, 'calendar'), 'writes') is not True:
+        # After a no, what the PO wants out of their calendar, and nothing else.
+        needs = [(booking, None, {'delete': True} if booking.get('dropped') else None) for booking in standing(r, held)]
+    return [(booking, block, ('ask' if still_asked(r, booking) else None) if booking.get('question') and booking['event'] else None if what and what == booking.get('refused') else what)
             for booking, block, what in needs]
+
+
+def standing(r, held):
+    """The events of the list that are still ahead in the calendar."""
+    return [b for b in held.get('bookings', []) if b['event'] and not b.get('closed') and (b.get('repeats') or instant((b.get('moved') or b)['end']) > instant(r.now))]
+
+
+def still_asked(r, booking):
+    """Whether the PO is still to say if an event is the one booked: until the day it is about is over, and on the day of the question for
+    one that repeats. After that, it is left alone."""
+    question = booking['question']
+    if booking.get('repeats'):
+        return question.get('on', r.today) == r.today
+    return max(local(r, each['end'])[:10] for each in (booking, question)) >= r.today
 
 
 # --- What the calendar holds ----------------------------------------------------------------------
@@ -699,7 +744,7 @@ def told_of(r, held, followed):
     taking = [(b['id'], b['title'], moment(r, f"{r.today}T{b['start']}"), moment(r, f"{r.today}T{b['end']}"))
               for b in (plan['blocks'] if plan else []) if not b.get('skipped')]
     taking += [(each['block'], each['title'], each['start'], each['end']) for each in held.get('ahead', []) if not plan or each['start'][:10] > r.today]
-    taking += [(None, m.get('title'), m['start'], m['end']) for m in others(meetings_of(snapshot(r)), held['bookings']) if None not in times(m)]
+    taking += [(None, m.get('title'), m['start'], m['end']) for m in others(meetings_of(snapshot(r)), held['bookings'], snapshot(r).get('read_at')) if None not in times(m)]
     for said, now in followed:
         over = list(dict.fromkeys(f'"{title}"' for name, title, start, end in taking if now and name != now['block']
                                   and instant(start) < instant(now['end']) and instant(now['start']) < instant(end)))
@@ -736,7 +781,7 @@ def for_the_page(r):
 
 # --- What is left to do ---------------------------------------------------------------------------
 
-def show(r, held, acts=(), lines=()):
+def show(r, held, acts=(), lines=(), verb=''):
     from commands.installquestions import tour_under_way
     calendar = field(r.connections, 'calendar')
     if field(calendar, 'mode') != 'connector':
@@ -749,6 +794,8 @@ def show(r, held, acts=(), lines=()):
     plan, bookings = plan_of(r), held['bookings']
     blocks, needs, look = agreed(r, held, plan), wanted(r, held), waiting(r, bookings)
     told_today = any(b.get('closed_at', '')[:10] == r.today or b.get('refused') and b['start'][:10] == r.today for b in bookings)
+    if field(calendar, 'writes') is not True and stopped(r, held, needs, acts, plan, verb):
+        return
     ends, question = of_hours(r, held), question_on_hours(r, held)
     agreed_today = held.get('hours', {}).get('agreed_at', '')[:10] == r.today
     on_hours = question and 'agreed' in held.get('hours', {})
@@ -761,12 +808,17 @@ def show(r, held, acts=(), lines=()):
                 f'If one can now, ask the PO this one question, then end your turn: {QUESTION}', 'On their yes, run bookings yes. On their no, run bookings no.')
         elif field(calendar, 'writes') is False or held.get('permission', {}).get('answer') == 'no':
             say('The PO does not want their work blocks in their calendar: write nothing there, ask nothing and say nothing of it.')
+        elif 'answer' not in held.get('permission', {}) and held.get('permission', {}).get('asked_on', r.today) < r.today:
+            say(f"The PO was asked on {held['permission']['asked_on']} whether you may write in their calendar, and did not answer: write nothing there, and ask nothing. "
+                'Once they speak of it, run bookings yes or bookings no.')
         elif tour_under_way(r.workspace):
             say("This is the PO's first daily: book nothing in their calendar, and ask nothing about it. When one of your tools can create an event there, say in your last answer, "
                 'in their language: "From your next daily, your yes to the plan can also book the day in your calendar, for you alone. I will ask you once."')
         else:
+            held['permission'] = {'asked_on': r.today}
+            save(r, held)
             say(f'Nothing is booked yet. Ask the PO this one question, then end your turn: {QUESTION}',
-                'On their yes, run bookings yes, which says what to book. On their no, run bookings no: they are never asked again. '
+                'On their yes, run bookings yes, which says what to book. On their no, run bookings no: they are never asked again. When you asked it already in this conversation, do not ask again. '
                 'When none of your tools can create an event there, do not ask: tell the PO so, and run bookings cannot.')
         return
     if held.get('restored_at') and not read_after(r, held['restored_at']):
@@ -858,6 +910,28 @@ def show(r, held, acts=(), lines=()):
         ask_on_hours(r, held, question)
 
 
+def stopped(r, held, needs, acts, plan, verb):
+    """What there is to do or to say, once the PO wants nothing written any more, of what was booked before. Gives whether there was."""
+    name = lambda b: f"\"{b['title']}\" {when(r, b.get('moved') and {**b, **b['moved']} or b)}"
+    stand, out = standing(r, held), changes(r, needs, acts)
+    if out:
+        save(r, held)
+        say(*out)
+    elif verb == 'no' and stand:
+        say("Write nothing more in the PO's calendar. What you booked before is still there:", *(f'- {name(b)}' for b in stand),
+            'Tell the PO, and ask them once: Shall I take these out of your calendar? On their yes, run bookings remove, which says what to do. On their no, they stay, and you say nothing more of it.')
+    elif verb in ('remove', 'gone', 'found', 'ours', 'theirs'):
+        taken_out = [name(b) for b in held['bookings'] if b.get('closed') == 'removed' and b['closed_at'][:10] == r.today]
+        say('Tell the PO in one line: ' + ' '.join(filter(None, [f"Taken out of your calendar: {', '.join(taken_out)}." if taken_out else 'Nothing was taken out of your calendar.',
+                                                                 stand and f"Still there, for you to delete: {', '.join(map(name, stand))}."])))
+    elif plan and (left := [b for b in stand if not b.get('repeats')]) and held.get('permission', {}).get('answer') == 'no':
+        say('The PO does not want their work blocks in their calendar: write nothing there, and ask nothing. Tell them in one line: This plan is not in your calendar, '
+            f"which still holds, from before: {', '.join(map(name, left))}.")
+    else:
+        return False
+    return True
+
+
 def changes(r, needs, acts):
     """What to do of the events to move or delete: the changes that what was just handed back allows, then the events to open."""
     now, out = [booking for booking, _ in acts], []
@@ -873,10 +947,11 @@ def changes(r, needs, acts):
         out += ['Then open each again, even without a clear answer, and run its line with what it holds now. Never repeat the change by yourself:', *map(back, now), COPIED, GONE,
                 'When the calendar refuses the change, stop there and tell the PO.']
     ask = [booking for booking, _, what in needs if what == 'ask']
-    if ask:
-        out += ['Ask the PO, and leave these events as they are until they answer:',
-                *(f"- {b['block']}: \"{b['question']['title']}\", {when(r, b['question'])}: is it the event I booked for \"{b['title']}\"? "
-                  f"Yes: bookings ours \"{b['event']}\". No, it is another one: bookings theirs \"{b['event']}\"." for b in ask)]
+    for b in ask[:1]:
+        b['question'].setdefault('on', r.today)
+        out += ['Ask the PO, once, and leave this event as it is until they answer. When you asked it already in this conversation, do not ask again:',
+                f"- {b['block']}: \"{b['question']['title']}\", {when(r, b['question'])}: is it the event I booked for \"{b['title']}\"? "
+                f"Yes: bookings ours \"{b['event']}\". No, it is another one: bookings theirs \"{b['event']}\"."]
     to_open = [(booking, what) for booking, _, what in needs if what and what != 'ask' and not any(booking is each for each in now)]
     if to_open:
         for booking, what in to_open:
@@ -895,7 +970,7 @@ def read_after(r, at):
 
 def differ(r, held, plan, blocks):
     """After a restore, where the calendar and the plan that came back stand apart. Nothing is written for that plan."""
-    events = [m for m in others(meetings_of(snapshot(r)), [b for b in held['bookings'] if b.get('repeats')]) if None not in times(m) and local(r, m['start'])[:10] == r.today
+    events = [m for m in others(meetings_of(snapshot(r)), [b for b in held['bookings'] if b.get('repeats')], snapshot(r).get('read_at')) if None not in times(m) and local(r, m['start'])[:10] == r.today
               and instant(m['end']) > instant(r.now)]
     booking_of = {id(block): booking for booking, block in paired(r, blocks, held['bookings']) if block}
     lines, known = [], []

@@ -94,7 +94,7 @@ def calendar_snapshot(workspace: Path):
     """The calendar snapshot as the day page reads it: without what the agent booked, and a time the calendar gives in
     another time zone is the PO's own."""
     calendar = read(workspace / "state/calendar.json") or {}
-    calendar["meetings"] = booked.others(calendar.get("meetings") or [], booked.kept(workspace).get("bookings"))
+    calendar["meetings"] = booked.others(calendar.get("meetings") or [], booked.kept(workspace).get("bookings"), calendar.get("read_at"))
     zone = read(workspace / "settings.json", {}).get("timezone") or ""
     for meeting in calendar["meetings"]:
         for part in ("start", "end"):

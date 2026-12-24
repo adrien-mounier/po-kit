@@ -190,7 +190,31 @@ def rebuilt(copy, stage, kit, now, present=None):
     # The calendar went on without this list of what the agent booked in it: bookings then writes nothing for the plan that comes back.
     if field(field(read_json(new / 'connections.json'), 'calendar'), 'mode') == 'connector':
         write_text(new / 'state' / 'bookings.json', json_text({**booked.kept(new), 'restored_at': now}) + '\n')
+    keep_the_word_on_the_calendar(new, present)
     return new, lines_of(checked) if checked.returncode else []
+
+
+def keep_the_word_on_the_calendar(new, present):
+    """A yes to write in the calendar never comes back with a backup: what the PO last said holds, that of the workspace replaced. On a
+    new computer there is none, and they are asked again. A no stays a no."""
+    connections, held = read_json(new / 'connections.json'), booked.kept(new)
+    calendar, last, said = field(connections, 'calendar'), None, {}
+    if field(calendar, 'mode') != 'connector':
+        return
+    if present:
+        try:
+            last, said = field(field(read_json(present / 'connections.json'), 'calendar'), 'writes'), booked.kept(present).get('permission', {})
+        except (OSError, ValueError):
+            pass  # The workspace it replaces is broken: they are asked again.
+    before = held.get('permission', {})
+    said = said or (before if before.get('answer') == 'no' else {})
+    writes = last if isinstance(last, bool) else False if said.get('answer') == 'no' else None
+    if writes != field(calendar, 'writes'):
+        calendar.pop('writes', None)
+        calendar.update({} if writes is None else {'writes': writes})
+        write_text(new / 'connections.json', json_text(connections) + '\n')
+    if said != before:
+        write_text(new / 'state' / 'bookings.json', json_text({**held, 'permission': said}) + '\n')
 
 
 def unpacked(copy, stage, present):

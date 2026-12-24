@@ -659,6 +659,26 @@ class AfterARestoreTests(ReplanTestCase, RestoreCase):
             (self.assertNotIn if carried_out else self.assertIn)(f'"{ANSWER}" 14:00 to 14:30: in the calendar, not in the plan', said)
 
 
+class ThePermissionAfterARestoreTests(ReplanTestCase, RestoreCase):
+    def test_a_restore_brings_no_yes_back_and_what_the_po_last_said_holds(self):
+        RestoreCase.setUp(self)
+        self.ws, self.events, self.done, self.told, self.number = self.workspace, {}, [], [], 0
+        self.connect()
+        self.read('08:00')
+        self.plan(BUDGET, LUNCH, BUFFER)
+        never = self.backup(now=at('08:30'))
+        self.follow(self.bookings('yes', now=at('08:31')))
+        allowed = self.backup(now='2026-03-04T08:35:00+01:00')
+        self.bookings('no', now='2026-03-04T08:40:00+01:00')
+        self.restore(allowed, now='2026-03-04T10:00:00+01:00')
+        self.assertIs(False, read_json(self.ws / 'connections.json')['calendar']['writes'])
+        self.assertEqual('no', read_json(self.ws / 'state' / 'bookings.json')['permission']['answer'])
+        # Nor does it take away a yes that stands.
+        self.bookings('yes', now='2026-03-04T10:01:00+01:00')
+        self.restore(never, now='2026-03-04T10:02:00+01:00')
+        self.assertIs(True, read_json(self.ws / 'connections.json')['calendar']['writes'])
+
+
 class CreatedAtAnotherHourTests(ReplanTestCase):
     def test_an_event_created_at_the_wrong_hour_is_opened_and_moved_to_the_right_one(self):
         self.day(BUDGET, LUNCH, BUFFER, REPLY)
@@ -730,6 +750,93 @@ class WhatColleaguesMayReadTests(ReplanTestCase):
         shown = po(self.ws, 'dayplan', 'preview', self.ws / 'state' / 'day-plan-draft.json', '-Now', at('09:00'))
         self.assertEqual(1, shown.returncode, shown.stdout)
         self.assertIn('another ID', shown.stdout)
+
+
+class TheWordOfThePoTests(ReplanTestCase):
+    def test_a_no_says_what_stays_and_offers_once_to_take_it_out(self):
+        self.day(BUDGET, LUNCH, REPLY, BUFFER)
+        self.follow(self.bookings('hours', 'yes', now=at('08:35')), '08:36')
+        said = self.bookings('no', now=at('09:00'))
+        for told in (f'"{TITLE}" 10:00 to 11:00', f'"{ANSWER}" 14:00 to 14:30', 'Kept free: start of the day', 'Kept free: end of the day', 'Shall I take these out'):
+            self.assertIn(told, said)
+        self.assertNotIn('Shall I take', self.bookings(now=at('09:01')))
+        # The next plan says that it is not in the calendar, and what is.
+        self.plan(LUNCH, moved(BUDGET, '15:00', '16:00'), BUFFER, at='09:05')
+        said = self.follow(self.bookings(now=at('09:05')), '09:05')
+        self.assertIn('This plan is not in your calendar', said)
+        self.assertIn(f'"{TITLE}" 10:00 to 11:00', said)
+        self.nothing_written()
+        self.events['po-1'] = dict(DENTIST)
+        said = self.follow(self.bookings('remove', now=at('09:10')), '09:10')
+        self.assertIn('Taken out of your calendar', said)
+        self.assertEqual(['po-1'], list(self.events))
+        self.assertNotIn('This plan is not', self.bookings(now=at('09:11')))
+        # A new yes books the plan again, and not the margins.
+        self.read('09:12')
+        self.follow(self.bookings('yes', now=at('09:12')), '09:12')
+        self.assertEqual(['Dentist', TITLE], [each['title'] for each in self.events.values()])
+        self.bookings('remove', refused=True)
+
+    def test_the_permission_is_asked_on_one_day_and_waits_for_the_po_after(self):
+        self.workspace(writes=None)
+        for _ in range(2):
+            self.assertIn('May I write', self.bookings())
+        self.plan(BUDGET, LUNCH, BUFFER, day=NEXT)
+        said = self.bookings(now=f'{NEXT}T08:30:00+01:00')
+        self.assertNotIn('May I write', said)
+        self.assertIn('ask nothing', said)
+        said = self.bookings('yes', now=f'{NEXT}T08:31:00+01:00')
+        self.assertEqual(([], ['budget-cut']), self.asked(said))
+        self.assertNotIn('Tell the PO in one line: colleagues', said)
+
+    def test_a_yes_that_no_question_came_before_says_who_reads_the_titles(self):
+        self.workspace(writes=None)
+        self.assertIn('Tell the PO in one line: colleagues who may see the details of your calendar will read the titles', self.bookings('yes'))
+        self.assertNotIn('Tell the PO in one line: colleagues', self.bookings())
+
+    def test_a_question_on_an_event_ends_with_the_day_it_is_about(self):
+        self.day(BUDGET, LUNCH, BUFFER)
+        self.read('08:50')
+        self.events['mine-1']['attendees'] = []
+        path = self.ws / 'state' / 'bookings.json'
+        kept = read_json(path)
+        kept['bookings'][0]['question'] = {'title': 'Private', 'start': at('15:00'), 'end': at('16:00')}
+        write_json(path, kept)
+        self.assertIn('is it the event', self.bookings(now=at('20:00')))
+        self.plan(REPLY, LUNCH, BUFFER, day=NEXT)
+        self.assertNotIn('is it the event', self.bookings(now=f'{NEXT}T08:30:00+01:00'))
+
+    def test_the_po_is_asked_about_one_event_at_a_time(self):
+        self.day(BUDGET, LUNCH, REPLY, BUFFER)
+        path = self.ws / 'state' / 'bookings.json'
+        kept = read_json(path)
+        for booking in kept['bookings']:
+            booking['question'] = {'title': 'Private', 'start': at('15:00'), 'end': at('16:00')}
+        write_json(path, kept)
+        self.assertEqual(1, self.bookings(now=at('09:00')).count('is it the event'))
+        self.assertEqual(1, self.bookings('ours', 'mine-1', now=at('09:01')).count('is it the event'))
+
+    def test_again_books_the_last_one_deleted_and_no_older_one_of_the_same_name(self):
+        self.day(BUDGET, LUNCH, BUFFER)
+        path = self.ws / 'state' / 'bookings.json'
+        kept = read_json(path)
+        now = kept['bookings'][0]
+        old = {**now, 'event': 'older', 'start': '2026-03-02T10:00:00+01:00', 'end': '2026-03-02T11:00:00+01:00', 'closed': 'deleted', 'closed_at': '2026-03-02T09:00:00+01:00'}
+        kept['bookings'] = [old, {**now, 'closed': 'deleted', 'closed_at': at('08:40')}]
+        write_json(path, kept)
+        self.assertEqual(([], ['budget-cut']), self.asked(self.bookings('again', 'budget-cut', now=at('09:00'))))
+        self.bookings('again', 'budget-cut', now=at('09:01'), refused=True)
+
+    def test_an_event_deleted_that_the_po_took_back_is_a_meeting_of_theirs(self):
+        self.day(BUDGET, LUNCH, REPLY, BUFFER)
+        back = dict(self.events['mine-1'])
+        self.read('09:00')
+        self.replan(LUNCH, REPLY, BUFFER, clock='09:05')
+        self.assertNotIn('mine-1', self.events)
+        self.assertNotIn('New since the plan', po(self.ws, 'morning', '-Now', at('09:06')).stdout)
+        self.events['mine-1'] = {**back, 'attendees': ['the tech lead']}
+        self.read('09:10')
+        self.assertIn('New since the plan', po(self.ws, 'morning', '-Now', at('09:11')).stdout)
 
 
 class NoToolCanWriteTests(BookingsTestCase):

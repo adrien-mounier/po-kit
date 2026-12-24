@@ -1,6 +1,6 @@
 """What the agent booked in the PO's calendar, state/bookings.json, which only the command bookings writes:
 
-    { "permission": { "answer": "yes", "on": "2026-03-02" },
+    { "permission": { "asked_on": "2026-03-02", "answer": "yes", "on": "2026-03-02" },
       "restored_at": "...",
       "ahead": [ { "block": "session-20260304-1400", "title": "...", "start": "...", "end": "...", "agreed_at": "..." } ],
       "bookings": [ { "block": "budget-cut", "title": "Budget cut for the sponsor", "start": "2026-03-02T10:00:00+01:00",
@@ -20,10 +20,10 @@ What else a booking may hold, each only when it says something:
                  can follow it there, as over midnight, and it then stays there
     made         the times the agent gave the event by mistake, until it is moved to those asked
     change       the change the plan asks, from the moment the agent is sent to open the event until the calendar shows it done
-    question     what the event held when nothing tied it to the booking: the PO is asked whether it is the one
+    question     what the event held when nothing tied it to the booking: the PO is asked whether it is the one, first on the day "on"
     refused      the change not made because other people are in the event, or the PO made it repeat
     not          identifiers of the PO's own events that look like it: they were there before it was created, or the PO said so
-    dropped      a session of a later day that the PO dropped
+    dropped      a session of a later day that the PO dropped, or an event they wanted out of their calendar after a no
     closed       "removed" when the agent deleted the event, "deleted" when the PO did: it is not booked again
     repeats      true for the two events that block the start and the end of the PO's day, each week from Monday to Friday. The
                  event is the series, start and end are those of its first day, and its time is never over
@@ -98,12 +98,14 @@ def shown(calendar, booking, today):
     return None
 
 
-def others(meetings, bookings):
-    """The meetings of a calendar snapshot without the agent's own: by the calendar's identifier, or, for a booking whose
-    identifier is not known or not in the snapshot, by its title and times."""
+def others(meetings, bookings, read_at=None):
+    """The meetings of a calendar snapshot, read at that time, without the agent's own: by the calendar's identifier, or, for a booking
+    whose identifier is not known or not in the snapshot, by its title and times. One deleted before the calendar was read, and there
+    all the same, is the PO's now: they took it back."""
     if not bookings:
         return meetings
     known = {m.get('id') for m in meetings if isinstance(m, dict)}
-    by_id = {b['event'] for b in bookings if b['event']}
+    back = lambda b: b.get('closed_at') and instant(read_at) and instant(read_at) > instant(b['closed_at'])
+    by_id = {b['event'] for b in bookings if b['event'] and not back(b)}
     unseen = [b for b in bookings if not b.get('closed') and (not b['event'] or b['event'] not in known)]
     return [m for m in meetings if not isinstance(m, dict) or not (m.get('id') in by_id or any(same(b, m) for b in unseen))]

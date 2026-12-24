@@ -45,7 +45,7 @@ def calendar_snapshot(r):
     if read:
         set_field(snapshot, 'read_at', format_timestamp(workspace_moment(r.settings, read)))
     if bookings := booked.kept(WORKSPACE).get('bookings'):
-        set_field(snapshot, 'meetings', booked.others(each(field(snapshot, 'meetings')), bookings))
+        set_field(snapshot, 'meetings', booked.others(each(field(snapshot, 'meetings')), bookings, field(snapshot, 'read_at')))
     for meeting in each(field(snapshot, 'meetings')):
         for part in ('start', 'end'):
             moment = read_timestamp(text_of(field(meeting, part)))

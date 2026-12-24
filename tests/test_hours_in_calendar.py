@@ -90,6 +90,22 @@ class TheOfferTests(HoursTestCase):
         self.assertNotRegex(self.bookings(now=at('09:50')), f'{ASKED}|{CHANGED}')
         self.assertEqual([], self.kept_free())
 
+    def test_a_no_after_a_yes_creates_nothing_more_and_ends_it_for_a_tool_that_makes_no_event_repeat(self):
+        self.day()
+        self.assertIn('run bookings hours no', self.bookings('hours', 'yes', now=at('08:35')))
+        said = self.bookings('hours', 'no', now=at('08:36'))
+        self.assertIn('Create none of these', said)
+        for now in (at('08:37'), f'{NEXT}T08:30:00+01:00'):
+            said = self.bookings(now=now)
+            self.assertNotIn('Kept free', said)
+            self.assertNotIn(ASKED, said)
+        # One that was created stands, and the other is not wanted any more.
+        self.day()
+        self.bookings('hours', 'yes', now=at('08:35'))
+        self.booked('start-of-day', 's1', now=at('08:36'))
+        self.assertEqual(([], []), self.asked(self.bookings('hours', 'no', now=at('08:37'))))
+        self.assertNotIn(LAST, self.bookings(now=at('08:38')))
+
     def test_an_offer_left_without_an_answer_is_not_made_on_another_day(self):
         self.day()
         self.assertIn(ASKED, self.bookings())
