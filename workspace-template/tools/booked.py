@@ -15,6 +15,9 @@ What else a booking may hold, each only when it says something:
     new, looked  what tells an identifier recorded by mistake: the calendar as read before the creation had no such event; the event
                  was looked for, as after a creation without an answer
     seen, ours   the calendar gave the event with the title and times booked, once; the PO said that it is the one
+    moved        where the PO put the event in the calendar, and when the agent learnt it: other times than start and end when no plan
+                 can follow it there, as over midnight, and it then stays there
+    made         the times the agent gave the event by mistake, until it is moved to those asked
     change       the change the plan asks, from the moment the agent is sent to open the event until the calendar shows it done
     question     what the event held when nothing tied it to the booking: the PO is asked whether it is the one
     refused      the change not made because other people are in the event, or the PO made it repeat

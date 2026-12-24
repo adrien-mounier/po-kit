@@ -26,7 +26,7 @@ class ReplanTestCase(BookingsTestCase):
         """A day agreed at 08:20, and booked by the agent."""
         self.workspace(*(blocks or (BUDGET, LUNCH, REPLY, BUFFER)))
         self.events = {each['id']: dict(each) for each in events}
-        self.done, self.number = [], 0
+        self.done, self.told, self.number = [], [], 0
         if read:
             self.read('08:00')
         else:
@@ -49,6 +49,7 @@ class ReplanTestCase(BookingsTestCase):
                 self.events[f'mine-{self.number}'] = {'id': f'mine-{self.number}', 'title': title, 'start': start, 'end': end, 'attendees': []}
                 self.done.append(('create', f'mine-{self.number}'))
                 created += [name, f'mine-{self.number}', start]
+            self.told += re.findall('is now .*', said)
             to_delete = said.partition('Delete these events')[2].partition('Then open')[0]
             hand_back = []
             for name, identifier, start, end in re.findall(r'(?m)^- ([\w-]+), event "([^"]+)"(?:: start (\S+), end (\S+))?$', said):
@@ -77,6 +78,23 @@ class ReplanTestCase(BookingsTestCase):
         """The PO agrees a new plan, and the agent does what is printed."""
         self.plan(*blocks, at=clock)
         return self.follow(self.bookings(now=at(clock)), clock, silent)
+
+    def preview_day(self, *blocks, clock, day=DAY):
+        self.draft = self.ws / 'state' / 'day-plan-draft.json'
+        write_json(self.draft, {'date': day, 'start': '09:00', 'end': '18:00', 'blocks': list(blocks)})
+        shown = po(self.ws, 'dayplan', 'preview', self.draft, '-Now', f'{day}T{clock}:00+01:00')
+        self.assertEqual(0, shown.returncode, shown.stdout)
+        return json.loads(shown.stdout)
+
+    def agree_day(self, *blocks, clock, day=DAY):
+        """The PO agrees a new plan as it is shown to them, a minute later, and the agent does what is printed. Gives the preview, then what
+        the agent was last told."""
+        shown = self.preview_day(*blocks, clock=clock, day=day)
+        later = f'{clock[:3]}{int(clock[3:]) + 1:02}'
+        said = po(self.ws, 'dayplan', 'agree', self.draft, '--candidate', shown['candidate_hash'], '--expected-plan', shown['expected_plan'], '--source', 'the PO, today',
+                  '-Now', f'{day}T{later}:00+01:00')
+        self.assertEqual(0, said.returncode, said.stdout)
+        return shown, self.follow(said.stdout, later)
 
     def held(self, name):
         found = self.events.get(name)
@@ -249,42 +267,70 @@ class ThePosOwnChangeTests(ReplanTestCase):
         self.assertEqual(('Busy', '16:00', '17:00'), self.held('mine-1'))
         self.assertEqual('private', self.events['mine-1']['visibility'])
 
-    def test_a_block_both_re_planned_and_moved_by_the_po_takes_the_times_of_the_plan_agreed_since(self):
-        for warned in (True, False):
+    def test_a_block_both_re_planned_and_moved_by_the_po_takes_the_plans_times_only_when_the_po_agreed_them_knowing_of_their_move(self):
+        for warned, hours in ((True, ('15:00', '16:00')), (False, ('16:00', '17:00'))):
             with self.subTest(calendar_read_before_the_plan=warned):
                 self.day(BUDGET, LUNCH, BUFFER)
                 self.po_moves('mine-1', '16:00', '17:00')
                 if warned:
                     self.read('13:50')
-                self.plan(LUNCH, moved(BUDGET, '15:00', '16:00'), BUFFER, at='14:00')
-                if not warned:
-                    self.read('14:05')
-                said = self.follow(self.bookings(now=at('14:06')), '14:06')
-                self.assertNotIn('your plan now says', said)
-                self.assertEqual((TITLE, '15:00', '16:00'), self.held('mine-1'))
-                self.assertEqual(('15:00', '16:00'), self.planned()['budget-cut'])
+                shown, _ = self.agree_day(LUNCH, moved(BUDGET, '15:00', '16:00'), BUFFER, clock='14:00')
+                self.assertEqual(warned, 'where you moved it' in str(shown.get('tell_the_po')))
+                self.assertEqual((TITLE, *hours), self.held('mine-1'))
+                self.assertEqual(hours, self.planned()['budget-cut'])
+
+    def test_a_session_the_po_moved_to_another_day_stays_there_when_a_new_plan_leaves_it_out(self):
+        for read in (True, False):
+            with self.subTest(calendar_read_since=read):
+                self.day()
+                self.po_moves('mine-2', '10:00', '11:00', NEXT)
+                if read:
+                    self.read('09:00')
+                shown, said = self.agree_day(BUDGET, LUNCH, BUFFER, clock='09:05')
+                self.assertIn('is now on Wednesday 4 March 2026 10:00 to 11:00', str(shown) if read else str(self.told))
+                self.assertIn('Nothing is left to book', said)
+                self.assertEqual((ANSWER, '10:00', '11:00'), self.held('mine-2'))
+                self.nothing_written()
+                self.assertIn('reply', str(self.preview_day(BUDGET, LUNCH, BUFFER, clock='08:30', day=NEXT)['agreed_ahead']))
+
+    def test_one_moved_where_no_plan_can_follow_is_told_once_and_stays_there_until_the_po_agrees_other_times(self):
+        self.day()
+        self.po_moves('mine-1', '23:00', '23:59')
+        self.events['mine-1']['end'] = f'{NEXT}T01:00:00+01:00'
+        self.read('09:00')
+        self.assertIn('which your plan cannot follow', self.bookings(now=at('09:01')))
+        said = self.bookings(now=at('09:02'))
+        self.assertNotIn('cannot follow', said + po(self.ws, 'morning', '-Now', at('09:03')).stdout)
+        self.assertIn('Not booked: "Budget cut for the sponsor" 10:00 to 11:00 (the calendar still holds it 23:00 to Wednesday 4 March 2026 01:00', said)
+        self.agree_day(LUNCH, REPLY, BUFFER, clock='09:05')
+        self.nothing_written()
+        # The PO agrees the session at its first times, told that this moves it back.
+        shown, _ = self.agree_day(BUDGET, LUNCH, REPLY, BUFFER, clock='09:10')
+        self.assertEqual((TITLE, '10:00', '11:00'), self.held('mine-1'))
+
+    def test_the_plan_agreed_as_it_was_brings_back_a_session_that_the_po_moved_to_another_day(self):
+        self.day()
+        self.po_moves('mine-2', '10:00', '11:00', NEXT)
+        self.read('09:00')
+        shown, _ = self.agree_day(BUDGET, LUNCH, REPLY, BUFFER, clock='09:05')
+        self.assertEqual([{'block': 'reply', 'title': ANSWER, 'start': f'{NEXT}T10:00', 'end': f'{NEXT}T11:00'}], shown['moved_in_the_calendar'])
+        self.assertEqual({'mine-1': (TITLE, '10:00', '11:00'), 'mine-2': (ANSWER, '14:00', '14:30')}, {name: self.held(name) for name in self.events})
+        self.assertNotIn('agreed_ahead', self.preview_day(BUDGET, LUNCH, BUFFER, clock='08:30', day=NEXT))
 
     def test_the_preview_says_what_the_po_moved_and_the_same_plan_agreed_after_that_puts_it_back(self):
         self.day(BUDGET, LUNCH, BUFFER)
         self.po_moves('mine-1', '16:00', '17:00')
         self.read('09:00')
-        draft = self.ws / 'state' / 'draft.json'
-        plan = read_json(self.ws / 'state' / 'day-plan.json')
-
-        def preview(*blocks):
-            write_json(draft, {'date': DAY, 'start': '09:00', 'end': '18:00', 'blocks': list(blocks)})
-            return json.loads(po(self.ws, 'dayplan', 'preview', draft, '-Now', at('09:10')).stdout)
-        self.assertNotIn('moved_in_the_calendar', preview(LUNCH, moved(BUDGET, '16:00', '17:00'), BUFFER))
-        shown = preview(BUDGET, LUNCH, BUFFER)
-        self.assertEqual([{'block': 'budget-cut', 'title': TITLE, 'start': f'{DAY}T16:00', 'end': f'{DAY}T17:00'}], shown['moved_in_the_calendar'])
-        # Even the very plan that stands.
-        edit_json(self.ws / 'state' / 'day-plan.json', lambda held: held.update(revision=shown['candidate_hash'], blocks=shown['candidate']['blocks']))
-        git(self.ws, 'commit', '-qam', 'The plan as agreed')
-        shown = preview(BUDGET, LUNCH, BUFFER)
-        said = po(self.ws, 'dayplan', 'agree', draft, '--candidate', shown['candidate_hash'], '--expected-plan', shown['expected_plan'], '--source', 'the PO, today', '-Now', at('09:11'))
-        self.assertEqual(0, said.returncode, said.stdout)
-        self.assertNotEqual(plan['agreed_at'], read_json(self.ws / 'state' / 'day-plan.json')['agreed_at'])
-        self.follow(said.stdout, '09:12')
+        shown = self.preview_day(LUNCH, moved(BUDGET, '16:00', '17:00'), BUFFER, clock='09:10')
+        self.assertNotIn('moved_in_the_calendar', shown)
+        self.assertIn('your plan now says 16:00 to 17:00', shown['tell_the_po'][0])
+        # Told once, and named by each preview until a plan is agreed.
+        for _ in range(2):
+            shown = self.preview_day(BUDGET, LUNCH, BUFFER, clock='09:10')
+            self.assertEqual([{'block': 'budget-cut', 'title': TITLE, 'start': f'{DAY}T16:00', 'end': f'{DAY}T17:00'}], shown['moved_in_the_calendar'])
+            self.assertNotIn('tell_the_po', shown)
+        self.agree_day(BUDGET, LUNCH, BUFFER, clock='09:10')
+        self.assertNotIn('moved_in_the_calendar', self.preview_day(BUDGET, LUNCH, BUFFER, clock='09:12'))
         self.assertEqual((TITLE, '10:00', '11:00'), self.held('mine-1'))
         self.assertEqual(('10:00', '11:00'), self.planned()['budget-cut'])
         # Moved once more, it is followed.
@@ -366,7 +412,7 @@ class ACreationWithoutAnAnswerThenThePosHandTests(ReplanTestCase):
 
     def unanswered(self, **changed):
         self.workspace(BUDGET, LUNCH, BUFFER)
-        self.events, self.done, self.number = {}, [], 0
+        self.events, self.done, self.told, self.number = {}, [], [], 0
         self.read('08:00')
         self.follow(self.bookings(), silent=['create'])
         self.events['mine-1'].update(changed)
@@ -456,13 +502,14 @@ class AnIdentifierRecordedByMistakeTests(ReplanTestCase):
         self.assertIn('is their own', self.bookings('booked', 'budget-cut', 'po-9', at('15:00'), now=at('09:02'), refused=True))
         self.follow(self.bookings('absent', 'budget-cut', now=at('09:02')), '09:02')
         self.assertEqual({'po-9': his, 'mine-2': {'id': 'mine-2', 'title': TITLE, 'start': at('15:00'), 'end': at('16:00'), 'attendees': []}}, self.events)
-        # The PO had renamed and moved it: on their word, it is the one, and it is opened again before it moves.
+        # The PO had renamed and moved it: on their word, it is the one, and it stays where they put it.
         self.mistaken(event('po-9', 'Private', '16:00', '16:30'))
         self.replan(*plan, clock='09:00')
         said = self.bookings('ours', 'budget-cut', now=at('09:01'))
-        self.assertIn('change nothing yet', said)
+        self.assertIn('your plan now says 16:00', said)
         self.follow(said, '09:02')
-        self.assertEqual(('Private', '15:00', '16:00'), self.held('po-9'))
+        self.assertEqual(('Private', '16:00', '16:30'), self.held('po-9'))
+        self.assertEqual(('16:00', '16:30'), self.planned()['budget-cut'])
         self.bookings('ours', 'budget-cut', refused=True)
 
     def test_an_event_with_other_people_in_it_is_left_to_the_po(self):
@@ -511,7 +558,7 @@ class AfterARestoreTests(ReplanTestCase, RestoreCase):
 
     def setUp(self):
         RestoreCase.setUp(self)
-        self.ws, self.events, self.done, self.number = self.workspace, {MEETING['id']: dict(MEETING)}, [], 0
+        self.ws, self.events, self.done, self.told, self.number = self.workspace, {MEETING['id']: dict(MEETING)}, [], [], 0
         self.connect(writes=True)
         self.read('08:00')
         self.plan(BUDGET, LUNCH, REPLY, BUFFER)

@@ -306,7 +306,7 @@ class TheGuardStandsTests(HoursTestCase):
 class HoursAfterARestoreTests(HoursTestCase, RestoreCase):
     def test_two_events_created_after_the_backup_are_not_created_a_second_time(self):
         RestoreCase.setUp(self)
-        self.ws, self.events, self.done, self.number = self.workspace, {}, [], 0
+        self.ws, self.events, self.done, self.told, self.number = self.workspace, {}, [], [], 0
         self.connect(writes=True)
         self.read('08:00')
         self.plan(BUDGET, LUNCH, BUFFER)

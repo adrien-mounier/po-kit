@@ -28,8 +28,9 @@ the agent first opens the event and hands back what it holds, without being told
 is the one booked. When nothing ties it to the booking, the PO is asked; when other people are in it, it is left to the PO. The
 same hand-back closes a change once made, so that one without a clear answer is looked at, never repeated blind.
 
-Between the plan and the calendar, the last word of the PO wins. A block whose times the plan changed since it was booked follows
-the plan. Otherwise the plan follows an event the PO moved, and one they deleted is not booked again. After a restore, the list
+Between the plan and the calendar, a move by the PO wins, always: an event is moved or deleted only from where it was last known to
+stand. What the PO moved is taken in before a new plan is shown to them, so that the plan they agree is their last word; found
+elsewhere all the same, the event stays there, and they are told. One they deleted is not booked again. After a restore, the list
 and the plan may both be older than the calendar: nothing is written until the PO agrees a new plan.
 
 A block enters the list when its creation is printed, before the agent makes it. So a creation that gave no answer, or an agent
@@ -164,6 +165,14 @@ def snapshot(r):
     return calendar if isinstance(calendar, dict) else {}
 
 
+def calendar_read(r):
+    """Whether there is a calendar snapshot. One that cannot be read is morning's to say."""
+    try:
+        return bool(snapshot(r))
+    except ValueError:
+        return False
+
+
 def meetings_of(calendar):
     return [m for m in calendar.get('meetings') or [] if isinstance(m, dict)]
 
@@ -206,6 +215,8 @@ def record(r, bookings, block, event, start=None):
         if start and instant(start) != instant(booking['start']):
             # Created at another hour than the one printed, as when its offset was left out, or no event of ours: it is opened first.
             booking['change'] = {'start': booking['start'], 'end': booking['end']}
+            lasts = instant(booking['end']) - instant(booking['start'])
+            booking['made'] = {'start': start, 'end': (instant(start) + lasts).isoformat()}
         elif start and booking.get('new') and not booking.get('looked'):
             booking['seen'] = True
 
@@ -374,19 +385,27 @@ def plan_of(r):
 def agreed(r, held, plan):
     """The work blocks the PO agreed: those of today's plan, then the sessions of the days after."""
     today = plan['blocks'] if plan else []
+    ahead = [each for each in held.get('ahead', []) if not taken_back(plan, each)]
     return ([{'block': b['id'], 'title': b['title'], 'start': moment(r, f"{r.today}T{b['start']}"), 'end': moment(r, f"{r.today}T{b['end']}"),
-              'agreed_at': plan['agreed_at'], 'planned': True, 'put_back': b['id'] in plan.get('put_back', [])}
-             for b in today if b['kind'] == 'task'] + [each for each in held.get('ahead', []) if each['start'][:10] > r.today])
+              'agreed_at': plan['agreed_at'], 'planned': True}
+             for b in today if b['kind'] == 'task'] + [each for each in ahead if each['start'][:10] > r.today])
+
+
+def taken_back(plan, session):
+    """Whether a plan of today agreed since holds a session that the PO had moved to a later day."""
+    return bool(plan) and instant(plan['agreed_at']) >= instant(session['agreed_at']) and \
+        any((b['id'], b['title']) == (session['block'], session['title']) for b in plan['blocks'])
 
 
 def paired(r, blocks, bookings):
     """Each booking with the block it stands for, or None: under its name on its day, or else at its title and times, or else
-    under a title that one booking alone has on that day. One the agent deleted stands for nothing, nor one that was never
-    recorded and whose time is over."""
+    under a title that one booking alone has on that day, or else under its name and title on the day the PO moved it to. One the
+    agent deleted stands for nothing, nor one that was never recorded and whose time is over."""
     left = [b for b in bookings if not b.get('repeats') and b.get('closed') != 'removed' and (b['event'] or instant(b['end']) > instant(r.now))]
     blocks, pairs = list(blocks), []
     by_title = lambda b, block: (b['title'], b['start'][:10]) == (block['title'], block['start'][:10])
-    for alike in (lambda b, block: (b['block'], b['start'][:10]) == (block['block'], block['start'][:10]), same, by_title):
+    moved = lambda b, block: b.get('moved') and (b['block'], b['title']) == (block['block'], block['title'])
+    for alike in (lambda b, block: (b['block'], b['start'][:10]) == (block['block'], block['start'][:10]), same, by_title, moved):
         for block in list(blocks):
             of_it = [b for b in left if alike(b, block)]
             if of_it and (alike is not by_title or len(of_it) == 1):
@@ -394,11 +413,6 @@ def paired(r, blocks, bookings):
                 left = [b for b in left if b is not of_it[0]]
                 blocks.remove(block)
     return pairs + [(b, None) for b in left]
-
-
-def put_back(booking, block, there):
-    """Whether the PO agreed these times for the block since, told that they had moved its event."""
-    return block.get('put_back') and times(there) != times(booking) and instant(block['agreed_at']) >= instant(booking.get('known_at') or booking['booked_at'])
 
 
 def behind(held, agreed_at):
@@ -411,18 +425,20 @@ def wanted(r, held):
     the calendar as read today no longer shows the event, 'ask' when only the PO can say whether it is the one, or None."""
     calendar, plan, now, needs = snapshot(r), plan_of(r), instant(r.now), []
     for booking, block in paired(r, agreed(r, held, plan), held['bookings']):
-        what, known = None, instant(booking.get('known_at') or booking['booked_at'])
+        what, known, stays = None, instant(booking.get('known_at') or booking['booked_at']), apart(booking)
         if not booking['event'] or booking.get('closed'):
             pass
         elif block and not (block.get('planned') and behind(held, block['agreed_at'])):
             there = shown(calendar, booking, r.today)
-            if times(block) != times(booking) or booking.get('change') or there and put_back(booking, block, there):
+            if stays and instant(block['agreed_at']) < instant(booking['moved']['at']):
+                pass
+            elif times(block) != times(booking) or booking.get('change') or stays:
                 if instant(block['end']) > now:
                     what = {'start': block['start'], 'end': block['end']}
             elif (not there and instant(booking['end']) > now and read_since(calendar, known, r.today)
                   and str(calendar.get('from')) <= booking['start'][:10] <= str(calendar.get('to')) and not any(same(booking, m) for m in meetings_of(calendar))):
                 what = 'open'
-        elif not block and instant(booking['end']) > now:
+        elif not block and not stays and instant(booking['end']) > now:
             # Out of a plan agreed since the event was last known. No plan today, or one that a restore brought back, says nothing.
             left_out = plan and booking['start'][:10] == r.today and instant(plan['agreed_at']) >= known
             if (booking.get('dropped') or booking.get('change') or left_out) and not (plan and behind(held, plan['agreed_at'])):
@@ -462,6 +478,17 @@ def is_ours(booking, title, at):
     return bool(booking.get('seen') or booking.get('ours'))
 
 
+def apart(booking):
+    """Whether the PO put the event where no plan can follow it. It stays there, until they agree other times for its block."""
+    return bool(booking.get('moved')) and times(booking['moved']) != times(booking)
+
+
+def known_times(booking):
+    """The times at which an event stands unless the PO moved it since: those last known, those the agent was sent to give it, those
+    where the PO put it and no plan can follow, those of a creation at the wrong hour."""
+    return times(booking), *(times(booking.get(name) or {}) for name in ('change', 'moved', 'made'))
+
+
 def found(r, held, booking, block, want, title, start, end, people):
     """What follows from an event as the calendar holds it: the change to make now, or None, and what the plan followed, or None."""
     at, asked = (instant(start), instant(end)), isinstance(want, dict)
@@ -473,13 +500,14 @@ def found(r, held, booking, block, want, title, start, end, people):
             booking['question'] = {'title': title, 'start': start, 'end': end}
             return None, None
     repeats = booking.get('repeats')
-    if not asked and ours and at != times(booking):
+    if ours and at not in known_times(booking) and not (asked and (repeats or at == times(want))):
         return None, taken(r, held, booking, block, start, end)
     if ours:
         booking.update(start=start, end=end)
     booking['known_at'] = r.now
     if not asked or ours and (at[1] <= instant(r.now) and not repeats if want.get('delete') else at == times(want)):
-        booking.pop('change', None)
+        for name in ('change', 'moved', 'made'):
+            booking.pop(name, None)
         return None, None
     # A change to an event that the PO made repeat would be made to each of its times, which are theirs.
     if people or len(entries(snapshot(r), booking)) > 1 and not repeats:
@@ -513,7 +541,8 @@ def settled(r, held, answer, block):
     if answer == 'ours':
         booking['ours'] = True
         of_it = next((each for b, each, _ in wanted(r, held) if b is booking), None)
-        if of_it and times(of_it) == times(booking) != times(there) and not booking.get('change') and not (of_it.get('planned') and behind(held, of_it['agreed_at'])):
+        if of_it and times(there) not in known_times(booking) and not (booking.get('repeats') and booking.get('change')) \
+                and not (of_it.get('planned') and behind(held, of_it['agreed_at'])):
             lines = [taken(r, held, booking, of_it, there['start'], there['end'])]
     else:
         booking.setdefault('not', []).append(booking['event'])
@@ -536,16 +565,15 @@ def follow(r, held):
     blocks = agreed(r, held, plan) + ([] if plan else [each for each in held.get('ahead', []) if each['start'][:10] == r.today])
     for booking, block in paired(r, blocks, held.get('bookings', [])):
         there = shown(calendar, booking, r.today)
-        if not there:
+        if not there or plan and behind(held, plan['agreed_at']) and (not block or block.get('planned')):
             continue
         ours = is_ours(booking, there.get('title'), times(there))
-        if (not block or times(there) == times(booking) or times(block) != times(booking) or booking.get('change')
-                or put_back(booking, block, there) or block.get('planned') and behind(held, block['agreed_at'])):
+        if times(there) in known_times(booking):
             continue
         start, end = local(r, there['start']), local(r, there['end'])
-        if ours:
+        if ours and (block or instant(end) > instant(r.now)):
             lines.append(taken(r, held, booking, block, start, end))
-        else:
+        elif block:
             booking['question'] = {'title': there.get('title'), 'start': start, 'end': end}
     if json_text(held) != before:
         save(r, held)
@@ -553,31 +581,42 @@ def follow(r, held):
 
 
 def taken(r, held, booking, block, start, end):
-    """The block at the times of its event, in today's plan or among the sessions of later days. Gives the line for the PO, and
-    the booking when it is worth saying what it now overlaps."""
-    now = {'title': block['title'], 'start': start, 'end': end}
-    said = f"\"{block['title']}\" is now {when(r, now)} in the calendar, where you moved it"
+    """The block at the times where the PO put its event, in today's plan or among the sessions of later days; without a block, as
+    when the plan leaves it out, the event stays there all the same. Gives the line for the PO, and the booking when it is worth
+    saying what it now overlaps."""
+    now = {'title': (block or booking)['title'], 'start': start, 'end': end}
+    said = f"\"{now['title']}\" is now {when(r, now)} in the calendar, where you moved it"
     if booking.get('repeats'):
         # Until they say yes to other hours.
         held['hours']['agreed'][booking['block']] = [start[11:16], end[11:16]]
         booking.update(start=start, end=end, known_at=r.now)
         return f"\"{booking['title']}\" is now {when(r, booking)} in the calendar, where you moved it: it stays there.", None
+    before = dict(booking)
+    for name in ('change', 'dropped'):
+        booking.pop(name, None)
+    booking.update(known_at=r.now, moved={'start': start, 'end': end, 'at': r.now})
     if start[:10] != end[:10] or start[:10] < r.today:
         return f'{said}, which your plan cannot follow, and I did not change it: ask the PO what they want.', None
-    today, ahead = start[:10] == r.today, held.setdefault('ahead', [])
-    if block.get('planned'):
+    today, ahead, planned = start[:10] == r.today, held.setdefault('ahead', []), bool(block and block.get('planned'))
+    if planned:
         try:
             model().follow(r.workspace, block['block'], (start[11:16], end[11:16]) if today else None)
         except ValueError as error:
+            # Tried again at the next run.
+            booking.clear()
+            booking.update(before)
             return f'{said}, and the plan could not follow: {error}', None
-    else:
+    elif block in ahead:
         ahead.remove(block)
-    if not (block.get('planned') and today):
+    if not (planned and today):
         ahead.append({'block': booking['block'], **now, 'agreed_at': r.now})
-    booking.update(start=start, end=end, known_at=r.now)
-    if today and not block.get('planned') and plan_of(r):
-        return f"{said} (it was {when(r, block)}). Today's plan does not hold it: offer a re-plan.", None
-    return f"{said}. I changed your plan to match: your plan now says {when(r, now).removeprefix('on ')} (it was {when(r, block)}).", {**now, 'block': block['block']}
+    was = when(r, block or booking)
+    booking.update(start=start, end=end)
+    if today and not planned and plan_of(r):
+        return f"{said} (it was {was}). Today's plan does not hold it: offer a re-plan.", None
+    if not block:
+        return f'{said} (it was {was}): it stays there.', {**now, 'block': booking['block']}
+    return f"{said}. I changed your plan to match: your plan now says {when(r, now).removeprefix('on ')} (it was {was}).", {**now, 'block': block['block']}
 
 
 def told_of(r, held, followed):
@@ -602,18 +641,21 @@ def model():
     return model
 
 
-def for_the_page(r):
-    """What morning tells of the events booked, before it writes the page from the plan."""
+def taken_in(r):
+    """The plan follows what the PO moved, as the calendar last read shows it: gives what to tell them. This comes before the day page
+    is written from the plan, and before a new plan is shown."""
     if is_practice() or field(field(r.connections, 'calendar'), 'mode') != 'connector':
         return []
     held = kept(r.workspace)
-    try:
-        if not held.get('bookings') or not snapshot(r):
-            return []
-    except ValueError:
-        return []  # A calendar snapshot that cannot be read is morning's to say.
-    lines = [f'Tell the PO: {each}' for each in told_of(r, held, follow(r, held))]
-    if field(field(r.connections, 'calendar'), 'writes') is True and any(what in ('open', 'ask') for _, _, what in wanted(r, held)):
+    if not held.get('bookings') or not calendar_read(r):
+        return []
+    return told_of(r, held, follow(r, held))
+
+
+def for_the_page(r):
+    lines = [f'Tell the PO: {each}' for each in taken_in(r)]
+    held = kept(r.workspace)
+    if held.get('bookings') and field(field(r.connections, 'calendar'), 'writes') is True and calendar_read(r) and any(what in ('open', 'ask') for _, _, what in wanted(r, held)):
         lines.append('An event you booked is no longer where it was. Run bookings: it says what to look at.')
     return lines
 
@@ -662,6 +704,7 @@ def show(r, held, acts=(), lines=()):
         return
 
     before, out = json_text(held), []
+    held['ahead'] = [each for each in held.get('ahead', []) if not taken_back(plan, each)]
     booking_of = {id(block): booking for booking, block in [*paired(r, blocks, bookings), *ends] if block}
     blocks += [block for _, block in ends if block]
     create, booked, left_out = [], [], []
@@ -672,10 +715,10 @@ def show(r, held, acts=(), lines=()):
         if booking and booking.get('closed'):
             left_out.append((block, 'its event was deleted from the calendar'))
         elif booking and booking['event']:
-            if times(booking) == times(block):
+            if times(booking) == times(block) and not apart(booking):
                 booked.append(booking)
             else:
-                left_out.append((block, f'the calendar still holds it {when(r, booking)}'
+                left_out.append((block, f"the calendar still holds it {when(r, booking.get('moved') or booking)}"
                                  + (', with other people in it or repeated: only the PO moves it' if booking.get('refused') else '')))
         elif instant(block['end']) <= instant(r.now):
             left_out.append((block, 'its time has passed'))
