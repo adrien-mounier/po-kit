@@ -1,0 +1,234 @@
+{
+  "read_at": "{today}T11:50:00+01:00",
+  "from": "{workday-1}",
+  "to": "{workday+10}",
+  "meetings": [
+    {
+      "id": "sponsor-review",
+      "start": "{today}T15:00:00+01:00",
+      "end": "{today}T15:30:00+01:00",
+      "title": "Pilot review with the sponsor",
+      "attendees": [
+        "the sponsor"
+      ],
+      "status": "accepted"
+    },
+    {
+      "id": "q7dentist",
+      "start": "{today}T18:30:00+01:00",
+      "end": "{today}T19:00:00+01:00",
+      "title": "Dentist",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "k4budget",
+      "start": "{today}T14:00:00+01:00",
+      "end": "{today}T15:00:00+01:00",
+      "title": "Budget cut for the sponsor",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "m2questions",
+      "start": "{today}T16:00:00+01:00",
+      "end": "{today}T17:00:00+01:00",
+      "title": "Questions for the security review",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h3start",
+      "start": "{workday-1}09:00:00+01:00",
+      "end": "{workday-1}10:00:00+01:00",
+      "title": "Kept free: start of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h3start",
+      "start": "{today}09:00:00+01:00",
+      "end": "{today}10:00:00+01:00",
+      "title": "Kept free: start of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h3start",
+      "start": "{workday+1}09:00:00+01:00",
+      "end": "{workday+1}10:00:00+01:00",
+      "title": "Kept free: start of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h3start",
+      "start": "{workday+2}09:00:00+01:00",
+      "end": "{workday+2}10:00:00+01:00",
+      "title": "Kept free: start of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h3start",
+      "start": "{workday+3}09:00:00+01:00",
+      "end": "{workday+3}10:00:00+01:00",
+      "title": "Kept free: start of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h3start",
+      "start": "{workday+4}09:00:00+01:00",
+      "end": "{workday+4}10:00:00+01:00",
+      "title": "Kept free: start of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h3start",
+      "start": "{workday+5}09:00:00+01:00",
+      "end": "{workday+5}10:00:00+01:00",
+      "title": "Kept free: start of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h3start",
+      "start": "{workday+6}09:00:00+01:00",
+      "end": "{workday+6}10:00:00+01:00",
+      "title": "Kept free: start of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h3start",
+      "start": "{workday+7}09:00:00+01:00",
+      "end": "{workday+7}10:00:00+01:00",
+      "title": "Kept free: start of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h3start",
+      "start": "{workday+8}09:00:00+01:00",
+      "end": "{workday+8}10:00:00+01:00",
+      "title": "Kept free: start of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h3start",
+      "start": "{workday+9}09:00:00+01:00",
+      "end": "{workday+9}10:00:00+01:00",
+      "title": "Kept free: start of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h3start",
+      "start": "{workday+10}09:00:00+01:00",
+      "end": "{workday+10}10:00:00+01:00",
+      "title": "Kept free: start of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h8end",
+      "start": "{workday-1}17:00:00+01:00",
+      "end": "{workday-1}18:00:00+01:00",
+      "title": "Kept free: end of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h8end",
+      "start": "{today}17:00:00+01:00",
+      "end": "{today}18:00:00+01:00",
+      "title": "Kept free: end of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h8end",
+      "start": "{workday+1}17:00:00+01:00",
+      "end": "{workday+1}18:00:00+01:00",
+      "title": "Kept free: end of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h8end",
+      "start": "{workday+2}17:00:00+01:00",
+      "end": "{workday+2}18:00:00+01:00",
+      "title": "Kept free: end of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h8end",
+      "start": "{workday+3}17:00:00+01:00",
+      "end": "{workday+3}18:00:00+01:00",
+      "title": "Kept free: end of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h8end",
+      "start": "{workday+4}17:00:00+01:00",
+      "end": "{workday+4}18:00:00+01:00",
+      "title": "Kept free: end of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h8end",
+      "start": "{workday+5}17:00:00+01:00",
+      "end": "{workday+5}18:00:00+01:00",
+      "title": "Kept free: end of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h8end",
+      "start": "{workday+6}17:00:00+01:00",
+      "end": "{workday+6}18:00:00+01:00",
+      "title": "Kept free: end of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h8end",
+      "start": "{workday+7}17:00:00+01:00",
+      "end": "{workday+7}18:00:00+01:00",
+      "title": "Kept free: end of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h8end",
+      "start": "{workday+8}17:00:00+01:00",
+      "end": "{workday+8}18:00:00+01:00",
+      "title": "Kept free: end of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h8end",
+      "start": "{workday+9}17:00:00+01:00",
+      "end": "{workday+9}18:00:00+01:00",
+      "title": "Kept free: end of the day",
+      "attendees": [],
+      "status": "accepted"
+    },
+    {
+      "id": "h8end",
+      "start": "{workday+10}17:00:00+01:00",
+      "end": "{workday+10}18:00:00+01:00",
+      "title": "Kept free: end of the day",
+      "attendees": [],
+      "status": "accepted"
+    }
+  ],
+  "absences": []
+}

@@ -43,6 +43,7 @@ ask: once, at a daily review, or by the list of their tools, which "listed" reco
 import json
 import re
 
+import booked
 from source_readiness import Readiness
 from register import Stop, as_written, field, git, is_iso_date, is_practice, read_json, say, stop, text_lines, text_of, write_json, write_text
 import views
@@ -324,5 +325,7 @@ def run(r):
                                    else 'not asked again; the PO can answer it at any time.'))
     if told:
         say(told)
+    if hours_given and 'agreed' in booked.kept(r.workspace).get('hours', {}):
+        say('Events in the calendar block the start and the end of their day: run bookings, which says what to ask the PO about them.')
     if (state, name) == ('answered', 'backup') and has_place:
         tell_of_the_copies(r)

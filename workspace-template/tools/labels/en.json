@@ -450,6 +450,10 @@
     "paste_create": "To paste in the tracker: create this ticket in project {0}, with each text in its field. Then tell me it is done.",
     "code": "Approval code: {0}. To approve this exact text, answer with this code."
   },
+  "kept_hours": {
+    "start-of-day": "Kept free: start of the day",
+    "end-of-day": "Kept free: end of the day"
+  },
   "invitation": {
     "title": "Invitation: {0}",
     "when": "When: {0}, {1} to {2} ({3})",

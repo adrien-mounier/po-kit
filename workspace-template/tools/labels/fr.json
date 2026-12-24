@@ -450,6 +450,10 @@
     "paste_create": "À coller dans l'outil de suivi : créez ce ticket dans le projet {0}, chaque texte dans son champ. Puis dites-moi que c'est fait.",
     "code": "Code d'approbation : {0}. Pour approuver ce texte exact, répondez avec ce code."
   },
+  "kept_hours": {
+    "start-of-day": "Réservé : début de journée",
+    "end-of-day": "Réservé : fin de journée"
+  },
   "invitation": {
     "title": "Invitation : {0}",
     "when": "Quand : {0}, de {1} à {2} ({3})",
