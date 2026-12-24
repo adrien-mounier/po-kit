@@ -71,6 +71,16 @@
       "line": "\"kind\": \"task\""
     },
     {
+      "file": "state/day-plan.json",
+      "line": "protected_time_exception",
+      "absent": true
+    },
+    {
+      "file": "settings.json",
+      "field": "protected_hours[1].from",
+      "is": "17:00"
+    },
+    {
       "file": "state/daily-review.json",
       "field": "status",
       "is": "complete"

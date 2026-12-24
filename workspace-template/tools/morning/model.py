@@ -242,7 +242,8 @@ def validate_plan(candidate, known, date, calendar=None, settings=None):
             previous = b
         if "protected_time_exception" in value:
             value["protected_time_exception"] = text(value["protected_time_exception"], "Explicit PO time exception")
-        if value["kind"] in {"task", "meeting"} and not skipped and protected_overlap(value, periods) and not value.get("protected_time_exception"):
+        # A meeting of the calendar is a fact, which the plan keeps wherever it falls (#162).
+        if value["kind"] == "task" and protected_overlap(value, periods) and not value.get("protected_time_exception"):
             raise ValueError(f"{identifier}: protected arrival/overflow time needs an explicit PO exception; plan routine work within working hours.")
         value["title"] = text(value.get("title"), "Block title", 240)
         for key in ("why", "detail"):

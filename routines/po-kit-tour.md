@@ -102,11 +102,11 @@ Done when what they agreed to is read, or left.
 
 ## 5. The day plan
 
-1. Run `installquestions`, for the working hours to assume: the rest it says is for their next daily. Say them with the plan, as `I assume you work 09:00 to 18:00.`, so that the PO corrects them in a word.
-2. Propose what is left of today, from now on, as [the day plan](po-kit-day-plan.md) says: the meetings, a break, a buffer, and one to three tasks drawn from what the PO owes or has to decide. What someone else owes is never the PO's task. A meeting of `state/calendar.json` is a block of kind `meeting`, its `calendar_key` that meeting's `start`, then `|`, then its `title`. A meeting the PO told you, with no calendar read, is a block of kind `task`, completion `activity`, success `The meeting was held.`
+1. Run `installquestions`, for the working hours to assume and those kept free: the rest it says is for their next daily. Say them with the plan, as `I assume you work 09:00 to 18:00, and I keep the first and the last hour free.`, so that the PO corrects them in a word.
+2. Propose what is left of today, from now on, as [the day plan](po-kit-day-plan.md) says: the meetings, a break, a buffer, and one to three tasks drawn from what the PO owes or has to decide. What someone else owes is never the PO's task. A meeting of `state/calendar.json` is a block of kind `meeting`, its `calendar_key` that meeting's `start`, then `|`, then its `title`. A meeting the PO told you, with no calendar read, is a block of kind `task`, completion `activity`, success `The meeting was held.`; in an hour kept free, its `protected_time_exception` is what the PO said of it.
 3. Run `dayplan preview` on it and correct what it refuses. Then show it as a table, and ask whether it suits them. On their yes, `dayplan agree ... -DeferMorning`.
 
-When less than an hour of the working day is left, or the PO wants no plan today, say that their next "daily" will plan the day, and go on.
+When less than an hour is left to plan, the last hour kept free aside, or the PO wants no plan today, say that their next "daily" will plan the day, and go on.
 
 Done when `state/day-plan.json` is agreed for today, or there is none to agree today.
 

@@ -54,10 +54,10 @@ def meetings_workspace(test):
       C-2026-004  onboarding: the PO owes the tech lead the test scope, due today
       D-2026-001  credit memo: pending, awaited from the sponsor by Fri 6 Mar
       D-2026-002  KYC: pending
-    The calendar holds three meetings today, out of order, and one tomorrow."""
+    The calendar holds three meetings today, out of order, and one tomorrow; no hour is kept free."""
     workspace = new_workspace(test)
     settings = read_json(workspace / 'settings.json')
-    settings['clients'] = ['Harbour Bank', 'North Bank']
+    settings.update(clients=['Harbour Bank', 'North Bank'], protected_hours=[])
     write_json(workspace / 'settings.json', settings)
     c = lambda **fields: record_operation('commitment', **fields)
     set_proposal(workspace, {'operations': [
