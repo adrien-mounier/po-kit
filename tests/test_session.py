@@ -73,6 +73,14 @@ class SessionTestCase(unittest.TestCase):
         self.assertNotIn('meeting', proposed)
         self.f.launch('dayplan', 'session', 'eleven', success=False)
 
+    def test_a_bare_hour_below_the_working_hours_is_the_afternoon_when_a_session_is_there_and_is_refused_otherwise(self):
+        self.f.agree()
+
+        self.assertIn('Planned for 15:00: 15:00-16:30, "Start the steering deck"', self.said('09:15', '3'))
+        self.assertIn('No session is planned for 03:00', self.said('09:15', '03:00'))
+        refused = self.f.launch('dayplan', 'session', '7', at='2026-11-25T09:15:00+07:00', success=False)
+        self.assertIn('07:00 or 19:00', refused.stdout)
+
     def test_with_no_plan_for_today_it_says_so_whether_none_was_ever_agreed_or_the_last_is_of_another_day(self):
         self.assertIn('No day plan was agreed for today, 2026-11-25.', self.said('10:20'))
         self.f.agree()

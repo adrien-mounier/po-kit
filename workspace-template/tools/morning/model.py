@@ -496,6 +496,13 @@ def session(workspace, at, hour=None):
     named = (hour if ":" in hour else f"{hour}:00").zfill(5) if hour else ""
     clock = minutes(named) if named else time
     plan = read(workspace / PLAN) or {}
+    starts = min((minutes(p["from"]) for p in read(workspace / "settings.json", {}).get("working_hours", [])), default=0)
+    if named and ":" not in hour and clock < min(starts, 12 * 60):
+        # "At 3", said of an afternoon.
+        later = f"{int(hour) + 12}:00"
+        if not any(b["kind"] == "task" and minutes(b["start"]) < minutes(later) + 60 and minutes(b["end"]) > minutes(later) for b in plan.get("blocks", [])):
+            raise ValueError(f"{named} or {later}? Give the hour the PO means, with its minutes.")
+        named, clock = later, minutes(later)
     if plan.get("date") != date:
         return (f"No day plan was agreed for today, {date}.\n"
                 "Tell the PO so and ask what they want to work on. Begin once they answered.")
