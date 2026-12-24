@@ -1,5 +1,5 @@
 """The fictional workspace of the day page's tests: two subjects, five commitments, a calendar of
-two meetings and a day plan, in the kit's own workspace. Every source is off or a file."""
+two meetings and a day plan that fills the day, no hour kept free, in the kit's own workspace. Every source is off or a file."""
 import json
 import sys
 
@@ -40,7 +40,7 @@ class Fixture:
         self.ws = new_workspace(test)
         self.root = self.ws.parent
         settings = json.loads((self.ws / "settings.json").read_text(encoding="utf-8"))
-        settings.update(timezone="SE Asia Standard Time")
+        settings.update(timezone="SE Asia Standard Time", protected_hours=[])
         write(self.ws / "settings.json", settings)
         connections = json.loads((self.ws / "connections.json").read_text(encoding="utf-8"))
         connections["calendar"] = {"mode": "file"}
