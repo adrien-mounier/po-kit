@@ -28,7 +28,9 @@ FIELDS = {
 
 # The older documents of a subject: those the collect does not read, changed before this many days, and how many names the PO is shown.
 OLDER_THAN, SHOWN = 7, 10
-OLDER_MATCHES = "state/documents-older.json"
+# What the search of them found, and the names shown that wait for the PO's answer, by subject: git ignores both files, since a name can
+# be private, and the PO picked none yet.
+OLDER_MATCHES, OLDER_OFFERED = "state/documents-older.json", "state/documents-offered.json"
 
 
 def read(path, default=None):
@@ -256,8 +258,11 @@ class Readiness:
         return self.plan()
 
     # --- The older documents of a subject, offered once by their names ---
-    # "older_documents" of the state holds, for each subject the PO was asked about, the day, "on", and the "state": offered, with the
-    # "names" that wait for their answer, picked, declined, or nothing when none was found. The names not picked go with the answer.
+    # "older_documents" of the state holds, for each subject the PO was asked about, the day, "on", and the "state": offered, picked,
+    # declined, or nothing when none was found. The names go with the answer, and never enter the history: see OLDER_OFFERED.
+
+    def offered(self):
+        return read(self.workspace / OLDER_OFFERED, {})
 
     def older_left(self):
         """The subjects never offered whose documents a keyword searches, those under Now first."""
@@ -279,14 +284,17 @@ class Readiness:
             return self.older_search(left[0]["id"]) if left else ["No subject is left to offer older documents for: say nothing of it to the PO."]
         if subject not in self.subjects:
             raise ValueError(f"'{subject}' is no active subject.")
-        kept = self.state.setdefault("older_documents", {}).get(subject, {})
+        self.state.setdefault("older_documents", {})
+        names = self.offered().get(subject, [])
         if given[:1] == ("picked",) and given[1:] or given == ("declined",):
-            return self.older_answer(subject, kept, given[0], given[1:])
+            return self.older_answer(subject, names, given[0], given[1:])
         if len(given) == 1 and given[0] != "picked":
+            if (self.workspace / given[0]).resolve() != (self.workspace / OLDER_MATCHES).resolve():
+                raise ValueError(f"Write what the searches returned in {OLDER_MATCHES} and nowhere else, since the history keeps the other files of state/. Delete {given[0]}.")
             return self.older_names(subject, read(self.workspace / given[0]))
         if given:
             raise ValueError("readiness older takes a subject, then the file of the matches, or picked and the identifiers picked, or declined.")
-        return self.older_question(subject, kept["names"]) if kept.get("names") else self.older_search(subject)
+        return self.older_question(subject, names) if names else self.older_search(subject)
 
     def older_search(self, subject):
         scopes = self.older_scopes(subject)
@@ -322,7 +330,8 @@ class Readiness:
             return len(one["scopes"]), sum(scope["value"].casefold() in one["title"].casefold() for scope in scopes.values()), one["when"]
         best = sorted(found.values(), key=fits, reverse=True)
         names = [{"id": one["id"], "title": one["title"], "day": one["when"].date().isoformat()} for one in best[:SHOWN]]
-        self.state["older_documents"][subject] = {"state": "offered" if names else "nothing", "on": self.now[:10], **({"names": names} if names else {})}
+        self.state["older_documents"][subject] = {"state": "offered" if names else "nothing", "on": self.now[:10]}
+        write(self.workspace / OLDER_OFFERED, self.offered() | {subject: names})
         self.save()
         if not names:
             return ["None is older than seven days and still to read. Say nothing of it to the PO, unless they asked for these documents."]
@@ -334,16 +343,20 @@ class Readiness:
                 *(f"{number}. {one['title']}, of {one['day']} [{one['id']}]" for number, one in enumerate(names, 1)),
                 *([f"{more} more fit less well: say how many, and that a narrower keyword finds them."] if more else []),
                 f"Open none before their answer; one they gave ahead counts. Then run readiness older {subject} picked <identifier> <identifier>, with what stands between "
-                f"brackets for each they picked, or readiness older {subject} declined. When the review ends before you asked, keep it in your open questions."]
+                f"brackets for each they picked, or readiness older {subject} declined.",
+                "A name can be private: write none in a file of this workspace. For the question that waits in the review, and in your open questions when the review ends "
+                f'before you asked, these words: "Which older documents of {self.subjects[subject]["title"]} may I read?"']
 
-    def older_answer(self, subject, kept, answer, picked):
-        names = {one["id"]: one for one in kept.get("names", [])}
+    def older_answer(self, subject, shown, answer, picked):
+        names = {one["id"]: one for one in shown}
         if not names:
             raise ValueError(f"No names wait for the PO's answer on {subject}: readiness older {subject} finds them again.")
         if wrong := [name for name in picked if name not in names]:
             raise ValueError(f"Nothing was recorded: the PO was not shown documents: {', '.join(wrong)}")
         self.state["older_documents"][subject] = {"state": answer, "on": self.now[:10]}
         self.save()
+        write(self.workspace / OLDER_OFFERED, {name: kept for name, kept in self.offered().items() if name != subject})
+        (self.workspace / OLDER_MATCHES).unlink(missing_ok=True)
         if not picked:
             return ["Recorded: these documents stay closed, and this subject is never offered again. The PO may ask for them any day."]
         return ["Recorded: this subject is never offered again. Open these, one at a time, each done before the next, and no other:",

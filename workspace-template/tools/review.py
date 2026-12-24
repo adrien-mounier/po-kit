@@ -20,7 +20,7 @@ import uuid
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.dont_write_bytecode = True
 from operation_lock import follow_parent, operation_lock
-from source_readiness import COLLECTED, Readiness, sources_of
+from source_readiness import COLLECTED, OLDER_OFFERED, Readiness, sources_of
 from time_zone import po_time
 
 
@@ -201,6 +201,10 @@ class Review:
         state = read(self.state)
         if not state or state.get("status") == "complete":
             raise ValueError("Begin an unfinished review before recording its discussion checkpoint.")
+        said = f"{question or ''} {resolution or ''}".casefold()
+        if "document" in said and any(one[part].casefold() in said for names in read(self.workspace / OLDER_OFFERED, {}).values() for one in names for part in ("title", "id")):
+            raise ValueError("This names an older document that the PO has not picked, and the history keeps what the review holds. Say \"the older documents\" of the subject, "
+                             "without a name.")
         previous = state.get("dialogue", {})
         if phase == "waiting":
             if not question or not question.strip() or not question_id or not question_id.strip():
