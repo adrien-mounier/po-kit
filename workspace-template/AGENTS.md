@@ -291,7 +291,7 @@ The calendar is no source of the collect: the morning routine and the daily revi
 
 - `read_at`: when the calendar was read, with its UTC offset. A snapshot read on an earlier day counts as not read.
 - `from` and `to`: the days read, Monday to Friday: the working day before today, for the outcome of yesterday's meetings, then today and the next ten working days.
-- `meetings`: every event of those days with a start and an end time, the PO's declined ones left out; those you booked are in it, counted as none. `start` and `end` carry their UTC offset; `attendees` names each person as the calendar shows them; `status` is `accepted` or `tentative`; `id` is the calendar's own identifier of the event when it gives one, and `kind` is `weekly` for the PO's weekly when the calendar, `weekly_meeting_ids` or the PO confirms it.
+- `meetings`: every event of those days with a start and an end time, the PO's declined ones left out; those you booked are in it, counted as none. `start` and `end` are the time and UTC offset the calendar gives, copied, never converted: the programs give them in the PO's time zone; `attendees` names each person as the calendar shows them; `status` is `accepted`, or `tentative` while the PO has not said yes; `id` is the calendar's own identifier of the event when it gives one, for a repeating meeting that of the series, and `kind` is `weekly` for the PO's weekly when the calendar, `weekly_meeting_ids` or the PO confirms it.
 - `absences`: one entry per day that an all-day event marks as the PO's absence (leave, a public holiday, a day off), with its date and its title.
 
 Write it as UTF-8 without a byte order mark, replacing the last one.

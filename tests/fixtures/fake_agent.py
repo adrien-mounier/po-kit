@@ -76,6 +76,9 @@ Python from fake-agent.ps1. It starts the kit's programs with the Python it runs
                     the presentation and the private notes
   -Open <tool>: <item>
                     opens this item of a tool connected to the agent, as the scenario gives them
+  -Requests <request>; <request>
+                    makes these requests of the connected tools, as "search letter-box onboarding; open letter-box mail-3",
+                    and keeps what it opens as raw/messages/.received/<item>.txt, as the text of a message read there
   -NewTools <tool>; <tool>
                     asks which of these tools to offer the PO, as the reference on connected tools says
   -Run <command>    has the launcher run this command, as "backup" or "update"
@@ -109,7 +112,7 @@ from run import RUN_TIME  # noqa: E402  the runner's own pattern: importing the 
 VALUES = ('Note', 'Connections', 'Settings', 'Proposal', 'Found', 'Unavailable', 'Append', 'Preserve', 'Weekly', 'Snapshot', 'MeetingNotes',
           'Questions', 'Report', 'Say', 'Intake', 'SteeringNotes', 'Read', 'Changes', 'BacklogShow', 'BacklogApply', 'Order',
           'Alerts', 'Now', 'Since', 'Presentation', 'DayPlan', 'Waiting', 'Resolution', 'Finish',
-          'Open', 'NewTools', 'Run', 'Problem', 'SayFile', 'In', 'InstallKit')
+          'Open', 'Requests', 'NewTools', 'Run', 'Problem', 'SayFile', 'In', 'InstallKit')
 SWITCHES = ('Pending', 'Scoped', 'Plain', 'Check', 'Morning', 'ByHand', 'Stream', 'Ranking', 'Steering', 'Prepare', 'CheckUpdate', 'RestoreLatest',
             'MakeExample', 'RemoveExample', 'OpenPage', 'Wiki')
 STREAM = False
@@ -227,6 +230,11 @@ def steps(given, prompt):
         review('prepare', '--budget-seconds', '300', *(['--example'] if given.In else []))
     if given.Open:
         subprocess.run([sys.executable, '-B', '../connected/tools.py', 'open', *given.Open.split(': ', 1)], stdout=subprocess.DEVNULL)
+    for request in [request.split(' ') for request in (given.Requests or '').split('; ') if request]:
+        answered = subprocess.run([sys.executable, '-B', '../connected/tools.py', *request], stdout=subprocess.PIPE).stdout
+        if request[0] == 'open':
+            Path('raw/messages/.received').mkdir(parents=True, exist_ok=True)
+            Path('raw/messages/.received', f'{request[2]}.txt').write_bytes(answered)
     if given.NewTools:
         quiet('po', 'installquestions', 'newtools', *given.NewTools.split('; '))
     if given.Run:

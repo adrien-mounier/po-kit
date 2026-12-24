@@ -4,7 +4,8 @@ watch list only suggests its subjects, and the agent's note names those the PO c
 import re
 import unittest
 
-from helpers import (KIT, block_order, commit_all, first_match, new_workspace, po, read_json, read_page, record_operation, set_proposal,
+from morning_fixture import Fixture
+from helpers import (KIT, block_order, commit_all, edit_json, first_match, new_workspace, po, read_json, read_page, record_operation, set_proposal,
                      snapshot, subject_operation, succeeded, workspace_with_subject, write_json)
 
 # Monday 2 March 2026.
@@ -343,6 +344,52 @@ class MeetingsTests(unittest.TestCase):
         run = self.brief(fresh, '14:00')
         self.assertEqual(1, run.returncode, f'exit code without a calendar, with output: {run.stdout}')
         self.assertRegex(run.stdout, '(?i)The calendar is off or was never read', 'what brief says without a calendar')
+
+    def test_morning_and_brief_name_what_is_wrong_in_the_calendar_snapshot_and_nothing_when_all_of_it_is_right(self):
+        """What a connection gives otherwise than the snapshot keeps it: a time in another time zone, a day off as whole
+        days, a repeating meeting as its series, the PO's own answer."""
+        workspace = meetings_workspace(self)
+        edit_json(workspace / 'settings.json', lambda settings: settings.update(timezone='Europe/Paris'))
+        # The night of Friday 13 March in Tokyo is still that Friday in Paris, though its text says the 14th.
+        abroad = {**meeting('2026-03-14T00:30', '2026-03-14T01:00', 'Late call', []), 'start': '2026-03-14T00:30:00+09:00', 'end': '2026-03-14T01:00:00+09:00'}
+        point = lambda day: {**meeting(f'{day}T09:00', f'{day}T09:30', 'Team point', []), 'id': 'point'}
+        right = [*TODAYS_MEETINGS, abroad, point('2026-03-04'), point('2026-03-11')]
+        set_calendar(workspace, right, [{'date': '2026-03-06', 'title': 'Day off'}])
+
+        for command in ('morning', 'brief'):
+            self.assertNotIn('Not verified', succeeded(self, workspace, command, '-Now', MORNING).stdout)
+
+        wrong = [{**meeting('2026-03-05T10:00', '2026-03-05T11:00', 'No offset', []), 'start': '2026-03-05T10:00:00'},
+                 meeting('2026-03-16T10:00', '2026-03-16T11:00', 'Too late', []), point('2025-09-03'), point('2026-03-04'),
+                 meeting('2026-03-05T15:00', '2026-03-05T14:00', 'Backwards', []), meeting('2026-03-05T16:00', '2026-03-05T17:00', 'Refused', [], 'declined')]
+        set_calendar(workspace, right + wrong, [{'date': '2026-03-06/2026-03-07', 'title': 'Day off'}, {'date': '2026-03-14', 'title': 'Holiday'}])
+
+        for command in ('morning', 'brief'):
+            said = succeeded(self, workspace, command, '-Now', MORNING).stdout
+            self.assertEqual(['"No offset", 2026-03-05T10:00:00: its start and its end each need their time and offset, as the calendar gives them',
+                              '"Too late", 2026-03-16T10:00:00+01:00: it is outside the days read, 2026-03-02 to 2026-03-13',
+                              '"Team point", 2025-09-03T10:00:00+02:00: it is outside the days read, 2026-03-02 to 2026-03-13',
+                              '"Team point", 2026-03-04T09:00:00+01:00: it is there twice; each time a repeating meeting takes place has its own start',
+                              '"Backwards", 2026-03-05T15:00:00+01:00: it ends before it starts',
+                              '"Refused", 2026-03-05T16:00:00+01:00: its status is accepted or tentative; one the PO declined is left out',
+                              '"Day off", 2026-03-06/2026-03-07: an absence has one entry per day, its date as 2026-03-02',
+                              '"Holiday", 2026-03-14: it is outside the days read, 2026-03-02 to 2026-03-13'],
+                             re.findall(r'(?m)^- (".*)$', said.partition('Not verified: state\\calendar.json.')[2]), command)
+        self.assertRegex(read_page(workspace), 'Stand-up: onboarding', 'the page shows the rest')
+
+    def test_a_meeting_the_calendar_gives_in_another_time_zone_stands_in_the_plan_at_the_pos_time_and_is_not_new_since(self):
+        f = Fixture(self)
+        # 11:00 in the PO's time zone, as the plan of the fixture has it.
+        f.calendar['meetings'][0].update(start='2026-11-25T04:00:00Z', end='2026-11-25T05:00:00Z')
+        # The next day in Auckland, today at 16:45 for the PO, and left out of the plan.
+        f.calendar['meetings'].append({'start': '2026-11-25T22:45:00+13:00', 'end': '2026-11-25T23:00:00+13:00', 'title': 'Call', 'status': 'accepted', 'attendees': []})
+        f.calendar['meetings'].append({'start': '2026-11-26T01:00:00+13:00', 'end': '2026-11-26T01:30:00+13:00', 'title': 'Late call', 'status': 'accepted', 'attendees': []})
+        write_json(f.ws / 'state' / 'calendar.json', f.calendar)
+
+        f.agree()
+
+        printed = f.launch('morning').stdout
+        self.assertNotIn('since the plan of', printed)
 
 
 if __name__ == '__main__':

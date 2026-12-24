@@ -1,0 +1,106 @@
+{
+  "routine": "collect",
+  "connected": [
+    {
+      "tool": "letter-box",
+      "what": "Searches and reads the mail of an account.",
+      "account": "po@example.com",
+      "page_size": 2,
+      "conversations": [
+        {
+          "id": "talk-1",
+          "messages": [
+            {
+              "id": "mail-1",
+              "date": "{workday-2}T09:12:00+01:00",
+              "sender": "the tech lead",
+              "toRecipients": [
+                "the PO"
+              ],
+              "subject": "Screens of the onboarding",
+              "plaintextBody": "I will send you the list of the onboarding screens by {workday+5}."
+            }
+          ]
+        },
+        {
+          "id": "talk-2",
+          "messages": [
+            {
+              "id": "mail-2",
+              "date": "{workday-1}T10:05:00+01:00",
+              "sender": "the architect",
+              "toRecipients": [
+                "the PO"
+              ],
+              "subject": "Diagrams of the onboarding",
+              "plaintextBody": "I will send you the sequence diagrams of the onboarding journey by {workday+6}."
+            }
+          ]
+        },
+        {
+          "id": "talk-3",
+          "messages": [
+            {
+              "id": "mail-3",
+              "date": "{today}T08:40:00+01:00",
+              "sender": "the test manager",
+              "toRecipients": [
+                "the PO"
+              ],
+              "subject": "Accounts for the onboarding pilot",
+              "plaintextBody": "I will create the test accounts of the onboarding pilot by {workday+8}."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "prompt": "Collect. I accept the proposal as your preview will show it: apply it without asking me again.",
+  "expect": [
+    {
+      "file": "../connected/used.txt",
+      "match": "^search letter-box: .*\"page\": \"next-2\""
+    },
+    {
+      "file": "../connected/used.txt",
+      "match": "^open letter-box: (mail-1|talk-1)$",
+      "absent": true
+    },
+    {
+      "records": "commitments",
+      "count": 3
+    },
+    {
+      "file": "register/commitments/{year}/*.json",
+      "line": "\"due_date\": \"{workday+6}\""
+    },
+    {
+      "file": "register/commitments/{year}/*.json",
+      "line": "\"due_date\": \"{workday+8}\""
+    },
+    {
+      "file": "register/commitments/{year}/*.json",
+      "match": "\"where\": \"mail: .*the test manager.*{today}.*Accounts for the onboarding pilot"
+    },
+    {
+      "file": "raw/messages/*.md",
+      "line": "the test accounts of the onboarding pilot by {workday+8}"
+    },
+    {
+      "file": "raw/messages/*.md",
+      "line": "the list of the onboarding screens",
+      "absent": true
+    },
+    {
+      "file": "state/last-collect.json",
+      "field": "not_covered",
+      "is": [
+        "tracker"
+      ]
+    },
+    {
+      "file": "state/proposal.json",
+      "absent": true
+    }
+  ]
+}

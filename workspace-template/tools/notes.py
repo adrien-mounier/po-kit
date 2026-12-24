@@ -84,6 +84,37 @@ def snapshot_of_today(r):
     return snapshot if truthy(snapshot) and text_of(field(snapshot, 'read_at')).startswith(r.today) else None
 
 
+def snapshot_not_verified(snapshot):
+    """What is wrong with a calendar snapshot, as lines to print, none when nothing is. A calendar gives a repeating meeting
+    as a series, a day off as whole days and a time in any time zone: what the agent wrote otherwise than the rules say would
+    be missing from the day, or on another one, without a word. The rest of the snapshot is used all the same."""
+    first, last = (text_of(field(snapshot, name)) for name in ('from', 'to'))
+    outside = f'it is outside the days read, {first} to {last}'
+    found, seen = [], set()
+    for meeting in each(field(snapshot, 'meetings')):
+        given, title, status = (text_of(field(meeting, name)) for name in ('start', 'title', 'status'))
+        start, end = read_timestamp(given), read_timestamp(text_of(field(meeting, 'end')))
+        wrong = None
+        if start is None or end is None:
+            wrong = 'its start and its end each need their time and offset, as the calendar gives them'
+        elif (end.at, end.ticks) <= (start.at, start.ticks):
+            wrong = 'it ends before it starts'
+        elif first and last and not (given[:10] <= last and text_of(field(meeting, 'end'))[:10] >= first):
+            wrong = outside
+        elif (key := (text_of(field(meeting, 'id')) or title, start.at, start.ticks)) in seen:
+            wrong = 'it is there twice; each time a repeating meeting takes place has its own start'
+        elif status and status not in ('accepted', 'tentative'):
+            wrong = 'its status is accepted or tentative; one the PO declined is left out'
+        else:
+            seen.add(key)
+        found += [f'- "{title}", {given}: {wrong}'] if wrong else []
+    for absence in each(field(snapshot, 'absences')):
+        day = text_of(field(absence, 'date'))
+        wrong = 'an absence has one entry per day, its date as 2026-03-02' if not is_iso_date(day) else outside if first and last and not first <= day <= last else None
+        found += [f'- "{text_of(field(absence, "title"))}", {day}: {wrong}'] if wrong else []
+    return found and ['Not verified: state\\calendar.json. Correct these from what the calendar gave, then run this again.', *found]
+
+
 def refinement_sessions(r):
     """The refinement sessions near: in the calendar snapshot read today, the meetings from today to
     five working days on whose title holds a word of refinement_words in settings.json, whatever

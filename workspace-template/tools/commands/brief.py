@@ -62,7 +62,7 @@ def run(r):
     # A record file that holds a list gives each of its items, as the register tool in PowerShell read it.
     all_records = records.every_record()
     morning = notes.morning_notes(r, field(calendar, 'meetings'))
-    say(f"Calendar read at {text_of(field(calendar, 'read_at'))}.")
+    say(f"Calendar read at {text_of(field(calendar, 'read_at'))}.", *notes.snapshot_not_verified(calendar))
     for meeting in meetings:
         brief = meeting_context.meeting_brief(r, meeting, all_records, morning['notes'], field(calendar, 'meetings'))
         note = brief['note']

@@ -217,6 +217,15 @@ class ConnectorTests(KeptMessageCase):
         self.assertEqual(TEXT, body(self.workspace / COPY))
         self.assertFalse((self.workspace / self.GIVEN).exists())
 
+    def test_two_mails_of_one_conversation_named_by_their_subject_between_quotes_are_two_copies(self):
+        self.received('raw/messages/.received/2.txt', 'Eleven days, not ten.\n')
+        first, second = (f'mail: from the security lead on 2026-03-31 at {hour}, "Re: Access delay"' for hour in ('09:12', '16:40'))
+
+        self.apply(collect([line(first), line(second)], message(first, text=self.GIVEN), message(second, text='raw/messages/.received/2.txt')))
+
+        self.assertEqual(2, len(list((self.workspace / 'raw' / 'messages').glob('*.md'))))
+        self.assertIn(f'copy {first} as raw/messages/', git(self.workspace, 'log', '-1', '--format=%B'))
+
     def test_the_text_of_a_message_that_led_to_nothing_goes_too(self):
         self.apply(collect([line(self.WHERE)], message(self.WHERE, text=self.GIVEN)), 'none')
 
