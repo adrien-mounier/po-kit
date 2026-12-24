@@ -1,5 +1,6 @@
 ```
 Start your day         "daily"
+Work on your plan      "let's start"
 Note something         just tell me, or paste your notes
 Where things stand     "where do we stand on the supplier portal?"
 How something works    "how does a release go out?"

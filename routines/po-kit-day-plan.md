@@ -30,7 +30,7 @@ The agreed plan never follows a meeting by itself; it follows only [what you boo
 - **No re-plan without the PO.** A PO who says no, or does not answer, keeps the plan; the page shows the change over it until a new plan is agreed. Never preview a re-plan as agreed, and never agree one the PO has not accepted.
 - **A re-plan takes the route above**: stable block IDs, completed work kept, a preview, then the PO's agreement. Move, shorten or drop blocks. A new meeting the PO attends becomes a meeting block with the snapshot's `calendar_key`.
 - **A meeting the PO does not attend stays in the plan, skipped.** Keep its block, its ID and its times, and add `"skipped": true`: the blocks that take its time may overlap it, and the page draws it as skipped. Only a meeting is skipped. Once the PO has declined it, the calendar no longer has it, and the next re-plan keeps its skipped block all the same.
-- **The calendar stays read-only for meetings with other people.** You never accept, decline, move or cancel a meeting with other people. When the PO skips one, remind them to answer it in their calendar themselves.
+- **The PO answers for their meetings.** You never accept, decline, move or cancel a meeting with other people. When the PO skips one, remind them to answer it in their calendar themselves.
 
 ## Book the agreed day
 

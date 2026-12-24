@@ -282,7 +282,7 @@ _Avoid_: buffer (a pause inside the plan), the margin of "Latest start", which i
 
 **Session**:
 One work block of the day plan, held by the PO with the agent on one subject. It opens when the PO says "let's start" and confirms which one, and it is over once what was done is noted on the plan and in the register, or the PO says that nothing was. Nothing starts it by itself.
-_Avoid_: meeting (which has other people), task, slot
+_Avoid_: meeting (which has other people), task, slot; the session of a project folder is another thing, a conversation opened with the agent there
 
 **Booking**:
 A work block of the agreed day plan, or a session agreed for a later day, that the agent wrote in the PO's calendar, for the PO alone, once the PO allowed it. The workspace keeps the list of them: an event that is not in it is the PO's, and the agent never touches it. A new plan moves or deletes a booking; when the PO moves it in the calendar, the plan follows, and once they delete it, it is not booked again.

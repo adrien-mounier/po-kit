@@ -90,6 +90,12 @@ def in_tour(workspace):
                                                   for line in text_lines(history.read_text(encoding='utf-8')) if line.strip()))
 
 
+def tour_under_way(workspace):
+    """Whether the PO's tour has started and is not over."""
+    path = workspace / 'state' / 'daily-review.json'
+    return in_tour(workspace) and path.exists() and read_json(path).get('status') != 'complete'
+
+
 def keep_to_the_example(workspace, saving=False):
     """Stops where the PO's own work would enter a practice workspace, which serves for its tour alone: a daily
     once that tour came to its end, and a save before it too."""

@@ -226,6 +226,18 @@ class PermissionTests(BookingsTestCase):
         # The PO may change their mind.
         self.assertEqual(([], ['budget-cut', 'reply']), self.asked(self.bookings('yes')))
 
+    def test_in_the_first_daily_the_po_is_asked_nothing_and_told_that_the_next_one_can_book_then_asked_as_soon_as_it_is_over(self):
+        self.workspace(writes=None)
+        review = self.ws / 'state' / 'daily-review.json'
+        for status in ('preparing', 'partial'):
+            write_json(review, {'status': status})
+            said = self.bookings()
+            self.assertNotIn('May I write', said)
+            self.assertIn('From your next daily, your yes to the plan can also book the day in your calendar', said)
+            self.assertEqual([], self.kept())
+        write_json(review, {'status': 'complete'})
+        self.assertIn('May I write your work blocks in your calendar', self.bookings())
+
     def test_without_a_calendar_that_can_be_written_or_a_plan_of_today_there_is_nothing_to_book_and_nothing_to_ask(self):
         self.workspace(writes=None)
         for calendar in ({'mode': 'off'}, {'mode': 'folder', 'folder': 'exports/calendar'}):

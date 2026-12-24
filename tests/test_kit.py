@@ -116,6 +116,7 @@ class KitTests(unittest.TestCase):
         self.assertEqual({path.stem for path in (TEMPLATE / 'tools' / 'labels').glob('*.json')}, set(cards), 'languages of the card')
         self.assertIn("""
 Start your day         "daily"
+Work on your plan      "let's start"
 Note something         just tell me, or paste your notes
 Where things stand     "where do we stand on the supplier portal?"
 How something works    "how does a release go out?"
@@ -137,11 +138,10 @@ Look after the kit     "update" · "backup" · "restore" · "report a problem"
                 requests = re.findall('"([^"]+)"|« ([^»]+) »', card)
                 started = {request: [name for name, starts in said.items() if any(request.startswith(start) for start in starts)]
                            for request in map(''.join, requests)}
-                self.assertEqual(11, len(started), started)
+                self.assertEqual(12, len(started), started)
                 self.assertEqual({}, {request: names for request, names in started.items() if len(names) != 1}, 'requests that start no routine, or two')
                 # capture is that line; collect and morning are what "daily" does first and last, and wiki is for what the PO asks of it by name, as the daily tells them to.
-                # The card gains the line of session with #169, which takes it out of this list.
-                self.assertEqual(set(said), {name for names in started.values() for name in names} | {'capture', 'collect', 'morning', 'session', 'wiki'})
+                self.assertEqual(set(said), {name for names in started.values() for name in names} | {'capture', 'collect', 'morning', 'wiki'})
         daily = text_of(KIT / 'routines' / 'daily' / 'SKILL.md')
         self.assertIn('follow the collect routine', daily)
         self.assertIn('do steps 1 and 2 of the morning routine', daily)

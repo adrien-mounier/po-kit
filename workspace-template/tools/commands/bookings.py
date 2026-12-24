@@ -35,7 +35,8 @@ that stopped halfway, leaves a block without an identifier, and the next run has
 may have moved or renamed it meanwhile: one that has only its title or only its times is asked about, never passed over.
 
 The permission is "writes": true on the calendar's entry in connections.json. The answer is kept in the list too: a no stands
-when the calendar is connected again. A practice workspace books nothing.
+when the calendar is connected again. The tour, a PO's first daily, does not ask: it says that the next daily will.
+A practice workspace books nothing.
 """
 from datetime import datetime, timezone
 import json
@@ -44,6 +45,7 @@ import re
 import sys
 
 from booked import entries, instant, kept, others, read_since, same, shown, times
+from commands.installquestions import tour_under_way
 from register import (TOOLS, Moment, field, format_timestamp, is_practice, json_text, read_json, read_timestamp, say, stop, text_of, workspace_moment,
                       write_json, write_text)
 import views
@@ -516,6 +518,9 @@ def show(r, held, acts=(), lines=()):
                 f'If one can now, ask the PO this one question, then end your turn: {QUESTION}', 'On their yes, run bookings yes. On their no, run bookings no.')
         elif field(calendar, 'writes') is False or held.get('permission', {}).get('answer') == 'no':
             say('The PO does not want their work blocks in their calendar: write nothing there, ask nothing and say nothing of it.')
+        elif tour_under_way(r.workspace):
+            say("This is the PO's first daily: book nothing in their calendar, and ask nothing about it. When one of your tools can create an event there, say in your last answer, "
+                'in their language: "From your next daily, your yes to the plan can also book the day in your calendar, for you alone. I will ask you once."')
         else:
             say(f'Nothing is booked yet. Ask the PO this one question, then end your turn: {QUESTION}',
                 'On their yes, run bookings yes, which says what to book. On their no, run bookings no: they are never asked again. '

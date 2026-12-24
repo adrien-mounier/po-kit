@@ -30,7 +30,7 @@ Then run `installquestions listed` with the name of each tool under the first tw
 
 ## Connect what the PO picks
 
-Tools are read only: connecting one lets you change nothing in it.
+Tools are read only: connecting one lets you change nothing in it. Writing in the calendar takes another yes, to the question `bookings` gives once the PO agreed a day plan.
 
 - **A tool of the five kinds** becomes that source in `connections.json`: `mail`, `tracker`, `chat`, `documents` or `calendar`, in `connector` mode, as "The connections" of `AGENTS.md` says, never with `"writes"`. Follow [automatic source setup](po-kit-source-readiness.md): each of its searches is proven before it is used, and all but the calendar are read only within the watch lists the PO approved. One that was in `on_request_tools` leaves that list.
 - **One tool per kind.** When the PO has two, ask which one the daily review reads; the other is read on request.

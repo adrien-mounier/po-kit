@@ -104,7 +104,7 @@ Done when what they agreed to is read, or left.
 
 1. Run `installquestions`, for the working hours to assume and those kept free: the rest it says is for their next daily. Say them with the plan, as `I assume you work 09:00 to 18:00, and I keep the first and the last hour free.`, so that the PO corrects them in a word.
 2. Propose what is left of today, from now on, as [the day plan](po-kit-day-plan.md) says: the meetings, a break, a buffer, and one to three tasks drawn from what the PO owes or has to decide. What someone else owes is never the PO's task. A meeting of `state/calendar.json` is a block of kind `meeting`, its `calendar_key` that meeting's `start`, then `|`, then its `title`. A meeting the PO told you, with no calendar read, is a block of kind `task`, completion `activity`, success `The meeting was held.`; in an hour kept free, its `protected_time_exception` is what the PO said of it.
-3. Run `dayplan preview` on it and correct what it refuses. Then show it as a table, and ask whether it suits them. On their yes, `dayplan agree ... -DeferMorning`.
+3. Run `dayplan preview` on it and correct what it refuses. Then show it as a table, and ask whether it suits them. On their yes, `dayplan agree ... -DeferMorning`. With a calendar connected, it gives a line for your last answer, that a yes to the plan can book the day: ask nothing about it.
 
 When less than an hour is left to plan, the last hour kept free aside, or the PO wants no plan today, say that their next "daily" will plan the day, and go on.
 
@@ -130,7 +130,7 @@ Done when `state/day-plan.json` is agreed for today, or there is none to agree t
        uv run --no-project --python 3.12 python -c "import pathlib, sys, webbrowser; webbrowser.open(pathlib.Path(sys.argv[1]).as_uri())" "<workspace>/views/morning.html"
 
 5. Give your last answer, in this order:
-   - what they have now, in a few lines: the subjects, the plan, the hours you assumed, and what waits for their next daily;
+   - what they have now, in a few lines: the subjects, the plan, the hours you assumed, the line `dayplan agree` gave on booking the day, and what waits for their next daily;
    - the full path of the day page, `views/morning.html`, which should now be open in their browser, and that the first backup is made, only when a place is set: without one, say nothing of backups;
    - that you remember, in this one sentence: `I remember what you explain to me about how things work: ask me about it at any time.` On the example, this one in its place, its question as the help card has it: `In your own workspace, I remember what you explain to me about how things work. Try it here: ask me "how does a release go out?"`;
    - on the example only: that their next "daily" starts on their own work, and `Shall I delete the example? You can also say "delete the example" any other day.`;

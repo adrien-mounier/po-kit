@@ -1,5 +1,6 @@
 ```
 Commencer la journée   « daily »
+Avancer sur le plan    « on commence »
 Noter quelque chose    dites-le-moi, ou collez vos notes
 Où en est un sujet     « où en est-on sur le portail fournisseurs ? »
 Comment ça marche      « comment se passe une mise en production ? »
