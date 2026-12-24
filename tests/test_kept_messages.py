@@ -21,6 +21,23 @@ SECRET = 'Sunrise' + '-4471'
 FIRST, SECOND, THIRD = (f'commitments/2026/C-2026-00{number}.json' for number in (1, 2, 3))
 
 
+# What only speaks of passwords, and what holds one: when in doubt, it holds one.
+RULES_OF_PASSWORDS = (
+    'The password policy changes in May', 'The password must hold 12 characters and a digit.', 'A password is changed every 90 days, and the PIN after 3 errors.',
+    'Passwords: 12 characters, one digit, one sign.', 'The password rule is 12-character minimum.', 'The password length is 12+ characters.',
+    'Password policy: see ONB-142 and https://intranet.example.com/p4ssword', 'Password reset: takes 2-3 days, by the service desk.',
+    'The minimum password length: 14-16 characters.', 'Password expiry: 90-day cycle, from 2026-05-01.', '**Password expiry:** **90-day** cycle',
+    'Le mot de passe est change tous les 90 jours. Mot de passe : 12 caracteres minimum.', 'The access key is renewed in Q3/2027.', 'Password policy - v2.1 from May.',
+    '| Topic | Password |\n|---|---|\n| Length | 12 characters |\n| Change | every 90 days |',
+    '| Rule | Value |\n|---|---|\n| Password length | 12 |\n| Password change | 90-day |',
+    'The password is reset by the service desk (ext. 4471).', 'Step 2, passwords: SSO/OIDC replaces them in 2027.', 'The PIN is 4 digits long.',
+    'Password manager: 1Password for the squad.', 'Gestionnaire de mots de passe : 1Password.', 'Dur\u00e9e du mot de passe : 90-120 jours.')
+PASSWORDS = (
+    'The password is {}.', 'Password: {} days', 'Mot de passe : {}, 12 caracteres', 'Password length: 14-16 characters, password: {}', 'The password (12-character minimum) is {}.',
+    'Password manager: {}', 'Password manager: 1Password, password: {}', '| Password manager | {} |', '| Topic | Password |\n|---|---|\n| Pilot | {} |\n| Change | every 90 days |')
+WEAK = '1Password', '14-16', '90-day-May', '90-days!', '7719', '7719-day', '12-character.x9'
+
+
 def message(where=MAIL, **fields):
     return {'where': where, 'said_by': 'the security lead', 'said_on': '2026-03-31', 'about': 'access delay', **fields}
 
@@ -299,6 +316,64 @@ class ProtectionTests(KeptMessageCase):
 
         self.assertEqual(text, body(self.workspace / COPY))
 
+    def test_what_only_speaks_of_passwords_is_copied_whole_and_saved_and_a_real_password_among_it_is_neither(self):
+        said, held = '\n\n'.join(RULES_OF_PASSWORDS), [*(text.format(SECRET) for text in PASSWORDS), *(f'Password: {value}' for value in WEAK)]
+        self.received(MAIL, f'{said}\n')
+        other = 'exports/mail/received/other.txt'
+        self.received(other, '\n\n'.join(held))
+        self.apply(collect([], message(why='the rules'), message(other, about='other', why='the rest')))
+
+        self.assertEqual(f'{said}\n', body(self.workspace / COPY))
+        expected = [*(text.format(MARK) for text in PASSWORDS), *[f'Password: {MARK}'] * len(WEAK)]
+        self.assertEqual(expected, body(self.workspace / 'raw/messages/2026-03-31-other.md').split('\n\n'))
+
+        write_file(self.workspace / 'wiki/rules.md', f'# Rules\n\n{said}\n')
+        self.assertIn('Saved:', succeeded(self, self.workspace, 'wiki', 'save', '-Now', NOW).stdout)
+        for number, text in enumerate(held):
+            write_file(self.workspace / f'wiki/held-{number}.md', f'# Held\n\n{text}\n')
+        said = po(self.workspace, 'wiki', 'save', '-Now', NOW).stdout
+        self.assertEqual([], [text for number, text in enumerate(held) if f'wiki/held-{number}.md' not in said])
+
+    def test_a_refusal_names_the_words_before_the_password_and_a_new_raw_source_is_refused_as_a_page_is(self):
+        page, source = self.workspace / 'wiki/portal.md', self.workspace / 'raw/2026-04-01-said.md'
+        old = self.workspace / 'raw/2026-03-01-said.md'
+        write_file(old, f'The password is {SECRET}.\n')
+        git(self.workspace, 'add', '-A', 'raw')
+        git(self.workspace, 'commit', '-qm', 'A raw source of an earlier kit')
+        other = SECRET.replace('4471', '9028')
+        before = git(self.workspace, 'rev-parse', 'HEAD')
+        for file, text, words in ((page, f'# The portal\n\nPIN: {other}. The portal opens with the password : {SECRET}\n', 'opens with the password :'),
+                                  (page, f'# The portal\n\n| User | Password |\n|---|---|\n| pilot | {SECRET} |\n', '| pilot |'),
+                                  (source, f'# What the PO said\n\nTo log in, the password is {SECRET}.\n', 'log in, the password is')):
+            with self.subTest(text=text):
+                write_file(file, text)
+                run = po(self.workspace, 'wiki', 'save', '-Now', NOW)
+                self.assertEqual(1, run.returncode, run.stdout)
+                self.assertIn(f'- {file.relative_to(self.workspace).as_posix()}, after "', run.stdout)
+                self.assertIn(words, run.stdout)
+                self.assertIn(MARK, run.stdout)
+                self.assertNotRegex(run.stdout, f'{SECRET}|{other}|{old.name}')
+                self.assertEqual(before, git(self.workspace, 'rev-parse', 'HEAD'))
+                file.unlink()
+
+        # The mark in its place is enough.
+        write_file(source, f'# What the PO said\n\nTo log in, the password is {MARK}. The door code is B2-north.\n')
+        self.assertIn('Saved:', succeeded(self, self.workspace, 'wiki', 'save', '-Now', NOW).stdout)
+
+    def test_a_password_is_refused_in_the_steering_notes_and_in_the_changes_to_the_tracker(self):
+        state, told = self.workspace / 'state', f'The portal password: {SECRET} changed'
+        change = {'id': '1', 'kind': 'create', 'project': 'ONB', 'after': {'title': 'Log in', 'description': told}, 'reason': 'Asked.',
+                  'source': {'where': 'the PO', 'read_on': '2026-04-01'}, 'state': 'proposed'}
+        write_file(state / 'steering.json', json.dumps({'headline': told}))
+        write_file(state / 'backlog-changes.json', json.dumps({'changes': [change]}))
+        write_file(state / 'backlog-order.json', json.dumps({'order': [{'ticket': 'ONB-160', 'title': 'Log in', 'why': f'{told} [mobile-onboarding].'}]}))
+        for command in (('steering', '2026-04-03'), ('backlog', 'check'), ('backlog', 'show', '1'), ('backlog', 'order')):
+            with self.subTest(command=command):
+                run = po(self.workspace, *command, '-Now', NOW)
+                self.assertEqual(1, run.returncode, run.stdout)
+                self.assertIn('holds a password or an access key', run.stdout)
+                self.assertNotIn(SECRET, run.stdout)
+
     def test_the_agent_says_what_else_to_cut_by_the_words_around_it_and_words_that_are_not_there_are_refused(self):
         self.received(MAIL, 'Open the door with blue horse battery, then call.\nThe badge is new.\n')
         self.apply(collect([line()], message(cut=[{'after': 'Open the door with', 'until': ', then call'}, {'after': 'the badge', 'what': 'a remark'}])))
@@ -366,7 +441,7 @@ class ProtectionTests(KeptMessageCase):
                 run = po(self.workspace, 'wiki', 'save', '-Now', NOW)
 
                 self.assertEqual(1, run.returncode, run.stdout)
-                self.assertRegex(run.stdout, rf'Nothing was saved\..* password or an access key .*wiki/{name}')
+                self.assertRegex(run.stdout, rf'(?s)Nothing was saved\..* password or an access key .*wiki/{name}')
                 self.assertNotRegex(run.stdout, f'{SECRET}|{other}')
                 self.assertEqual(before, git(self.workspace, 'rev-parse', 'HEAD'))
                 write_file(page, held)

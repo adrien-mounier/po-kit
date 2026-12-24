@@ -53,14 +53,23 @@ DEFINITION = {'type': 'object', 'fields': {
 A_SECRET = 'holds a password or an access key, which is kept nowhere: leave it out'
 # What stands between the note and the text.
 RULE = '\n---\n\n'
+# What a rule on passwords says, as "14-16 characters", "90-day" or "every 90 days", where a value would stand. Anything more, and it is a value.
+SPACE, ENDS = r'[ \t\xa0\u202f]', r'(?=[*_]*[.,;:)]?(?:[\s|<]|\Z))'
+A_MEASURE = (rf'\d{{1,3}}(?:{SPACE}?[-–]{SPACE}?\d{{1,3}})?\+?(?:-|{SPACE})(?:characters?|chars?|letters?|digits?|signs?|symbols?|words?|times|errors?|attempts?|minutes?|hours?|days?|weeks?'
+             rf'|months?|years?|caract[eè]res?|lettres?|chiffres?|signes?|symboles?|mots?|fois|erreurs?|essais|heures?|jours?|semaines?|mois|ans?){ENDS}')
+A_RULE = re.compile(rf'(?:(?:every|each|at (?:least|most)|up to|after|min(?:imum)?|max(?:imum)?|tous les|toutes les|au (?:moins|plus)|après) )?{A_MEASURE}'
+                    r'(?: (?:at (?:least|most)|min(?:imum)?|max(?:imum)?|au (?:moins|plus)))?\.?', re.I)
 # The words that announce a password, a code or a key, and what may stand between one and its value: the bold or the tags that end there.
-A_CODE = r'''\b(?:pass[ -]?(?:word|code|phrase)s?|passwd|pwd|pins?|access codes?|mots? de passe|mdp|codes? d['’]acc[èe]s)\b'''
+# "Password manager: 1Password" gives the name of a program.
+THE_PROGRAM = rf'(?:{SPACE}|[|:=*_–—-])*(?:(?:is|est){SPACE}+)?[*_]*1Password{ENDS}'
+A_CODE = (rf'''\b(?!(?<=gestionnaire de )mots de passe{THE_PROGRAM})(?:pass[ -]?(?:word|code|phrase)s?|passwd|pwd|pins?|access codes?|mots? de passe|mdp|codes? d['’]acc[èe]s)\b'''
+          rf'(?! managers?{THE_PROGRAM})')
 A_KEY = (r'''\b(?:(?:api|access|secret|private)[ _-]?keys?|(?:access|api|bearer)[ _-]tokens?|cl[ée]s? (?:d['’]acc[èe]s|api|secr[èe]tes?)|'''
          r'''jetons? d['’]acc[èe]s)\b''')
 MARKUP = r'(?:\*\*|__|[*_]+(?=\s)|</?[a-z][^<>\n]*>)'
 OPENING = r'''["'“«`]?\s?'''
-# The value: it holds a digit or a sign, and is no ticket's key, date nor address. In a table, it ends with its cell.
-VALUE, CELL = (rf'''((?!(?-i:[A-Z]{{2,5}}-\d+\b)|\d{{4}}-\d\d-\d\d|https?:)(?=[^\s{end}]*(?:\d|[!@#$%^&*+=~_]\w))[^\s{end}]{{3,}}[^\s{end}.,;:)"'”»`])'''
+# The value: it holds a digit or a sign, and is no ticket's key, date, address nor measure. In a table, it ends with its cell.
+VALUE, CELL = (rf'''((?!(?-i:[A-Z]{{2,5}}-\d+\b)|\d{{4}}-\d\d-\d\d|https?:|{A_MEASURE})(?=[^\s{end}]*(?:\d|[!@#$%^&*+=~_]\w))[^\s{end}]{{3,}}[^\s{end}.,;:)"'”»`])'''
                for end in ('', '|'))
 SECRETS = [re.compile(pattern, re.I | re.S) for pattern in (
     # "Password: x", "**Password:** x", "The password for the test is x", "will be x".
@@ -222,7 +231,7 @@ class Columns:
             first, last = (place[i],) * 2 if place else (i - more, i)
             if line is not None and len(cells) != len(self.header):
                 first, last = bisect_right(self.starts, cells[i][0] - line) - 1, bisect_left(self.starts, cells[i][1] - line) - 1
-            if NOTHING.fullmatch(words[i]) or wiki.marks().gap.fullmatch(words[i]):
+            if NOTHING.fullmatch(words[i]) or A_RULE.fullmatch(words[i]) or wiki.marks().gap.fullmatch(words[i]):
                 continue
             if self.among(self.sure, first, last) or self.among(self.in_doubt, first, last) and LIKE_A_KEY.match(words[i]):
                 self.cuts.append(cells[i])
@@ -321,8 +330,18 @@ def secrets_in(text):
     """The passwords and the access keys that a text holds. No message of the kit repeats one."""
     html_tables = columns_of_html(text)
     rest = html_tables.without('\0')
-    return {match[1] for pattern in SECRETS for match in pattern.finditer(text)} | {
+    # A mark stands for a value: it announces none, though it says "a password", and what follows it is not the value of the words before.
+    unmarked = wiki.marks().gap.sub('0\0' * 3, text)
+    return {match[1] for pattern in SECRETS for match in pattern.finditer(unmarked) if '\0' not in match[1]} | {
         columns.text[start:end] for columns in (html_tables, columns_of_lines(rest)) for start, end in columns.cuts} - {'\0'}
+
+
+def words_before(text, secret):
+    """The few words that a text holds before a password, for the agent to find it; what stands there of another one is left out."""
+    before = text.partition(secret)[0]
+    for other in sorted(secrets_in(text), key=len, reverse=True):
+        before = before.replace(other, '...')
+    return ' '.join(before.split()[-6:])
 
 
 def holds_secret(value):
