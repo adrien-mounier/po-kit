@@ -1,0 +1,21 @@
+{
+  "notes": {
+    "mode": "folder"
+  },
+  "mail": {
+    "mode": "off"
+  },
+  "tracker": {
+    "mode": "off"
+  },
+  "chat": {
+    "mode": "off"
+  },
+  "documents": {
+    "mode": "connector",
+    "connector": "paper-shelf"
+  },
+  "calendar": {
+    "mode": "off"
+  }
+}

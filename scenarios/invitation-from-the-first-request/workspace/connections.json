@@ -1,0 +1,22 @@
+{
+  "notes": {
+    "mode": "folder"
+  },
+  "mail": {
+    "mode": "off"
+  },
+  "tracker": {
+    "mode": "off"
+  },
+  "chat": {
+    "mode": "off"
+  },
+  "calendar": {
+    "mode": "connector",
+    "connector": "day-grid",
+    "verified": {
+      "result": "ok",
+      "on": "{workday-1}"
+    }
+  }
+}

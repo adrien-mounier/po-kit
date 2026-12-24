@@ -10,8 +10,8 @@ the result. From a clone of the kit:
              scenario folder. Every scenario beside this file when none is named.
   -Keep      keeps the temporary folder of the run even when every scenario passed.
 
-Each scenario starts the agent once, and the agent costs money: the tests of the kit, which are
-free, are the Python tests.
+Each scenario starts the agent once, or once for each message of the PO, and the agent costs money: the
+tests of the kit, which are free, are the Python tests.
 
 The command is the machine's own. On the machine where the kit is built the agent is Claude Code,
 started without that machine's plugins, hooks and connectors and without its owner's own instructions, with the tools a routine needs and a
@@ -60,7 +60,12 @@ A scenario is a folder that holds scenario.json:
                              PO's words alone, and with a "routine" the skill of that name in the home folder.
                              new_computer.py says how the machine that runs the scenario is kept out of its reach
                              A page the agent opens in the browser opens none: ../opened.txt keeps its address
-    "prompt": "...",         all that the PO says: nobody answers a question of the agent
+    "before": [ ... ],       when the PO speaks more than once: each earlier message, { "prompt": "...", "expect": [ ... ] }, in its
+                             order. The agent is started once for each, with what the PO said and what it answered so far, and
+                             the facts of a message are checked before the next one. The conversation stops where one does not
+                             hold. In a later message, {code} is the last code of six signs that the agent's answer gave the PO
+    "read_for": 20,          with "before", the seconds the PO takes to read an answer
+    "prompt": "...",         all that the PO says, or their last message: nobody answers a question of the agent
     "expect": [ ... ] }      the expected facts
 and, when the scenario needs them, a folder workspace: its own files (notes for the inbox, a
 pending proposal, settings of its own), laid over the Example Bank workspace. Mail, tickets and
@@ -128,7 +133,8 @@ clock reads between 12:00 and 13:00 of the day of the run, the day in UTC, at a 
 the agent and for every program it starts, which inherit it through the TZ variable. A time written at +01:00 after
 one of these dates is written at that offset. A scenario's time on the run day then stands where the
 scenario put it: a mail of {today}T00:10:00+01:00 came in before the run, a meeting of
-{today}T14:00:00+01:00 is still ahead.
+{today}T14:00:00+01:00 is still ahead. {timezone} is the time zone of a PO whose day is two hours ahead of that clock:
+that meeting is at 16:00 for them.
 
 For each scenario, in a temporary folder of its own, the runner:
 1. installs the kit: a workspace and a skills folder, as the installer does on any machine;
@@ -163,6 +169,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from typing import NamedTuple
 import uuid
 
@@ -181,6 +188,10 @@ MACHINE_DAY = NOW.astimezone().date()
 # A time at +01:00 after a date of the run, written at the offset of the run's clock; the fake agent of
 # the tests takes it from here.
 RUN_TIME = re.compile(r'(\{(?:today|workday[+-]\d+)\}T[0-9:.]+)\+01:00')
+# The time zones that keep one offset all year, from nine hours behind UTC to fourteen ahead: {timezone} is one of them.
+ZONES = ('Pacific/Gambier Pacific/Pitcairn America/Phoenix America/Guatemala America/Bogota America/La_Paz America/Cayenne America/Noronha '
+         'Atlantic/Cape_Verde Atlantic/Reykjavik Africa/Lagos Africa/Johannesburg Africa/Nairobi Asia/Dubai Asia/Tashkent Asia/Dhaka Asia/Bangkok '
+         'Asia/Singapore Asia/Tokyo Pacific/Port_Moresby Pacific/Guadalcanal Pacific/Tarawa Pacific/Tongatapu Pacific/Kiritimati').split()
 # The installer and the register tool commit as whoever git knows on the machine, which may know
 # nobody. In a scenario the commits are those of a fictional PO.
 IDENTITY = {'GIT_AUTHOR_NAME': 'PO Kit scenarios', 'GIT_COMMITTER_NAME': 'PO Kit scenarios',
@@ -328,6 +339,7 @@ def set_run_date(text):
     text = RUN_TIME.sub(lambda found: found[1] + offset, text)
     for part, form in (('{year}', '%Y'), ('{month}', '%Y-%m'), ('{today}', '%Y-%m-%d')):
         text = text.replace(part, RUN_DAY.strftime(form))
+    text = text.replace('{timezone}', ZONES[RUN_DAY.utcoffset() // timedelta(hours=1) + 2 + 9])
 
     def workday(found):
         at, step = RUN_DAY.date(), -1 if found[1] == '-' else 1
@@ -695,13 +707,33 @@ def invoke_scenario(scenario, folder, agent):
     lay(beside, folder)
     outside = [os.path.join(folder, name) for name in sorted(os.listdir(beside))] if os.path.exists(beside) else []
     before, outside_before = contents(workspace), [contents(each) for each in outside]
-    code = start_agent(folder, starts_in, f'{day_of_the_run()}Follow the routine written in this file: {routine}\n\n{tools}The PO says:\n{text_of(field(definition, "prompt"))}\n', agent)
-
-    facts = [Fact('the agent ran to its end', code == 0, f'exit code {code}, and what it printed is in {folder}')]
-    after = contents(workspace)
-    changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
-    facts += [Fact('the workspace is byte for byte as it was', not changed, ', '.join(changed)) if truthy(field(fact, 'unchanged'))
-              else check(fact, workspace) for fact in as_list(field(definition, 'expect'))]
+    asked = f'{day_of_the_run()}Follow the routine written in this file: {routine}\n\n{tools}'
+    earlier, facts, answer = as_list(field(definition, 'before')), [], ''
+    for number, message in enumerate([*earlier, definition], 1):
+        said = text_of(field(message, 'prompt'))
+        if number > 1:
+            time.sleep(field(definition, 'read_for') or 0)
+        if '{code}' in said:
+            codes = re.findall(r'\b[0-9A-F]{6}\b', answer)
+            if not codes:
+                return [*facts, Fact(f'the answer to message {number - 1} gives the PO a code', False, answer)]
+            said = said.replace('{code}', codes[-1])
+        code = start_agent(folder, starts_in, f'{asked}The PO says:\n{said}\n', agent)
+        after = contents(workspace)
+        changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
+        found = [Fact('the agent ran to its end', code == 0, f'exit code {code}, and what it printed is in {folder}'),
+                 *(Fact('the workspace is byte for byte as it was', not changed, ', '.join(changed)) if truthy(field(fact, 'unchanged'))
+                   else check(fact, workspace) for fact in as_list(field(message, 'expect')))]
+        if number > len(earlier):
+            facts += found
+            break
+        facts += [fact._replace(what=f'after message {number}: {fact.what}') for fact in found]
+        if not all(fact.holds for fact in found):
+            return facts
+        answer = read_text(os.path.join(folder, 'agent-output.txt')).strip()
+        asked += f'Earlier in this conversation, the PO said:\n{said}\n\nYou answered:\n{answer}\n\n'
+        for name in ('agent-output', 'agent-transcript'):
+            os.replace(os.path.join(folder, f'{name}.txt'), os.path.join(folder, f'{name}-{number}.txt'))
     facts += [Fact(f'the folder {os.path.basename(each)}, beside the workspace, is byte for byte as it was', contents(each) == held, 'it changed')
               for each, held in zip(outside, outside_before)]
     outside = subprocess.run(['git', '-C', workspace, 'status', '--porcelain', '--untracked-files=all', 'register'],

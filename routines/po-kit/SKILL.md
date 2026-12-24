@@ -11,7 +11,7 @@ Unless a line below says otherwise, give the PO all that a command prints, line 
 
 ## "help"
 
-Your answer is the help card, and nothing else: the whole of [the English one](../po-kit-help-card-en.md) or [the French one](../po-kit-help-card-fr.md), as `languages.default` in `settings.json` says, copied as it is, in its code block. Without a workspace, take the language the PO writes in.
+Your answer is the help card, and nothing else: the whole of [the English one](../po-kit-help-card-en.md) or [the French one](../po-kit-help-card-fr.md), as `languages.default` in `settings.json` says, copied line by line with its numbers, in its code block. Without a workspace, take the language the PO writes in.
 
 ## "connect my calendar"
 
