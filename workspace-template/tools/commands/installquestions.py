@@ -283,7 +283,9 @@ def run(r):
         if not is_practice() and not tools_still_asked(questions) and questions.get('tools', {}).get('state') != 'declined':
             say('A tool connected to you since is another matter: look at the names of your tools as the reference po-kit-connected-tools.md, beside the '
                 'routines, says, then run installquestions newtools with the name of each useful one: it says which to offer the PO.')
-        if may_offer_older_documents(r):
+        if Readiness(r.workspace, r.now).older_unread():
+            say('The PO picked older documents that are not read yet: run readiness older, which names them, and tell the PO in one line.')
+        elif may_offer_older_documents(r):
             say('Near the end of the review, after that look for a new tool, run readiness older: it gives the one offer left for today, the older documents of a '
                 'subject by their names, or says that there is none.')
         return

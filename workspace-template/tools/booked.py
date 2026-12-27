@@ -1,4 +1,4 @@
-"""What the agent booked in the PO's calendar, state/bookings.json, which only the command bookings writes:
+"""What the agent booked in the PO's calendar, state/bookings.json, which only the command bookings writes, and a restore:
 
     { "permission": { "asked_on": "2026-03-02", "answer": "yes", "on": "2026-03-02" },
       "restored_at": "...",

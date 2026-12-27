@@ -374,7 +374,22 @@ class OlderDocumentsTests(DocumentCase):
         self.found(('The first plan', 'doc-1', '2025-11-03', 'tablet'), subject='branch-tablets', now=NEXT)
         self.assertIn('never offered again', self.run_older('branch-tablets', 'declined', now=NEXT))
         self.assertEqual('card-limits', self.next_one('2026-03-13T10:00:00+01:00'))
+        self.run_older('mobile-onboarding', 'read', 'doc-5', now=NEXT)
         self.assertIn('"pilot"', self.run_older('mobile-onboarding', now=NEXT), 'the PO may ask again')
+
+    def test_those_picked_and_not_read_are_given_again_at_the_next_daily_until_they_are(self):
+        self.found(('Architecture', 'doc-5', '2025-10-01', 'pilot'), ('Letter', 'doc-6', '2025-09-01', 'pilot'), ('Grid', 'doc-7', '2025-09-01', 'pilot'))
+        self.run_older('mobile-onboarding', 'picked', 'doc-5', 'doc-6')
+        said = self.run_older('mobile-onboarding', 'read', 'doc-5')
+        self.assertIn('Letter, doc-6', said)
+        self.assertNotIn('doc-5', said)
+
+        self.assertIn('not read yet', self.daily(NEXT))
+        said = self.run_older(now=NEXT)
+        self.assertIn('Letter, doc-6', said)
+        self.assertNotRegex(said, 'doc-5|Grid')
+        self.assertIn('All those', self.run_older('mobile-onboarding', 'read', 'doc-6', now=NEXT))
+        self.assertNotIn('Letter', self.run_older(now=NEXT))
 
     def test_after_a_no_the_search_starts_again_only_when_the_po_asks_for_these_documents(self):
         self.found(('Architecture', 'doc-5', '2025-10-01', 'pilot'))

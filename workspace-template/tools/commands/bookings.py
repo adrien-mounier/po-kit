@@ -327,7 +327,11 @@ def agreed_ahead(r, held, title, start, end):
     session = {'block': f"session-{re.sub('[-:]', '', start).replace('T', '-')}", 'title': title, 'start': moment(r, start), 'end': moment(r, end),
                'agreed_at': r.now}
     ahead = held.setdefault('ahead', [])
-    if not any(same(session, each) for each in ahead):
+    if again := next((each for each in ahead if same(session, each)), None):
+        if behind(held, again['agreed_at']):
+            again['agreed_at'] = r.now
+            save(r, held)
+    else:
         if any(each['block'] == session['block'] for each in ahead):
             stop('Another session is agreed at this start. Nothing was recorded.')
         ahead.append(session)
@@ -537,8 +541,8 @@ def wanted(r, held):
                   and str(calendar.get('from')) <= booking['start'][:10] <= str(calendar.get('to')) and not any(same(booking, m) for m in meetings_of(calendar))):
                 what = 'open'
         elif not block and not stays and instant(booking['end']) > now:
-            # Out of a plan agreed since the event was last known. No plan today, or one that a restore brought back, says nothing.
-            left_out = plan and booking['start'][:10] == r.today and instant(plan['agreed_at']) >= known
+            # Out of a plan agreed since the event was asked for, or last known. No plan today, or one that a restore brought back, says nothing.
+            left_out = plan and booking['start'][:10] == r.today and instant(plan['agreed_at']) >= instant(booking.get('known_at') or booking['asked_at'])
             if (booking.get('dropped') or booking.get('change') or left_out) and not (plan and behind(held, plan['agreed_at'])):
                 what = {'delete': True}
         needs.append((booking, block, what))
@@ -794,7 +798,15 @@ def show(r, held, acts=(), lines=(), verb=''):
     plan, bookings = plan_of(r), held['bookings']
     blocks, needs, look = agreed(r, held, plan), wanted(r, held), waiting(r, bookings)
     told_today = any(b.get('closed_at', '')[:10] == r.today or b.get('refused') and b['start'][:10] == r.today for b in bookings)
-    if field(calendar, 'writes') is not True and stopped(r, held, needs, acts, plan, verb):
+    allowed, stand = field(calendar, 'writes') is True, standing(r, held)
+    if held.get('restored_at') and (allowed or stand) and not read_after(r, held['restored_at']):
+        say('The workspace was restored, and the calendar may have changed since: write nothing in it. Read the calendar again into the calendar snapshot, '
+            f"then run bookings{' no' if verb == 'no' else ''}.")
+        return
+    if not allowed and stopped(r, held, needs, acts, plan, verb):
+        return
+    if not allowed and stand and plan and behind(held, plan['agreed_at']) and 'answer' not in held.get('permission', {}):
+        differ(r, held, plan, blocks)
         return
     ends, question = of_hours(r, held), question_on_hours(r, held)
     agreed_today = held.get('hours', {}).get('agreed_at', '')[:10] == r.today
@@ -817,13 +829,9 @@ def show(r, held, acts=(), lines=(), verb=''):
         else:
             held['permission'] = {'asked_on': r.today}
             save(r, held)
-            say(f'Nothing is booked yet. Ask the PO this one question, then end your turn: {QUESTION}',
+            say(f'{"What you booked before stands in the calendar." if stand else "Nothing is booked yet."} Ask the PO this one question, then end your turn: {QUESTION}',
                 'On their yes, run bookings yes, which says what to book. On their no, run bookings no: they are never asked again. When you asked it already in this conversation, do not ask again. '
                 'When none of your tools can create an event there, do not ask: tell the PO so, and run bookings cannot.')
-        return
-    if held.get('restored_at') and not read_after(r, held['restored_at']):
-        say('The workspace was restored, and the calendar may have changed since: write nothing in it. Read the calendar again into the calendar snapshot, '
-            'then run bookings.')
         return
     if plan and behind(held, plan['agreed_at']):
         differ(r, held, plan, blocks)
@@ -906,14 +914,21 @@ def show(r, held, acts=(), lines=(), verb=''):
             told and f"Booked in your calendar, for you alone: {', '.join(told)}.", taken_out and f"Taken out of your calendar: {', '.join(taken_out)}.",
             not_out and f"Still in your calendar, with other people in it or repeated, for you to cancel: {', '.join(not_out)}.",
             not_booked and f"Not booked: {', '.join(not_booked)}."])))
+    if old := [block for block, _ in left_out if block in held['ahead'] and behind(held, block['agreed_at'])]:
+        say('Ask the PO whether these sessions, agreed before the workspace was restored, still stand. For each that does, run its line, or else bookings drop and its name:',
+            *(f"  bookings session \"{each['title']}\" {each['start'][:16]} {each['end'][:16]}, or bookings drop {each['block']}" for each in old))
     if question:
         ask_on_hours(r, held, question)
 
 
 def stopped(r, held, needs, acts, plan, verb):
     """What there is to do or to say, once the PO wants nothing written any more, of what was booked before. Gives whether there was."""
-    name = lambda b: f"\"{b['title']}\" {when(r, b.get('moved') and {**b, **b['moved']} or b)}"
-    stand, out = standing(r, held), changes(r, needs, acts)
+    calendar, out = snapshot(r), changes(r, needs, acts)
+    there = lambda b: (not b.get('repeats') and shown(calendar, b, r.today)) or b.get('moved') or b
+    name = lambda b: f"\"{b['title']}\" {when(r, {**b, **{part: local(r, there(b)[part]) for part in ('start', 'end')}})}"
+    # Without those that the calendar, read since, no longer holds.
+    stand = [b for b in standing(r, held) if b.get('repeats') or b.get('moved') or entries(calendar, b) or not read_since(calendar, instant(b.get('known_at') or b['booked_at']), r.today)
+             or not str(calendar.get('from')) <= b['start'][:10] <= str(calendar.get('to'))]
     if out:
         save(r, held)
         say(*out)

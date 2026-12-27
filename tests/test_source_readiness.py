@@ -92,6 +92,14 @@ class SourceReadiness(unittest.TestCase):
         self.assertNotEqual(first["id"], read_on()["id"])
         self.assertEqual("skipped", read_on()["status"])
 
+    def test_a_suggested_keyword_says_that_it_opens_private_documents_and_that_a_narrower_one_is_better(self):
+        s = self.service()
+        s.suggest([{"about": "loan", "field": "keywords", "value": "budget", "reason": "Named in a permitted note",
+                    "source": {"where": "inbox/note.md", "read_on": "2026-01-02"}}])
+        asked = next(q["question"] for q in s.plan()["questions"] if "'budget'" in q["question"])
+        self.assertIn("private ones included", asked)
+        self.assertIn("narrower", asked)
+
     def test_evidence_suggestions_never_apply_and_rejection_sticks(self):
         s = self.service()
         suggestion = {"about": "loan", "field": "people", "value": "lending lead", "reason": "Owns an action in a permitted note",

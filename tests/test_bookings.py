@@ -447,6 +447,9 @@ if 'agree' in words:
 if 'read' in words:
     read()
     follow(kit('bookings'))
+if 'start' in words:
+    read()
+    print(kit('dayplan', 'session'), 'Is that the one?')
 if 'yes' in words:
     follow(kit('bookings', 'yes'))
 if 'hours' in words:
@@ -470,7 +473,7 @@ class ScenarioTests(unittest.TestCase):
         now = datetime.now(timezone.utc).date()
         later = [now + timedelta(days=n) for n in range(1, 5) if (now + timedelta(days=n)).weekday() < 5][1].isoformat()
         for scenario, *words in (('daily-books-the-day', 'agree'), ('daily-calendar-does-not-answer', 'agree'), ('daily-calendar-not-allowed', 'agree'),
-                                 ('daily-replans-the-day', 'agree'), ('daily-follows-the-calendar', 'read'), ('daily-margins-blocked', 'hours'), ('daily-margins-follow', 'hours'),
+                                 ('daily-replans-the-day', 'agree'), ('daily-follows-the-calendar', 'read'), ('session-moved-in-calendar', 'start'), ('daily-margins-blocked', 'hours'), ('daily-margins-follow', 'hours'),
                                  ('daily-calendar-allowed', 'yes', 'ahead', f'{later}T10:00', f'{later}T11:00')):
             with self.subTest(scenario=scenario):
                 run = self.run_agent(scenario, *words)

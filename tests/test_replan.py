@@ -225,6 +225,14 @@ class ThePosOwnChangeTests(ReplanTestCase):
         self.assertNotIn('overlaps', said)
         self.nothing_written()
 
+    def test_lets_start_proposes_the_session_that_the_po_moved_to_this_hour(self):
+        self.day()
+        self.events['mine-1'].update(start=at('15:00'), end=at('16:00'))
+        self.read('14:55')
+        said = po(self.ws, 'dayplan', 'session', '-Now', at('15:05')).stdout
+        self.assertIn(f'Planned for this hour: 15:00-16:00, "{TITLE}"', said)
+        self.assertIn('where you moved it', said)
+
     def test_the_day_page_shows_the_block_where_the_po_put_it(self):
         self.day(events=(MEETING,))
         self.po_moves('mine-1', '18:30', '19:00')
@@ -476,6 +484,13 @@ class ACreationWithoutAnAnswerThenThePosHandTests(ReplanTestCase):
         self.assertIn("Read the PO's calendar again", said)
         self.assertNotIn('Create in the PO', said)
 
+    def test_one_that_a_new_plan_dropped_before_it_was_found_leaves_the_calendar(self):
+        self.unanswered()
+        self.plan(LUNCH, BUFFER, at='09:01')
+        self.read('09:02')
+        self.follow(self.bookings(now=at('09:02')), '09:02')
+        self.assertEqual({}, self.events)
+
     def looked_for(self, clock='09:01', **more):
         self.read(clock, **more)
         return self.bookings(now=at(clock))
@@ -678,6 +693,37 @@ class AfterARestoreTests(ReplanTestCase, RestoreCase):
             said = self.follow(self.bookings(now=at(f'{hour}:02')), f'{hour}:02')
             self.assertEqual(left, self.events)
             (self.assertNotIn if carried_out else self.assertIn)(f'"{ANSWER}" 14:00 to 14:30: in the calendar, not in the plan', said)
+
+
+    def test_after_a_restore_a_no_names_what_the_calendar_holds_now_and_without_an_answer_the_differences_come_before_the_question(self):
+        copy = self.backup(now=at('08:40'))
+        self.replan(LUNCH, moved(BUDGET, '15:00', '16:00'), BUFFER, clock='09:00')
+        self.bookings('no', now=at('09:05'))
+        self.restore(copy, now=at('10:00'))
+        self.assertIn('then run bookings no', self.bookings('no', now=at('10:01')))
+        self.read('10:05')
+        said = self.bookings('no', now=at('10:06'))
+        self.assertIn(f'- "{TITLE}" 15:00 to 16:00', said)
+        self.assertNotIn(ANSWER, said)
+        # As on a new computer: nobody knows what the PO last said.
+        edit_json(self.ws / 'state' / 'bookings.json', lambda held: held.pop('permission'))
+        edit_json(self.ws / 'connections.json', lambda connections: connections['calendar'].pop('writes'))
+        said = self.bookings(now=at('10:07'))
+        self.assertIn(f'"{TITLE}": 10:00 to 11:00 in the plan, 15:00 to 16:00 in the calendar', said)
+        self.assertNotIn('Nothing is booked yet', said)
+
+    def test_a_session_of_a_later_day_that_came_back_unbooked_is_booked_once_the_po_agrees_it_again(self):
+        words = 'session', 'Prepare the weekly', f'{NEXT}T14:00', f'{NEXT}T15:00'
+        self.bookings(*words, now=at('08:35'))
+        edit_json(self.ws / 'state' / 'bookings.json', lambda held: held['bookings'].pop())
+        self.restore(self.backup(now=at('08:40')), now=at('10:00'))
+        self.read('10:05')
+        self.replan(BUDGET, LUNCH, REPLY, BUFFER, clock='10:10')
+        said = self.bookings(now=at('10:15'))
+        self.assertIn('bookings session "Prepare the weekly" 2026-03-04T14:00 2026-03-04T15:00', said)
+        self.assertNotIn('Create in', said)
+        self.follow(self.bookings(*words, now=at('10:16')), '10:16')
+        self.assertIn('Prepare the weekly', [each['title'] for each in self.events.values()])
 
 
 class ThePermissionAfterARestoreTests(ReplanTestCase, RestoreCase):

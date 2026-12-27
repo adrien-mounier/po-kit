@@ -9,6 +9,7 @@
     readiness older <subject>            how to find those of this subject, or the names that wait for the PO's answer
     readiness older <subject> <matches.json>      the names to show the PO, ten at most
     readiness older <subject> picked <id> <id>    their answer, or declined: what to read, and how
+    readiness older <subject> read <id>  this one is read: what is left
     readiness older <subject> again      the PO said none before, and asks for them now
 
 It prints what source_readiness.py prints, and fails when it fails.
@@ -18,11 +19,12 @@ import sys
 
 from commands.installquestions import may_offer_older_documents
 from register import say, stop, text_lines, through_windows_powershell
+from source_readiness import Readiness
 
 
 def run(r):
     action = r.arguments[0] if r.arguments else 'refresh'
-    if r.arguments == ['older'] and not may_offer_older_documents(r):
+    if r.arguments == ['older'] and not Readiness(r.workspace, r.now).older_unread() and not may_offer_older_documents(r):
         say('No older document is to be offered today: say nothing of it to the PO.')
         return
     if action == 'refresh':

@@ -7,9 +7,11 @@ description: Open a work session of the day plan - ask the PO which one, name th
 
 Before this routine, read [workspace resolution](../po-kit-workspace-resolution.md), resolve the declared PO workspace and read its local context.
 
-A **session** is one work block of the day plan the PO agreed. It needs the plan alone, never a calendar.
+A **session** is one work block of the day plan the PO agreed. It needs the plan alone: a calendar is read for one thing, a session the PO moved in it.
 
 ## 1. Ask which one
+
+When the entry of `calendar` in `connections.json` has `"writes": true`, the plan is booked in the PO's calendar, where they may have moved a session: first read it again into the calendar snapshot, as step 2 of [morning](../morning/SKILL.md) says. Otherwise read no calendar.
 
 Run `dayplan session` through the workspace's launcher, with the hour when the PO named one: `dayplan session 11:00`. It says which session fits that hour, or the nearest one with the meeting that stands there, then the others of the day; take its word for it, never count the hours yourself. Then ask, in the PO's language:
 

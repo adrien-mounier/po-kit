@@ -217,7 +217,7 @@ What stays true from the page it replaces is checked too: the counts, the foldin
 
 ## Out of Scope
 
-- Writing to the calendar. The plan never becomes calendar events: the calendar stays read-only.
+- Writing to the calendar. The plan never becomes calendar events: the calendar stays read-only. (Changed since, by #158: with the PO's yes, `bookings` books the work blocks.)
 - Ticking a block on the page, or any way for the page to save something.
 - A dark mode. The page it replaces has one; the PO chose a light example and has not asked to keep it.
 - A phone layout.

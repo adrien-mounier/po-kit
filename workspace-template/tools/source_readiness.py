@@ -225,7 +225,9 @@ class Readiness:
             record = self.subjects.get(suggestion["about"], {})
             if suggestion["status"] != "proposed" or record.get("horizon") not in ("now", "next"):
                 continue
-            effect = " This permits reading this person's exchanged mail and full one-to-one chat conversation within the bounded collection interval." if suggestion["field"] == "people" else ""
+            effect = {"people": " This permits reading this person's exchanged mail and full one-to-one chat conversation within the bounded collection interval.",
+                      "keywords": " This permits reading each mail, chat message and document that holds it, private ones included: for a common word, prefer a narrower one.",
+                      }.get(suggestion["field"], "")
             retained.append({"about": suggestion["about"], "question": f"Follow {suggestion['field']} entry '{suggestion['value']}', seen at {suggestion['source']['where']}?{effect}",
                              "recommended": "Confirm this exact watch-list addition, or reject it.", "added": suggestion["added"],
                              "readiness_id": "source:" + sid})
@@ -311,7 +313,9 @@ class Readiness:
 
     def older(self, subject=None, *given):
         """What to do next about the older documents of a subject, in words for the agent."""
-        left = self.older_left()
+        left, unread = self.older_left(), self.older_unread()
+        if subject is None and unread:
+            return self.older_reading(*next(iter(unread.items())))
         if subject is None:
             return self.older_search(left[0]["id"]) if left else ["No subject is left to offer older documents for: say nothing of it to the PO."]
         if subject not in self.subjects:
@@ -320,7 +324,13 @@ class Readiness:
         names = self.offered().get(subject, [])
         if given[:1] == ("picked",) and given[1:] or given == ("declined",):
             return self.older_answer(subject, names, given[0], given[1:])
-        if len(given) == 1 and given[0] not in ("picked", "again"):
+        if given[:1] == ("read",) and given[1:]:
+            rest = [one for one in unread.get(subject, []) if one["id"] not in given[1:]]
+            self.keep_unread(subject, rest)
+            return self.older_reading(subject, rest) if rest else ["All those the PO picked are read."]
+        if not given and subject in unread:
+            return self.older_reading(subject, unread[subject])
+        if len(given) == 1 and given[0] not in ("picked", "again", "read"):
             if (self.workspace / given[0]).resolve() != (self.workspace / OLDER_MATCHES).resolve():
                 raise ValueError(f"Write what the searches returned in {OLDER_MATCHES} and nowhere else, since the history keeps the other files of state/. Delete {given[0]}.")
             return self.older_names(subject, read(self.workspace / given[0]))
@@ -328,8 +338,18 @@ class Readiness:
             return [f"The PO said no on {self.state['older_documents'][subject]['on']}: these documents stay closed, and nothing is searched. "
                     f"When the PO asks for them now, run readiness older {subject} again."]
         if given and given != ("again",):
-            raise ValueError("readiness older takes a subject, then the file of the matches, or picked and the identifiers picked, or declined.")
+            raise ValueError("readiness older takes a subject, then the file of the matches, or picked and the identifiers picked, or declined, or read and the identifiers read.")
         return self.older_question(subject, names) if names else self.older_search(subject)
+
+    def older_unread(self):
+        """What the PO picked and the agent has not read yet, by subject: a session may stop halfway."""
+        picked = {name.removeprefix("picked:"): names for name, names in self.offered().items() if name.startswith("picked:")}
+        return {subject: names for subject, names in picked.items() if subject in self.subjects}
+
+    def keep_unread(self, subject, names):
+        """In place of the names that waited for the PO's answer on this subject, and of those picked before."""
+        kept = {name: held for name, held in self.offered().items() if name not in (subject, f"picked:{subject}")}
+        write(self.workspace / OLDER_OFFERED, kept | ({f"picked:{subject}": names} if names else {}))
 
     def older_search(self, subject):
         scopes = self.older_scopes(subject)
@@ -393,15 +413,20 @@ class Readiness:
             raise ValueError(f"Nothing was recorded: the PO was not shown documents: {', '.join(wrong)}")
         self.state["older_documents"][subject] = {"state": answer, "on": self.now[:10]}
         self.save()
-        write(self.workspace / OLDER_OFFERED, {name: kept for name, kept in self.offered().items() if name != subject})
+        self.keep_unread(subject, [names[name] for name in picked])
         (self.workspace / OLDER_MATCHES).unlink(missing_ok=True)
         self.sync_questions()
         if not picked:
             return [f"Recorded: these documents stay closed, and this subject is never offered again. When the PO asks for them, any day, run readiness older {subject} again."]
+        return ["Recorded: this subject is never offered again.", *self.older_reading(subject, [names[name] for name in picked])]
+
+    def older_reading(self, subject, names):
+        """How to read those the PO picked."""
         # A line that waits for the PO may need the text of another there.
         free = (name for name in (f"raw/messages/.received/{number}.txt" for number in itertools.count(1)) if not (self.workspace / name).exists())
-        return ["Recorded: this subject is never offered again. Open these, one at a time, each done before the next, and no other:",
-                *(f"- documents: {names[name]['title']}, {name}. Its text: {text}" for name, text in zip(picked, free)),
+        return ["The PO picked these. Open them one at a time, each done before the next, and no other:",
+                *(f"- documents: {one['title']}, {one['id']}. Its text: {text}" for one, text in zip(names, free)),
+                f"Once one is done, run readiness older {subject} read and its identifier: what is left comes back at the next daily.",
                 "Read each to its end. When something in it lasts, keep it: write its whole text in the file named beside it, name it in the `messages` of "
                 'state/proposal.json, with its `why`, as "Documents" of collect/sources.md says, and run apply plain. Then take the copy it names into the wiki.',
                 "- That proposal holds `operations`, empty or the lines that wait there already, and `messages`. Add no `collected_at` and no `scope_reads` for these "
