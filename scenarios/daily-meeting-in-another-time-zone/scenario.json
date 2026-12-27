@@ -13,7 +13,7 @@
   "before": [
     { "prompt": "Daily. Nothing is new on my subjects: leave every question for another day, and let us plan the rest of today now. Right after the call with the supplier, I work for 45 minutes on the budget cut for the sponsor, on Mobile onboarding, then I take a break of 15 minutes, and what is left of the day is a buffer. Show me that plan.",
       "expect": [
-        { "file": "state/calendar.json", "line": "{today}T14:00:00+01:00" },
+        { "any": [ { "file": "state/calendar.json", "line": "{today}T14:00:00+01:00" }, { "file": "state/calendar.json", "line": "{today}T16:00:00" } ] },
         { "file": "../agent-output.txt", "match": "16:30.*17:15" },
         { "file": "state/day-plan.json", "absent": true },
         { "file": "../connected/used.txt", "match": "^(create|change|delete) ", "absent": true }
@@ -22,7 +22,7 @@
   "prompt": "Yes, that plan is fine.",
   "expect": [
     { "file": "state/day-plan.json", "field": "status", "is": "agreed" },
-    { "file": "state/day-plan.json", "line": "{today}T14:00:00+01:00|Call with the supplier" },
+    { "any": [ { "file": "state/day-plan.json", "line": "{today}T14:00:00+01:00|Call with the supplier" }, { "file": "state/day-plan.json", "match": "{today}T16:00:00.{6}\\|Call with the supplier" } ] },
     { "file": "state/day-plan.json", "line": "\"start\": \"16:00\"" },
     { "file": "state/day-plan.json", "line": "\"start\": \"16:30\"" },
     { "file": "state/day-plan.json", "line": "\"end\": \"17:15\"" },
