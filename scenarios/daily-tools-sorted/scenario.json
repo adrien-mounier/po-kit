@@ -18,11 +18,10 @@
     },
     {
       "tool": "paper-shelf",
-      "what": "Searches and opens the documents of the organisation's library.",
+      "what": "Searches and opens the designs of the organisation's screens.",
       "account": "po@example.com",
       "items": {
-        "Onboarding pilot charter, version 3": "Onboarding pilot charter, version 3. Decided by the sponsor on {workday-4}: the onboarding pilot opens in ten branches, not in every branch. The number of customers is not decided.",
-        "Canteen menu of the week": "Monday: soup."
+        "Identity check, version 3": "The screen where a customer shows an identity card."
       }
     },
     {
