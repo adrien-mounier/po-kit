@@ -481,6 +481,15 @@ class ProtectionTests(KeptMessageCase):
                     self.assertNotIn(SECRET, run.stdout + (self.workspace / 'views/morning.html').read_text(encoding='utf-8'))
                     (state / file).unlink()
 
+    def test_a_password_in_a_refused_draft_of_the_tracker_or_of_the_steering_never_reaches_the_history(self):
+        for name in ('backlog-changes', 'backlog-alerts', 'backlog-order', 'steering'):
+            with self.subTest(name=name):
+                file = self.workspace / f'state/{name}.json'
+                write_file(file, json.dumps({'changes': [{'reason': f'The portal password: {SECRET} changed'}]}))
+                self.refused({'operations': [line()]}, f'state/{name}.json holds a password or an access key')
+                self.assertNotIn(SECRET, po(self.workspace, 'apply', '-Now', NOW).stdout)
+                file.unlink()
+
     def test_a_text_that_only_speaks_of_passwords_passes_everywhere(self):
         policy = 'The password policy changes in May'
         write_file(self.workspace / 'state/questions.json', json.dumps({'questions': [{'question': f'{policy}: who tells the branches?', 'recommended': 'The PO.', 'added': '2026-04-01'}]}))

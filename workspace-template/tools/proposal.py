@@ -319,8 +319,9 @@ def pending_proposal(r):
         if not truthy(operations) and not collect.pending_collect() and not messages:
             reasons.append('The proposal holds no operation and settles no collect.')
         reasons += [f'{reason}.' for reason in copies.problems(r, messages, operations)]
-        # apply saves these two files as well, and the day page shows them.
-        reasons += [f'{name} {copies.A_SECRET}.' for name in ('state/questions.json', 'state/morning.json') if holds_secret_in(WORKSPACE / name)]
+        # apply saves these files as well, those that their own command refused included.
+        reasons += [f'state/{name}.json {copies.A_SECRET}.' for name in ('questions', 'morning', 'steering', 'backlog-changes', 'backlog-alerts', 'backlog-order')
+                    if holds_secret_in(WORKSPACE / 'state' / f'{name}.json')]
         if not reasons and collect.pending_collect():
             reasons += [f'{reason}.' for reason in copies.not_named(r, messages, operations)]
 
