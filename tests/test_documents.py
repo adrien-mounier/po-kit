@@ -371,10 +371,10 @@ class OlderDocumentsTests(DocumentCase):
 
         self.assertIn('documents: Architecture, doc-5', said)
         self.assertNotIn('Letter', said + (self.workspace / 'state' / 'source-readiness.json').read_text(encoding='utf-8'))
+        self.run_older('mobile-onboarding', 'read', 'doc-5', now=NEXT)
         self.found(('The first plan', 'doc-1', '2025-11-03', 'tablet'), subject='branch-tablets', now=NEXT)
         self.assertIn('never offered again', self.run_older('branch-tablets', 'declined', now=NEXT))
         self.assertEqual('card-limits', self.next_one('2026-03-13T10:00:00+01:00'))
-        self.run_older('mobile-onboarding', 'read', 'doc-5', now=NEXT)
         self.assertIn('"pilot"', self.run_older('mobile-onboarding', now=NEXT), 'the PO may ask again')
 
     def test_those_picked_and_not_read_are_given_again_at_the_next_daily_until_they_are(self):

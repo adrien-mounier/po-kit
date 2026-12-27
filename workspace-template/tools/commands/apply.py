@@ -323,8 +323,9 @@ def run(r):
         # The commit takes every view: a weekly synthesis stored since the last apply, under
         # views/weekly, is saved and pushed with the rest. The next synthesis starts its period from it.
         git('add', '-A', 'views')
-        # A mail read through a connector is named with its subject between quotes: the message goes to git as it is.
-        git('commit', '-q', '-m', f'{apply_journal.APPLIED}{len(operations) - len(left)} operation(s)', '-m', '\n'.join(applied))
+        # A mail read through a connector is named with its subject between quotes: the message goes to git as it is. A message kept
+        # already changes no file: that proposal is settled all the same.
+        git('commit', '-q', '--allow-empty', '-m', f'{apply_journal.APPLIED}{len(operations) - len(left)} operation(s)', '-m', '\n'.join(applied))
     except BaseException as failed:
         # A refusal says why first; then the run is undone and says so.
         if isinstance(failed, Stop):
