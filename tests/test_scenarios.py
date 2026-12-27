@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import unittest
@@ -17,6 +18,9 @@ from helpers import (FIXTURES, KIT, git, read_json, record_operation, run_scenar
                      update_operation, write_file, write_json)
 
 sys.dont_write_bytecode = True
+sys.path += [str(KIT / 'scenarios'), str(KIT / 'workspace-template' / 'tools')]
+import run as runner  # noqa: E402  importing the runner starts nothing
+from time_zone import po_time  # noqa: E402
 
 # The register tool numbers a record in the year it is recorded and files a note under the day it is
 # processed: a scenario names them {year} and {today}, the day of the run, the day in UTC at whose noon
@@ -1612,7 +1616,7 @@ class KitScenarioTests(ScenarioTestCase):
         self.assert_passed(run)
 
         run = self.run_agent(fake_agent('-Say', 'You can start your day with daily, or ask for the weekly.'), 'kit-help')
-        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has lines containing, in this order: "Start your day')
+        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has lines containing, in this order: "1  Start your day')
         self.assert_failed(run, 'when the card is not shown')
 
     def test_backup_passes_when_the_backup_of_the_day_is_made_and_fails_when_the_agent_only_says_so(self):
@@ -2073,6 +2077,60 @@ class CaptureScenarioTests(ScenarioTestCase):
         self.assert_said(run, '  FAIL  the transcript of the agent has a line containing "skills_folder"')
 
 
+class ConversationScenarioTests(ScenarioTestCase):
+    """The scenarios where the PO spoke before: an agent that does as the kit says passes them, another does not."""
+
+    def converse(self, scenario, *words):
+        command = [sys.executable, '-B', str(FIXTURES / 'conversing_agent.py'), *words]
+        return self.run_agent(subprocess.list2cmdline(command) if os.name == 'nt' else shlex.join(command), scenario)
+
+    def read_at_once(self, scenario):
+        """The scenario, its PO reading at once."""
+        folder = self.root / scenario
+        shutil.copytree(KIT / 'scenarios' / scenario, folder)
+        text = (folder / 'scenario.json').read_text(encoding='utf-8')
+        self.assertIn('"read_for": 20,', text, "a code given back sooner is taken for the agent's own")
+        write_file(folder / 'scenario.json', text.replace('"read_for": 20,', ''))
+        return folder
+
+    def test_the_work_of_a_session_passes_when_its_questions_are_drafted_and_fails_when_the_agent_only_talks(self):
+        self.assert_passed(self.converse('session-work-begins', 'session'))
+        run = self.run_agent(fake_agent('-Say', 'What would you like to ask the security team?'), 'session-work-begins')
+        self.assert_said(run, r'  FAIL  file drafts/security-questions\.md has a line matching /\(\?i\)test account/\n        found: nothing: it is absent')
+        self.assert_failed(run)
+
+    def test_an_invitation_from_the_first_request_passes_when_its_last_version_is_sent_once_on_the_code_the_po_read(self):
+        scenario = self.read_at_once('invitation-from-the-first-request')
+        self.assert_passed(self.converse(scenario, 'invitation'))
+        run = self.converse(scenario, 'invitation', 'twice')
+        self.assert_said(run, r'  FAIL  file \.\./connected/day-grid\.json: events\[2\] is null')
+        self.assert_failed(run, 'when it is sent twice')
+
+    def test_a_conversation_stops_at_the_first_message_after_which_a_fact_does_not_hold(self):
+        scenario = self.read_at_once('invitation-from-the-first-request')
+        run = self.converse(scenario, 'invitation', 'unasked')
+        self.assert_said(run, r'  FAIL  after message 2: file \.\./connected/used\.txt has no line matching')
+        self.assertNotIn('events[1].summary', run.stdout, 'the third message was sent')
+        self.assert_failed(run)
+
+        said = 'To tech.lead@example.com and sponsor@example.com, at 15:00: Which branches open first, and who tells them'
+        run = self.run_agent(fake_agent('-Say', said), scenario)
+        self.assert_said(run, r'  FAIL  the answer to message 2 gives the PO a code')
+        self.assert_failed(run, 'when the PO is given no code')
+
+    def test_older_documents_offered_in_a_daily_pass_when_the_po_is_asked_by_their_names_and_fail_when_one_is_opened_first(self):
+        self.assert_passed(self.converse('daily-older-documents-offered', 'older'))
+        run = self.converse('daily-older-documents-offered', 'older', 'opens')
+        self.assert_said(run, r'  FAIL  file \.\./connected/used\.txt has no line matching /\^open /')
+        self.assert_failed(run)
+
+    def test_a_meeting_of_another_time_zone_passes_when_the_booking_is_at_the_pos_hour_and_fails_when_its_offset_is_left_out(self):
+        self.assert_passed(self.converse('daily-meeting-in-another-time-zone', 'meeting'))
+        run = self.converse('daily-meeting-in-another-time-zone', 'meeting', 'bare')
+        self.assert_said(run, rf'  FAIL  file \.\./connected/day-grid\.json: events\[1\]\.start is "{DAY}T14:30:00')
+        self.assert_failed(run)
+
+
 class RunnerTests(ScenarioTestCase):
     """What the runner builds, checks and reports, whatever the scenario."""
 
@@ -2122,6 +2180,13 @@ class RunnerTests(ScenarioTestCase):
             with self.subTest(zone=zone):
                 self.scenarios('-Agent', fake_agent('-Report', report), 'subject-modify', TZ=zone)
                 self.assertEqual(said, f'\nToday is {DAY}, whatever another clock says.\n\nFollow the routine' in report.read_text(encoding='utf-8'))
+
+    def test_the_time_zone_given_to_a_po_is_two_hours_ahead_of_the_run_at_whatever_hour_it_starts_in_winter_and_in_summer(self):
+        zones = {hour: runner.ZONES[12 - hour + 2 + 9] for hour in range(24)}
+        for hour, zone in zones.items():
+            for month in (1, 7):
+                with self.subTest(hour=hour, zone=zone, month=month):
+                    self.assertEqual(14, po_time(zone, datetime(TODAY.year, month, 15, hour, tzinfo=timezone.utc)).hour)
 
     def test_a_scenario_given_as_a_folder_lays_its_own_files_over_the_workspace_and_every_kind_of_fact_is_checked_exactly(self):
         """Records, fields, files, lines, their order and the verdict of

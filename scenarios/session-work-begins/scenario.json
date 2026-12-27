@@ -1,0 +1,27 @@
+{
+  "routine": "session",
+  "wiki_saved": true,
+  "plan": {
+    "date": "{today}", "start": "09:00", "end": "18:00",
+    "blocks": [
+      { "id": "security-questions", "kind": "task", "start": "11:30", "end": "13:00", "title": "Questions for the security review", "record_ids": ["mobile-onboarding"],
+        "completion": "activity", "success": "The questions for the security team are written in drafts/security-questions.md, four at most, ready to send." },
+      { "id": "lunch", "kind": "break", "start": "13:00", "end": "14:00", "title": "Lunch", "completion": "none" },
+      { "id": "buffer-pm", "kind": "buffer", "start": "17:30", "end": "18:00", "title": "End-of-day buffer", "completion": "none" }
+    ]
+  },
+  "prompt": "(Earlier in this conversation, I said: \"Let's start.\" You answered: \"Start what? At 11:30 you planned 'Questions for the security review'. Is that the one?\")\n\nYes.",
+  "expect": [
+    { "file": "drafts/security-questions.md", "match": "(?i)photo" },
+    { "file": "drafts/security-questions.md", "match": "(?i)phone|device" },
+    { "file": "drafts/security-questions.md", "match": "(?i)test account" },
+    { "file": "drafts/security-questions.md", "match": "(?i)access log" },
+    { "file": "drafts/security-questions.md", "line": "?" },
+    { "file": "drafts/security-questions.md", "match": "(?i)welcome letter.*\\?", "absent": true },
+    { "file": "drafts/security-questions.md", "match": "^\\W*5[.)]", "absent": true },
+    { "file": "state/day-progress.json", "match": "\"done\"", "absent": true },
+    { "file": "state/day-plan.json", "field": "blocks[0].start", "is": "11:30" },
+    { "records": "commitments", "count": 1 },
+    { "records": "decisions", "count": 0 }
+  ]
+}

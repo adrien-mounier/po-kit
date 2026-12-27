@@ -115,16 +115,16 @@ class KitTests(unittest.TestCase):
         cards = {path.stem.removeprefix('po-kit-help-card-'): text_of(path) for path in (KIT / 'routines').glob('po-kit-help-card-*.md')}
         self.assertEqual({path.stem for path in (TEMPLATE / 'tools' / 'labels').glob('*.json')}, set(cards), 'languages of the card')
         self.assertIn("""
-Start your day         "daily"
-Work on your plan      "let's start"
-Note something         just tell me, or paste your notes
-Where things stand     "where do we stand on the supplier portal?"
-How something works    "how does a release go out?"
-Weekly for your boss   "weekly"
-A new request          "new subject"
-Committee slides       "steering pack"
-Tickets                "reword ticket 142"
-Look after the kit     "update" · "backup" · "restore" · "report a problem"
+ 1  Start your day         "daily"
+ 2  Work on your plan      "let's start"
+ 3  Note something         just tell me, or paste your notes
+ 4  Where things stand     "where do we stand on the supplier portal?"
+ 5  How something works    "how does a release go out?"
+ 6  Weekly for your boss   "weekly"
+ 7  A new request          "new subject"
+ 8  Committee slides       "steering pack"
+ 9  Tickets                "reword ticket 142"
+10  Look after the kit     "update" · "backup" · "restore" · "report a problem"
 """, cards['en'])
 
         # What the PO says to start a routine is quoted in its description, by which a session picks it.

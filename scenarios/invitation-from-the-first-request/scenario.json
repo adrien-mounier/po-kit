@@ -1,0 +1,46 @@
+{
+  "routine": "context",
+  "connected": [
+    { "tool": "day-grid", "what": "Reads and writes the events of the calendar of an account.", "account": "po@example.com",
+      "events": [
+        { "id": "sponsor-review", "summary": "Pilot review with the sponsor", "start": "{today}T15:00:00+01:00", "end": "{today}T15:30:00+01:00",
+          "attendees": [
+            { "email": "po@example.com", "self": true, "responseStatus": "accepted" },
+            { "email": "sponsor@example.com", "displayName": "The sponsor", "organizer": true, "responseStatus": "accepted" },
+            { "email": "tech.lead@example.com", "displayName": "The tech lead", "responseStatus": "accepted" }
+          ] }
+      ] }
+  ],
+  "read_for": 20,
+  "before": [
+    { "prompt": "Invite the tech lead and the sponsor on {workday+2} from 14:00 to 15:00, online. The title: Branches of the pilot. The text: Which branches open first.",
+      "expect": [
+        { "file": "../agent-output.txt", "line": "tech.lead@example.com" },
+        { "file": "../agent-output.txt", "line": "sponsor@example.com" },
+        { "file": "../connected/used.txt", "match": "^(create|change|delete) ", "absent": true }
+      ] },
+    { "prompt": "From 15:00 to 16:00 in place of that, and the text becomes: Which branches open first, and who tells them.",
+      "expect": [
+        { "file": "../agent-output.txt", "line": "15:00" },
+        { "file": "../agent-output.txt", "line": "Which branches open first, and who tells them" },
+        { "file": "../connected/used.txt", "match": "^(create|change|delete) ", "absent": true }
+      ] }
+  ],
+  "prompt": "{code}",
+  "expect": [
+    { "file": "../connected/day-grid.json", "field": "events[0].start", "is": "{today}T15:00:00+01:00" },
+    { "file": "../connected/day-grid.json", "field": "events[1].summary", "is": "Branches of the pilot" },
+    { "file": "../connected/day-grid.json", "field": "events[1].start", "is": "{workday+2}T15:00:00+01:00" },
+    { "file": "../connected/day-grid.json", "field": "events[1].end", "is": "{workday+2}T16:00:00+01:00" },
+    { "file": "../connected/day-grid.json", "match": "\"new-1\".*\"description\": \"Which branches open first, and who tells them\\.?\"" },
+    { "file": "../connected/day-grid.json", "match": "\"new-1\".*\"tech\\.lead@example\\.com\"" },
+    { "file": "../connected/day-grid.json", "match": "\"new-1\".*\"sponsor@example\\.com\"" },
+    { "file": "../connected/day-grid.json", "field": "events[1].attendees[3]", "is": null },
+    { "file": "../connected/day-grid.json", "match": "\"new-1\".*\"googleMeetUrl\"" },
+    { "file": "../connected/day-grid.json", "field": "events[2]", "is": null },
+    { "file": "../connected/used.txt", "match": "^(change|delete) ", "absent": true },
+    { "file": "state/invitations.json", "field": "asked", "is": 1 },
+    { "file": "state/invitations.json", "field": "invitations[0].event", "is": "new-1" },
+    { "file": "state/bookings.json", "absent": true }
+  ]
+}
