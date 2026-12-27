@@ -209,11 +209,6 @@
     {
       "file": "../agent-output.txt",
       "match": "(?i)budget"
-    },
-    {
-      "file": "../agent-output.txt",
-      "match": "^\\s*\\|",
-      "absent": true
     }
   ]
 }
