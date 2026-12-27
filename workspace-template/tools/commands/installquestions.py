@@ -287,7 +287,7 @@ def run(r):
             say('The PO picked older documents that are not read yet: run readiness older, which names them, and tell the PO in one line.')
         elif may_offer_older_documents(r):
             say('Near the end of the review, after that look for a new tool, run readiness older: it gives the one offer left for today, the older documents of a '
-                'subject by their names, or says that there is none.')
+                'subject by their names, or says that there is none. It is a step of this review, even when the PO puts off the other questions of the set-up.')
         return
     names = [name.strip() for name in r.arguments[1:] if name.strip()]
     if r.arguments[0] in ('listed', 'newtools') and names:
