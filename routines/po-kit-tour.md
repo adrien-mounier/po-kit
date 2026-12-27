@@ -69,7 +69,7 @@ Done when no line waits, or the PO left them.
 
 ## 3. Today's meetings
 
-- **A calendar is connected**: read today's meetings, today only, into `state/calendar.json`, as step 2 of the [morning routine](morning/SKILL.md) says. Ask nothing.
+- **A calendar is connected**: read today's meetings, today only, from today to tomorrow, as the end of a search is left out, into `state/calendar.json`, as step 2 of the [morning routine](morning/SKILL.md) says. Ask nothing.
 - **None is**: ask `Any meetings today?` What the PO says goes in the day plan, never in `state/calendar.json`.
 
 Done when you know today's meetings, or that there is none.

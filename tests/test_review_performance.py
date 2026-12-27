@@ -73,6 +73,8 @@ class ReviewPreparation(unittest.TestCase):
                          sorted((r['source'], r['field'], r['value'], r['status']) for r in requests))
         self.assertTrue(all(r['query_through'] == NOW and r['metadata_path'].endswith(r['id'] + '-matches.json') for r in requests))
         self.assertEqual({'ready': 1, 'skipped': 1}, receipt['source_tasks'])
+        self.assertTrue(all(r['search_days']['to'] > NOW[:10] for r in requests), 'the end of a search by days is left out: today is before it')
+        self.assertEqual(['tracker'], [r['source'] for r in requests if 'Not proven yet' in r.get('reason', '')])
         self.assertFalse(receipt['external_reads_performed'], 'preparation reads no source itself, the tracker included')
 
     def test_prepare_refuses_an_output_outside_its_folder_and_a_resume_from_another_scope(self):

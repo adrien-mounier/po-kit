@@ -36,7 +36,7 @@ def prepare(helper, origin, selected, at, new, output, budget):
     tasks = []
     mapping = read(helper.workspace / "state/chat-map.json", {}).get("entries", {})
     for item in plan["scopes"]:
-        task = {k: item[k] for k in ("id", "source", "field", "value", "generation", "identity", "query_from")}
+        task = {k: item[k] for k in ("id", "source", "field", "value", "generation", "identity", "query_from", "search_days", "reason") if k in item}
         task.update(query_through=cutoff, status=item["status"], subjects=item["subjects"])
         if stamp(item["query_from"]) > stamp(cutoff):
             task.update(status="skipped", reason="This scope is newer than the resumed preparation cutoff; prepare --new to read it.")

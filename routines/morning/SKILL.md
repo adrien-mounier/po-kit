@@ -38,7 +38,7 @@ Done when the plain facts are recorded under `interpreted`, every other line of 
 Otherwise read the working day before today, today and the next ten working days, Monday to Friday, and write what you read in `state/calendar.json`, the calendar snapshot, in the format `AGENTS.md` gives, replacing the last one. Read as the mode says:
 
 - `folder`: exported files, one per event, under the folder the entry names. Open each of them: an event's file gives its title, its identifier and kind when it has them, its start and end, its attendees, and the PO's answer. Keep the events of the days to read.
-- `connector`: ask the connector the entry names for the PO's events of those days, for reading only. A connector not yet verified is verified as for mail, with one harmless read, and its result written in the entry.
+- `connector`: ask the connector the entry names for the PO's events of those days, for reading only, up to the day after the last one: the end it is given is left out. A connector not yet verified is verified as for mail, with one harmless read, and its result written in the entry.
 
 An event the PO declined is left out; a repeating meeting is an entry for each time it takes place, by the PO's answer to that one. An all-day event that marks the PO's absence is an entry of `absences`, one per day, up to the day before its end, as a calendar gives for its end the day after the last; another all-day event is left out. A calendar that cannot be read leaves no snapshot: tell the PO why, and go on.
 

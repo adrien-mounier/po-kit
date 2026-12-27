@@ -75,6 +75,7 @@ class ReadinessTests(unittest.TestCase):
         architect = scope(plan(self, workspace, '2026-03-12T10:00:00+01:00'), 'the architect')
         self.assertEqual('ready', architect['status'], 'a folder of exports needs no proof')
         self.assertEqual('2026-03-05T09:00:00+01:00', architect['query_from'], 'seven days before the entry was applied, although mail was read up to the 11th')
+        self.assertEqual({'from': '2026-03-04', 'to': '2026-03-13'}, architect['search_days'], 'whole days, today never the last one, which a search leaves out')
         batch = select_scope(self, workspace, architect, [mail('m-back', '2026-03-06T11:00:00+01:00', 'back.txt'),
                                                           mail('m-too-old', '2026-03-04T12:00:00+01:00', 'too old.txt')], '2026-03-12T10:00:00+01:00')
         self.assertEqual('m-back', ids(batch['selected']), 'the mail of the week before, and nothing older')
