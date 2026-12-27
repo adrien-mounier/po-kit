@@ -65,10 +65,12 @@ class BookingsTestCase(unittest.TestCase):
         return done.stdout
 
     def booked(self, *words, **more):
-        """The agent records events that stand in the calendar at the start it was given for each block."""
-        starts = {b['block']: b['start'] for b in self.kept()}
-        triples = [(name, event, starts.get(name, NOW)) for name, event in zip(words[::2], words[1::2])]
-        return self.bookings('booked', *(word for each in triples for word in each), **more)
+        """The agent records events that hold in the calendar what it was given for each block."""
+        asked, handed = {b['block']: b for b in self.kept()}, []
+        for name, event in zip(words[::2], words[1::2]):
+            held = asked.get(name, {'title': '?', 'start': NOW, 'end': f'{DAY}T09:30:00+01:00'})
+            handed += [name, event, held['title'], held['start'], held['end'], 0, 'repeats' if held.get('repeats') else 'once']
+        return self.bookings('booked', *handed, **more)
 
     def kept(self):
         path = self.ws / 'state' / 'bookings.json'
@@ -102,7 +104,11 @@ class OnlyWhatTheAgentBookedTests(BookingsTestCase):
                         self.booked('budget-cut', 'mine-1')
                     self.calendar(*held, read_at='08:40:00+01:00')
                     said = self.bookings(now=f'{DAY}T08:50:00+01:00')
-                    self.assertNotRegex(said, r'po-\d|Dentist')
+                    if already == 'one asked':
+                        # Created without an answer, it may be any of those that fit: the PO alone is asked.
+                        self.assertIn('is it the event I booked', said)
+                    else:
+                        self.assertNotRegex(said, r'po-\d|Dentist')
                     self.assertNotRegex(said, '(?i)delete|move |cancel|change ')
 
     def test_an_event_of_the_po_at_the_title_and_times_of_a_block_is_left_alone_and_the_block_is_not_booked_beside_it(self):
@@ -148,16 +154,28 @@ class BookingTheDayTests(BookingsTestCase):
         self.bookings()
         said = self.bookings()
         self.assertEqual((['budget-cut'], []), self.asked(said))
-        self.assertIn('between 2026-03-03T00:00:00+01:00 and 2026-03-03T23:59:00+01:00', said)
-        self.assertIn('Nothing is left to book', self.booked('budget-cut', 'a1b2'))
+        self.assertIn("Read the PO's calendar again", said)
+        # The agent may give it itself, or read the calendar, where it is found.
+        for how in ('given', 'read'):
+            with self.subTest(how=how):
+                self.workspace(BUDGET, LUNCH, BUFFER)
+                self.bookings()
+                self.bookings()
+                if how == 'read':
+                    self.calendar(event('a1b2', 'Budget cut for the sponsor', '10:00', '11:00'), read_at='08:30:00+01:00')
+                self.assertIn('Nothing is left to book', self.booked('budget-cut', 'a1b2') if how == 'given' else self.bookings())
+                self.assertEqual('a1b2', self.kept()[0]['event'])
 
     def test_one_looked_for_and_not_found_is_created_again_and_only_then(self):
         self.workspace()
         self.bookings()
         self.booked('reply', 'c3d4')
-        self.assertEqual(([], ['budget-cut']), self.asked(self.bookings('absent', 'budget-cut')))
-        self.assertEqual((['budget-cut'], []), self.asked(self.bookings()))
-        self.assertIn('No event is awaited', self.bookings('absent', 'reply', refused=True))
+        # Nothing the agent says replaces the reading.
+        for _ in range(2):
+            self.assertEqual((['budget-cut'], []), self.asked(self.bookings()))
+        self.calendar(read_at='08:31:00+01:00')
+        self.assertEqual(([], ['budget-cut']), self.asked(self.bookings(now=f'{DAY}T08:31:00+01:00')))
+        self.assertEqual((['budget-cut'], []), self.asked(self.bookings(now=f'{DAY}T08:31:00+01:00')))
 
     def test_an_identifier_is_refused_when_it_is_none_or_the_one_of_another_block_and_corrected_when_given_again(self):
         self.workspace()
@@ -278,7 +296,8 @@ class NoMeetingTests(unittest.TestCase):
         self.assertRegex(agreed, r'(?m)^- inputs: "Prepare the two decision inputs", 2026-11-25T13:00:00\+07:00 to 2026-11-25T14:00:00\+07:00')
         self.assertNotRegex(agreed, r'(?m)^- (lunch|buffer-pm|weekly|architecture|chase):')
         free, page = read_json(f.ws / 'state' / 'free-time.json'), self.facts()
-        f.launch('bookings', 'booked', 'inputs', 'a1', '2026-11-25T13:00:00+07:00', 'deck', 'b2', '2026-11-25T08:00:00Z')
+        f.launch('bookings', 'booked', 'inputs', 'a1', 'Prepare the two decision inputs', '2026-11-25T13:00:00+07:00', '2026-11-25T14:00:00+07:00', '0', 'once',
+                 'deck', 'b2', 'Start the steering deck', '2026-11-25T08:00:00Z', '2026-11-25T09:30:00Z', '0', 'once')
         tomorrow = f.launch('bookings', 'session', 'Prepare the weekly', '2026-11-26T09:00', '2026-11-26T12:00').stdout
         self.assertIn('- session-20261126-0900', tomorrow)
         # One whose identifier was never recorded is known by its title and times. One was renamed and moved by the PO.
@@ -304,7 +323,7 @@ class NoMeetingTests(unittest.TestCase):
     def test_a_session_the_agent_booked_is_no_meeting_block_of_a_plan(self):
         f = self.f
         f.agree()
-        f.launch('bookings', 'booked', 'deck', 'b2', '2026-11-25T15:00:00+07:00')
+        f.launch('bookings', 'booked', 'deck', 'b2', 'Start the steering deck', '2026-11-25T15:00:00+07:00', '2026-11-25T16:30:00+07:00', '0', 'once')
         self.snapshot(event('b2', 'Start the steering deck', '15:00', '16:30', '+07:00', '2026-11-25'))
         plan = deepcopy(f.plan)
         deck = next(b for b in plan['blocks'] if b['id'] == 'deck')
@@ -363,11 +382,24 @@ def opened(identifier):
     code, answer = use('../connected/tools.py', 'open', 'day-grid', identifier)
     return None if code else json.loads(answer)
 
+def proof(event):
+    others = [each for each in event.get('attendees', []) if not each.get('self')]
+    return [event['summary'], event['start'], event['end'], str(len(others)), 'repeats' if event.get('repeat') else 'once']
+
+def read():
+    snapshot = json.load(open('state/calendar.json', encoding='utf-8'))
+    now = datetime.now().astimezone()
+    events = json.loads(use('../connected/tools.py', 'search', 'day-grid', '--from', f'{now:%Y-%m-%d}')[1])['events']
+    snapshot.update(read_at=now.isoformat(timespec='seconds'), meetings=[
+        {'id': e.get('recurringEventId', e['id']), 'start': e['start'], 'end': e['end'], 'title': e['summary'],
+         'attendees': [p['email'] for p in e.get('attendees', []) if not p.get('self')], 'status': 'accepted'} for e in events])
+    json.dump(snapshot, open('state/calendar.json', 'w', encoding='utf-8'))
+
 def carry_out(said):
     # The events to open, to move or to delete, one at a time.
     for _ in range(20):
         to_delete, hand_back = said.partition('Delete these events')[2].partition('Then open')[0], []
-        for name, identifier, start, end in re.findall(r'(?m)^- ([\w-]+), event "([^"]+)"(?:: start (\S+), end (\S+))?$', said):
+        for name, identifier, start, end in re.findall(r'(?m)^- ([\w-]+), event "([^"]+)"(?:: start (\S+), end ([^\s,]+))?$', said):
             if start:
                 use('../connected/tools.py', 'change', 'day-grid', identifier, '--start', start, '--end', end)
             elif f'"{identifier}"' in to_delete:
@@ -375,9 +407,9 @@ def carry_out(said):
             hand_back.append((name, identifier))
         if not hand_back:
             return said
-        name, event = hand_back[0][0], opened(hand_back[0][1])
-        others = [each for each in event.get('attendees', []) if not each.get('self')] if event else []
-        said = kit('bookings', *(['found', name, event['summary'], event['start'], event['end'], str(len(others))] if event else ['gone', name]))
+        identifier = hand_back[0][1]
+        event = opened(identifier)
+        said = kit('bookings', *(['found', identifier, *proof(event)] if event else ['gone', identifier]))
     return said
 
 def follow(said):
@@ -392,11 +424,10 @@ def follow(said):
                 each_week = ['--private', '--repeat', 'MO,TU,WE,TH,FR'] if name.endswith('-of-day') else []
                 code, answer = use('../connected/tools.py', 'create', 'day-grid', '--title', title, '--start', start, '--end', end, *each_week)
                 tries = 0 if not code else tries - 1
-            found += [] if code else [name, *(json.loads(answer)[part] for part in ('id', 'start'))]
-        for name, title, start, end in re.findall(line, look) if 'Look before' in look else ():
-            events = json.loads(use('../connected/tools.py', 'search', 'day-grid', '--from', start, '--to', end)[1])['events']
-            found += [name, *next((e['id'], e['start']) for e in events if e['summary'] == title)]
-        if not found and not create:
+            found += [] if code else [name, json.loads(answer)['id'], *proof(opened(json.loads(answer)['id']))]
+        if 'Look before' in look:
+            read()
+        elif not found and not create:
             break
         said = kit('bookings', *(['booked', *found] if found else []))
     print(said)
@@ -406,13 +437,7 @@ if 'agree' in words:
     shown = json.loads(kit('dayplan', 'preview', 'state/day-plan-draft.json'))
     follow(kit('dayplan', 'agree', 'state/day-plan-draft.json', '--candidate', shown['candidate_hash'], '--expected-plan', shown['expected_plan'], '--source', 'the PO, today'))
 if 'read' in words:
-    snapshot = json.load(open('state/calendar.json', encoding='utf-8'))
-    now = datetime.now().astimezone()
-    events = json.loads(use('../connected/tools.py', 'search', 'day-grid', '--from', f'{now:%Y-%m-%d}')[1])['events']
-    snapshot.update(read_at=now.isoformat(timespec='seconds'), meetings=[
-        {'id': e['id'], 'start': e['start'], 'end': e['end'], 'title': e['summary'], 'attendees': [p['email'] for p in e.get('attendees', []) if not p.get('self')],
-         'status': 'accepted'} for e in events])
-    json.dump(snapshot, open('state/calendar.json', 'w', encoding='utf-8'))
+    read()
     follow(kit('bookings'))
 if 'yes' in words:
     follow(kit('bookings', 'yes'))

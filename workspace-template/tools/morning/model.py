@@ -94,7 +94,7 @@ def calendar_snapshot(workspace: Path):
     """The calendar snapshot as the day page reads it: without what the agent booked, and a time the calendar gives in
     another time zone is the PO's own."""
     calendar = read(workspace / "state/calendar.json") or {}
-    calendar["meetings"] = booked.others(calendar.get("meetings") or [], booked.kept(workspace).get("bookings"))
+    calendar["meetings"] = booked.others(calendar.get("meetings") or [], booked.kept(workspace).get("bookings"), calendar.get("read_at"))
     zone = read(workspace / "settings.json", {}).get("timezone") or ""
     for meeting in calendar["meetings"]:
         for part in ("start", "end"):
@@ -296,21 +296,23 @@ def validate_plan(candidate, known, date, calendar=None, settings=None):
 
 def preview(workspace: Path, candidate, at):
     held, today = booked.kept(workspace), timestamp(at).date().isoformat()
-    # The snapshot as it was read: calendar_snapshot leaves out what the agent booked.
-    calendar = read(workspace / "state/calendar.json") or {}
-    events = [(b, event) for b in held.get("bookings", []) if (event := booked.shown(calendar, b, today)) and booked.times(event) != booked.times(b)]
     checked = validate_plan(candidate, records(workspace), today, calendar_snapshot(workspace), read(workspace / "settings.json", {}))
     # A session agreed on an earlier day for this one: the plan is asked to hold it, under its name.
     ahead = [each for each in held.get("ahead", []) if each["start"].startswith(checked["date"]) and
              not any(b["id"] == each["block"] or b["title"] == each["title"] for b in checked["blocks"])]
-    # A session the PO moved in the calendar, which this plan holds at other times.
-    moved = []
-    for booking, event in events:
-        there = [timestamp(event[part]).astimezone(timestamp(at).tzinfo).isoformat(timespec="minutes")[:16] for part in ("start", "end")]
-        block = next((b for b in checked["blocks"] if b["kind"] == "task" and (b["id"] == booking["block"] or b["title"] == booking["title"])), None)
+    existing = read(workspace / PLAN)
+    # A session the PO moved in the calendar since the plan was agreed (bookings.py), which this plan holds at other times.
+    moved, stands = [], timestamp(existing["agreed_at"]) if existing and existing.get("date") == today else None
+    for booking in held.get("bookings", []):
+        put = booking.get("moved")
+        if not put or booking.get("closed") or put["end"][:10] < today or stands and timestamp(put["at"]) < stands:
+            continue
+        there = [put["start"][:16], put["end"][:16]]
+        tasks = [b for b in checked["blocks"] if b["kind"] == "task"]
+        # By its title first: the plan of another day may give its ID to another activity.
+        block = next((b for b in tasks if booked.alike(b["title"], booking["title"])), None) or next((b for b in tasks if b["id"] == booking["block"]), None)
         if block and there != [f'{today}T{block["start"]}', f'{today}T{block["end"]}']:
             moved.append({"block": block["id"], "title": block["title"], "start": there[0], "end": there[1]})
-    existing = read(workspace / PLAN)
     progress = read(workspace / PROGRESS, {"events": []})
     reset = [b["id"] for b in checked["blocks"] if any(
         e["day"] == checked["date"] and e["block_id"] == b["id"] and e["scope_hash"] != scope_hash(b)
@@ -355,7 +357,7 @@ def agree(workspace, candidate, expected_candidate, expected_plan, source, at):
         raise ValueError("The proposed or existing plan changed. Preview it again before agreeing the exact plan.")
     source = text(source, "The PO's dated agreement source")
     current = read(workspace / PLAN)
-    # The same plan is agreed anew when the calendar shows that the PO had moved one of its sessions.
+    # The same plan is agreed anew when the PO had moved one of its sessions in the calendar.
     if current and current.get("revision") == expected_candidate and not given.get("moved_in_the_calendar"):
         return {"saved": True, "unchanged": True, "revision": current["revision"]}
     # The meetings the calendar held for the day when the plan was agreed (#58): one the plan leaves
@@ -365,9 +367,6 @@ def agree(workspace, candidate, expected_candidate, expected_plan, source, at):
     value = {"version": VERSION, **given["candidate"], "status": "agreed", "revision": expected_candidate,
              "agreed_at": at, "source": source,
              "calendar_known": [f'{m["start"]}|{m["title"]}' for m in today if str(m.get("start", "")).startswith(given["candidate"]["date"])]}
-    if given.get("moved_in_the_calendar"):
-        # Agreed at these times with the calendar's in sight: their events go back to the plan's (bookings).
-        value["put_back"] = [each["block"] for each in given["moved_in_the_calendar"]]
     path = f"state/day-plan-history/{value['date']}/{expected_candidate}.json"
     if (workspace / path).exists():
         archived = read(workspace / path)

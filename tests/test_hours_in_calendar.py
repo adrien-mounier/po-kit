@@ -35,13 +35,6 @@ class HoursTestCase(ReplanTestCase):
                 for day in (days_of(max(WEEK['from'], each['start'][:10]), WEEK['to']) if each.pop('repeat', False) else [each['start'][:10]])]
         edit_json(self.ws / 'state' / 'calendar.json', every_day)
 
-    def follow(self, said, clock='08:31', silent=()):
-        said = super().follow(said, clock, silent)
-        for each in self.events.values():
-            if each['title'] in (FIRST, LAST):
-                each['repeat'] = True
-        return said
-
     def give(self, *said, clock='09:30'):
         done = po(self.ws, 'installquestions', 'answered', 'working_hours', *said, '-Now', at(clock))
         self.assertEqual(0, done.returncode, done.stdout)
@@ -97,13 +90,29 @@ class TheOfferTests(HoursTestCase):
         self.assertNotRegex(self.bookings(now=at('09:50')), f'{ASKED}|{CHANGED}')
         self.assertEqual([], self.kept_free())
 
+    def test_a_no_after_a_yes_creates_nothing_more_and_ends_it_for_a_tool_that_makes_no_event_repeat(self):
+        self.day()
+        self.assertIn('run bookings hours no', self.bookings('hours', 'yes', now=at('08:35')))
+        said = self.bookings('hours', 'no', now=at('08:36'))
+        self.assertIn('Create none of these', said)
+        for now in (at('08:37'), f'{NEXT}T08:30:00+01:00'):
+            said = self.bookings(now=now)
+            self.assertNotIn('Kept free', said)
+            self.assertNotIn(ASKED, said)
+        # One that was created stands, and the other is not wanted any more.
+        self.day()
+        self.bookings('hours', 'yes', now=at('08:35'))
+        self.booked('start-of-day', 's1', now=at('08:36'))
+        self.assertEqual(([], []), self.asked(self.bookings('hours', 'no', now=at('08:37'))))
+        self.assertNotIn(LAST, self.bookings(now=at('08:38')))
+
     def test_an_offer_left_without_an_answer_is_not_made_on_another_day(self):
         self.day()
         self.assertIn(ASKED, self.bookings())
         self.plan(BUDGET, LUNCH, BUFFER, day=NEXT)
         now = f'{NEXT}T08:30:00+01:00'
         self.bookings(now=now)
-        said = self.bookings('booked', 'budget-cut', 'mine-9', f'{NEXT}T10:00:00+01:00', now=now)
+        said = self.bookings('booked', 'budget-cut', 'mine-9', BUDGET['title'], f'{NEXT}T10:00:00+01:00', f'{NEXT}T11:00:00+01:00', 0, 'once', now=now)
         self.assertIn('Nothing is left to book', said)
         self.assertNotIn(ASKED, said)
 
@@ -136,22 +145,29 @@ class TheOfferTests(HoursTestCase):
             said = self.bookings(now=now)
             self.assertEqual((['start-of-day', 'end-of-day'], []), self.asked(said))
             self.assertIn('series', said)
-        self.assertIn('one day', self.bookings('booked', 'start-of-day', 's1_20260304T080000Z', at('09:00'), refused=True))
+        for identifier, repeats in (('s1_20260304T080000Z', 'repeats'), ('s1', 'once')):
+            said = self.bookings('booked', 'start-of-day', identifier, FIRST, at('09:00'), at('10:00'), 0, repeats, refused=True)
+            self.assertIn('one day', said)
+            self.assertIn('bookings hours no', said)
         # Given at the start of another of its days, once the clocks changed.
-        self.bookings('booked', 'start-of-day', 's1', '2026-04-01T09:00:00+02:00', now=at('08:41'))
-        said = self.bookings('absent', 'end-of-day', now=at('08:42'))
+        self.bookings('booked', 'start-of-day', 's1', FIRST, '2026-04-01T09:00:00+02:00', '2026-04-01T10:00:00+02:00', 0, 'repeats', now='2026-03-10T08:31:00+01:00')
+        self.events['s1'] = {**event('s1', FIRST, '09:00', '10:00', day=NEXT), 'repeat': True}
+        self.read('08:32', read_at='2026-03-10T08:32:00+01:00')
+        said = self.bookings(now='2026-03-10T08:32:00+01:00')
         self.assertEqual(([], ['end-of-day']), self.asked(said))
         self.assertNotIn('event "', said)
 
     def test_one_the_po_moved_before_it_was_recorded_is_asked_about_and_stays_where_they_put_it(self):
         self.day()
         self.bookings('hours', 'yes')
-        self.assertIn('bookings like', self.bookings(now=at('08:40')))
-        said = self.bookings('like', 'start-of-day', 's1', FIRST, '2026-03-05T07:00:00+01:00', '2026-03-05T08:00:00+01:00', now=at('08:41'))
-        self.assertIn('07:00 to 08:00: is it the event I booked', said)
-        self.assertIn('it stays there', self.bookings('ours', 'start-of-day', now=at('08:42')))
-        self.bookings('absent', 'end-of-day', now=at('08:43'))
-        said = self.bookings('booked', 'end-of-day', 's2', f'{NEXT}T17:00:00+01:00', now=at('08:44'))
+        self.assertIn('that of the series', self.bookings(now=at('08:40')))
+        self.events['s1'] = {**event('s1', FIRST, '07:00', '08:00', day=NEXT), 'repeat': True}
+        self.read('08:41')
+        said = self.bookings(now=at('08:41'))
+        self.assertIn('07:00 to 08:00', said)
+        self.assertIn('is it the event I booked', said)
+        self.assertIn('it stays there', self.bookings('ours', 's1', now=at('08:42')))
+        said = self.booked('end-of-day', 's2', now=at('08:44'))
         self.assertNotIn('event "', said)
         self.assertIn(f'"{FIRST}" 07:00 to 08:00, Monday to Friday', said)
 
@@ -237,12 +253,12 @@ class ThePoChangesThemTests(HoursTestCase):
         now = '2026-04-07T09:00:00+02:00'
         self.assertIn(CHANGED, self.bookings(now=now))
         self.assertIn('- start-of-day, event "', self.bookings('hours', 'yes', now=now))
-        for name, title, start, end, new in (('start-of-day', FIRST, '09:00', '10:00', ('08:00', '09:00')), ('end-of-day', LAST, '17:00', '18:00', ('16:00', '17:00'))):
+        for title, start, end, new in ((FIRST, '09:00', '10:00', ('08:00', '09:00')), (LAST, '17:00', '18:00', ('16:00', '17:00'))):
             # Handed back as its day of today, at the offset of today.
-            said = self.bookings('found', name, title, f'2026-04-07T{start}:00+02:00', f'2026-04-07T{end}:00+02:00', 0, now=now)
+            said = self.bookings('found', self.named(title), title, f'2026-04-07T{start}:00+02:00', f'2026-04-07T{end}:00+02:00', 0, 'repeats', now=now)
             self.assertIn('Move these events', said)
             self.assertIn(f'start {NEXT}T{new[0]}:00+01:00, end {NEXT}T{new[1]}:00+01:00', said)
-            self.bookings('found', name, title, f'2026-04-07T{new[0]}:00+02:00', f'2026-04-07T{new[1]}:00+02:00', 0, now=now)
+            self.bookings('found', self.named(title), title, f'2026-04-07T{new[0]}:00+02:00', f'2026-04-07T{new[1]}:00+02:00', 0, 'repeats', now=now)
         self.assertNotIn('event "', self.bookings(now=now))
 
     def test_a_po_who_keeps_no_hour_any_more_is_offered_to_delete_them(self):
@@ -283,15 +299,15 @@ class TheGuardStandsTests(HoursTestCase):
                                    ('people', {'attendees': ['the tech lead']}, 'only the PO moves it')):
             with self.subTest(event=name):
                 self.day()
-                self.bookings('hours', 'yes', now=at('08:35'))
-                # Recorded after a search: the identifier alone proves nothing.
-                self.bookings(now=at('08:36'))
-                self.events['s1'] = {**event('s1', FIRST, '09:00', '10:00', day=NEXT), 'repeat': True, **change}
-                self.bookings('booked', 'start-of-day', 's1', at('09:00'), now=at('08:37'))
-                self.follow(self.bookings('absent', 'end-of-day', now=at('08:38')), '08:39')
+                self.follow(self.bookings('hours', 'yes', now=at('08:35')), '08:36')
+                its = self.named(FIRST)
+                self.events[its].update(change)
+                if name == 'another':
+                    # In a list of an earlier kit, which recorded an identifier without looking at the event.
+                    edit_json(self.ws / 'state' / 'bookings.json', lambda held: next(b for b in held['bookings'] if b['event'] == its).pop('seen'))
                 self.give('08:00-17:00')
                 self.assertIn(told, self.follow(self.bookings('hours', 'yes', now=at('09:32')), '09:33'))
-                self.assertNotIn(('move', 's1'), self.done)
+                self.assertNotIn(('move', its), self.done)
 
     def test_a_block_of_the_plan_that_the_po_made_repeat_is_still_left_alone(self):
         self.blocked()
@@ -306,7 +322,7 @@ class TheGuardStandsTests(HoursTestCase):
 class HoursAfterARestoreTests(HoursTestCase, RestoreCase):
     def test_two_events_created_after_the_backup_are_not_created_a_second_time(self):
         RestoreCase.setUp(self)
-        self.ws, self.events, self.done, self.number = self.workspace, {}, [], 0
+        self.ws, self.events, self.done, self.told, self.number = self.workspace, {}, [], [], 0
         self.connect(writes=True)
         self.read('08:00')
         self.plan(BUDGET, LUNCH, BUFFER)
