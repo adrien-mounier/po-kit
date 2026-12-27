@@ -41,6 +41,10 @@ import re
 import unicodedata
 
 
+# A title is handed back inside quotes on a command line, where these signs end the title or change it. alike() passes over them.
+UNSAID = 'leave out of the title any quotation mark, dollar sign or backquote it holds'
+
+
 def kept(workspace, name='bookings'):
     path = Path(workspace) / 'state' / f'{name}.json'
     return json.loads(path.read_text(encoding='utf-8-sig')) if path.exists() else {}

@@ -93,6 +93,13 @@ class YesTests(InvitationTestCase):
         self.send(code, now=EVEN_LATER, refused=True)
         self.assertFalse((self.ws / 'state' / 'invitation-draft.json').exists())
 
+    def test_a_title_with_marks_no_command_line_carries_is_handed_back_without_them_and_is_not_called_wrong(self):
+        self.write({**DRAFT, 'title': 'The "pilot" scope for $50k'})
+        said = self.send(self.show()[1])
+        self.assertIn('title: The "pilot" scope for $50k', said)
+        self.assertIn('leave out', said)
+        self.assertIn('the invitation is sent', self.sent(title='The pilot scope for 50k'))
+
     def test_any_change_after_it_was_shown_refuses_the_code_until_it_is_shown_and_approved_again(self):
         for name, change in {'title': {'title': 'Pilot scope, part 2'}, 'time': {'start': '2026-03-05T13:30'}, 'text': {'text': 'Come.'}, 'online': {'online': False},
                              'one more': {'people': [TECH, SPONSOR, {**TECH, 'address': 'x@example.com'}]}, 'one less': {'people': [TECH]},

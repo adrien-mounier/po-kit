@@ -144,6 +144,14 @@ class BookingTheDayTests(BookingsTestCase):
         self.assertEqual(([], []), self.asked(again))
         self.assertEqual([('budget-cut', 'a1b2'), ('reply', 'c3d4')], [(b['block'], b['event']) for b in self.kept()])
 
+    def test_a_title_with_marks_no_command_line_carries_is_handed_back_without_them(self):
+        self.workspace({**BUDGET, 'title': 'Prepare the "pilot scope" review for $50k'})
+        said = self.bookings()
+        self.assertIn('budget-cut: "Prepare the "pilot scope" review for $50k"', said)
+        self.assertIn('leave out', said)
+        self.assertIn('Nothing is left to book', self.bookings(
+            'booked', 'budget-cut', 'a1b2', 'Prepare the pilot scope review for 50k', f'{DAY}T10:00:00+01:00', f'{DAY}T11:00:00+01:00', 0, 'once'))
+
     def test_two_blocks_are_recorded_in_one_command(self):
         self.workspace()
         self.bookings()

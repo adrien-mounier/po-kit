@@ -24,7 +24,7 @@ from functools import partial
 import re
 import unicodedata
 
-from booked import instant, kept
+from booked import UNSAID, alike, instant, kept
 from commands.backlog import clients_in, fingerprint, plain
 from commands.bookings import line, moment, record, save, waiting
 import notes
@@ -38,7 +38,7 @@ DRAFT = 'state/invitation-draft.json'
 TOO_SOON = 20
 # What the agent reads in the event, whatever it asked the calendar to create.
 HAND_BACK = ('invitation sent "<its identifier>" <its start> <its end> "<its title>" <address> <address>, as the calendar gives them back, each time with its offset, '
-             "and the address of each person it invites, the PO's own left out, or nobody")
+             f"and the address of each person it invites, the PO's own left out, or nobody; {UNSAID}")
 ADDRESS = re.compile(r'[^\s@<>,;:"()]+@[^\s@<>,;:"()]+\.[^\s@<>,;:"().]+')
 TEXT, NEEDED = {'type': 'text'}, {'type': 'text', 'required': True}
 DEFINITION = {'type': 'object', 'fields': {
@@ -187,7 +187,7 @@ def differences(r, asked, start, end, title, people):
             *([f"- NOT INVITED, though the PO approved them: {', '.join(less)}."] if less else []),
             *([f"- WRONG HOUR: sent for {at(r, start)}, agreed for {at(r, asked['start'])}, in the PO's time."] if instant(start) != instant(asked['start']) else []),
             *([f"- WRONG END: it ends {at(r, end)}, agreed until {at(r, asked['end'])}, in the PO's time."] if instant(end) != instant(asked['end']) else []),
-            *([f'- WRONG TITLE: "{title}", agreed as "{asked["title"]}".'] if trim(title) != asked['title'] else [])]
+            *([f'- WRONG TITLE: "{title}", agreed as "{asked["title"]}".'] if not alike(title, asked['title']) else [])]
 
 
 def at(r, text):

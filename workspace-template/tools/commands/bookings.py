@@ -54,7 +54,7 @@ import os
 import re
 import sys
 
-from booked import alike, entries, instant, kept, others, read_since, same, shown, times
+from booked import UNSAID, alike, entries, instant, kept, others, read_since, same, shown, times
 import notes
 import records
 from register import (TOOLS, Moment, field, format_timestamp, is_practice, json_text, read_json, read_timestamp, say, stop, text_of, workspace_moment,
@@ -64,7 +64,7 @@ import views
 QUESTION = ('May I write your work blocks in your calendar, each time you agree a plan? They are for you alone: nobody is invited. '
             'Colleagues who may see the details of your calendar will read their titles.')
 HOLDS = '"<its title>" <its start> <its end> <people> <once or repeats>'
-COPIED = ('Copy all of it from the calendar, whatever you expected: the title; the start and the end with their offset, as 2026-03-04T09:30:00+01:00, or their days alone when it '
+COPIED = (f'Copy all of it from the calendar, whatever you expected, but {UNSAID}: the title; the start and the end with their offset, as 2026-03-04T09:30:00+01:00, or their days alone when it '
           'lasts whole days; how many other people are in it, 0 for none; then once, or repeats when it comes back on other days.')
 # The event that blocks each margin of the settings, by the purpose of the margin.
 ENDS = {'arrival': 'start-of-day', 'overflow': 'end-of-day'}
