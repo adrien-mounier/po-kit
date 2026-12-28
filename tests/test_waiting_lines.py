@@ -180,7 +180,7 @@ class WaitingLinesTests(unittest.TestCase):
                     self.assertNotRegex(said, '(?i)Falcone|Marta|Lind|harbour')
                     if 'its end' not in label:
                         self.assertIn('Proposal refused. Nothing was written.', said)
-                        self.assertIn('It leaves out line(s)', said)
+                        self.assertIn('leaves out line(s)', said)  # A machine named as pc4it9x has "It" taken for its name.
                         self.assertIn('"operations"', said)
 
     def test_after_an_apply_that_was_killed_once_it_had_recorded_its_lines_they_are_not_asked_for(self):
