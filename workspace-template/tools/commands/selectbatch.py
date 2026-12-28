@@ -15,6 +15,13 @@ from source_readiness import COLLECTED
 import collect
 import views
 
+# Without it an agent opened the mail, spoke of its promise and recorded none, or asked the PO its question first (#170).
+NEXT = ('Nothing is collected yet. Before you ask the PO anything: open each selected item once; write state/proposal.json as step 5 of the '
+        'collect routine shows, with "collected_at" "{cutoff}", each scope_read below unchanged in "scope_reads", none of these sources in '
+        '"sources_read", one operation for each fact an item establishes (a promise is a commitment, by whoever made it), its "source" '
+        '"where" being the "where" of the item, and the item in "messages"; then run apply plain, or, in validation mode all, leave its lines to the PO. '
+        'When nothing was selected, "operations" is empty.')
+
 
 def run(r):
     given = text_of(r.arguments[0]) if r.arguments else ''
@@ -65,5 +72,7 @@ def run(r):
         results.append({'selected': selection['selected'], 'scope': field(batch, 'scope'), 'source': field(batch, 'source'),
                         'scope_read': selection['scope_read'], 'detail': field(batch, 'detail'),
                         'status': 'partial' if selection['scope_read']['cap_reached'] else 'selected'})
-    print(ps_json({'cutoff': field(manifest, 'cutoff'), 'totals': totals, 'batches': results, 'per_source_cap': cap,
+    # First, as an agent reads the beginning of a long answer alone.
+    print(ps_json({'next': NEXT.replace('{cutoff}', text_of(field(manifest, 'cutoff'))),
+                   'cutoff': field(manifest, 'cutoff'), 'totals': totals, 'batches': results, 'per_source_cap': cap,
                    'collection_settled': False, 'preparation_id': field(review, 'id')}))

@@ -287,11 +287,21 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual('t-1 t-2', ids(result['batches'][0]['selected']), 'the first scope, up to the cap of mail')
         self.assertEqual('deferred', result['batches'][1]['status'], 'the second scope waits: the cap of mail is spent')
         self.assertIs(False, result['collection_settled'], 'nothing settled')
+        self.assertEqual('next', next(iter(result)), 'what comes next is what is read first')
+        for said in ('state/proposal.json', cutoff, 'scope_reads', 'a promise is a commitment', '"where"', 'apply plain'):
+            self.assertIn(said, result['next'], 'what comes next, up to the record')
         self.assertEqual(before, readiness.read_bytes(), 'the scopes, as they were')
 
         run = po(workspace, 'selectbatch', 'state/manifest.json', '-Now', '2026-03-10T11:00:00+01:00')
         self.assertEqual(1, run.returncode, 'a selection at another time than the cutoff of the review')
         self.assertIn('exact preparation cutoff', run.stdout, 'the reason')
+
+        for wrong in (mail('a-1', '2026-03-07T10:00:00+01:00', 'a1.txt'), {'scope': architect['id'], 'where': 'a1.txt'}):
+            write_json(workspace / 'state' / 'architect-matches.json', [wrong])
+            run = po(workspace, 'select', 'mail', 'state/architect-matches.json', architect['id'], '-Now', cutoff)
+            self.assertEqual(1, run.returncode, 'a match that lacks its scope, or its identifier and time')
+            for name in ('id', 'when', 'where', 'scope'):
+                self.assertIn(f'"{name}": ', run.stdout, 'the refusal shows the format')
 
     def test_a_watch_list_follows_single_tickets_and_queues_of_the_tracker(self):
         now = '2026-03-10T10:00:00+01:00'

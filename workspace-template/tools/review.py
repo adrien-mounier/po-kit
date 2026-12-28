@@ -261,7 +261,8 @@ class Review:
                 if c["source"] not in collected:
                     raise ValueError(f"{c['source']} was not collected {'since the previous review' if previous else 'today'}: "
                                      f"run the collect for {c['source']} now, "
-                                     "or record it pending or unavailable with the reason; found and read is not collected.")
+                                     "as the next of selectbatch says: found and read is not collected. "
+                                     "Only when that cannot be done, record it pending or unavailable with the reason.")
                 if stamp(c["through"]) > stamp(collected[c["source"]]):
                     raise ValueError(f"{c['source']} was collected up to {collected[c['source']]}: "
                                      "record its coverage through that cutoff, not beyond it.")

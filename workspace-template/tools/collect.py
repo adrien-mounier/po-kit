@@ -458,6 +458,9 @@ def searched_from(r, cutoff):
     return begun if begun and max(cutoff, moment(r.now) - longest) <= moment(begun) <= moment(r.now) else r.now
 
 
+MATCHES = 'The file is an array: [ { "id": "<item>@<time of this version>", "when": "<that time, with its offset>", "where": "<its path or reference>", "scope": "<scope id>" } ].'
+
+
 def select_scope_batch(r, source, identifier, candidates):
     """The batch of one scope of the source set-up, from the scope's own cutoff, and its receipt."""
     try:
@@ -472,10 +475,10 @@ def select_scope_batch(r, source, identifier, candidates):
 
     def item_of_scope(item):
         if differs(field(item, 'scope'), identifier, True):
-            stop('Every matched metadata item must name this exact scope; search only its watch entry.')
+            stop(f'Every matched metadata item must name this exact scope; search only its watch entry. {MATCHES}')
     selected, capped, reached, boundary, cursor = batch(
         r, candidates, cutoff, lambda i, when: i in seen or (when == cutoff and holds(boundary_ids, i, True)),
-        'Scoped selection needs distinct native version IDs and timestamps with offset.',
+        f'Scoped selection needs distinct native version IDs and timestamps with offset. {MATCHES}',
         field(r.settings, 'per_source_cap'), item_of_scope)
     if cutoff == boundary:
         cursor = piped(field(scope, 'cursor_ids')) + cursor

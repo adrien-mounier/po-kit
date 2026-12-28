@@ -383,7 +383,7 @@ class Workflows(unittest.TestCase):
         for entries, source in (({'mail': ('covered', morning), 'tracker': ('covered', NOW)}, 'tracker'),
                                 ({'mail': ('covered', morning), 'chat': ('partial', yesterday)}, 'chat')):
             with self.assertRaisesRegex(ValueError, f'{source} was not collected today: run the collect for {source} now, '
-                                                    'or record it pending or unavailable with the reason'):
+                                                    'as the next of selectbatch says: .*Only when that cannot be done, record it pending or unavailable with the reason'):
                 record(**entries)
         # Its coverage carries the morning's actual cutoff, never the review's.
         with self.assertRaisesRegex(ValueError, 'mail was collected up to 2026-11-17T07:30.*: record its coverage through that cutoff'):
