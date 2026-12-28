@@ -502,20 +502,24 @@ def learn_values(cleaner, value):
             learn_values(cleaner, item)
 
 
+# What only a line of a proposal, or the message it rests on, holds.
+OF_A_PROPOSAL = re.compile(r'"(?:interpreted|owner|owed_to|decided_by|needed_from|requested_by|said_by|date_of_fact|evidence_level|read_on)"\s*:')
+
+
 def learn_given_back(cleaner, error):
-    """Learns the lines that a refusal gave back whole (waiting.refusal): once dropped, no file holds their names any more."""
+    """Learns the lines that a refusal gave back whole (waiting.refusal): once dropped, no file holds their names any more.
+    Any other JSON is the error's own words, which the report keeps."""
     given_back = 'It leaves out line(s)' in error
     for line in error.splitlines():
-        held = re.search(r'\{.*\}', line)
-        try:
-            learn_values(cleaner, json.loads(held[0]) if held else None)
-        except (ValueError, RecursionError):
-            held = None
         if given_back and line.startswith('- '):
             cleaner.learn(line[2:])
-        elif given_back and not held and '{' in line:  # Cut short: any text of it may be a name.
-            for value in re.findall(r'"([^"]*)', line):
-                cleaner.learn(value)
+        elif OF_A_PROPOSAL.search(line) or given_back and '{' in line:
+            held = re.search(r'\{.*\}', line)
+            try:
+                learn_values(cleaner, json.loads(held[0]))
+            except (TypeError, ValueError, RecursionError):  # Cut short, at its start or its end: any text of it may be a name.
+                for value in line.split('"'):
+                    cleaner.learn(value)
 
 
 # --- What this machine runs -----------------------------------------------------------------------

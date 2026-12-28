@@ -11,16 +11,17 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
 
 from helpers import KIT, KIT_ROOT
 
 RENDERER = KIT / 'workspace-template' / 'tools' / 'weekly' / 'email_visual.py'
 EXAMPLE = KIT_ROOT / 'tests' / 'fixtures' / 'weekly' / 'email-slide-input.json'
-PACKAGES = {'pymupdf': 'pymupdf', 'pptx': 'python-pptx', 'reportlab': 'reportlab'}
+PACKAGES = {'pypdfium2': 'pypdfium2', 'pptx': 'python-pptx', 'reportlab': 'reportlab'}
 HAS_PACKAGES = all(importlib.util.find_spec(module) for module in PACKAGES)
 # The start the weekly routine gives it.
-WITH_PACKAGES = ['uv', 'run', '--no-project', '--python', '3.12', '--with', 'reportlab', '--with', 'python-pptx', '--with', 'pymupdf', 'python']
+WITH_PACKAGES = ['uv', 'run', '--no-project', '--python', '3.12', '--with', 'reportlab', '--with', 'python-pptx', '--with', 'pypdfium2', 'python']
 
 
 def render(output, start=(sys.executable,)):
@@ -33,6 +34,15 @@ class EmailVisual(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory(prefix='po-kit-slide-')
         self.addCleanup(temporary.cleanup)
         self.output = Path(temporary.name)
+
+    def chunks(self, png):
+        """The compressed picture of a PNG, piece by piece."""
+        at = 8
+        while at < len(png):
+            size = int.from_bytes(png[at:at + 4], 'big')
+            if png[at + 4:at + 8] == b'IDAT':
+                yield png[at + 8:at + 8 + size]
+            at += size + 12
 
     @unittest.skipIf(HAS_PACKAGES, 'the packages of the visual are installed here')
     def test_without_its_packages_it_names_them_and_fails(self):
@@ -52,6 +62,7 @@ class EmailVisual(unittest.TestCase):
         self.assertEqual(png[:8], b'\x89PNG\r\n\x1a\n')
         width, height = int.from_bytes(png[16:20], 'big'), int.from_bytes(png[20:24], 'big')
         self.assertEqual((width, height), (1800, 1013))
+        self.assertGreater(len(set(zlib.decompress(b''.join(self.chunks(png))))), 20, 'the image is drawn, not blank')
         self.assertTrue((self.output / 'slide.pptx').is_file())
         pdf = (self.output / 'slide.pdf').read_bytes()
         # Arial and Arial bold, embedded from where the system keeps them.

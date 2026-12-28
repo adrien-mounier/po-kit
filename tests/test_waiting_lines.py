@@ -161,6 +161,7 @@ class WaitingLinesTests(unittest.TestCase):
         title = line['fields']['title']
         refusal = self.refused(collect(TOMORROW), title, f'{title} (due_date)')
         for label, text in (('whole', refusal), ('its first lines', '\n'.join(refusal.splitlines()[:2])), ('cut in a line', refusal[:refusal.index('Lindqvist') + 4]),
+                            ('its end alone, cut in a line', refusal[refusal.index('Falcone', refusal.index('\n{')):]),
                             ('a long one', 'x\n' * 9000 + refusal)):
             for dropped in (False, True):
                 with self.subTest(label, dropped=dropped):

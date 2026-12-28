@@ -2,7 +2,7 @@
 
 A kit that turns a coding agent into the assistant of any Product Owner or Product Manager, the PO below, whatever their organisation. The agent reads the PO's notes, mail, tracker, chat, documents and calendar, keeps one register of the PO's subjects, holds the PO's daily review, and writes the PO's day page, weekly synthesis and presentation, and steering pack. It recommends; the PO decides. It sends nothing and changes nothing in a source without the PO.
 
-**In preparation.** The kit is not released yet: the plan to release it is #45. Mail, calendar and documents are proven on fictional tools that answer as Google's do, not yet on a real account (#171).
+**In preparation.** The kit is not released yet: the plan to release it is #45. Mail, calendar and documents are proven on fictional tools that answer as Google's do, and were tried once on a real Google account (#171). The kit is free to use, change and share, at work too, under the [MIT licence](LICENSE).
 
 Every example in this repository is fictional. Words are defined in `GLOSSARY.md`.
 

@@ -368,6 +368,12 @@ def moment(r, local):
 
 # --- The start and the end of the day -------------------------------------------------------------
 
+def the_calendar(r):
+    """The PO's calendar, by the name connections.json gives when the account holds several."""
+    name = ' '.join(text_of(field(field(r.connections, 'calendar'), 'calendar')).split())
+    return f'calendar "{name}"' if name else 'calendar'
+
+
 def margins(r):
     """The hours the settings keep free of planned work now, by the name of the event that blocks them."""
     return {ENDS[period['purpose']]: [period['from'], period['to']] for period in field(r.settings, 'protected_hours') or [] if period.get('purpose') in ENDS}
@@ -825,7 +831,8 @@ def show(r, held, acts=(), lines=(), verb=''):
                 'Once they speak of it, run bookings yes or bookings no.')
         elif tour_under_way(r.workspace):
             say("This is the PO's first daily: book nothing in their calendar, and ask nothing about it. When one of your tools can create an event there, say in your last answer, "
-                'in their language: "From your next daily, your yes to the plan can also book the day in your calendar, for you alone. I will ask you once."')
+                'in their language: "From your next daily, your yes to the plan can also book the day in your calendar, for you alone. I will ask you once."',
+                'A PO who asks for it today, by themselves, has said yes: run bookings yes.')
         else:
             held['permission'] = {'asked_on': r.today}
             save(r, held)
@@ -871,7 +878,7 @@ def show(r, held, acts=(), lines=(), verb=''):
     if look:
         last = max(max(b['start'][:10] for b in look), r.today)
         out += ['Look before you create these: they may be in the calendar already.', *map(line, look),
-                "Read the PO's calendar again into the calendar snapshot, state/calendar.json, with the time of this reading: its usual days, up to "
+                f"Read the PO's {the_calendar(r)} again into the calendar snapshot, state/calendar.json, with the time of this reading: its usual days, up to "
                 f'{last} at least, every page, every event with its identifier{", that of the series for one that repeats" if any(b.get("repeats") for b in look) else ""}. '
                 'Then run bookings, which looks for them there and says what comes next.']
     if create:
@@ -884,10 +891,10 @@ def show(r, held, acts=(), lines=(), verb=''):
         once, repeating = ([block for block in create if bool(block.get('repeats')) is each] for each in (False, True))
         zone = text_of(field(r.settings, 'timezone')).strip()
         if once:
-            out += ["Create in the PO's calendar, through your calendar connection, with exactly these titles and times, their offset included, once each, for the PO alone "
+            out += [f"Create in the PO's {the_calendar(r)}, through your calendar connection, with exactly these titles and times, their offset included, once each, for the PO alone "
                 '(no attendee, no online meeting):', *map(line, once)]
         if repeating:
-            out += ["Create in the PO's calendar, once each, with exactly these titles and times, events that repeat every week from Monday to Friday, with no last day, private "
+            out += [f"Create in the PO's {the_calendar(r)}, once each, with exactly these titles and times, events that repeat every week from Monday to Friday, with no last day, private "
                 f"and shown as busy, for the PO alone (no attendee, no online meeting). The times are those of the first day, in the time zone {zone or 'of the PO'}, "
                 'so that the hour stays the same when the clocks change:', *map(line, repeating), f'The identifier to record is that of the series. {SERIES} When your tool cannot make an event '
                 'repeat, create none of these, tell the PO so, and run bookings hours no.']

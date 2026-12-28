@@ -71,6 +71,14 @@ class YesTests(InvitationTestCase):
         self.assertIn('cannot be taken back', said)
         self.assertNotIn('Create this one event', said)
 
+    def test_the_calendar_the_connection_names_is_the_one_written_in_and_none_is_named_without_it(self):
+        self.assertIn('in their calendar, through', self.send(self.show()[1]))
+        self.calendar('connector', calendar='Work')
+        self.assertIn('Read the events of the PO\'s calendar "Work" between', self.run_it(now=LATER))
+        self.run_it('absent', now=LATER)
+        self.write(DRAFT)
+        self.assertIn('in their calendar "Work", through', self.send(self.show()[1]))
+
     def test_it_is_shown_in_the_language_of_the_po_with_the_offset_of_its_own_day(self):
         self.settings(languages={'default': 'fr', 'sponsor': 'fr'})
         self.write({**DRAFT, 'start': '2026-04-02T14:00', 'end': '2026-04-02T15:00', 'online': False, 'text': ''})

@@ -157,6 +157,20 @@ class KeptHoursTests(unittest.TestCase):
         self.give('09:00-09:30', '10:30-18:00')
         self.assertEqual(['09:00-09:30', '17:00-18:00'], self.margins())
 
+    def test_a_plan_needs_a_buffer_and_a_break_only_when_the_working_day_is_longer_than_six_hours(self):
+        plan = self.workspace / 'state' / 'plan.working.json'
+        work = {'id': 'work', 'kind': 'task', 'start': '14:00', 'end': '15:00', 'title': 'Prepare the pilot', 'success': 'It is ready.'}
+        spare, pause = ({'id': kind, 'kind': kind, 'start': start, 'end': end, 'title': kind} for kind, start, end in (('buffer', '15:00', '15:15'), ('break', '15:15', '15:30')))
+        for hours, blocks, refused in ((['13:00-18:00'], [work, spare], ''), (['12:00-18:00'], [work, spare], ''), (['13:00-18:00'], [work], 'buffer'),
+                                       (['11:30-18:00'], [work, spare], 'break'), (['09:00-12:00', '13:30-18:00'], [work, spare], 'break'),
+                                       (['09:00-12:00', '13:30-18:00'], [work, spare, pause], '')):
+            with self.subTest(hours=hours, blocks=[block['id'] for block in blocks]):
+                self.give(*hours)
+                write_json(plan, {'date': DAY, 'start': '09:00', 'end': '18:00', 'blocks': blocks})
+                run = po(self.workspace, 'dayplan', 'preview', plan, '-Now', NOW)
+                self.assertEqual(bool(refused), run.returncode != 0, run.stdout)
+                self.assertIn(f'of kind {refused}' if refused else 'candidate_hash', run.stdout)
+
     def test_hours_that_cannot_be_read_are_refused_and_nothing_is_recorded(self):
         files = [self.workspace / 'settings.json', self.workspace / 'state' / 'install-questions.json']
         before = [file.read_bytes() for file in files]

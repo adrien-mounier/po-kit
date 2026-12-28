@@ -10,7 +10,7 @@ Read `settings.json.day_display` for the visible day and `protected_hours` for i
 
 Keep the PO's personal day separate from team delivery capacity. The renderer can show eligible calendar meetings without an agreed plan; missing or stale calendar evidence is visible, and no previous day's tasks or meetings are carried forward automatically.
 
-Prepare an agent-owned working JSON file with `date`, `start` and `end` from `day_display` and ordered `blocks`. Each block has a stable `id`, `kind` (`task`, `meeting`, `break`, `buffer`), `start`, `end`, `title`, optional `why`/`detail` and existing `record_ids`. Tasks specify `completion` and `success`, the exact condition for that block to be complete. Reserve lunch and explicit buffers; leave genuinely unallocated time visible rather than inventing tasks.
+Prepare an agent-owned working JSON file with `date`, `start` and `end` from `day_display` and ordered `blocks`. Each block has a stable `id`, `kind` (`task`, `meeting`, `break`, `buffer`), `start`, `end`, `title`, optional `why`/`detail` and existing `record_ids`. Tasks specify `completion` and `success`, the exact condition for that block to be complete. Reserve lunch and explicit buffers: every plan holds a buffer, and a break when the working day is longer than six hours; leave genuinely unallocated time visible rather than inventing tasks.
 
 - `completion: activity`: a chase, drafting session or other bounded activity. Its progress is captured separately; completing it never fulfils a linked commitment.
 - `completion: records`: the block fulfils every listed complete commitment owned by the PO. A bundle remains partly done until all are done in the committed register. Dropped, superseded or missing records require review; they do not become Done.

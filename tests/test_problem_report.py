@@ -96,6 +96,13 @@ class ProblemReportTests(unittest.TestCase):
                 self.assertNotRegex(line[1].replace('[name]', '').removeprefix('the '), '[a-z]')
         self.assertHoldsNone(text, 'Ingrid')
 
+    def test_an_error_that_is_no_refusal_keeps_its_own_words(self):
+        workspace = new_workspace(self)
+        for error in ('{"error": {"code": 429, "message": "Rate limit exceeded", "status": "RESOURCE_EXHAUSTED"}}', 'HTTP 403: {"title": "Forbidden", "detail": "Insufficient permission"}',
+                      'Traceback: bad value {"mode": "connector"} in connections.json'):
+            with self.subTest(error):
+                self.assertIn(error, report(self, workspace, error)[1])
+
     def test_the_wiki_and_its_raw_sources_leave_neither_their_names_nor_their_text(self):
         workspace = new_workspace(self)
         write_file(workspace / 'wiki' / 'supplier-access.md', '# Supplier access\n\nDate: 2026-04-01\n\nThe buyer asks for the badge, never the supplier.\n'

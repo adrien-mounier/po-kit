@@ -87,6 +87,14 @@ class BookingsTestCase(unittest.TestCase):
 class OnlyWhatTheAgentBookedTests(BookingsTestCase):
     """The rule that matters most: whatever stands in the calendar, nothing is printed on an event that is not in the list."""
 
+    def test_the_calendar_the_connection_names_is_the_one_written_in_and_none_is_named_without_it(self):
+        self.workspace()
+        self.assertIn("Create in the PO's calendar, through", self.bookings())
+        self.connect(writes=True, calendar='Work,\nshared')
+        (self.ws / 'state' / 'bookings.json').unlink()
+        self.assertIn('Create in the PO\'s calendar "Work, shared", through', self.bookings())
+        self.assertIn('Read the PO\'s calendar "Work, shared" again', self.bookings())
+
     def test_whatever_the_calendar_holds_no_event_of_the_po_is_ever_named(self):
         self.workspace()
         his = [event('po-1', 'Budget cut for the sponsor', '10:00', '11:00'), event('po-2', 'Budget cut for the sponsor', '09:00', '10:00', 'Z'),

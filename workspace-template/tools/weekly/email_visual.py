@@ -1,7 +1,7 @@
 """Render a curated weekly email visual as exactly one slide, page and PNG.
 
 The only part of the kit that needs packages beyond the standard library. Run it with them:
-    uv run --no-project --python 3.12 --with reportlab --with python-pptx --with pymupdf python email_visual.py <input.json> <output-prefix>
+    uv run --no-project --python 3.12 --with reportlab --with python-pptx --with pypdfium2 python email_visual.py <input.json> <output-prefix>
 """
 import argparse
 import importlib.util
@@ -12,13 +12,13 @@ import json
 import math
 
 # The module each package gives, and the package's name to install it by.
-MISSING = [package for module, package in (('pymupdf', 'pymupdf'), ('pptx', 'python-pptx'), ('reportlab', 'reportlab'))
+MISSING = [package for module, package in (('pypdfium2', 'pypdfium2'), ('pptx', 'python-pptx'), ('reportlab', 'reportlab'))
            if importlib.util.find_spec(module) is None]
 if MISSING:
     sys.exit('The one-slide visual needs these packages, missing here: ' + ', '.join(MISSING) +
-             '. Run it with uv run --no-project --python 3.12 --with reportlab --with python-pptx --with pymupdf python email_visual.py <input.json> <output-prefix>.')
+             '. Run it with uv run --no-project --python 3.12 --with reportlab --with python-pptx --with pypdfium2 python email_visual.py <input.json> <output-prefix>.')
 
-import pymupdf
+import pypdfium2
 from pptx import Presentation
 from pptx.util import Pt
 from pptx.dml.color import RGBColor
@@ -107,15 +107,17 @@ def render(data, prefix):
     c.showPage()
     c.save()
     prs.save(pptx)
-    with pymupdf.open(pdf) as document:
+    with pypdfium2.PdfDocument(pdf) as document:
         if len(document) != 1:
             raise ValueError('Expected exactly one PDF page.')
         page = document[0]
-        for word in page.get_text('words'):
-            if not (0 <= word[0] <= word[2] <= WIDTH and 0 <= word[1] <= word[3] <= HEIGHT):
+        letters = page.get_textpage()
+        for index in range(letters.count_chars()):
+            left, low, right, high = letters.get_charbox(index)
+            if not (0 <= left <= right <= WIDTH and 0 <= low <= high <= HEIGHT):
                 raise ValueError('Text outside page bounds.')
-        page.get_pixmap(matrix=pymupdf.Matrix(1.5, 1.5)).save(png)
-        pdf_text = page.get_text()
+        page.render(scale=1.5).to_pil().save(png)
+        pdf_text = letters.get_text_range()
     saved = Presentation(pptx)
     if len(saved.slides) != 1:
         raise ValueError('Expected exactly one PowerPoint slide.')

@@ -26,7 +26,7 @@ import unicodedata
 
 from booked import UNSAID, alike, instant, kept
 from commands.backlog import clients_in, fingerprint, plain
-from commands.bookings import line, moment, record, save, waiting
+from commands.bookings import line, moment, record, save, the_calendar, waiting
 import notes
 import records
 from register import (Moment, field, format_timestamp, is_practice, piped, ps_format, read_json, say, stop, text_of, trim, truthy, upper_text,
@@ -91,7 +91,7 @@ def run(r):
     elif verb not in ('', 'show', 'send') or len(words) > (verb == 'send'):
         stop('invitation takes nothing, show, send <code>, sent <identifier> <start> <end> <title> <addresses> or absent. Nothing was done.')
     elif awaited:
-        (stop if verb else say)(*look_for(awaited))
+        (stop if verb else say)(*look_for(r, awaited))
     elif verb == 'show':
         show(r, held)
     elif verb == 'send':
@@ -111,7 +111,7 @@ def show(r, held):
     if held.get('restored_at') and about not in held.setdefault('looked', []):
         held['looked'].append(about)
         ask(r, held, draft, held['restored_at'])
-        stop(*look_for(held['invitations'][-1:]))
+        stop(*look_for(r, held['invitations'][-1:]))
     stands = approved(held, text)
     # Shown again as it was, it keeps the time the PO first had it: an agent that has their code may look once more before it sends.
     already = (held.get('shown') or {}).get('fingerprint') == stands
@@ -143,7 +143,7 @@ def send(r, held, code):
     asked = ask(r, held, draft, r.now)
     say('This is the code of the invitation as it stands, and a program can check no more: go on only if the PO gave it in their last message. '
         'If you typed it yourself, create nothing and run invitation absent.',
-        'Create this one event in their calendar, through your calendar connection, once: it leaves at once and cannot be taken back.',
+        f'Create this one event in their {the_calendar(r)}, through your calendar connection, once: it leaves at once and cannot be taken back.',
         f"- title: {asked['title']}", f"- start: {asked['start']}", f"- end: {asked['end']}", f"- invite: {' '.join(asked['people'])}",
         f"- online meeting: {'yes' if draft['online'] else 'no'}", *(['- text, word for word:', said_in(draft)] if said_in(draft) else ['- text: none']), '',
         f"Give the times with their offset, {asked['start'][-6:]}, as they are written here, or with the time zone it belongs to: without it, the calendar may take another hour.",
@@ -161,10 +161,10 @@ def ask(r, held, draft, asked_at):
     return held['invitations'][-1]
 
 
-def look_for(awaited):
+def look_for(r, awaited):
     first, last = instant(awaited[0]['start']) - timedelta(days=1), instant(awaited[0]['end']) + timedelta(days=1)
-    return ("This invitation may have been sent already: never create it again. Read the events of the PO's calendar "
-            f"between {first.isoformat()} and {last.isoformat()}, every page, and look for:", *map(line, awaited),
+    return ("This invitation may have been sent already: never create it again. Read the events of the PO's "
+            f"{the_calendar(r)} between {first.isoformat()} and {last.isoformat()}, every page, and look for:", *map(line, awaited),
             f'An event of this title that invites other people is there, even at another hour: run {HAND_BACK}. None is: run invitation absent. '
             'Two are: record the first, touch neither, and tell the PO.')
 

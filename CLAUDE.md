@@ -19,7 +19,7 @@ The kit is built and tested here with Claude Code. It runs on the owner's work m
 ## Python only
 
 - The kit is Python, standard library only, started through `uv` with Python 3.12: `uv run --no-project --python 3.12 python <file>`. Its tests use the standard library's runner: `uv run --no-project --python 3.12 python -m unittest discover -s tests`. A program of the kit starts another with the Python it runs on.
-- One exception, set by spec #46 part 3: the weekly's one-slide visual, `workspace-template/tools/weekly/email_visual.py`, uses packages beyond the standard library (reportlab, python-pptx, pymupdf), which `uv run --no-project --python 3.12 --with <package>` brings at run time.
+- One exception, set by spec #46 part 3: the weekly's one-slide visual, `workspace-template/tools/weekly/email_visual.py`, uses packages beyond the standard library (reportlab, python-pptx, pypdfium2: none under a licence that companies refuse, as the AGPL), which `uv run --no-project --python 3.12 --with <package>` brings at run time.
 - The kit needs `uv`: the installer stops without it and never installs it. The PO's agent does, after their yes, as the install page says.
 - Every file the kit writes is UTF-8 without a byte order mark.
 - A reference file the routines share lies beside them in `routines/`, named `po-kit-<name>.md`; the installer copies every such file into the skills folder.

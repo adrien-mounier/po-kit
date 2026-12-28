@@ -34,6 +34,7 @@ Tools are read only: connecting one lets you change nothing in it. Writing in th
 
 - **A tool of the five kinds** becomes that source in `connections.json`: `mail`, `tracker`, `chat`, `documents` or `calendar`, in `connector` mode, as "The connections" of `AGENTS.md` says, never with `"writes"`. Follow [automatic source setup](po-kit-source-readiness.md): each of its searches is proven before it is used, and all but the calendar are read only within the watch lists the PO approved. One that was in `on_request_tools` leaves that list.
 - **One tool per kind.** When the PO has two, ask which one the daily review reads; the other is read on request.
+- **One calendar.** When the tool holds several, ask which one holds their meetings, by their names, and keep the name in the entry, as "The connections" says: it is the only one you read and, once they allow it, write in.
 - **Any other tool, one you did not recommend included,** is an on-request tool. Add it to the list `on_request_tools` of `connections.json`, never among the sources: `{ "tool": "<its name, as you know it>", "what": "<what it holds>" }`.
 
 Record the PO's word at once: `installquestions answered tools`, or `declined` when they want none.

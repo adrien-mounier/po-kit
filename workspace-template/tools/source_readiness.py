@@ -361,7 +361,7 @@ class Readiness:
         return [f"The older documents of {self.subjects[subject]['title']}, by their names: open none. Search the documents for each of these keywords, with no date, "
                 "up to 50 names for each:",
                 *(f'- "{scope["value"]}", scope {sid}' for sid, scope in scopes.items()),
-                f"Write all that these searches return, and nothing else, in {OLDER_MATCHES}, as a list, each with the scope that found it, twice when two did:",
+                f"Write all that these searches return, but what the connection marks as deleted or in the bin, and nothing else, in {OLDER_MATCHES}, as a list, each with the scope that found it, twice when two did:",
                 f"  {json.dumps(example)}",
                 f"Then run readiness older {subject} {OLDER_MATCHES}: it says which names to show the PO, if any."]
 
