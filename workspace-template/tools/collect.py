@@ -476,6 +476,8 @@ def select_scope_batch(r, source, identifier, candidates):
     def item_of_scope(item):
         if differs(field(item, 'scope'), identifier, True):
             stop(f'Every matched metadata item must name this exact scope; search only its watch entry. {MATCHES}')
+        if not truthy(field(item, 'where')):
+            stop(f'A match says where it is, for its record to name it. {MATCHES}')
     selected, capped, reached, boundary, cursor = batch(
         r, candidates, cutoff, lambda i, when: i in seen or (when == cutoff and holds(boundary_ids, i, True)),
         f'Scoped selection needs distinct native version IDs and timestamps with offset. {MATCHES}',

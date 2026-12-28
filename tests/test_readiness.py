@@ -290,16 +290,34 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual('next', next(iter(result)), 'what comes next is what is read first')
         for said in ('state/proposal.json', cutoff, 'scope_reads', 'a promise is a commitment', '"where"', 'apply plain'):
             self.assertIn(said, result['next'], 'what comes next, up to the record')
+        self.assertNotIn('wait for the PO', result['next'], 'no line waits')
+
+        # A line that waits for the PO is lost when the next proposal is written without it: next names it, whatever was selected.
+        write_json(workspace / 'state' / 'proposal.json', {'operations': [{'op': 'create'}, {'op': 'create'}]})
+        waiting = json.loads(succeeded(self, workspace, 'selectbatch', 'state/manifest.json', '-Now', cutoff).stdout)['next']
+        self.assertIn('holds 2 line(s) that wait for the PO: keep every one', waiting)
+        for file in ('tech-matches.json', 'architect-matches.json'):
+            write_json(workspace / 'state' / file, [])
+        nothing = json.loads(succeeded(self, workspace, 'selectbatch', 'state/manifest.json', '-Now', cutoff).stdout)['next']
+        self.assertIn('holds 2 line(s) that wait for the PO: keep every one', nothing)
+        self.assertIn('no operation of your own', nothing)
+        self.assertNotIn('open each', nothing, 'nothing to open')
+        (workspace / 'state' / 'proposal.json').unlink()
+        edit_json(workspace / 'settings.json', lambda settings: settings.update(validation_mode='all'))
+        nothing = json.loads(succeeded(self, workspace, 'selectbatch', 'state/manifest.json', '-Now', cutoff).stdout)['next']
+        self.assertNotIn('apply plain', nothing, 'under all, every line waits')
+        self.assertIn('run apply at once when it holds none', nothing)
         self.assertEqual(before, readiness.read_bytes(), 'the scopes, as they were')
 
         run = po(workspace, 'selectbatch', 'state/manifest.json', '-Now', '2026-03-10T11:00:00+01:00')
         self.assertEqual(1, run.returncode, 'a selection at another time than the cutoff of the review')
         self.assertIn('exact preparation cutoff', run.stdout, 'the reason')
 
-        for wrong in (mail('a-1', '2026-03-07T10:00:00+01:00', 'a1.txt'), {'scope': architect['id'], 'where': 'a1.txt'}):
+        for wrong in (mail('a-1', '2026-03-07T10:00:00+01:00', 'a1.txt'), {'scope': architect['id'], 'where': 'a1.txt'},
+                      {'id': 'a-1', 'when': '2026-03-07T10:00:00+01:00', 'scope': architect['id']}):
             write_json(workspace / 'state' / 'architect-matches.json', [wrong])
             run = po(workspace, 'select', 'mail', 'state/architect-matches.json', architect['id'], '-Now', cutoff)
-            self.assertEqual(1, run.returncode, 'a match that lacks its scope, or its identifier and time')
+            self.assertEqual(1, run.returncode, 'a match that lacks its scope, its identifier and time, or where it is')
             for name in ('id', 'when', 'where', 'scope'):
                 self.assertIn(f'"{name}": ', run.stdout, 'the refusal shows the format')
 
