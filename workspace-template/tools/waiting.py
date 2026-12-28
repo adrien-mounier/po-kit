@@ -8,7 +8,6 @@ guessed: a line whose title changed is another line until the agent says so, as 
 - read: what the collects not settled yet have read, for a message whose line waits not to be opened again.
 It is in no history and no backup, as the proposal is in no commit. Standard library only.
 """
-import json
 import re
 import unicodedata
 from pathlib import Path
@@ -18,6 +17,7 @@ import records
 import views
 from copies import led_to, place, sources_of
 from machine import remove
+from notes import texts
 from register import WORKSPACE, compare, each, field, matches, ps_json, read_json, text_of, trim, truthy, write_json
 
 PROPOSAL = WORKSPACE / 'state' / 'proposal.json'
@@ -130,10 +130,24 @@ def keep_as_pending():
     keep([line for line in each(field(pending(), 'operations')) if isinstance(line, dict)])
 
 
-def forget(wordings):
-    """Keeps no word that the PO takes back and that the proposal, corrected by the agent, no longer says."""
-    if FILE.exists() and any(word.casefold() in json.dumps(kept()[0], ensure_ascii=False).casefold() for word in wordings):
-        keep_as_pending()
+def says(tells):
+    """Whether a line kept, or a message it rests on, says what tells looks for."""
+    return tells('\n'.join(texts(kept()[0])))
+
+
+def forget(tells):
+    """Takes out each line that says what the PO takes back, whatever became of the proposal. Its place stays, empty, for "line N"
+    to name the same lines, and what updates its record to go with it."""
+    if not FILE.exists():
+        return
+    lines, read = kept()
+    for entry in lines:
+        if tells('\n'.join(texts(entry['operation']))):
+            entry.update(operation={}, messages=[])
+        entry['messages'] = [message for message in each(field(entry, 'messages')) if not tells('\n'.join(texts(message)))]
+    write_json(FILE, {'lines': lines, 'read': read})
+    if not forgotten([line for line in each(field(pending(), 'operations')) if isinstance(line, dict)])[0]:
+        keep_as_pending()  # As the agent corrected them.
 
 
 def read_already(source, scope, item):
@@ -171,6 +185,9 @@ def forgotten(operations):
     missing, told, gone = [], [], set()
     for at, entry in enumerate(lines):
         if at in found or recorded(before[at]):
+            continue
+        if not before[at]:  # The PO had it forgotten.
+            gone.add(at + 1)
             continue
         name = name_of(before[at], before)
         why = next((one for one in said if one[1] and words(one[0]) == words(name)), None)

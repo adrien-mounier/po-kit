@@ -192,28 +192,55 @@ class WaitingLinesTests(unittest.TestCase):
         commit_all(self.workspace, 'As another way recorded it')
         self.accepted(collect(TOMORROW, self.lines[0]))
 
-    def test_what_the_po_has_forgotten_is_kept_nowhere(self):
-        self.left_waiting('all')
-        kept = self.workspace / '.git' / 'po-kit-waiting.json'
-        self.assertIn('usability lab', kept.read_text(encoding='utf-8'))
-        set_proposal(self.workspace, collect(TODAY, self.lines[0]))
-        write_file(self.workspace / 'raw' / '2026-03-10-lab.md', 'The usability lab costs too much.\n')
-        write_json(self.workspace / 'state' / 'forget.json', {'words': ['usability lab'], 'remove': [{'file': 'raw/2026-03-10-lab.md', 'whole': True}]})
-        shown = succeeded(self, self.workspace, 'wiki', 'forget', '-Now', TOMORROW).stdout
-        code = next(line.split()[-1] for line in shown.splitlines() if line.startswith('  wiki forget '))
-        succeeded(self, self.workspace, 'wiki', 'forget', code, '-Now', TOMORROW)
-        self.assertNotIn('usability lab', kept.read_text(encoding='utf-8') if kept.exists() else '', 'the words of a line that waited')
-        self.refused(collect(TOMORROW), 'Send the test plan')
+    def forget(self, words, note=None, corrected=None):
+        """What the PO takes back, with the raw note that says it, once shown, agreed to and corrected by hand in the proposal."""
+        if note:
+            write_file(self.workspace / 'raw' / '2026-03-10-note.md', note)
+        write_json(self.workspace / 'state' / 'forget.json', {'words': [words], 'remove': [{'file': 'raw/2026-03-10-note.md', 'whole': True}] if note else []})
+        shown = succeeded(self, self.workspace, 'wiki', 'forget', '-Now', TODAY).stdout
+        if corrected:
+            set_proposal(self.workspace, corrected)
+        succeeded(self, self.workspace, 'wiki', 'forget', next(line.split()[-1] for line in shown.splitlines() if line.startswith('  wiki forget ')), '-Now', TODAY)
 
-        # So are those of a line already taken out of the proposal, which nothing else says; the other lines still wait.
-        set_proposal(self.workspace, collect(TODAY, self.lines[0], promise('Rent the Falcone hall')))
-        succeeded(self, self.workspace, 'preview', '-Now', TODAY)
-        set_proposal(self.workspace, collect(TODAY, self.lines[0]))
-        write_json(self.workspace / 'state' / 'forget.json', {'words': ['falcone hall'], 'remove': []})
-        po(self.workspace, 'wiki', 'forget', '-Now', TOMORROW)
-        self.assertNotIn('Falcone', kept.read_text(encoding='utf-8'))
-        self.refused(collect(TOMORROW), 'Send the test plan')
-        self.accepted(collect(TOMORROW, self.lines[0]))
+    def test_what_the_po_has_forgotten_is_kept_nowhere_and_never_asked_for_again(self):
+        raw = {'where': 'raw/2026-03-10-note.md', 'read_on': '2026-03-10'}
+        for label, words, line, note in (
+                ('written alike', 'usability lab', promise('Book the usability lab'), 'The usability lab costs too much.'),
+                ('only its source goes', 'usability lab', promise('Book the room of the tests', source=raw), 'The usability lab costs too much. The room is to book.'),
+                ('another apostrophe', "l'enveloppe", promise('Demander l\u2019enveloppe'), "Il faut demander l'enveloppe."),
+                ('a no-break space', '40 000 euros', promise('Sign for 40\u00a0000 euros'), 'The lot costs 40 000 euros.')):
+            for mode in ('all', 'interpreted'):
+                with self.subTest(label, mode=mode):
+                    self.setUp()
+                    self.lines = [self.lines[0], line]
+                    self.left_waiting(mode)
+                    kept = self.workspace / '.git' / 'po-kit-waiting.json'
+                    title = line['fields']['title']
+                    self.assertIn(title, kept.read_text(encoding='utf-8'))
+                    self.forget(words, note, corrected=collect(TODAY, self.lines[0]))
+                    self.assertNotIn(title, kept.read_text(encoding='utf-8'))
+                    self.refused(collect(TOMORROW), 'Send the test plan')
+                    self.accepted(collect(TOMORROW, self.lines[0]))
+
+    def test_a_forget_takes_out_its_line_alone_whatever_became_of_the_proposal(self):
+        for label in ('deleted', 'forgetful', 'corrected before'):
+            with self.subTest(label):
+                self.setUp()
+                self.left_waiting('all')
+                updates = [{**update_operation(line, due_date='2026-04-01'), 'interpreted': True} for line in ('line 1', 'line 2')]
+                self.accepted(collect(TODAY, self.lines[1], self.lines[0], *updates), TODAY)
+                if label == 'deleted':
+                    (self.workspace / 'state' / 'proposal.json').unlink()
+                else:
+                    set_proposal(self.workspace, collect(TOMORROW, *(self.lines[:1] if label == 'corrected before' else [])))
+                kept = self.workspace / '.git' / 'po-kit-waiting.json'
+                before = kept.read_bytes()
+                write_json(self.workspace / 'state' / 'forget.json', {'words': ['usability lab'], 'remove': []})
+                self.assertIn('lines that wait', succeeded(self, self.workspace, 'wiki', 'forget', '-Now', TODAY).stdout)
+                self.assertEqual(before, kept.read_bytes(), 'nothing goes before the yes of the PO')
+                self.forget('usability lab')
+                self.assertNotIn('usability lab', kept.read_text(encoding='utf-8'))
+                self.refused(collect(THIRD_DAY), 'Send the test plan', 'Send the test plan (due_date)')
 
     def test_a_list_cut_short_when_the_computer_went_off_stops_nothing_and_is_made_again(self):
         self.left_waiting('all')

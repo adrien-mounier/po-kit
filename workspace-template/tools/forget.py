@@ -178,6 +178,7 @@ class Search:
             else:
                 self.others.append(WORKING if name.startswith(WORKING) else name)
         self.others = list(dict.fromkeys(self.others))
+        self.waits = waiting.says(self.tells)
         self.records, self.histories = [], []
         for record in every_record():
             # The page of a decision, and the copy of a message that a source names, say nothing of what is in them.
@@ -262,7 +263,6 @@ def forget(r, given=None):
     if changed := rewritten():
         stop('Nothing was removed.', *(f'- {line}' for line in changed), *how_to_put_back(), 'Then run wiki forget again.')
     words, entries = request()
-    waiting.forget(words)
     exported = exported_test(r.connections)
     sources = [name for folder in ('raw', 'inbox') for name in files_of(folder) if not exported(name)]
     goes = what_goes(entries, sources)
@@ -277,6 +277,7 @@ def forget(r, given=None):
     if found.by_hand:
         stop('Nothing was removed yet: these still say it, or name a file that goes. Correct each by hand, then run the same command again.',
              *(f'- {place}' for place in found.by_hand))
+    waiting.forget(found.tells)
     take_out(r, goes)
     whole = sum(spans is None for spans in goes.values())
     say(f'Removed for good: {whole} file(s) whole, and passages of {len(goes) - whole}. A search finds it no more in raw/, inbox/ and wiki/.')
@@ -298,6 +299,8 @@ def show(words, goes, found, code, projects):
             say(*(f'    {line}' for line in lines[:SHOWN]), *([f'    ... and {len(lines) - SHOWN} more lines: open it.'] if len(lines) > SHOWN else []))
     if found.by_hand:
         say("To correct by hand after the PO's yes, and not before:", *(f'- {place}' for place in found.by_hand))
+    if found.waits:
+        say('The list the kit keeps of the lines that wait for the PO says it too: such a line goes from it with the rest.')
     if unknown := [word for word, known in zip(words, found.known) if not known]:
         say(f'Written so nowhere: {"; ".join(unknown)}')
     if projects:
