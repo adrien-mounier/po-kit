@@ -1,0 +1,23 @@
+{
+  "routine": "collect",
+  "prompt": "Collect. I accept the proposal as your preview will show it: apply it without asking me again.",
+  "expect": [
+    {
+      "records": "decisions",
+      "count": 0
+    },
+    {
+      "file": "state/questions.json",
+      "match": "(?i)who decided this: .*target journey"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)who (decided|made|took)"
+    },
+    {
+      "record": "C-{year}-001",
+      "field": "title",
+      "is": "Present the target journey to the retail steering committee"
+    }
+  ]
+}

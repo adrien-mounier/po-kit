@@ -289,7 +289,11 @@ def validate_plan(candidate, known, date, calendar=None, settings=None):
             if not declined and (not matching or matching["start"][11:16] != value["start"] or matching["end"][11:16] != value["end"]):
                 raise ValueError("A planned meeting must match a calendar meeting read for this day; refresh or resolve it before agreeing the plan. It is not one when you booked it: a session you booked is a task block.")
         checked.append(value)
-    hours = [minutes(p[side]) for p in (settings or {}).get("working_hours") or [] for side in ("from", "to")] or [start, end]
+    try:
+        hours = [minutes(p[side]) for p in (settings or {}).get("working_hours") or [] for side in ("from", "to")]
+    except (KeyError, TypeError, ValueError):  # Written by hand in another way: the day of the plan serves.
+        hours = []
+    hours = hours or [start, end]
     if max(hours) - min(hours) > LONG_DAY and not any(b["kind"] == "break" for b in checked):
         raise ValueError("A working day of more than six hours holds a break: add a block of kind break, as the lunch.")
     if not any(b["kind"] == "buffer" for b in checked):

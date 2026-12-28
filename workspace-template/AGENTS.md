@@ -272,7 +272,7 @@ The entry of `mail` also says whether its connector can create mail drafts: `{ "
 
 The entry of `tracker` says whether its connector may apply the changes the PO approved: `{ "mode": "connector", "connector": "<name>", "writes": true }`, set by the PO alone. Without `"writes": true`, an approved change is given to the PO to paste. For `calendar`, `bookings` sets it, from the PO's answer to its question.
 
-The entry of `calendar` names the one calendar you read and write in when the account holds several: `{ "mode": "connector", "connector": "<name>", "calendar": "<the calendar's name>" }`. Without that name, it is the account's own main calendar. You read and write in no other, whatever the account shows.
+The entry of `calendar` names the one calendar you read and write in when the account holds several: `{ "mode": "connector", "connector": "<name>", "calendar": "<the calendar's name>" }`. Without that name, it is the account's own main calendar. You read and write in no other, whatever the account shows, but for an event you booked before that name was given: it stays in the calendar it was created in, and you open it there.
 
 A routine names a source as the connections do, and reads it as its mode says.
 

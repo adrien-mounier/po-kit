@@ -24,8 +24,8 @@ HAS_PACKAGES = all(importlib.util.find_spec(module) for module in PACKAGES)
 WITH_PACKAGES = ['uv', 'run', '--no-project', '--python', '3.12', '--with', 'reportlab', '--with', 'python-pptx', '--with', 'pypdfium2', 'python']
 
 
-def render(output, start=(sys.executable,)):
-    return subprocess.run([*start, str(RENDERER), str(EXAMPLE), str(output / 'slide')],
+def render(output, start=(sys.executable,), example=EXAMPLE):
+    return subprocess.run([*start, str(RENDERER), str(example), str(output / 'slide')],
                           capture_output=True, encoding='utf-8', errors='replace')
 
 
@@ -68,6 +68,13 @@ class EmailVisual(unittest.TestCase):
         # Arial and Arial bold, embedded from where the system keeps them.
         self.assertEqual({b'ArialMT', b'Arial-BoldMT'}, set(re.findall(rb'/FontName /[A-Z]{6}\+([\w-]+)', pdf)), 'the fonts of the PDF')
         self.assertEqual([b'PO Kit'], re.findall(rb'/Author \(([^)]*)\)', pdf), 'the author of the PDF: the kit, never a company')
+
+    def test_a_title_that_would_run_over_the_subtitle_is_refused(self):
+        long = self.output / 'long.json'
+        long.write_text(json.dumps({**json.loads(EXAMPLE.read_text(encoding='utf-8')), 'title': 'A title far too long for one line ' * 4}), encoding='utf-8')
+        result = render(self.output, WITH_PACKAGES, long)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn('Shorten the title', result.stderr)
 
 
 if __name__ == '__main__':

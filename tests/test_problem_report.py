@@ -103,6 +103,14 @@ class ProblemReportTests(unittest.TestCase):
             with self.subTest(error):
                 self.assertIn(error, report(self, workspace, error)[1])
 
+    def test_a_line_of_a_proposal_loses_its_names_wherever_it_is_cut_and_whatever_holds_it(self):
+        workspace = new_workspace(self)
+        line = '{"op":"create","fields":{"title":"Settle the Falcone penalty","source":{"where":"inbox/falcone.md","read_on":"2026-03-10"},"owner":"Marta Lindqvist","due_date":"2026-04-01"}}'
+        for label, error in {'whole': line, 'cut at both ends': line[line.index('Falcone'):line.index(',"due_date')], 'cut inside a name': line[line.index('Falcone'):line.index('qvist')],
+                             'inside other JSON': json.dumps({'output': line})}.items():
+            with self.subTest(label):
+                self.assertHoldsNone(report(self, workspace, error)[1], 'Falcone', 'Marta', 'Lind')
+
     def test_the_wiki_and_its_raw_sources_leave_neither_their_names_nor_their_text(self):
         workspace = new_workspace(self)
         write_file(workspace / 'wiki' / 'supplier-access.md', '# Supplier access\n\nDate: 2026-04-01\n\nThe buyer asks for the badge, never the supplier.\n'

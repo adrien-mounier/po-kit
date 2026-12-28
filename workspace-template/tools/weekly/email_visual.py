@@ -83,8 +83,8 @@ def render(data, prefix):
         return height
 
     rect(0, 0, WIDTH, 8, BLUE)
-    text(data['title'], 36, 28, 1128, 32, True, BLUE)
-    text(data['subtitle'], 36, 75, 1128, 17, False, MUTED)
+    if 28+text(data['title'], 36, 28, 1128, 32, True, BLUE) > 75 or 75+text(data['subtitle'], 36, 75, 1128, 17, False, MUTED) > 120:
+        raise ValueError('Shorten the title to one line, and the subtitle to two.')
     columns = min(3, len(cards))
     rows = math.ceil(len(cards)/columns)
     gap, top, bottom, margin = 18, 120, 607, 36

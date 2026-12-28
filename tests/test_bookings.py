@@ -268,6 +268,7 @@ class PermissionTests(BookingsTestCase):
             said = self.bookings()
             self.assertNotIn('May I write', said)
             self.assertIn('From your next daily, your yes to the plan can also book the day in your calendar', said)
+            self.assertIn('A PO who asks for it today, by themselves, has said yes: run bookings yes.', said)
             self.assertEqual([], self.kept())
         write_json(review, {'status': 'complete'})
         self.assertIn('May I write your work blocks in your calendar', self.bookings())

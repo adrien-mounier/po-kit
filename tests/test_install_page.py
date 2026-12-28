@@ -132,7 +132,7 @@ class PageTests(unittest.TestCase):
         readme = ' '.join(text_of('README.md').replace('\n>', ' ').split())
         self.assertTrue(SENTENCE in readme, 'the README does not give the sentence')
         self.assertIn('https://raw.githubusercontent.com/adrien-mounier/po-kit/main/INSTALL.md', readme)
-        self.assertIn('**In preparation.**', readme)
+        self.assertIn('nobody outside the project has installed it on a Mac yet', readme)
         for name in ('README.md', 'PRODUCT.md'):
             for typed in ('install.py -Workspace', 'install.py" -Workspace', 'astral.sh/uv/install', 'winget install', 'xcode-select --install', 'git clone'):
                 self.assertNotIn(typed, text_of(name), name)

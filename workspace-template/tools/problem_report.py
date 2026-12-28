@@ -503,7 +503,7 @@ def learn_values(cleaner, value):
 
 
 # What only a line of a proposal, or the message it rests on, holds.
-OF_A_PROPOSAL = re.compile(r'"(?:interpreted|owner|owed_to|decided_by|needed_from|requested_by|said_by|date_of_fact|evidence_level|read_on)"\s*:')
+OF_A_PROPOSAL = re.compile(r'"(?:op|interpreted|owner|owed_to|decided_by|needed_from|requested_by|said_by|date_of_fact|evidence_level|read_on)\\?"\s*:')
 
 
 def learn_given_back(cleaner, error):
@@ -516,10 +516,11 @@ def learn_given_back(cleaner, error):
         elif OF_A_PROPOSAL.search(line) or given_back and '{' in line:
             held = re.search(r'\{.*\}', line)
             try:
-                learn_values(cleaner, json.loads(held[0]))
-            except (TypeError, ValueError, RecursionError):  # Cut short, at its start or its end: any text of it may be a name.
-                for value in line.split('"'):
-                    cleaner.learn(value)
+                learn_values(cleaner, json.loads(held[0]) if held else None)
+            except (ValueError, RecursionError):
+                pass
+            for value in line.split('"'):  # It may be cut anywhere: any text of it may be a name.
+                cleaner.learn(value)
 
 
 # --- What this machine runs -----------------------------------------------------------------------

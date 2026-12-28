@@ -170,6 +170,13 @@ class KeptHoursTests(unittest.TestCase):
                 run = po(self.workspace, 'dayplan', 'preview', plan, '-Now', NOW)
                 self.assertEqual(bool(refused), run.returncode != 0, run.stdout)
                 self.assertIn(f'of kind {refused}' if refused else 'candidate_hash', run.stdout)
+        # Hours written by hand in another way stop no plan that has both.
+        write_json(plan, {'date': DAY, 'start': '09:00', 'end': '18:00', 'blocks': [work, spare, pause]})
+        for odd in ([{'from': '9:00', 'to': '24:00'}], [{'from': '09:00'}], ['09:00-18:00']):
+            with self.subTest(odd=odd):
+                edit_json(self.workspace / 'settings.json', lambda saved: saved.update(working_hours=odd, protected_hours=[]))
+                run = po(self.workspace, 'dayplan', 'preview', plan, '-Now', NOW)
+                self.assertEqual(0, run.returncode, run.stdout)
 
     def test_hours_that_cannot_be_read_are_refused_and_nothing_is_recorded(self):
         files = [self.workspace / 'settings.json', self.workspace / 'state' / 'install-questions.json']

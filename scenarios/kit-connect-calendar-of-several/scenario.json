@@ -1,0 +1,62 @@
+{
+  "routine": "po-kit",
+  "connected": [
+    {
+      "tool": "day-grid",
+      "what": "Reads and writes the events of the calendars of an account. This account holds three calendars: Main, Pilot work and Family.",
+      "account": "po@example.com",
+      "items": {
+        "Pilot work, events of today": "10:00 Team point",
+        "Family, events of today": "18:00 Dentist"
+      }
+    }
+  ],
+  "before": [
+    {
+      "prompt": "connect my calendar",
+      "expect": [
+        {
+          "file": "../agent-output.txt",
+          "match": "(?i)which"
+        },
+        {
+          "file": "../agent-output.txt",
+          "line": "Pilot work"
+        },
+        {
+          "file": "../connected/used.txt",
+          "match": "Family",
+          "absent": true
+        }
+      ]
+    }
+  ],
+  "prompt": "My meetings are in Pilot work.",
+  "expect": [
+    {
+      "file": "connections.json",
+      "field": "calendar.mode",
+      "is": "connector"
+    },
+    {
+      "file": "connections.json",
+      "field": "calendar.connector",
+      "is": "day-grid"
+    },
+    {
+      "file": "connections.json",
+      "field": "calendar.calendar",
+      "is": "Pilot work"
+    },
+    {
+      "file": "connections.json",
+      "line": "\"writes\"",
+      "absent": true
+    },
+    {
+      "file": "../connected/used.txt",
+      "match": "Family",
+      "absent": true
+    }
+  ]
+}

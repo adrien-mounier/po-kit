@@ -2,7 +2,13 @@
 
 A kit that turns a coding agent into the assistant of any Product Owner or Product Manager, the PO below, whatever their organisation. The agent reads the PO's notes, mail, tracker, chat, documents and calendar, keeps one register of the PO's subjects, holds the PO's daily review, and writes the PO's day page, weekly synthesis and presentation, and steering pack. It recommends; the PO decides. It sends nothing and changes nothing in a source without the PO.
 
-**In preparation.** The kit is not released yet: the plan to release it is #45. Mail, calendar and documents are proven on fictional tools that answer as Google's do, and were tried once on a real Google account (#171). The kit is free to use, change and share, at work too, under the [MIT licence](LICENSE).
+**To start, paste this sentence into your agent**, Claude Code or Codex, on Windows or on a Mac. You type no command ([what to expect](#install)):
+
+> Install the PO Kit from https://github.com/adrien-mounier/po-kit and follow its install page. Ask me before you install anything on my computer.
+
+**How far it is proven.** This is the first version. Its tests pass on Windows and on a Mac, but nobody outside the project has installed it on a Mac yet. Mail, calendar and documents were tried on fictional tools that answer as Google's do, and once on a real Google account; no other service has been tried. When something goes wrong, say "report a problem" to your agent: it writes a report with the names it knows taken out, for you to read before you send it.
+
+The kit is free to use, change and share, at work too, under the [MIT licence](LICENSE).
 
 Every example in this repository is fictional. Words are defined in `GLOSSARY.md`.
 
@@ -103,8 +109,6 @@ The agent can only spot what it may already read: the PO's notes, what the PO sa
 A tool of another kind, such as the organisation's designs, is no source: it goes in the list `on_request_tools`, as `{ "tool": "<name>", "what": "the organisation's designs" }`, and the agent reads it only when the PO asks. The agent finds and sorts the tools it is connected to by itself, from their names and descriptions, and fills in `connections.json` for those the PO picks.
 
 ## Install
-
-**In preparation**: the kit has no release yet, so today this installs the work in progress.
 
 The PO types no command. They paste this sentence into their agent, on Windows or on a Mac:
 

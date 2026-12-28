@@ -418,6 +418,9 @@ class OlderDocumentsTests(DocumentCase):
         self.assertNotRegex(saved(NEXT), 'Redundancy plan|doc-6')
         self.assertEqual([], [file.name for file in (self.workspace / 'state').glob('*.json') if 'Redundancy plan' in file.read_text(encoding='utf-8')])
 
+    def test_a_document_in_the_bin_is_asked_to_be_left_out_of_what_was_found(self):
+        self.assertIn('but what the connection marks as deleted or in the bin', self.run_older('mobile-onboarding'))
+
     def test_the_names_found_are_written_nowhere_but_where_the_history_does_not_go(self):
         found = self.workspace / 'state' / 'found.json'
         write_json(found, [])
