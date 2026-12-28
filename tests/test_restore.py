@@ -231,6 +231,25 @@ class RestoreTests(RestoreCase):
         self.assertEqual(code, run.returncode, run.stdout)
         return run.stdout
 
+    def test_after_a_restore_the_lines_that_wait_for_the_po_are_those_of_the_backup(self):
+        first, newer = ({**record_operation('commitment', title=title), 'interpreted': True} for title in ('Send the test plan', 'Order the devices'))
+        set_proposal(self.workspace, {'operations': [first]})
+        succeeded(self, self.workspace, 'apply', 'plain', '-Now', WEDNESDAY)
+        copy = self.backup()
+        set_proposal(self.workspace, {'operations': [first, newer]})
+        succeeded(self, self.workspace, 'preview', '-Now', FRIDAY)
+        said, fingerprint = self.preview(copy)
+        succeeded(self, self.workspace, 'restore', copy, fingerprint, '-Now', FRIDAY)
+
+        # The next collect: it is asked for the line of the backup, and not for the newer one, which the PO went back on.
+        set_proposal(self.workspace, {'collected_at': FRIDAY, 'operations': []})
+        run = po(self.workspace, 'preview', '-Now', FRIDAY)
+        self.assertEqual(1, run.returncode, run.stdout)
+        self.assertIn('- Send the test plan', run.stdout)
+        self.assertNotIn('Order the devices', run.stdout)
+        set_proposal(self.workspace, {'collected_at': FRIDAY, 'operations': [first]})
+        succeeded(self, self.workspace, 'preview', '-Now', FRIDAY)
+
     def test_restoring_the_backup_made_before_the_restore_undoes_it_and_no_later_backup_deletes_it(self):
         copy = self.worked_on()
         git(self.workspace, 'branch', 'an-idea')

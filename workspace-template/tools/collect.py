@@ -49,6 +49,7 @@ import records
 import views
 
 PROPOSAL = WORKSPACE / 'state' / 'proposal.json'
+UNREADABLE = 'state/proposal.json cannot be read, and may hold lines that wait for the PO: correct it first.'
 
 COLLECT_DEFINITION = {'type': 'object', 'fields': {
     'collected_at': {'type': 'timestamp'},
@@ -112,7 +113,7 @@ def check_pending_collect(r):
     proposal = read_json(PROPOSAL)
     if not isinstance(proposal, dict):
         return []
-    collect = {name: value for name, value in proposal.items() if name.casefold() not in ('operations', 'messages')}
+    collect = {name: value for name, value in proposal.items() if name.casefold() not in ('operations', 'messages', 'left_out')}
     found = records.check_value(r, COLLECT_DEFINITION, collect, '')
     parts = [name for name in collect if name.casefold() != 'collected_at' and field(COLLECT_DEFINITION['fields'], name) is not None]
     if parts and not trim(text_of(field(collect, 'collected_at'))):
@@ -128,6 +129,8 @@ def check_pending_collect(r):
         if len(group) > 1:
             found.append(f"source '{name}' occurs more than once in sources_read")
     found += check_scope_collect(r, collect)
+    if not found:
+        found += not_covered_but_read(collect)
     if wiki.holds_remark(collect):
         found.append('it holds a remark about a person, or its mark: leave it out')
     if copies.holds_secret(field(collect, 'unclassified')):
@@ -139,6 +142,15 @@ def check_pending_collect(r):
             if isinstance(note, str) and (re.search(r'[\\/:]', note) or not os.path.isfile(os.path.join(WORKSPACE, 'inbox', note))):
                 found.append(f"the note '{note}' is not in the inbox")
     return found
+
+
+def not_covered_but_read(collect):
+    """The sources a collect says it did not cover while a receipt counts items of them: settled, an item that was never opened
+    would count as read and never be offered again (#176)."""
+    return [f"'{source}' is in sources_not_covered, and a receipt counts items of it as read: take out of '{part}' each receipt whose items you did not open, "
+            f"for the next collect to offer them again, and when one stays, take '{source}' out of sources_not_covered"
+            for source in dict.fromkeys(map(text_of, each(field(collect, 'sources_not_covered')))) for part in ('sources_read', 'scope_reads')
+            if any(matches(field(read, 'source'), source, True) and compare(field(read, 'items'), 0) > 0 for read in each(field(collect, part)))]
 
 
 def check_scope_collect(r, collect):
@@ -451,6 +463,24 @@ def batch(r, candidates, cutoff, seen, refusal, cap_given, more=lambda item: Non
     return selected, capped, reached, boundary, cursor
 
 
+def apart_from_waiting(source, scope, selected):
+    """The selected items to open, and where those stand that the pending proposal, not settled yet, has read already and holds
+    a line of: opened again, one would give that line twice (#175). They stay in the receipt, which settles them with it."""
+    try:
+        pending = pending_collect() if PROPOSAL.exists() else None
+        operations = each(field(read_json(PROPOSAL), 'operations')) if pending else []
+    except ValueError as error:
+        stop(f'{UNREADABLE} {error}')
+    receipts = [read for read in (pending['scope_reads'] if scope else pending['sources_read']) if matches(field(read, 'source'), source, True)
+                and (not scope or matches(field(read, 'scope'), scope, True))] if pending else []
+    reached = moment(field(receipts[0], 'cutoff')) if receipts else None
+    if reached is None:
+        return selected, {}
+    held = {copies.place(field(of, 'where')) for operation in operations for of in copies.sources_of(operation)}
+    waiting = [item for item in selected if copies.place(field(item, 'where')) in held and compare(moment(field(item, 'when')), reached) <= 0]
+    return [item for item in selected if item not in waiting], {'already_waiting': [text_of(field(item, 'where')) for item in waiting]} if waiting else {}
+
+
 def searched_from(r, cutoff):
     """When the searches of this collect began, as readiness refresh or the review wrote it: now, when neither did, and never before the cutoff."""
     begun = text_of(field(field(views.source_readiness(), 'searches'), 'from'))
@@ -484,7 +514,8 @@ def select_scope_batch(r, source, identifier, candidates):
         field(r.settings, 'per_source_cap'), item_of_scope)
     if cutoff == boundary:
         cursor = piped(field(scope, 'cursor_ids')) + cursor
-    return {'selected': selected,
+    to_open, waiting = apart_from_waiting(source, identifier, selected)
+    return {'selected': to_open, **waiting,
             'scope_read': {'source': source, 'scope': identifier, 'generation': field(scope, 'generation'), 'cutoff': reached,
                            'items': len(selected), 'cap_reached': capped, 'cursor_ids': unique(c for c in cursor if truthy(c)),
                            'processed_ids': [text_of(field(item, 'id')) for item in selected]}}
@@ -515,6 +546,7 @@ def select_collection_batch(r, source, candidates):
         field(r.settings, 'per_source_cap'))
     if cutoff == boundary:
         cursor = piped(field(prior, 'cursor_ids')) + cursor
-    return {'selected': selected,
+    to_open, waiting = apart_from_waiting(source, None, selected)
+    return {'selected': to_open, **waiting,
             'sources_read': {'source': source, 'cutoff': reached, 'items': len(selected), 'cap_reached': capped,
                              'cursor_ids': unique(c for c in cursor if truthy(c))}}

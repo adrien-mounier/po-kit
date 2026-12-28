@@ -30,6 +30,7 @@ from operation_lock import follow_parent
 import proposal
 import records
 import views
+import waiting as waits
 
 
 def new_identifier(title, folder):
@@ -211,6 +212,7 @@ def run(r):
     copying, uncopied = ([], copying) if copies.waits() else (copying, [])
 
     if len(left) == len(lines) and not collect.pending_collect() and not copying:
+        waits.keep([operations[line - 1] for line in waiting], 'apply')
         # No line to apply and no collect to settle: nothing is written, so nothing is committed.
         if waiting:
             print(f'No plain fact to record: the {len(waiting)} line(s) of the proposal wait for the PO.')
@@ -365,6 +367,7 @@ def run(r):
             write_json(collect.PROPOSAL, {'operations': remaining, **({'messages': later} if later else {})})
     else:
         os.remove(collect.PROPOSAL)
+    waits.keep([operations[line - 1] for line in waiting], 'apply')
     copies.forget_texts([message for message in messages if message not in later], needed=later)
     if searched:
         # They name what a search found, opened or not: used once, they go.
@@ -377,6 +380,7 @@ def run(r):
         print(f'- {said}')
     if dropped:
         print(f"Dropped: line {', '.join(map(str, dropped))}.")
+    proposal.say_left_out(r)
     if uncopied:
         print(f'{len(uncopied)} message(s) not kept whole, as the wiki waits: wiki check says why.')
     for message, path, _ in planned:

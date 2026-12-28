@@ -45,15 +45,11 @@ from register import (SPACE, TOOLS, WORKSPACE, assert_register_committed, differ
 import collect
 import copies
 import records
-from records import format_value
+from records import changes, format_value
 from source_readiness import FIELDS
 import views
-
-
-def line_named(subject):
-    """N when a record names "line N", nothing when it names a record of the register."""
-    match = re.match('^line ([1-9][0-9]{0,5})$', subject) if isinstance(subject, str) else None
-    return int(match[1]) if match else None
+import waiting
+from waiting import line_named
 
 
 def line_of(operations, number):
@@ -133,21 +129,6 @@ def waiting_lines(r, operations):
                 waiting.append(line)
         if len(waiting) == found:
             return sorted(waiting)
-
-
-def changes(found, fields):
-    """The fields of a record found by records.find_record that would change, each with its previous
-    and its new value. A field given with the value the record already holds is not a change."""
-    definition = records.get_definition(found['type'])['record']['fields']
-    said = []
-    for name, given in fields.items() if isinstance(fields, dict) else ():
-        defined = field(definition, name)
-        previous = field(found['record'], name)
-        new = records.complete_value(defined, given)
-        # Compared as they would be recorded, so that a list or a group of fields compares by content.
-        if ps_json(records.complete_value(defined, previous), True) != ps_json(new, True):
-            said.append({'field': name, 'previous': previous, 'new': new})
-    return said
 
 
 def check_status_proposed(type_name, fields):
@@ -361,14 +342,23 @@ def pending_proposal(r):
         reasons += [f'{reason}.' for reason in proposal_result(r, operations, range(1, len(operations) + 1))]
     if reasons:
         stop('Proposal refused. Nothing was written.', *(f'- {reason}' for reason in reasons))
+    missing, r.left_out = waiting.forgotten(operations)
+    if missing:
+        stop(*waiting.refusal(missing))
     return operations
+
+
+def say_left_out(r):
+    """The lines that waited and that the proposal says the PO dropped, with what they said."""
+    for name, why in r.left_out:
+        print(f'Left out: {name} ({why})')
 
 
 # --- Preview --------------------------------------------------------------------------------------
 
 def preview(r):
     """Shows the pending proposal as a numbered table, then what applying it settles of its collect,
-    then the validation mode. It writes nothing."""
+    then the validation mode. It writes nothing in the workspace, and keeps what it showed as the lines that wait."""
     assert_register_committed()
     operations = pending_proposal(r)
     rows = []
@@ -406,6 +396,8 @@ def preview(r):
     print()
     for line in views.write_table(['#', 'Operation', 'Type', 'Title', 'Subject', 'Evidence', 'Interpreted', 'Details'], rows):
         print(line)
+    say_left_out(r)
+    waiting.keep(operations)
 
     # Under the table, what applying the proposal settles of its collect.
     pending = collect.pending_collect()

@@ -365,6 +365,7 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(1, len(pending['operations']), 'the line left pending')
         self.assertEqual('mobile-onboarding', pending['operations'][0]['id'], 'the update that waits')
 
+        succeeded(self, workspace, 'apply', 'none', '-Now', '2026-03-10T09:00:00+01:00')
         set_proposal(workspace, {'operations': [narrow]})
         succeeded(self, workspace, 'apply', 'plain', '-Now', '2026-03-10T09:00:00+01:00')
         self.assertFalse((workspace / 'state' / 'proposal.json').exists(), 'nothing waits')

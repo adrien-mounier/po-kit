@@ -1,0 +1,254 @@
+"""The lines that wait for the PO's answer: a new proposal that forgets one is refused and gives it back, whole; one that the
+PO dropped, changed or accepted is not taken for a forgotten one (#175). And a source not covered settles no item (#176)."""
+import json
+import unittest
+from copy import deepcopy
+
+from helpers import (commit_all, edit_json, new_workspace, po, read_json, record_operation, set_collect_proposal, set_proposal,
+                     snapshot, subject_operation, succeeded, update_operation, workspace_with_subject, write_file, write_json)
+
+TODAY, TOMORROW, THIRD_DAY = '2026-03-10T08:00:00+01:00', '2026-03-11T08:00:00+01:00', '2026-03-12T08:00:00+01:00'
+NOTE = {'where': 'inbox/steering-notes.md', 'read_on': '2026-03-10'}
+
+
+def promise(title, owner='the tech lead', source=NOTE):
+    return {**record_operation('commitment', title=title, owner=owner, source=dict(source)), 'interpreted': True}
+
+
+def collect(at, *operations, **parts):
+    return {'collected_at': at, 'sources_read': [{'source': 'notes', 'cutoff': at, 'items': 0}], 'operations': deepcopy(list(operations)), **parts}
+
+
+class WaitingLinesTests(unittest.TestCase):
+    def setUp(self):
+        self.workspace = workspace_with_subject(self)
+        self.lines = [promise('Send the test plan'), promise('Book the usability lab')]
+
+    def mode(self, mode):
+        edit_json(self.workspace / 'settings.json', lambda settings: settings.update(validation_mode=mode))
+        commit_all(self.workspace, 'The validation mode')
+
+    def left_waiting(self, mode):
+        """The two lines, left waiting by a first collect as this validation mode has it."""
+        self.mode(mode)
+        set_proposal(self.workspace, collect(TODAY, *self.lines))
+        succeeded(self, self.workspace, *(('preview',) if mode == 'all' else ('apply', 'plain')), '-Now', TODAY)
+
+    def pending(self):
+        return read_json(self.workspace / 'state' / 'proposal.json')['operations']
+
+    def accepted(self, proposal, now=TOMORROW):
+        set_proposal(self.workspace, proposal)
+        return succeeded(self, self.workspace, 'preview', '-Now', now).stdout
+
+    def refused(self, proposal, *forgotten):
+        set_proposal(self.workspace, proposal)
+        before = snapshot(self.workspace)
+        for command in (('preview',), ('apply', 'plain'), ('apply',), ('apply', 'none')):
+            run = po(self.workspace, *command, '-Now', TOMORROW)
+            self.assertEqual(1, run.returncode, f'{command}: {run.stdout}')
+            self.assertEqual(len(forgotten), sum(line.startswith('- ') for line in run.stdout.splitlines()), run.stdout)
+            for line in forgotten:
+                self.assertIn(f'- {line}', run.stdout)
+            self.assertEqual(before, snapshot(self.workspace), f'files of the workspace after {command}')
+        return run.stdout
+
+    def test_a_line_that_the_next_collect_forgets_is_named_and_given_back_whole_and_nothing_is_written(self):
+        for mode in ('all', 'interpreted'):
+            with self.subTest(mode=mode):
+                self.setUp()
+                self.left_waiting(mode)
+                first, second = self.pending()
+
+                said = self.refused(collect(TOMORROW, first, promise('Order the devices')), 'Book the usability lab')
+                self.assertNotIn('- Send the test plan', said, 'the line carried over')
+                given = next(json.loads(line) for line in said.splitlines() if line.startswith('{'))
+                self.assertEqual(second, given, 'the line to put back, as it was')
+
+                self.refused(collect(TOMORROW), 'Send the test plan', 'Book the usability lab')
+                self.assertIn('Book the usability lab', self.accepted(collect(TOMORROW, first, given, promise('Order the devices'))))
+
+    def test_it_is_told_after_two_collects_and_when_the_proposal_itself_was_deleted(self):
+        self.left_waiting('all')
+        self.accepted(collect(TOMORROW, *self.lines, promise('Order the devices')))
+        self.refused(collect(THIRD_DAY.replace('T08', 'T07'), promise('Order the devices')), 'Send the test plan', 'Book the usability lab')
+        (self.workspace / 'state' / 'proposal.json').unlink()
+        self.refused({'operations': [update_operation('mobile-onboarding', horizon='next')]},
+                     'Send the test plan', 'Book the usability lab', 'Order the devices')
+
+    def test_a_line_that_the_po_accepts_or_drops_through_the_register_tool_is_not_asked_for_again(self):
+        for selection in ((), ('1',), ('none',), ('preserve', '1')):
+            with self.subTest(selection=selection):
+                self.setUp()
+                self.left_waiting('interpreted')
+                succeeded(self, self.workspace, 'apply', *selection, '-Now', TODAY)
+                left = self.pending() if selection[:1] == ('preserve',) else []
+                if left:
+                    self.refused(collect(TOMORROW), 'Book the usability lab')
+                self.accepted(collect(TOMORROW, *left))
+
+    def test_a_line_that_the_po_changes_is_the_same_line(self):
+        for mode in ('all', 'interpreted'):
+            with self.subTest(mode=mode):
+                self.setUp()
+                self.left_waiting(mode)
+                first, second = self.pending()
+                first['fields'].update(title='Send the test plan and its budget', owner='the architect', due_date='2026-04-01')
+                self.accepted(collect(TOMORROW, second, first))
+
+    def test_one_that_the_po_dropped_in_conversation_is_left_out_with_their_word_which_the_preview_shows_and_only_that_one(self):
+        self.left_waiting('all')
+        dropped = {'line': 'Book the usability lab', 'why': 'the PO said the lab is no longer needed'}
+        self.refused(collect(TOMORROW, left_out=[dropped]), 'Send the test plan')
+        for wrong in ({'line': 'Book the usability lab'}, {'line': 'Book the usability lab', 'why': ' '}, 'Book the usability lab'):
+            self.refused(collect(TOMORROW, self.lines[0], left_out=[wrong]), 'Book the usability lab')
+        said = self.accepted(collect(TOMORROW, self.lines[0], left_out=[dropped]))
+        self.assertIn('Left out: Book the usability lab (the PO said the lab is no longer needed)', said)
+        # Said once: the next collect is not asked again.
+        self.accepted(collect(THIRD_DAY, self.lines[0]), THIRD_DAY)
+        succeeded(self, self.workspace, 'apply', '-Now', THIRD_DAY)
+        self.assertFalse((self.workspace / 'state' / 'proposal.json').exists())
+
+    def test_the_agent_corrects_its_own_lines_freely_within_one_collect_but_not_those_it_carried_over(self):
+        self.left_waiting('all')
+        own = promise('Order the devices')
+        self.accepted(collect(TOMORROW, *self.lines, own))
+        self.accepted(collect(TOMORROW, *self.lines))
+        self.refused(collect(TOMORROW, self.lines[0]), 'Book the usability lab')
+
+    def test_a_subject_shown_in_conversation_is_corrected_freely_and_kept_by_the_next_collect(self):
+        self.mode('all')
+        kiosks = subject_operation(title='Branch kiosks')
+        self.accepted({'operations': [kiosks, promise('Order the devices')]})
+        self.accepted({'operations': [kiosks]})
+        self.refused(collect(TOMORROW), 'Branch kiosks')
+
+    def test_an_update_that_waits_is_followed_too_with_the_line_that_creates_its_record(self):
+        self.mode('all')
+        mine = promise('Prepare the pilot', owner='the PO')
+        effort = {**update_operation('line 1', estimated_effort=1, estimate_reason='A short plan.'), 'interpreted': True}
+        horizon = {**update_operation('mobile-onboarding', horizon='next'), 'interpreted': True}
+        set_proposal(self.workspace, collect(TODAY, mine, effort, horizon))
+        succeeded(self, self.workspace, 'preview', '-Now', TODAY)
+
+        self.refused(collect(TOMORROW, mine, horizon), 'Prepare the pilot (estimated_effort, estimate_reason)')
+        self.refused(collect(TOMORROW, mine, effort), 'mobile-onboarding (horizon)')
+        self.accepted(collect(TOMORROW, horizon, mine, {**effort, 'id': 'line 2'}))
+
+    def test_an_update_that_the_register_already_holds_is_no_longer_to_carry(self):
+        self.mode('all')
+        horizon = {**update_operation('mobile-onboarding', horizon='next'), 'interpreted': True}
+        set_proposal(self.workspace, collect(TODAY, self.lines[0], horizon))
+        succeeded(self, self.workspace, 'preview', '-Now', TODAY)
+        path = self.workspace / 'register' / 'subjects' / 'mobile-onboarding.json'
+        edit_json(path, lambda subject: subject.update(horizon='next'))
+        commit_all(self.workspace, 'As another way recorded it')
+        self.accepted(collect(TOMORROW, self.lines[0]))
+
+    def test_what_the_po_has_forgotten_is_kept_nowhere(self):
+        self.left_waiting('all')
+        kept = self.workspace / '.git' / 'po-kit-waiting.json'
+        self.assertIn('usability lab', kept.read_text(encoding='utf-8'))
+        set_proposal(self.workspace, collect(TODAY, self.lines[0]))
+        write_file(self.workspace / 'raw' / '2026-03-10-lab.md', 'The usability lab costs too much.\n')
+        write_json(self.workspace / 'state' / 'forget.json', {'words': ['usability lab'], 'remove': [{'file': 'raw/2026-03-10-lab.md', 'whole': True}]})
+        shown = succeeded(self, self.workspace, 'wiki', 'forget', '-Now', TOMORROW).stdout
+        code = next(line.split()[-1] for line in shown.splitlines() if line.startswith('  wiki forget '))
+        succeeded(self, self.workspace, 'wiki', 'forget', code, '-Now', TOMORROW)
+        self.assertNotIn('usability lab', kept.read_text(encoding='utf-8') if kept.exists() else '', 'the words of a line that waited')
+        self.accepted(collect(TOMORROW, self.lines[0]))
+
+    def test_a_list_cut_short_when_the_computer_went_off_stops_nothing_and_is_made_again(self):
+        self.left_waiting('all')
+        kept = self.workspace / '.git' / 'po-kit-waiting.json'
+        for broken in ('[ { "since": ', '', '"text"', '[ 1 ]'):
+            kept.write_text(broken, encoding='utf-8')
+            self.accepted(collect(TODAY, *self.lines))
+            self.assertEqual(2, len(read_json(kept)))
+
+
+class MessageThatWaitsTests(unittest.TestCase):
+    """The mail of the tech lead, watched by a subject; every line waits for the PO."""
+
+    def setUp(self):
+        self.workspace = new_workspace(self)
+        edit_json(self.workspace / 'connections.json', lambda connections: connections.update(mail={'mode': 'folder', 'folder': 'exports/mail'}))
+        edit_json(self.workspace / 'settings.json', lambda settings: settings.update(validation_mode='all'))
+        commit_all(self.workspace, 'The mail, and every line waits')
+        set_proposal(self.workspace, {'operations': [subject_operation(watch_list={'people': ['the tech lead']})]})
+        succeeded(self, self.workspace, 'apply', '-Now', '2026-03-09T08:00:00+01:00')
+        self.mails = {}
+        for name, when in (('plan', '2026-03-09T10:00:00+01:00'), ('menu', '2026-03-09T11:00:00+01:00')):
+            where = f'exports/mail/received/{name}.txt'
+            write_file(self.workspace / where, f'From: the tech lead\nTo: the PO\nDate: {when}\nSubject: The {name}\n\nI will send the test plan by 2026-03-20.\n')
+            self.mails[name] = {'id': f'{where}@{when}', 'when': when, 'where': where}
+
+    def select(self, now, *names):
+        plan = json.loads(succeeded(self, self.workspace, 'readiness', 'refresh', '-Now', now).stdout)
+        scope = next(scope['id'] for scope in plan['scopes'] if scope['source'] == 'mail')
+        write_json(self.workspace / 'state' / 'mail-matches.json', [{**self.mails[name], 'scope': scope} for name in names])
+        return json.loads(succeeded(self, self.workspace, 'select', 'mail', 'state/mail-matches.json', scope, '-Now', now).stdout)
+
+    def proposal(self, now, receipt, *operations, **parts):
+        kept = [{'where': self.mails['plan']['where'], 'said_by': 'the tech lead', 'said_on': '2026-03-09', 'about': 'the test plan'}] if operations else []
+        return collect(now, *operations, scope_reads=[receipt] if receipt else [], messages=kept, **parts)
+
+    def line(self):
+        return promise('Send the test plan', source={'where': self.mails['plan']['where'], 'read_on': '2026-03-10'})
+
+    def test_a_mail_whose_line_waits_is_not_opened_again_until_it_changes_and_stays_read_once_the_po_answered(self):
+        first = self.select(TODAY, 'plan', 'menu')
+        self.assertEqual(2, len(first['selected']))
+        set_proposal(self.workspace, self.proposal(TODAY, first['scope_read'], self.line()))
+        succeeded(self, self.workspace, 'preview', '-Now', TODAY)
+
+        second = self.select(TOMORROW, 'plan', 'menu')
+        self.assertEqual([self.mails['menu']['where']], [item['where'] for item in second['selected']], 'to open: the line of the other waits')
+        self.assertEqual([self.mails['plan']['where']], second['already_waiting'])
+        self.assertEqual(2, second['scope_read']['items'], 'both are settled once the proposal is applied')
+
+        # A later version of the same item says something new.
+        old = dict(self.mails['plan'])
+        self.mails['plan'].update(id=f"{old['where']}@2026-03-10T20:00:00+01:00", when='2026-03-10T20:00:00+01:00')
+        self.assertEqual(2, len(self.select(TOMORROW, 'plan', 'menu')['selected']))
+        self.mails['plan'] = old
+
+        set_proposal(self.workspace, self.proposal(TOMORROW, second['scope_read'], self.line()))
+        third = self.select(THIRD_DAY, 'plan', 'menu')
+        self.assertEqual([self.mails['plan']['where']], third['already_waiting'], 'on the third day too')
+        succeeded(self, self.workspace, 'apply', '-Now', THIRD_DAY)
+        self.assertEqual([], self.select(THIRD_DAY.replace('T08', 'T09'), 'plan', 'menu')['selected'])
+
+    def test_a_source_not_covered_settles_no_mail_which_is_selected_again(self):
+        found = self.select(TODAY, 'plan')
+        set_proposal(self.workspace, self.proposal(TODAY, found['scope_read'], sources_not_covered=['mail']))
+        before = snapshot(self.workspace)
+        for command in ('preview', 'apply'):
+            run = po(self.workspace, command, '-Now', TODAY)
+            self.assertEqual(1, run.returncode, run.stdout)
+            self.assertIn("'mail' is in sources_not_covered", run.stdout)
+            self.assertIn("take out of 'scope_reads'", run.stdout)
+        self.assertEqual(before, snapshot(self.workspace))
+
+        set_proposal(self.workspace, self.proposal(TODAY, None, sources_not_covered=['mail']))
+        succeeded(self, self.workspace, 'apply', '-Now', TODAY)
+        self.assertEqual(1, len(self.select(TOMORROW, 'plan')['selected']), 'offered again at the next daily')
+
+        # A search that found nothing was made; and a source read in part is not one that was not covered.
+        set_proposal(self.workspace, self.proposal(TOMORROW, self.select(TOMORROW)['scope_read'], sources_not_covered=['mail']))
+        succeeded(self, self.workspace, 'preview', '-Now', TOMORROW)
+        set_proposal(self.workspace, self.proposal(TOMORROW, self.select(TOMORROW, 'plan')['scope_read'], sources_not_covered=['tracker']))
+        succeeded(self, self.workspace, 'preview', '-Now', TOMORROW)
+
+    def test_nor_does_a_source_without_watches(self):
+        workspace = new_workspace(self)
+        edit_json(workspace / 'connections.json', lambda connections: connections.update(mail={'mode': 'folder', 'folder': 'exports/mail'}))
+        commit_all(workspace, 'The mail')
+        set_collect_proposal(workspace, TODAY, ['mail'], ['mail'])
+        run = po(workspace, 'preview', '-Now', TODAY)
+        self.assertEqual(1, run.returncode)
+        self.assertIn("take out of 'sources_read'", run.stdout)
+
+
+if __name__ == '__main__':
+    unittest.main()

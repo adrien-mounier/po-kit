@@ -40,6 +40,7 @@ from notes import texts
 from records import every_record
 from register import WORKSPACE, Stop, field, read_json, say, stop, text_of
 from views import get_labels
+import waiting
 
 # The files of the state that the agent writes itself: it corrects them by hand, as it does the pages.
 OWN = {f'state/{name}' for name in ('proposal.json', 'capture-draft.json', 'questions.json', 'morning.json', 'steering.json', 'backlog-changes.json',
@@ -351,3 +352,5 @@ def take_out(r, goes):
     finally:
         remove(aside)
     remove(WORKSPACE / REQUEST)
+    # The lines that wait, as the agent corrected them: they are kept word for word.
+    waiting.keep_as_pending()

@@ -22,17 +22,17 @@ def next_step(r, cutoff, selected):
     try:
         waiting = len(each(field(read_json(pending), 'operations'))) if pending.exists() else 0
     except ValueError as error:
-        stop(f'state/proposal.json cannot be read, and may hold lines that wait for the PO: correct it first. {error}')
+        stop(f'{collect.UNREADABLE} {error}')
     return ''.join((
         'Nothing is collected yet. Before you ask the PO anything: ',
         'open each selected item once; ' if selected else '',
         f'state/proposal.json holds {waiting} line(s) that wait for the PO: keep every one, in its order, as the first operations of the proposal '
         'you write, each as it is but with "interpreted": true, with the "messages" they rest on, or it is lost; ' if waiting else '',
         f'write state/proposal.json as step 5 of the collect routine shows, with "collected_at" "{cutoff}", each scope_read below unchanged in '
-        '"scope_reads", none of these sources in "sources_read", ',
+        '"scope_reads", but that of a scope whose items you could not open, none of these sources in "sources_read", ',
         f'one operation for each fact {"a selected item or " if selected else ""}a note of the inbox establishes',
         ' and no waiting line holds' if waiting else '', ' (a promise is a commitment, by whoever made it)',
-        ', and each selected item in "messages"; step 4 of sources.md gives the "where" of a selected item, the same in both' if selected else '',
+        ', and each selected item that led to something, once, in "messages"; step 4 of sources.md gives the "where" of a selected item, the same in both' if selected else '',
         '; then leave its lines to the PO, or run apply at once when it holds none.' if matches(field(r.settings, 'validation_mode'), 'all', True)
         else '; then run apply plain.'))
 
@@ -82,8 +82,9 @@ def run(r):
         # The cap of this scope is what its source has left.
         assign(r.settings, 'per_source_cap', remaining)
         selection = collect.select_scope_batch(r, source, text_of(field(batch, 'scope')), matched)
-        totals[source] += len(selection['selected'])
-        results.append({'selected': selection['selected'], 'scope': field(batch, 'scope'), 'source': field(batch, 'source'),
+        # Those that wait count too: the receipts of a source hold no more than its cap.
+        totals[source] += selection['scope_read']['items']
+        results.append({**{name: selection[name] for name in ('selected', 'already_waiting') if name in selection}, 'scope': field(batch, 'scope'), 'source': field(batch, 'source'),
                         'scope_read': selection['scope_read'], 'detail': field(batch, 'detail'),
                         'status': 'partial' if selection['scope_read']['cap_reached'] else 'selected'})
     # First, as an agent reads the beginning of a long answer alone.

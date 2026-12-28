@@ -33,6 +33,7 @@ from operation_lock import JOURNAL, follow_parent
 from register import WORKSPACE, Stop, field, given_path, read_json, say, stop, write_text
 import restore
 from restore import backup, head_of, many, refs_of, set_head
+import waiting
 
 GIT = WORKSPACE / '.git'
 STAGE = (WORKSPACE / JOURNAL).parent
@@ -330,6 +331,9 @@ def carry_out(r, copy, present):
         except Stop as stopped:
             stop('The present state could not be saved first, so nothing was restored:', *stopped.lines)
         replace(present, new, about['contents'], f'{ASIDE}{day}-{time}')
+        # The lines that wait are those of the backup: a newer one is not asked for again.
+        remove(waiting.FILE)
+        waiting.keep_as_pending()
     finally:
         try:
             clear()

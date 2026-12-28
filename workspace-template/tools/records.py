@@ -14,7 +14,7 @@ from pathlib import Path
 import re
 
 from register import (TOOLS, WORKSPACE, NEWLINE, SPACE, assign, compare, differs, dotnet_sort, each, field, group_object, is_iso_date,
-                      is_number, listed_files, matches, piped, ps_format, read_json, read_timestamp, same_text, sort_object,
+                      is_number, listed_files, matches, piped, ps_format, ps_json, read_json, read_timestamp, same_text, sort_object,
                       text_lines, text_of, trim, truthy, unique, upper_ordinal, write_text)
 
 
@@ -258,6 +258,21 @@ def format_fields(fields, leave_out=()):
     left_out = {name.casefold() for name in leave_out}
     return '; '.join(f'{name}: {format_value(value)}' for name, value in fields.items()
                      if name.casefold() not in left_out and format_value(value))
+
+
+def changes(found, fields):
+    """The fields of a record found by find_record that would change, each with its previous
+    and its new value. A field given with the value the record already holds is not a change."""
+    definition = get_definition(found['type'])['record']['fields']
+    said = []
+    for name, given in fields.items() if isinstance(fields, dict) else ():
+        defined = field(definition, name)
+        previous = field(found['record'], name)
+        new = complete_value(defined, given)
+        # Compared as they would be recorded, so that a list or a group of fields compares by content.
+        if ps_json(complete_value(defined, previous), True) != ps_json(new, True):
+            said.append({'field': name, 'previous': previous, 'new': new})
+    return said
 
 
 def format_change(change):
