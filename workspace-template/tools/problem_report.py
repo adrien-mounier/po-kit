@@ -502,6 +502,22 @@ def learn_values(cleaner, value):
             learn_values(cleaner, item)
 
 
+def learn_given_back(cleaner, error):
+    """Learns the lines that a refusal gave back whole (waiting.refusal): once dropped, no file holds their names any more."""
+    given_back = 'It leaves out line(s)' in error
+    for line in error.splitlines():
+        held = re.search(r'\{.*\}', line)
+        try:
+            learn_values(cleaner, json.loads(held[0]) if held else None)
+        except (ValueError, RecursionError):
+            held = None
+        if given_back and line.startswith('- '):
+            cleaner.learn(line[2:])
+        elif given_back and not held and '{' in line:  # Cut short: any text of it may be a name.
+            for value in re.findall(r'"([^"]*)', line):
+                cleaner.learn(value)
+
+
 # --- What this machine runs -----------------------------------------------------------------------
 
 def answer_of(*command):
@@ -584,7 +600,8 @@ def main():
     error = read_text(given.error_file)
     if error is None or not error.strip():
         error = 'The error could not be read.'
-    elif len(error) > LONGEST:
+    learn_given_back(cleaner, error)
+    if len(error) > LONGEST:
         # From the start of a line: a name cut in two would not be found.
         error = 'The start of a long error is left out.\n' + error[-LONGEST:].partition('\n')[2]
 

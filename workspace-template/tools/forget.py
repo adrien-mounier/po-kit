@@ -178,7 +178,7 @@ class Search:
             else:
                 self.others.append(WORKING if name.startswith(WORKING) else name)
         self.others = list(dict.fromkeys(self.others))
-        self.waits = waiting.says(self.tells)
+        self.waits, self.lines_that_wait = waiting.says(self.tells)
         self.records, self.histories = [], []
         for record in every_record():
             # The page of a decision, and the copy of a message that a source names, say nothing of what is in them.
@@ -300,7 +300,7 @@ def show(words, goes, found, code, projects):
     if found.by_hand:
         say("To correct by hand after the PO's yes, and not before:", *(f'- {place}' for place in found.by_hand))
     if found.waits:
-        say('The list the kit keeps of the lines that wait for the PO says it too: such a line goes from it with the rest.')
+        say('The list the kit keeps of the lines that wait for the PO says it too: such a line goes from it with the rest.', *(f'- {name}' for name in found.lines_that_wait))
     if unknown := [word for word, known in zip(words, found.known) if not known]:
         say(f'Written so nowhere: {"; ".join(unknown)}')
     if projects:

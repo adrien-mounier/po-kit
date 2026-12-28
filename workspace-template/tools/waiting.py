@@ -1,10 +1,11 @@
 """The lines that wait for the PO's answer, kept apart from the proposal that holds them, which the agent writes anew: a new
 proposal that leaves one out is refused and gives it back, unless it says in "left_out" what became of it (#175). Nothing is
-guessed: a line whose title changed is another line until the agent says so, as a new one could stand in the place of one forgotten.
+guessed: a line whose title or owner changed is another line until the agent says so, as a new one could stand in the place of one forgotten.
 
 .git/po-kit-waiting.json holds:
 - lines: each line as the last preview or apply left it, with since: the collect it came with, nothing for a proposal of no
-  collect, or 'apply' once an apply left it waiting. Within the collect or the conversation it came with, the agent corrects it freely.
+  collect, or 'apply' once an apply left it waiting. Within the collect or the conversation it came with, the agent may take it out,
+  and preview says so.
 - read: what the collects not settled yet have read, for a message whose line waits not to be opened again.
 It is in no history and no backup, as the proposal is in no commit. Standard library only.
 """
@@ -42,8 +43,8 @@ def fields_of(operation):
 
 
 def words(name):
-    """A name whatever its capitals, its spaces and its punctuation."""
-    return re.findall(r'\w+', unicodedata.normalize('NFC', text_of(name)).casefold())
+    """A name whatever its capitals, its spaces and the marks of a sentence. A sign counts: C++ is not C#."""
+    return re.findall(r'\w+|[^\w\s.,;:!?\'"\u2018\u2019\u201c\u201d\u00ab\u00bb()\[\]\u2026\u2010-\u2015-]', unicodedata.normalize('NFC', text_of(name)).casefold())
 
 
 def name_of(operation, operations):
@@ -56,8 +57,8 @@ def name_of(operation, operations):
 
 
 def pairs(before, now):
-    """Which line of now each line of before is, by their places: a line created, by its type and its title; an update, by its
-    record and all its fields. The likest first, as two lines may have one title."""
+    """Which line of now each line of before is, by their places: a line created, by its type, its title and its owner, and by its
+    source when it has no owner; an update, by its record and all its fields. The likest first, as two lines may be alike."""
     found = {}
 
     def same_record(old, new):
@@ -67,10 +68,15 @@ def pairs(before, now):
     def same(old, new):
         if is_update(old) or is_update(new):
             return is_update(old) and is_update(new) and same_record(old, new) and {name.casefold() for name in fields_of(old)} <= {name.casefold() for name in fields_of(new)}
-        return matches(field(old, 'type'), field(new, 'type'), True) and words(field(fields_of(old), 'title')) == words(field(fields_of(new), 'title'))
+        was, is_now = ([words(field(fields_of(one), name)) for name in ('title', 'owner')] for one in (old, new))
+        return matches(field(old, 'type'), field(new, 'type'), True) and was[0] == is_now[0] and (
+            bool(was[1]) and was[1] == is_now[1] or not was[1] and one_source(old, new))
+
+    def one_source(old, new):
+        return [place(field(one, 'where')) for one in sources_of(old)] == [place(field(one, 'where')) for one in sources_of(new)]
 
     def same_source(old, new):
-        return same(old, new) and [place(field(one, 'where')) for one in sources_of(old)] == [place(field(one, 'where')) for one in sources_of(new)]
+        return same(old, new) and one_source(old, new)
 
     def unchanged(old, new):
         return same(old, new) and ps_json(fields_of(old), True) == ps_json(fields_of(new), True)
@@ -131,8 +137,9 @@ def keep_as_pending():
 
 
 def says(tells):
-    """Whether a line kept, or a message it rests on, says what tells looks for."""
-    return tells('\n'.join(texts(kept()[0])))
+    """Whether a line kept, or a message it rests on, says what tells looks for, and the names of the lines that do."""
+    lines = [field(entry, 'operation') for entry in kept()[0]]
+    return tells('\n'.join(texts(kept()[0]))), [name_of(line, lines) for line in lines if tells('\n'.join(texts(line)))]
 
 
 def forget(tells):
@@ -199,6 +206,8 @@ def forgotten(operations):
             continue  # What updates the record of a line left out goes with it.
         elif text_of(field(entry, 'since')) != now or not now and not same_talk:
             missing.append((name, entry))
+        else:
+            told.append((name, 'the proposal does not say why'))
     return missing, told
 
 
@@ -206,7 +215,7 @@ def refusal(missing):
     """What a proposal that forgets these lines is told: each of them whole, as the file it stood in is written over."""
     said = ['Proposal refused. Nothing was written. It leaves out line(s) that were shown to the PO or left waiting for them, and says nothing of what became of them. '
             'Put each back in "operations", whole as given here and before your own lines, and number again each "line N" that names another line. '
-            'Only when the PO dropped one or had it reworded, or when it is recorded by now, is held by another line or can no longer be recorded, say so beside "operations" instead: '
+            'Only when the PO dropped one, or had its title or its owner changed, or when it is recorded by now, is held by another line or can no longer be recorded, say so beside "operations" instead: '
             '"left_out": [ { "line": "<its name, as here>", "why": "<what the PO said, or what became of it>" } ]. Never say for the PO what they did not say.']
     for name, entry in missing:
         said += [f'- {name}', ps_json(field(entry, 'operation'), True)]

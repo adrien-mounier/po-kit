@@ -215,7 +215,7 @@ Write `state/proposal.json` as UTF-8 without a byte order mark:
 - `sources_not_covered` names every source of `connections.json` but the calendar that was not read, in the same order.
 - `notes_processed` holds the file name of every note read, without `inbox/`. When the proposal is applied, the register tool files them with the raw sources, as `raw/2026-03-02-call-with-the-product-analyst.md`, and has each `source` name that file.
 - `messages`, beside `operations`, names each mail, ticket, chat message and document that led to something, as step 4 of `sources.md` says: the register tool refuses a line that rests on one it does not name.
-- `left_out`, beside `operations`, only for a line that waited and that the proposal no longer holds under its title, as the PO dropped it or had it reworded, or as another line now holds it: `[ { "line": "<its title>", "why": "<what the PO said, or what became of it>" } ]`. The register tool refuses a proposal that forgets a line that waits, and gives the line back.
+- `left_out`, beside `operations`, only for a line that waited and that the proposal no longer holds under its title and its owner, as the PO dropped it or had one of them changed, or as another line now holds it: `[ { "line": "<its title>", "why": "<what the PO said, or what became of it>" } ]`. The register tool refuses a proposal that forgets a line that waits, and gives the line back.
 - `fields` of an update holds only the fields that change, each with its whole new value, and the update carries its own `source`.
 - The register tool sets the identifiers, the dates recorded and the history.
 

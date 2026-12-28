@@ -93,7 +93,7 @@ class WaitingLinesTests(unittest.TestCase):
                 self.setUp()
                 self.left_waiting(mode)
                 first, second = self.pending()
-                first['fields'].update(title='send the test plan.', owner='the architect', due_date='2026-04-01')
+                first['fields'].update(title='send the test plan.', due_date='2026-04-01')
                 self.accepted(collect(TOMORROW, second, first))
                 first['fields']['title'] = 'Send the test plan and its budget'
                 self.refused(collect(TOMORROW, second, first), 'send the test plan.')
@@ -115,6 +115,37 @@ class WaitingLinesTests(unittest.TestCase):
             said = self.refused(collect(TOMORROW, kept), 'Send the figures')
             self.assertEqual(lost, next(json.loads(line) for line in said.splitlines() if line.startswith('{')))
 
+    def test_a_line_of_another_owner_or_another_note_never_stands_for_the_one_forgotten(self):
+        call, decision = {'where': 'inbox/call.md', 'read_on': '2026-03-10'}, {**record_operation('decision', title='Open the pilot', source=dict(NOTE)), 'interpreted': True}
+        elsewhere = deepcopy(decision)
+        elsewhere['fields']['source'] = call
+        for label, waits, new, same in (
+                ('another owner, another note', promise('Send the figures'), promise('Send the figures', owner='the analyst', source=call), False),
+                ('another owner, the same talk', promise('Send the figures'), promise('Send the figures', owner='the analyst'), False),
+                ('no owner to tell them apart, another note', decision, elsewhere, False),
+                ('the same owner, told in another note', promise('Send the figures'), promise('Send the figures', source=call), True),
+                ('a sign makes another title', promise('Hire a C++ tester'), promise('Hire a C# tester'), False),
+                ('the marks of a sentence do not', promise('Book the usability-lab, "today"'), promise('Book the usability lab \u201ctoday\u201d.'), True)):
+            for mode in ('all', 'interpreted'):
+                with self.subTest(label, mode=mode):
+                    self.setUp()
+                    self.lines = [waits]
+                    self.left_waiting(mode)
+                    if same:
+                        self.accepted(collect(TOMORROW, new))
+                        continue
+                    self.assertEqual(waits['fields']['title'], self.refused(collect(TOMORROW, new), waits['fields']['title']).split('\n- ')[1].split('\n')[0])
+                    self.accepted(collect(TOMORROW, waits, new))
+                    self.accepted(collect(THIRD_DAY, new, left_out=[{'line': waits['fields']['title'], 'why': 'the PO dropped it'}]), THIRD_DAY)
+
+    def test_a_line_taken_out_within_its_own_collect_is_said(self):
+        self.mode('all')
+        self.accepted(collect(TODAY, *self.lines), TODAY)
+        said = self.accepted(collect(TODAY, promise('Send the test plan and its budget')), TODAY)
+        self.assertRegex(said, r'(?m)^Left out: Send the test plan \(the proposal does not say why\)$')
+        self.assertRegex(said, r'(?m)^Left out: Book the usability lab \(the proposal does not say why\)$')
+        self.assertNotIn('Left out', self.accepted(collect(TODAY, promise('Send the test plan and its budget')), TODAY))
+
     def test_what_the_po_refused_whole_is_dropped_through_the_register_tool_and_no_routine_deletes_the_proposal(self):
         self.mode('all')
         self.accepted({'operations': [subject_operation(title='Branch kiosks')]})
@@ -123,16 +154,29 @@ class WaitingLinesTests(unittest.TestCase):
         for text in [*(KIT / 'routines').rglob('*.md'), KIT / 'workspace-template' / 'AGENTS.md']:
             self.assertNotRegex(text.read_text(encoding='utf-8'), r'(?<![Nn]ever )delete `state/proposal\.json`|or delete it, and end', text.name)
 
-    def test_the_names_of_a_line_given_back_are_taken_out_of_the_problem_report(self):
+    def test_the_names_of_a_line_given_back_are_taken_out_of_the_problem_report_even_once_it_is_dropped(self):
         self.mode('all')
-        self.accepted(collect(TODAY, promise('Settle the Falcone penalty', owner='Marta Lindqvist')), TODAY)
-        error = self.workspace / 'state' / 'problem-error.txt'
-        write_file(error, self.refused(collect(TOMORROW), 'Settle the Falcone penalty'))
-        run = start(self.workspace / 'tools' / 'problem_report.py', '--step', 'apply', '--agent', 'the fake agent', '--error-file', error)
-        self.assertEqual(0, run.returncode, run.stdout)
-        said = (self.workspace / 'state' / 'problem-report.md').read_text(encoding='utf-8')
-        self.assertIn('Proposal refused', said)
-        self.assertNotRegex(said, 'Falcone|Marta|Lindqvist')
+        line = promise('Settle the Falcone penalty with the whole team of the harbour', owner='Marta Lindqvist')
+        self.accepted(collect(TODAY, line, {**update_operation('line 1', due_date='2026-04-01'), 'interpreted': True}), TODAY)
+        title = line['fields']['title']
+        refusal = self.refused(collect(TOMORROW), title, f'{title} (due_date)')
+        for label, text in (('whole', refusal), ('its first lines', '\n'.join(refusal.splitlines()[:2])), ('cut in a line', refusal[:refusal.index('Lindqvist') + 4]),
+                            ('a long one', 'x\n' * 9000 + refusal)):
+            for dropped in (False, True):
+                with self.subTest(label, dropped=dropped):
+                    self.setUp()
+                    self.mode('all')
+                    self.accepted(collect(TODAY, line), TODAY)
+                    error = self.workspace / 'state' / 'problem-error.txt'
+                    if dropped:
+                        self.accepted(collect(TOMORROW, left_out=[{'line': title, 'why': 'the PO dropped it'}]))
+                        succeeded(self, self.workspace, 'apply', '-Now', TOMORROW)
+                    write_file(error, text)
+                    run = start(self.workspace / 'tools' / 'problem_report.py', '--step', 'apply', '--agent', 'the fake agent', '--error-file', error)
+                    self.assertEqual(0, run.returncode, run.stdout)
+                    said = (self.workspace / 'state' / 'problem-report.md').read_text(encoding='utf-8')
+                    self.assertIn('[name]', said)
+                    self.assertNotRegex(said, '(?i)Falcone|Marta|Lind|harbour')
 
     def test_after_an_apply_that_was_killed_once_it_had_recorded_its_lines_they_are_not_asked_for(self):
         self.left_waiting('interpreted')
@@ -236,7 +280,9 @@ class WaitingLinesTests(unittest.TestCase):
                 kept = self.workspace / '.git' / 'po-kit-waiting.json'
                 before = kept.read_bytes()
                 write_json(self.workspace / 'state' / 'forget.json', {'words': ['usability lab'], 'remove': []})
-                self.assertIn('lines that wait', succeeded(self, self.workspace, 'wiki', 'forget', '-Now', TODAY).stdout)
+                said = succeeded(self, self.workspace, 'wiki', 'forget', '-Now', TODAY).stdout
+                self.assertIn('lines that wait', said)
+                self.assertIn('\n- Book the usability lab\n', said)
                 self.assertEqual(before, kept.read_bytes(), 'nothing goes before the yes of the PO')
                 self.forget('usability lab')
                 self.assertNotIn('usability lab', kept.read_text(encoding='utf-8'))
