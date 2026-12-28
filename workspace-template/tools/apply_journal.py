@@ -13,6 +13,8 @@ from machine import git, put_in_place, remove
 from operation_lock import APPLYING as FOLDER
 from register import write_text
 
+# The lines that wait for the PO, as waiting.py keeps them.
+WAITING = '.git/po-kit-waiting.json'
 # How the message of the commit that ends the run starts.
 APPLIED = 'Apply proposal: '
 
@@ -53,7 +55,10 @@ def undo(workspace):
     if (folder / 'journal.json').exists():
         journal = read(folder)
         committed = any(said.startswith(APPLIED) for said in git(workspace, 'log', '--format=%s', f"{journal['head']}..HEAD").splitlines())
-        if not committed:
+        if committed:
+            # They are those of before that commit: the next preview or apply keeps those of the proposal once corrected.
+            remove(Path(workspace, WAITING))
+        else:
             put_back(workspace, folder, journal)
     remove(folder)
     return committed

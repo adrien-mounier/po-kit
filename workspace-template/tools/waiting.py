@@ -1,20 +1,30 @@
 """The lines that wait for the PO's answer, kept apart from the proposal that holds them, which the agent writes anew: a new
-proposal that leaves one out is refused and gives it back, unless it says what the PO said of it in "left_out" (#175).
+proposal that leaves one out is refused and gives it back, unless it says in "left_out" what became of it (#175). Nothing is
+guessed: a line whose title changed is another line until the agent says so, as a new one could stand in the place of one forgotten.
 
-.git/po-kit-waiting.json holds the lines as the last preview or apply left them, each with since: the collect it came with,
-nothing for a proposal of no collect, or 'apply' once an apply left it waiting. Within the collect or the conversation a line
-came with, the agent corrects it freely. It is in no history and no backup, as the proposal is in no commit. Standard library only.
+.git/po-kit-waiting.json holds:
+- lines: each line as the last preview or apply left it, with since: the collect it came with, nothing for a proposal of no
+  collect, or 'apply' once an apply left it waiting. Within the collect or the conversation it came with, the agent corrects it freely.
+- read: what the collects not settled yet have read, for a message whose line waits not to be opened again.
+It is in no history and no backup, as the proposal is in no commit. Standard library only.
 """
+import json
 import re
+import unicodedata
+from pathlib import Path
 
+import apply_journal
 import records
-from collect import PROPOSAL
-from copies import led_to, place
+import views
+from copies import led_to, place, sources_of
 from machine import remove
-from register import WORKSPACE, differs, each, field, matches, ps_json, read_json, text_of, trim, truthy, write_json
+from register import WORKSPACE, compare, each, field, matches, ps_json, read_json, text_of, trim, truthy, write_json
 
-FILE = WORKSPACE / '.git' / 'po-kit-waiting.json'
+PROPOSAL = WORKSPACE / 'state' / 'proposal.json'
+FILE = Path(WORKSPACE, apply_journal.WAITING)
 
+
+# --- The lines ------------------------------------------------------------------------------------
 
 def line_named(subject):
     """N when a record names "line N", nothing when it names a record of the register."""
@@ -31,6 +41,11 @@ def fields_of(operation):
     return given if isinstance(given, dict) else {}
 
 
+def words(name):
+    """A name whatever its capitals, its spaces and its punctuation."""
+    return re.findall(r'\w+', unicodedata.normalize('NFC', text_of(name)).casefold())
+
+
 def name_of(operation, operations):
     """How a line is told: the title of what it creates, or the record it updates with the fields it changes."""
     if not is_update(operation):
@@ -41,74 +56,99 @@ def name_of(operation, operations):
 
 
 def pairs(before, now):
-    """Which line of now each line of before has become, by their places. The PO may have changed anything in it: a line created is
-    known by its title, failing that by its source and a word of its title, as another fact of the same note is another line; an update by
-    its record, and by its fields, failing that by one of them."""
+    """Which line of now each line of before is, by their places: a line created, by its type and its title; an update, by its
+    record and all its fields. The likest first, as two lines may have one title."""
     found = {}
 
-    def words(line):
-        return set(re.findall(r'\w{4,}', text_of(field(fields_of(line), 'title')).casefold()))
-
-    def same_place(old, new):
-        where = [place(field(field(fields_of(line), 'source'), 'where')) for line in (old, new)]
-        return where[0] and where[0] == where[1]
-
-    def created(old, new, exactly):
-        return matches(field(old, 'type'), field(new, 'type'), True) and (
-            matches(field(fields_of(old), 'title'), field(fields_of(new), 'title')) if exactly else same_place(old, new) and words(old) & words(new))
-
-    def updated(old, new, exactly):
+    def same_record(old, new):
         was, is_now = line_named(field(old, 'id')), line_named(field(new, 'id'))
-        if was and is_now and found.get(was - 1) != is_now - 1 or bool(was) != bool(is_now) or not was and differs(field(old, 'id'), field(new, 'id'), True):
-            return False
-        had, has = ({name.casefold() for name in fields_of(line)} for line in (old, new))
-        return had == has if exactly else bool(had & has)
+        return found.get(was - 1) == is_now - 1 if was and is_now else not was and not is_now and matches(field(old, 'id'), field(new, 'id'), True)
 
-    for updates, same in ((False, created), (True, updated)):
-        for exactly in (True, False):
+    def same(old, new):
+        if is_update(old) or is_update(new):
+            return is_update(old) and is_update(new) and same_record(old, new) and {name.casefold() for name in fields_of(old)} <= {name.casefold() for name in fields_of(new)}
+        return matches(field(old, 'type'), field(new, 'type'), True) and words(field(fields_of(old), 'title')) == words(field(fields_of(new), 'title'))
+
+    def same_source(old, new):
+        return same(old, new) and [place(field(one, 'where')) for one in sources_of(old)] == [place(field(one, 'where')) for one in sources_of(new)]
+
+    def unchanged(old, new):
+        return same(old, new) and ps_json(fields_of(old), True) == ps_json(fields_of(new), True)
+
+    for updates in (False, True):  # An update may name the line that creates its record.
+        for alike in (unchanged, same_source, same):
             for at, old in enumerate(before):
                 if at not in found and is_update(old) == updates:
-                    match = next((n for n, new in enumerate(now) if n not in found.values() and is_update(new) == updates and same(old, new, exactly)), None)
+                    match = next((n for n, new in enumerate(now) if n not in found.values() and alike(old, new)), None)
                     if match is not None:
                         found[at] = match
     return found
 
 
+# --- What is kept ---------------------------------------------------------------------------------
+
 def kept():
+    """The lines kept, and what was read."""
     try:
-        given = read_json(FILE) if FILE.exists() else []
+        given = read_json(FILE) if FILE.exists() else None
     except ValueError:  # Cut short, as when the computer goes off: the next preview or apply makes it again.
-        return []
-    return [entry for entry in each(given) if isinstance(field(entry, 'operation'), dict)]
+        given = None
+    lines = [entry for entry in each(field(given, 'lines')) if isinstance(field(entry, 'operation'), dict)] if isinstance(given, dict) else []
+    read = field(given, 'read') if isinstance(given, dict) else None
+    return lines, read if isinstance(read, dict) else {}
 
 
-def collected_at():
-    """The collect the pending proposal comes from, or nothing."""
-    given = read_json(PROPOSAL) if PROPOSAL.exists() else None
-    return trim(text_of(field(given, 'collected_at'))) if isinstance(given, dict) else ''
-
-
-def keep(operations, since=None):
-    """Keeps these lines as those that wait now, in place of the last."""
-    if not operations:
-        remove(FILE)
-        return
-    before, now = kept(), collected_at()
-    came = {new: field(before[old], 'since') for old, new in pairs([field(entry, 'operation') for entry in before], operations).items()}
-    given = read_json(PROPOSAL)
-    messages = [message for message in each(field(given, 'messages')) if isinstance(message, dict)] if isinstance(given, dict) else []
-    write_json(FILE, [{'since': since or came.get(at, now), 'operation': operation, 'messages': [message for message in messages if led_to(message, operation)]}
-                      for at, operation in enumerate(operations)])
-
-
-def keep_as_pending():
-    """Keeps the lines of the proposal as it stands, once something else than a preview or an apply changed it. One that cannot be read keeps none."""
+def pending():
+    """The proposal as it stands, empty when there is none, it holds a list or it cannot be read."""
     try:
         given = read_json(PROPOSAL) if PROPOSAL.exists() else None
     except ValueError:
         given = None
-    keep([line for line in each(field(given, 'operations')) if isinstance(line, dict)] if isinstance(given, dict) else [])
+    return given if isinstance(given, dict) else {}
 
+
+def keep(operations, since=None, settled=False):
+    """Keeps these lines as those that wait now, in place of the last. settled: their collect is, and the source set-up knows what it read."""
+    if not operations:
+        remove(FILE)
+        return
+    (before, read), given = kept(), pending()
+    now = trim(text_of(field(given, 'collected_at')))
+    came = {new: field(before[old], 'since') for old, new in pairs([field(entry, 'operation') for entry in before], operations).items()}
+    messages = [message for message in each(field(given, 'messages')) if isinstance(message, dict)]
+    if settled:
+        read = {}
+    elif now:
+        read = {**read, **{f"{text_of(field(one, 'source'))}|{text_of(identifier)}": '' for one in each(field(given, 'scope_reads')) for identifier in each(field(one, 'processed_ids'))},
+                **{text_of(field(one, 'source')): text_of(field(one, 'cutoff')) for one in each(field(given, 'sources_read'))}}
+    write_json(FILE, {'lines': [{'since': since or came.get(at, now), 'operation': operation, 'messages': [message for message in messages if led_to(message, operation)]}
+                                for at, operation in enumerate(operations)], 'read': read})
+
+
+def keep_as_pending():
+    """Keeps the lines of the proposal as it stands, once something else than a preview or an apply changed it."""
+    keep([line for line in each(field(pending(), 'operations')) if isinstance(line, dict)])
+
+
+def forget(wordings):
+    """Keeps no word that the PO takes back and that the proposal, corrected by the agent, no longer says."""
+    if FILE.exists() and any(word.casefold() in json.dumps(kept()[0], ensure_ascii=False).casefold() for word in wordings):
+        keep_as_pending()
+
+
+def read_already(source, scope, item):
+    """Whether a line that waits rests on this item, in the version that a collect not settled yet has read: opened again, it would
+    give that line twice. A source without scoped watches keeps how far it was read, not each version."""
+    lines, read = kept()
+    if place(field(item, 'where')) not in {place(field(one, 'where')) for entry in lines for one in sources_of(field(entry, 'operation'))}:
+        return False
+    if scope:
+        return f"{source}|{text_of(field(item, 'id'))}" in read
+    reached = views.ticks(field(read, source))
+    return reached is not None and compare(views.ticks(field(item, 'when')), reached) <= 0
+
+
+# --- What a proposal forgets ----------------------------------------------------------------------
 
 def recorded(operation):
     """Whether an update has nothing left to change: its record is gone, superseded, or holds what it gives."""
@@ -120,35 +160,37 @@ def recorded(operation):
 
 def forgotten(operations):
     """The lines that wait and that the pending proposal leaves out: those it says nothing of, each as it was kept with its name,
-    and those it says the PO dropped, each with why."""
-    entries, now = kept(), collected_at()
-    before = [field(entry, 'operation') for entry in entries]
+    and those it says what became of, each with why."""
+    lines, given = kept()[0], pending()
+    now = trim(text_of(field(given, 'collected_at')))
+    before = [field(entry, 'operation') for entry in lines]
     found = pairs(before, operations)
-    given = read_json(PROPOSAL) if entries else None
-    said = [(trim(text_of(field(one, 'line'))), trim(text_of(field(one, 'why')))) for one in each(field(given, 'left_out')) if isinstance(one, dict)] \
-        if isinstance(given, dict) else []
-    said = [one for one in said if all(one)]
-    missing, dropped, gone = [], [], set()
-    for at, entry in enumerate(entries):
+    # A proposal that has nothing left of the last one of the conversation is no correction of it.
+    same_talk = any(not truthy(field(lines[at], 'since')) for at in found)
+    said = [(trim(text_of(field(one, 'line'))), trim(text_of(field(one, 'why')))) for one in each(field(given, 'left_out')) if isinstance(one, dict)]
+    missing, told, gone = [], [], set()
+    for at, entry in enumerate(lines):
         if at in found or recorded(before[at]):
             continue
         name = name_of(before[at], before)
-        why = next((one for one in said if matches(one[0], name)), None)
+        why = next((one for one in said if one[1] and words(one[0]) == words(name)), None)
         if why:
             said.remove(why)
-            dropped.append(why)
+            told.append((name, why[1]))
             gone.add(at + 1)
-        # What updates a line that the PO dropped goes with it.
-        elif field(entry, 'since') != now and line_named(field(before[at], 'id')) not in gone:
+        elif line_named(field(before[at], 'id')) in gone:
+            continue  # What updates the record of a line left out goes with it.
+        elif text_of(field(entry, 'since')) != now or not now and not same_talk:
             missing.append((name, entry))
-    return missing, dropped
+    return missing, told
 
 
 def refusal(missing):
     """What a proposal that forgets these lines is told: each of them whole, as the file it stood in is written over."""
-    said = ['Proposal refused. Nothing was written. It leaves out line(s) that wait for the PO, who has not answered. Put each back in "operations", as given '
-            'here and before your own lines, and number again each "line N" that names another line. When the PO did drop one, say so beside "operations" instead: '
-            '"left_out": [ { "line": "<its name, as here>", "why": "<what the PO said>" } ]. Never decide it for them.']
+    said = ['Proposal refused. Nothing was written. It leaves out line(s) that were shown to the PO or left waiting for them, and says nothing of what became of them. '
+            'Put each back in "operations", whole as given here and before your own lines, and number again each "line N" that names another line. '
+            'Only when the PO dropped one or had it reworded, or when it is recorded by now, is held by another line or can no longer be recorded, say so beside "operations" instead: '
+            '"left_out": [ { "line": "<its name, as here>", "why": "<what the PO said, or what became of it>" } ]. Never say for the PO what they did not say.']
     for name, entry in missing:
         said += [f'- {name}', ps_json(field(entry, 'operation'), True)]
         said += [f'  with, in "messages": {ps_json(message, True)}' for message in each(field(entry, 'messages'))]

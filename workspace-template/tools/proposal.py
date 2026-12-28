@@ -349,7 +349,7 @@ def pending_proposal(r):
 
 
 def say_left_out(r):
-    """The lines that waited and that the proposal says the PO dropped, with what they said."""
+    """The lines that waited and that the proposal leaves out, with what became of each."""
     for name, why in r.left_out:
         print(f'Left out: {name} ({why})')
 

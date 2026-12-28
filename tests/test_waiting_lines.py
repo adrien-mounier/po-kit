@@ -4,8 +4,8 @@ import json
 import unittest
 from copy import deepcopy
 
-from helpers import (commit_all, edit_json, new_workspace, po, read_json, record_operation, set_collect_proposal, set_proposal,
-                     snapshot, subject_operation, succeeded, update_operation, workspace_with_subject, write_file, write_json)
+from helpers import (KIT, commit_all, edit_json, git, new_workspace, po, read_json, record_operation, set_collect_proposal, set_proposal,
+                     snapshot, start, subject_operation, succeeded, update_operation, workspace_with_subject, write_file, write_json)
 
 TODAY, TOMORROW, THIRD_DAY = '2026-03-10T08:00:00+01:00', '2026-03-11T08:00:00+01:00', '2026-03-12T08:00:00+01:00'
 NOTE = {'where': 'inbox/steering-notes.md', 'read_on': '2026-03-10'}
@@ -87,14 +87,59 @@ class WaitingLinesTests(unittest.TestCase):
                     self.refused(collect(TOMORROW), 'Book the usability lab')
                 self.accepted(collect(TOMORROW, *left))
 
-    def test_a_line_that_the_po_changes_is_the_same_line(self):
+    def test_a_line_that_the_po_changes_is_the_same_line_and_one_reworded_is_said_to_be_so(self):
         for mode in ('all', 'interpreted'):
             with self.subTest(mode=mode):
                 self.setUp()
                 self.left_waiting(mode)
                 first, second = self.pending()
-                first['fields'].update(title='Send the test plan and its budget', owner='the architect', due_date='2026-04-01')
+                first['fields'].update(title='send the test plan.', owner='the architect', due_date='2026-04-01')
                 self.accepted(collect(TOMORROW, second, first))
+                first['fields']['title'] = 'Send the test plan and its budget'
+                self.refused(collect(TOMORROW, second, first), 'send the test plan.')
+                said = self.accepted(collect(TOMORROW, second, first, left_out=[{'line': 'Send the test plan', 'why': 'the PO added the budget to it'}]))
+                self.assertIn('Left out: send the test plan. (the PO added the budget to it)', said)
+
+    def test_a_new_line_of_the_same_source_never_hides_a_forgotten_one_whatever_words_they_share(self):
+        for mode in ('all', 'interpreted'):
+            with self.subTest(mode=mode):
+                self.setUp()
+                self.left_waiting(mode)
+                self.refused(collect(TOMORROW, promise('Send the test plan'), promise('Book the train to the usability fair')), 'Book the usability lab')
+
+    def test_of_two_lines_with_one_title_the_one_forgotten_is_given_back(self):
+        self.mode('all')
+        call, mail = promise('Send the figures'), promise('Send the figures', owner='the architect', source={'where': 'inbox/call.md', 'read_on': '2026-03-10'})
+        self.accepted(collect(TODAY, call, mail), TODAY)
+        for kept, lost in ((call, mail), (mail, call)):
+            said = self.refused(collect(TOMORROW, kept), 'Send the figures')
+            self.assertEqual(lost, next(json.loads(line) for line in said.splitlines() if line.startswith('{')))
+
+    def test_what_the_po_refused_whole_is_dropped_through_the_register_tool_and_no_routine_deletes_the_proposal(self):
+        self.mode('all')
+        self.accepted({'operations': [subject_operation(title='Branch kiosks')]})
+        succeeded(self, self.workspace, 'apply', 'none', '-Now', TODAY)
+        self.accepted(collect(TOMORROW))
+        for text in [*(KIT / 'routines').rglob('*.md'), KIT / 'workspace-template' / 'AGENTS.md']:
+            self.assertNotRegex(text.read_text(encoding='utf-8'), r'(?<![Nn]ever )delete `state/proposal\.json`|or delete it, and end', text.name)
+
+    def test_the_names_of_a_line_given_back_are_taken_out_of_the_problem_report(self):
+        self.mode('all')
+        self.accepted(collect(TODAY, promise('Settle the Falcone penalty', owner='Marta Lindqvist')), TODAY)
+        error = self.workspace / 'state' / 'problem-error.txt'
+        write_file(error, self.refused(collect(TOMORROW), 'Settle the Falcone penalty'))
+        run = start(self.workspace / 'tools' / 'problem_report.py', '--step', 'apply', '--agent', 'the fake agent', '--error-file', error)
+        self.assertEqual(0, run.returncode, run.stdout)
+        said = (self.workspace / 'state' / 'problem-report.md').read_text(encoding='utf-8')
+        self.assertIn('Proposal refused', said)
+        self.assertNotRegex(said, 'Falcone|Marta|Lindqvist')
+
+    def test_after_an_apply_that_was_killed_once_it_had_recorded_its_lines_they_are_not_asked_for(self):
+        self.left_waiting('interpreted')
+        journal = self.workspace / '.git' / 'po-kit-apply' / 'journal.json'
+        write_json(journal, {'head': git(self.workspace, 'rev-parse', 'HEAD~1').strip(), 'kept': {}, 'notes': [], 'copied': []})
+        set_proposal(self.workspace, {'operations': [self.lines[1]]})
+        self.accepted({'operations': [self.lines[1]]})
 
     def test_one_that_the_po_dropped_in_conversation_is_left_out_with_their_word_which_the_preview_shows_and_only_that_one(self):
         self.left_waiting('all')
@@ -122,6 +167,8 @@ class WaitingLinesTests(unittest.TestCase):
         self.accepted({'operations': [kiosks, promise('Order the devices')]})
         self.accepted({'operations': [kiosks]})
         self.refused(collect(TOMORROW), 'Branch kiosks')
+        # Another subject is no correction of this one.
+        self.refused({'operations': [subject_operation(title='Card limits')]}, 'Branch kiosks')
 
     def test_an_update_that_waits_is_followed_too_with_the_line_that_creates_its_record(self):
         self.mode('all')
@@ -156,15 +203,25 @@ class WaitingLinesTests(unittest.TestCase):
         code = next(line.split()[-1] for line in shown.splitlines() if line.startswith('  wiki forget '))
         succeeded(self, self.workspace, 'wiki', 'forget', code, '-Now', TOMORROW)
         self.assertNotIn('usability lab', kept.read_text(encoding='utf-8') if kept.exists() else '', 'the words of a line that waited')
+        self.refused(collect(TOMORROW), 'Send the test plan')
+
+        # So are those of a line already taken out of the proposal, which nothing else says; the other lines still wait.
+        set_proposal(self.workspace, collect(TODAY, self.lines[0], promise('Rent the Falcone hall')))
+        succeeded(self, self.workspace, 'preview', '-Now', TODAY)
+        set_proposal(self.workspace, collect(TODAY, self.lines[0]))
+        write_json(self.workspace / 'state' / 'forget.json', {'words': ['falcone hall'], 'remove': []})
+        po(self.workspace, 'wiki', 'forget', '-Now', TOMORROW)
+        self.assertNotIn('Falcone', kept.read_text(encoding='utf-8'))
+        self.refused(collect(TOMORROW), 'Send the test plan')
         self.accepted(collect(TOMORROW, self.lines[0]))
 
     def test_a_list_cut_short_when_the_computer_went_off_stops_nothing_and_is_made_again(self):
         self.left_waiting('all')
         kept = self.workspace / '.git' / 'po-kit-waiting.json'
-        for broken in ('[ { "since": ', '', '"text"', '[ 1 ]'):
+        for broken in ('{ "lines": [', '', '"text"', '{ "lines": [ 1 ], "read": 2 }'):
             kept.write_text(broken, encoding='utf-8')
             self.accepted(collect(TODAY, *self.lines))
-            self.assertEqual(2, len(read_json(kept)))
+            self.assertEqual(2, len(read_json(kept)['lines']))
 
 
 class MessageThatWaitsTests(unittest.TestCase):
@@ -218,6 +275,16 @@ class MessageThatWaitsTests(unittest.TestCase):
         self.assertEqual([self.mails['plan']['where']], third['already_waiting'], 'on the third day too')
         succeeded(self, self.workspace, 'apply', '-Now', THIRD_DAY)
         self.assertEqual([], self.select(THIRD_DAY.replace('T08', 'T09'), 'plan', 'menu')['selected'])
+
+    def test_nor_after_a_day_when_the_mail_could_not_be_read(self):
+        first = self.select(TODAY, 'plan')
+        set_proposal(self.workspace, self.proposal(TODAY, first['scope_read'], self.line()))
+        succeeded(self, self.workspace, 'preview', '-Now', TODAY)
+        set_proposal(self.workspace, self.proposal(TOMORROW, None, self.line(), sources_not_covered=['mail']))
+        succeeded(self, self.workspace, 'preview', '-Now', TOMORROW)
+        third = self.select(THIRD_DAY, 'plan', 'menu')
+        self.assertEqual([self.mails['plan']['where']], third['already_waiting'])
+        self.assertEqual([self.mails['menu']['where']], [item['where'] for item in third['selected']])
 
     def test_a_source_not_covered_settles_no_mail_which_is_selected_again(self):
         found = self.select(TODAY, 'plan')

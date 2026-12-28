@@ -444,6 +444,8 @@ def learn_workspace(cleaner, workspace):
     for folder in ('register', 'state'):
         for where, _, names in os.walk(workspace / folder, onerror=failed.append):
             files += [Path(where) / name for name in names if name.endswith(('.json', '.jsonl'))]
+    # A line that the proposal forgot, which the refusal prints whole.
+    files += [path for path in [workspace / '.git' / 'po-kit-waiting.json'] if path.exists()]
     for path in files:
         if not cleaner.is_kits(path.name):
             cleaner.learn(path.stem)

@@ -22,7 +22,7 @@ def next_step(r, cutoff, selected):
     try:
         waiting = len(each(field(read_json(pending), 'operations'))) if pending.exists() else 0
     except ValueError as error:
-        stop(f'{collect.UNREADABLE} {error}')
+        stop(f'state/proposal.json cannot be read, and may hold lines that wait for the PO: correct it first. {error}')
     return ''.join((
         'Nothing is collected yet. Before you ask the PO anything: ',
         'open each selected item once; ' if selected else '',

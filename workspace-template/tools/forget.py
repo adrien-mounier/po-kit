@@ -262,6 +262,7 @@ def forget(r, given=None):
     if changed := rewritten():
         stop('Nothing was removed.', *(f'- {line}' for line in changed), *how_to_put_back(), 'Then run wiki forget again.')
     words, entries = request()
+    waiting.forget(words)
     exported = exported_test(r.connections)
     sources = [name for folder in ('raw', 'inbox') for name in files_of(folder) if not exported(name)]
     goes = what_goes(entries, sources)
@@ -352,5 +353,3 @@ def take_out(r, goes):
     finally:
         remove(aside)
     remove(WORKSPACE / REQUEST)
-    # The lines that wait, as the agent corrected them: they are kept word for word.
-    waiting.keep_as_pending()

@@ -367,7 +367,7 @@ def run(r):
             write_json(collect.PROPOSAL, {'operations': remaining, **({'messages': later} if later else {})})
     else:
         os.remove(collect.PROPOSAL)
-    waits.keep([operations[line - 1] for line in waiting], 'apply')
+    waits.keep([operations[line - 1] for line in waiting], 'apply', settling)
     copies.forget_texts([message for message in messages if message not in later], needed=later)
     if searched:
         # They name what a search found, opened or not: used once, they go.

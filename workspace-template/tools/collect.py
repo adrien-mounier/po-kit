@@ -47,9 +47,9 @@ from source_readiness import A_COLLECT, COLLECTED
 import copies
 import records
 import views
+import waiting
+from waiting import PROPOSAL
 
-PROPOSAL = WORKSPACE / 'state' / 'proposal.json'
-UNREADABLE = 'state/proposal.json cannot be read, and may hold lines that wait for the PO: correct it first.'
 
 COLLECT_DEFINITION = {'type': 'object', 'fields': {
     'collected_at': {'type': 'timestamp'},
@@ -464,21 +464,9 @@ def batch(r, candidates, cutoff, seen, refusal, cap_given, more=lambda item: Non
 
 
 def apart_from_waiting(source, scope, selected):
-    """The selected items to open, and where those stand that the pending proposal, not settled yet, has read already and holds
-    a line of: opened again, one would give that line twice (#175). They stay in the receipt, which settles them with it."""
-    try:
-        pending = pending_collect() if PROPOSAL.exists() else None
-        operations = each(field(read_json(PROPOSAL), 'operations')) if pending else []
-    except ValueError as error:
-        stop(f'{UNREADABLE} {error}')
-    receipts = [read for read in (pending['scope_reads'] if scope else pending['sources_read']) if matches(field(read, 'source'), source, True)
-                and (not scope or matches(field(read, 'scope'), scope, True))] if pending else []
-    reached = moment(field(receipts[0], 'cutoff')) if receipts else None
-    if reached is None:
-        return selected, {}
-    held = {copies.place(field(of, 'where')) for operation in operations for of in copies.sources_of(operation)}
-    waiting = [item for item in selected if copies.place(field(item, 'where')) in held and compare(moment(field(item, 'when')), reached) <= 0]
-    return [item for item in selected if item not in waiting], {'already_waiting': [text_of(field(item, 'where')) for item in waiting]} if waiting else {}
+    """The selected items to open, and where those stand whose line waits for the PO already (#175). They stay in the receipt, which settles them with it."""
+    held = [item for item in selected if waiting.read_already(source, scope, item)]
+    return [item for item in selected if item not in held], {'already_waiting': [text_of(field(item, 'where')) for item in held]} if held else {}
 
 
 def searched_from(r, cutoff):
@@ -514,8 +502,8 @@ def select_scope_batch(r, source, identifier, candidates):
         field(r.settings, 'per_source_cap'), item_of_scope)
     if cutoff == boundary:
         cursor = piped(field(scope, 'cursor_ids')) + cursor
-    to_open, waiting = apart_from_waiting(source, identifier, selected)
-    return {'selected': to_open, **waiting,
+    to_open, held = apart_from_waiting(source, identifier, selected)
+    return {'selected': to_open, **held,
             'scope_read': {'source': source, 'scope': identifier, 'generation': field(scope, 'generation'), 'cutoff': reached,
                            'items': len(selected), 'cap_reached': capped, 'cursor_ids': unique(c for c in cursor if truthy(c)),
                            'processed_ids': [text_of(field(item, 'id')) for item in selected]}}
@@ -546,7 +534,7 @@ def select_collection_batch(r, source, candidates):
         field(r.settings, 'per_source_cap'))
     if cutoff == boundary:
         cursor = piped(field(prior, 'cursor_ids')) + cursor
-    to_open, waiting = apart_from_waiting(source, None, selected)
-    return {'selected': to_open, **waiting,
+    to_open, held = apart_from_waiting(source, None, selected)
+    return {'selected': to_open, **held,
             'sources_read': {'source': source, 'cutoff': reached, 'items': len(selected), 'cap_reached': capped,
                              'cursor_ids': unique(c for c in cursor if truthy(c))}}
