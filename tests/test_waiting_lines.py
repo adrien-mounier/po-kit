@@ -178,6 +178,10 @@ class WaitingLinesTests(unittest.TestCase):
                     said = (self.workspace / 'state' / 'problem-report.md').read_text(encoding='utf-8')
                     self.assertIn('[name]', said)
                     self.assertNotRegex(said, '(?i)Falcone|Marta|Lind|harbour')
+                    if 'its end' not in label:
+                        self.assertIn('Proposal refused. Nothing was written.', said)
+                        self.assertIn('It leaves out line(s)', said)
+                        self.assertIn('"operations"', said)
 
     def test_after_an_apply_that_was_killed_once_it_had_recorded_its_lines_they_are_not_asked_for(self):
         self.left_waiting('interpreted')

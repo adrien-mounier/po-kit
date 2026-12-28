@@ -509,11 +509,12 @@ OF_A_PROPOSAL = re.compile(r'"(?:op|interpreted|owner|owed_to|decided_by|needed_
 def learn_given_back(cleaner, error):
     """Learns the lines that a refusal gave back whole (waiting.refusal): once dropped, no file holds their names any more.
     Any other JSON is the error's own words, which the report keeps."""
-    given_back = 'It leaves out line(s)' in error
+    marker = 'It leaves out line(s)'  # Its line holds an example in braces, and no name: the PO reads there why it was refused.
+    given_back = marker in error
     for line in error.splitlines():
         if given_back and line.startswith('- '):
             cleaner.learn(line[2:])
-        elif OF_A_PROPOSAL.search(line) or given_back and '{' in line:
+        elif OF_A_PROPOSAL.search(line) or given_back and '{' in line and marker not in line:
             held = re.search(r'\{.*\}', line)
             try:
                 learn_values(cleaner, json.loads(held[0]) if held else None)
