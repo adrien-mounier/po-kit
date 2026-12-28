@@ -600,7 +600,7 @@ class AskedTests(KeptMessageCase):
         plan = json.loads(succeeded(self, self.workspace, 'readiness', 'refresh', '-Now', NOW).stdout)
         scope = next(scope['id'] for scope in plan['scopes'] if scope['source'] == source)
         matches = self.workspace / 'state' / f'{source}-matches.json'
-        write_file(matches, json.dumps([{'id': identifier, 'scope': scope, 'when': identifier.rpartition('@')[2]} for identifier in matched]))
+        write_file(matches, json.dumps([{'id': identifier, 'scope': scope, 'when': identifier.rpartition('@')[2], 'where': identifier.rpartition('@')[0]} for identifier in matched]))
         return [json.loads(succeeded(self, self.workspace, 'select', source, matches, scope, '-Now', NOW).stdout)['scope_read']]
 
     def test_the_agent_is_told_at_the_preview_and_at_the_apply_which_messages_it_read_that_nothing_names(self):
