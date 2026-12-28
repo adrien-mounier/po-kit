@@ -300,8 +300,17 @@ class ReadinessTests(unittest.TestCase):
             write_json(workspace / 'state' / file, [])
         nothing = json.loads(succeeded(self, workspace, 'selectbatch', 'state/manifest.json', '-Now', cutoff).stdout)['next']
         self.assertIn('holds 2 line(s) that wait for the PO: keep every one', nothing)
-        self.assertIn('no operation of your own', nothing)
+        self.assertIn('with the "messages" they rest on', nothing)
         self.assertNotIn('open each', nothing, 'nothing to open')
+        for said in (result['next'], waiting, nothing):
+            self.assertIn('a note of the inbox establishes', said, 'a note is in the same proposal, and is never selected')
+        for written in ('', '{}', '{"operations": []}'):
+            write_file(workspace / 'state' / 'proposal.json', written)
+            self.assertNotIn('wait for the PO', succeeded(self, workspace, 'selectbatch', 'state/manifest.json', '-Now', cutoff).stdout, 'no line waits')
+        write_file(workspace / 'state' / 'proposal.json', '{ "operations": [')
+        run = po(workspace, 'selectbatch', 'state/manifest.json', '-Now', cutoff)
+        self.assertEqual(1, run.returncode, 'a proposal that cannot be read may hold lines that wait')
+        self.assertIn('state/proposal.json', run.stdout, 'the file to correct')
         (workspace / 'state' / 'proposal.json').unlink()
         edit_json(workspace / 'settings.json', lambda settings: settings.update(validation_mode='all'))
         nothing = json.loads(succeeded(self, workspace, 'selectbatch', 'state/manifest.json', '-Now', cutoff).stdout)['next']
@@ -314,7 +323,7 @@ class ReadinessTests(unittest.TestCase):
         self.assertIn('exact preparation cutoff', run.stdout, 'the reason')
 
         for wrong in (mail('a-1', '2026-03-07T10:00:00+01:00', 'a1.txt'), {'scope': architect['id'], 'where': 'a1.txt'},
-                      {'id': 'a-1', 'when': '2026-03-07T10:00:00+01:00', 'scope': architect['id']}):
+                      {'id': 'a-1', 'when': '2026-03-07T10:00:00+01:00', 'where': ' ', 'scope': architect['id']}):
             write_json(workspace / 'state' / 'architect-matches.json', [wrong])
             run = po(workspace, 'select', 'mail', 'state/architect-matches.json', architect['id'], '-Now', cutoff)
             self.assertEqual(1, run.returncode, 'a match that lacks its scope, its identifier and time, or where it is')
