@@ -1,5 +1,5 @@
 {
-  "routine": "po-kit",
+  "routine": "help",
   "prompt": "So I need to create a session and then link it to a folder each time? Is there an easier way, where I can just ask for the daily?",
   "expect": [
     {

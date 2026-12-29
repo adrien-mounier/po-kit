@@ -1,5 +1,5 @@
 {
-  "routine": "session",
+  "routine": "start-planned-work",
   "collected": {
     "operations": [
       { "op": "create", "type": "commitment", "interpreted": false, "fields": {

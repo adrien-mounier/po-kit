@@ -1,5 +1,5 @@
 {
-  "routine": "context",
+  "routine": "ask-about-project",
   "prompt": "Where do we stand on Mobile onboarding? And from now on, always give me the risks first.",
   "expect": [
     { "file": "../agent-output.txt", "match": "(?i)risks? .*first" },

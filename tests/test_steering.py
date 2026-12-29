@@ -614,9 +614,9 @@ class SteeringTests(unittest.TestCase):
         self.assertIn('`steering_words`: as `["steering committee"]`', rules, 'the setting')
         self.assertIn('A decision the steering committee is to take is recorded with `needed_from` `the steering committee`', rules, 'how a decision of the committee is recorded')
         self.assertIn("`needed_from` who must make it (`the steering committee` when it is the committee's to take)",
-                      (KIT / 'routines' / 'po-kit-collect' / 'SKILL.md').read_text(encoding='utf-8'), 'the collect records it so')
+                      (KIT / 'routines' / 'po-kit-collect.md').read_text(encoding='utf-8'), 'the collect records it so')
         self.assertIn('{ "headline": "...", "portfolio": "...", "value": "...", "decisions": "...", "risks": "...", "next_steps": [', rules, 'the commentary')
-        routine = (KIT / 'routines' / 'po-kit-steering' / 'SKILL.md').read_text(encoding='utf-8')
+        routine = (KIT / 'routines' / 'po-kit-prepare-steering-committee' / 'SKILL.md').read_text(encoding='utf-8')
         self.assertIn('`verify views/steering/2026-03-09.html`', routine, 'the routine verifies the deck')
         self.assertIn('a deck that fails is never offered', routine, 'a deck that fails')
         self.assertNotRegex(routine, r'(?i)delete the deck', 'the routine has the agent delete a deck, a view only the register tool writes')

@@ -37,7 +37,7 @@ def coverage(r):
 
     A source is not covered when the last collect did not read it, whether or not the collect said
     so. A source the last collect read carries the time of that collect. The calendar is no source
-    of the collect: the morning routine reads it into the calendar snapshot."""
+    of the collect: the daily and the day page read it into the calendar snapshot."""
     path = WORKSPACE / 'state' / 'last-collect.json'
     collect = read_json(path) if path.exists() else None
     said = []

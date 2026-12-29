@@ -1,5 +1,5 @@
 {
-  "routine": "capture",
+  "routine": "add-to-wiki",
   "prompt": "My notes of today's call with the translation team lead:\n\n# Customer letters: short ones\n\n- A letter of fewer than 100 words does not wait in the queue: the translation team gives it back in two working days. The ten working days stay for the others.\n- The branch network reads the German text before the team delivers it, because the branches answer the customers' questions.\n- For Mobile onboarding, the translation team lead sends me the list of the screens to translate by 30 June 2027.",
   "expect": [
     { "file": "raw/*.md", "line": "- A letter of fewer than 100 words does not wait in the queue: the translation team gives it back in two working days. The ten working days stay for the others." },

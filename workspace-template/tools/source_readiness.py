@@ -428,7 +428,7 @@ class Readiness:
                 *(f"- documents: {one['title']}, {one['id']}. Its text: {text}" for one, text in zip(names, free)),
                 f"Once one is done, run readiness older {subject} read and its identifier: what is left comes back at the next daily.",
                 "Read each to its end. When something in it lasts, keep it: write its whole text in the file named beside it, name it in the `messages` of "
-                'state/proposal.json, with its `why`, as "Documents" of po-kit-collect/sources.md says, and run apply plain. Then take the copy it names into the wiki.',
+                'state/proposal.json, with its `why`, as "Documents" of po-kit-collect-sources.md says, and run apply plain. Then take the copy it names into the wiki.',
                 "- That proposal holds `operations`, empty or the lines that wait there already, and `messages`. Add no `collected_at` and no `scope_reads` for these "
                 "documents: the search of the daily goes on from where it was.",
                 "- It says how things stood on its day: what a page has from a later source holds, and the register gets none of its dates, promises and statuses.",

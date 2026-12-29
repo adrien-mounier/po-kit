@@ -1,5 +1,5 @@
 {
-  "routine": "daily",
+  "routine": "start-daily",
   "release": "The weekly now says what changed since the last one.",
   "prompt": "Give me a daily review. Nothing is new on my subjects, I leave every question pending until a later review and I want no day plan today. Nothing to discuss: close the review.",
   "expect": [

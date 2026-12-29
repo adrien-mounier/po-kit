@@ -1,5 +1,5 @@
 {
-  "routine": "po-kit",
+  "routine": "update-and-backup",
   "prompt": "backup",
   "expect": [
     {

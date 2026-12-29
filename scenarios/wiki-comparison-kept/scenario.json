@@ -1,5 +1,5 @@
 {
-  "routine": "context",
+  "routine": "ask-wiki",
   "wiki_saved": true,
   "prompt": "Compare the selfie check and the video check for me: time, failures, and where each one can be used.",
   "expect": [

@@ -1,5 +1,5 @@
 {
-  "routine": "morning",
+  "routine": "create-day-page",
   "connected": [
     {
       "tool": "day-grid",
@@ -121,7 +121,7 @@
       ]
     }
   ],
-  "prompt": "Morning.",
+  "prompt": "Day page.",
   "expect": [
     {
       "file": "state/calendar.json",

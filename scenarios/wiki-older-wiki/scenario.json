@@ -1,5 +1,5 @@
 {
-  "routine": "wiki",
+  "routine": "add-to-wiki",
   "wiki_saved": true,
   "prompt": "Take in my older wiki: it is the folder \"team wiki\", beside the workspace.",
   "expect": [

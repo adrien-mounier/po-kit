@@ -1,5 +1,5 @@
 {
-  "routine": "subject",
+  "routine": "update-project",
   "prompt": "Two changes to my subjects. Move the Payments API contribution from Next to Now. And close the Branch opening hours page: it has been handed over to the branch network. I accept both changes as your preview will show them: apply them without asking me again.",
   "expect": [
     { "record": "payments-api-contribution", "field": "horizon", "is": "now" },

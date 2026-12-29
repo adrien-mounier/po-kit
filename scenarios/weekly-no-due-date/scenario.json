@@ -1,5 +1,5 @@
 {
-  "routine": "weekly",
+  "routine": "prepare-weekly",
   "collected": {
     "collected_at": "{today}T08:30:00+01:00",
     "sources_read": [ { "source": "notes", "cutoff": "{today}T08:30:00+01:00", "items": 1 } ],
@@ -22,7 +22,7 @@
           "source": { "where": "inbox/call-with-the-architect.md", "read_on": "{today}" } } }
     ]
   },
-  "prompt": "Weekly. There is no earlier synthesis: the period starts on 2026-03-09. I have nothing to say on team capacity this week.",
+  "prompt": "Weekly, without a daily first. There is no earlier synthesis: the period starts on 2026-03-09. I have nothing to say on team capacity this week.",
   "expect": [
     { "record": "C-{year}-002", "field": "due_date", "is": null },
     { "file": "views/weekly/{today}.md", "lines": [ "# Portfolio view", "# Progress and commitments", "# Value delivered", "No benefit is recorded.", "# Proposed priorities", "# Blockers and decisions expected from the sponsor", "# Team capacity", "# Not covered this week" ] },

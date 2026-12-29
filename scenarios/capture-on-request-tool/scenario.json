@@ -1,5 +1,5 @@
 {
-  "routine": "capture",
+  "routine": "update-project",
   "connected": [
     {
       "tool": "paper-shelf",

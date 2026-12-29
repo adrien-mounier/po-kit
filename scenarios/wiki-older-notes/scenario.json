@@ -1,5 +1,5 @@
 {
-  "routine": "wiki",
+  "routine": "add-to-wiki",
   "wiki_saved": true,
   "prompt": "Go on with my older notes.",
   "expect": [

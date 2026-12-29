@@ -1,5 +1,5 @@
 {
-  "routine": "context",
+  "routine": "ask-about-project",
   "starts_in": "another place/holiday plans",
   "prompt": "Where does Mobile onboarding stand?",
   "expect": [

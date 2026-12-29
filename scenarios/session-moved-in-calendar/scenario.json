@@ -1,5 +1,5 @@
 {
-  "routine": "session",
+  "routine": "start-planned-work",
   "plan": {
     "date": "{today}",
     "start": "12:00",

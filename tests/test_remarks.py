@@ -179,7 +179,7 @@ class WikiTests(RemarkCase):
         self.assertEqual(before, git(self.workspace, 'rev-parse', 'HEAD'))
 
     def test_the_line_and_the_marks_the_agent_is_given_are_those_the_program_reads(self):
-        routine = (KIT / 'routines/po-kit-wiki/SKILL.md').read_text(encoding='utf-8')
+        routine = (KIT / 'routines/po-kit-change-settings/SKILL.md').read_text(encoding='utf-8')
         for rule in LINES.values():
             self.assertRegex(routine, rf'(?m)^ +{re.escape(rule)}$')
         rules = (KIT / 'workspace-template/AGENTS.md').read_text(encoding='utf-8')

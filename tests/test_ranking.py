@@ -200,10 +200,10 @@ class RankingTests(unittest.TestCase):
         self.assertIn('- Paper statements [paper-statements] | subject | fact | horizon: now | clearance: none | clients: all', lines, 'the subject without scores')
 
     def test_the_collect_and_subject_routines_propose_scores_on_a_line_of_their_own_interpreted_each_with_its_reason_and_the_mark_only_when_the_settings_name_one_with_no_ai_act_guidance(self):
-        for routine in ('po-kit-collect', 'po-kit-subject'):
-            text = (KIT / 'routines' / routine / 'SKILL.md').read_text(encoding='utf-8')
+        for routine in ('po-kit-collect', 'po-kit-project-record'):
+            text = (KIT / 'routines' / f'{routine}.md').read_text(encoding='utf-8')
             for said in ('`"interpreted": true`', '`value_reason`', '`feasibility_reason`', '`risk_reason`', '`mark_reason`', 'only when `settings.json` names one under `mark`',
-                         'never legal advice', 'drop them', '`view ranking`'):
+                         'never legal advice', 'drop them'):
                 self.assertIn(said, text, f'the {routine} routine does not say {said}')
             for gone in ('AI Act', 'Annex III', 'creditworthiness', 'compliance function', 'ai_act'):
                 self.assertNotIn(gone, text, f'the {routine} routine still says {gone}')

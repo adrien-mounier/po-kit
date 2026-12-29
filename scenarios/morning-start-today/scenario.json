@@ -1,5 +1,5 @@
 {
-  "routine": "morning",
+  "routine": "create-day-page",
   "collected": {
     "operations": [
       { "op": "create", "type": "commitment", "interpreted": false, "fields": {
@@ -9,7 +9,7 @@
           "evidence_level": "fact", "source": { "where": "conversation with the PO", "read_on": "{today}" } } }
     ]
   },
-  "prompt": "Morning.",
+  "prompt": "Day page.",
   "expect": [
     { "file": "views/morning.html", "lines": [
         "id=\"h-start\">Start soon <span class=\"count\"><span class=\"soon\">1 to start today</span>",

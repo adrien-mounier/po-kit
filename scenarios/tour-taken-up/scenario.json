@@ -1,5 +1,5 @@
 {
-  "routine": "daily",
+  "routine": "start-daily",
   "new_workspace": true,
   "collected": {
     "collected_at": "{workday-1}T16:05:00+01:00",

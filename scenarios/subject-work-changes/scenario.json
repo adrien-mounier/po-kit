@@ -1,5 +1,5 @@
 {
-  "routine": "subject",
+  "routine": "update-project",
   "collected": { "operations": [ {
     "op": "create", "type": "subject", "interpreted": true,
     "fields": {

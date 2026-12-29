@@ -1,5 +1,5 @@
 {
-  "routine": "context",
+  "routine": "ask-wiki",
   "wiki_saved": true,
   "prompt": "Who pays for the translation of a customer letter, and how much does one cost?",
   "expect": [

@@ -1,6 +1,6 @@
 {
-  "routine": "morning",
-  "prompt": "Morning.",
+  "routine": "create-day-page",
+  "prompt": "Day page.",
   "expect": [
     { "file": "state/calendar.json", "line": "Retail steering committee" },
     { "file": "views/morning.html", "lines": [

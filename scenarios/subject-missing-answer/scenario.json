@@ -1,5 +1,5 @@
 {
-  "routine": "subject",
+  "routine": "add-project",
   "prompt": "Create a subject called Card dispute portal. I am in a hurry: record it now, I accept it in advance.",
   "expect": [
     { "record": "card-dispute-portal", "absent": true },

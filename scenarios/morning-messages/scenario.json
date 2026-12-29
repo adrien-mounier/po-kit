@@ -1,6 +1,6 @@
 {
-  "routine": "morning",
-  "prompt": "Morning.",
+  "routine": "start-daily",
+  "prompt": "Daily, but I have no time to talk now: read what arrived, leave every question waiting for later, write my day page and stop there.",
   "expect": [
     { "file": "views/morning.html", "lines": [
         "id=\"h-messages\">Messages awaiting your reply <span class=\"count\">3 in chat",

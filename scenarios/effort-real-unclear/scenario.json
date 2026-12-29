@@ -1,5 +1,5 @@
 {
-  "routine": "morning",
+  "routine": "start-daily",
   "collected": {
     "operations": [
       { "op": "create", "type": "commitment", "interpreted": false,
@@ -9,7 +9,7 @@
           "evidence_level": "fact", "source": { "where": "conversation with the PO", "read_on": "2026-03-02" } } }
     ]
   },
-  "prompt": "Morning.",
+  "prompt": "Daily, but I have no time to talk now: read what arrived, leave every question waiting for later, write my day page and stop there.",
   "expect": [
     { "record": "C-{year}-002", "field": "status", "is": "open" },
     { "file": "state/proposal.json", "field": "operations[0].id", "is": "C-{year}-002" },

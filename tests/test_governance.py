@@ -163,13 +163,13 @@ class GovernanceTests(unittest.TestCase):
         succeeded(self, workspace, 'view', 'objectives', '-Now', MORNING)
         self.assertIn('settings.json lists no objective under "objectives"', read_view_lf(workspace, 'objectives.md'), 'says the settings list no objective')
 
-    def test_the_workspace_rules_and_the_subject_routine_name_both_views(self):
+    def test_the_workspace_rules_and_the_routine_that_answers_on_a_project_name_both_views(self):
         rules = (KIT / 'workspace-template' / 'AGENTS.md').read_text(encoding='utf-8')
         self.assertRegex(rules, r'(?i)`view governance` writes the governance checklist, `views/governance\.md`', 'the workspace rules name the governance checklist')
         self.assertRegex(rules, r'(?i)`view objectives` writes the objectives evidence, `views/objectives\.md`', 'the workspace rules name the objectives evidence')
-        routine = (KIT / 'routines' / 'po-kit-subject' / 'SKILL.md').read_text(encoding='utf-8')
+        routine = (KIT / 'routines' / 'po-kit-ask-about-project' / 'SKILL.md').read_text(encoding='utf-8')
         for said in ('`view governance`', '`view objectives`'):
-            self.assertIn(said, routine, f'the subject routine does not say {said}')
+            self.assertIn(said, routine, f'the routine does not say {said}')
 
     def test_view_governance_escapes_a_pipe_in_a_gate_name_and_keeps_a_title_with_a_line_break_on_one_line_and_says_none_under_a_tier_with_nothing_in_it(self):
         workspace = new_workspace(self)

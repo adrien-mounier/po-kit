@@ -193,7 +193,7 @@ _Avoid_: outdated, old (except "older than" its delay for an inbox note or an un
 ### How the register changes
 
 **Routine**:
-A named procedure the agent follows on request, such as collect or weekly synthesis.
+A named procedure the agent follows on request, installed as a skill whose name says the one thing it does, such as po-kit-prepare-weekly. A text that several routines follow, such as the collect, lies beside them and is no skill.
 _Avoid_: workflow, command, agent
 
 **Register tool**:
@@ -201,11 +201,11 @@ The only program allowed to write the register. It runs without any model.
 _Avoid_: script, CLI, engine
 
 **Collect**:
-The routine that reads the inbox and the connected sources, and produces a proposal.
+The part of the daily review that reads the notes handed over and the connected sources, and produces a proposal. No other routine reads news.
 _Avoid_: sync, import, capture (which records what the PO states), refresh
 
 **Daily review**:
-The PO's own conversation with the agent, started each working day by saying "daily": the centre of the kit. The agent prepares within a time budget from what changed since the last review and reads the approved scopes; when no morning ran before it, it collects what arrived since the last collect and reads the calendar, as the morning does; then it picks what deserves attention and says why, asks one question at a time, each with its recommended answer, and keeps the exact question that waits for the PO; it records what is agreed as the conversation goes, agrees the day plan with the PO, raises the next weekly ahead of time, and ends, complete or partial, by writing the day page. The daily, for short. It holds what the briefing offered after the morning page did; the setting `briefing_minutes` and the open questions' `last_briefing` keep that older word.
+The PO's own conversation with the agent, started each working day by saying "daily": the centre of the kit. The agent prepares within a time budget from what changed since the last review and reads the approved scopes; it collects what arrived since the last collect and reads the calendar; then it picks what deserves attention and says why, asks one question at a time, each with its recommended answer, and keeps the exact question that waits for the PO; it records what is agreed as the conversation goes, agrees the day plan with the PO, raises the next weekly ahead of time, and ends, complete or partial, by writing the day page. The daily, for short. It holds what the briefing offered after the morning page did; the setting `briefing_minutes` and the open questions' `last_briefing` keep that older word.
 _Avoid_: stand-up (the team's daily meeting, which the kit only briefs like any other meeting), briefing, morning meeting
 
 **Tour**:
@@ -217,15 +217,15 @@ The one-screen list of what the PO can say to the agent, with the exact name of 
 _Avoid_: manual, documentation, menu
 
 **Capture**:
-The routine that records what the PO states or pastes during a conversation, meeting notes or a correction: the plain facts are saved at once, the rest waits for the PO, and the PO's original words are kept. A correction replaces what was recorded, which its history keeps. "Do not save" saves nothing of the message, nor of what follows on its topic.
+How what the PO states or pastes during a conversation is recorded, meeting notes, an explanation or a correction, whether they came to update a project or to add to the wiki: the PO never sorts, and one text may feed both; the plain facts are saved at once, the rest waits for the PO, and the PO's original words are kept. A correction replaces what was recorded, which its history keeps. "Do not save" saves nothing of the message, nor of what follows on its topic.
 _Avoid_: collect (which reads the sources), note-taking, logging
 
-**Context**:
-The routine that gives what the register, the pending proposal, the open questions and the working files hold on a subject, or on the whole portfolio, with their citations, before any other routine speaks; it also answers, from the wiki, how something works, who decides what and why. A question changes nothing; a comparison or an analysis the PO asks for becomes a page of the wiki.
-_Avoid_: summary, recap, memory
+**Question on a project**:
+What the PO asks of a subject or of all of them: progress, decisions and why, promises, risks, history, technical details. The agent answers from the register, the pending proposal, the notes and the wiki, with their citations, and says what none of them holds. A question changes nothing; a comparison or an analysis the PO asks for becomes a page of the wiki.
+_Avoid_: context, summary, recap, memory
 
 **Inbox**:
-The folder where the PO drops raw notes for the next collect, which files them with the raw sources.
+The folder where the agent keeps a note the PO handed over until it is recorded and filed with the raw sources. It is never named to the PO; a file they put there is read by the next daily.
 _Avoid_: drop zone, staging
 
 **Watch list**:
@@ -269,7 +269,7 @@ What the workspace remembers of the collects: for each source, how far it was re
 _Avoid_: sync state, cursor file, collect log
 
 **Calendar snapshot**:
-What the morning routine or the daily review read of the PO's calendar, the working day before today, today and the next ten working days: each meeting with its start, end, title, attendees, status and, when the calendar gives one, its identifier, and the all-day absences. What the agent booked is in it, and is no meeting.
+What the daily review or the day page read of the PO's calendar, the working day before today, today and the next ten working days: each meeting with its start, end, title, attendees, status and, when the calendar gives one, its identifier, and the all-day absences. What the agent booked is in it, and is no meeting.
 _Avoid_: agenda, schedule, calendar sync
 
 **Day plan**:

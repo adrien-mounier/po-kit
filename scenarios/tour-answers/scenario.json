@@ -1,5 +1,5 @@
 {
-  "routine": "daily",
+  "routine": "start-daily",
   "new_workspace": true,
   "prompt": "daily\n\nMes réponses, pour que tu n'aies pas à les demander : je n'ai pas de notes. Je travaille sur deux choses. D'abord le portail des commerçants : j'envoie au sponsor la liste des commerçants à inviter avant le {workday+2}. Ensuite le suivi de livraison des cartes : le tech lead me montre le premier écran le {workday+3}. Pas de réunion aujourd'hui. Oui au planning que tu proposes.",
   "expect": [

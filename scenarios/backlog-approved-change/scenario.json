@@ -1,5 +1,5 @@
 {
-  "routine": "backlog",
+  "routine": "write-tickets",
   "prompt": "Change 1 as you showed it to me yesterday: approval code A87095. Apply it. Change 2 I have not decided on yet.",
   "expect": [
     { "file": "outbox/tracker/1.md", "line": "Identity document scan screen" },

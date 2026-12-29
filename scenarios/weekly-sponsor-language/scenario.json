@@ -1,5 +1,5 @@
 {
-  "routine": "weekly",
+  "routine": "prepare-weekly",
   "prompt": "Weekly. There is no earlier synthesis: the period starts on 2026-03-09. For team capacity: one developer joins the team on Monday.",
   "expect": [
     { "file": "views/weekly/{today}.md", "lines": [

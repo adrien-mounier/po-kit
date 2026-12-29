@@ -1,6 +1,6 @@
 # Automatic source setup and discovery
 
-Used by collect, subject creation/update, daily review and conversation capture. Resolve the PO workspace through [workspace resolution](po-kit-workspace-resolution.md) and run its register tool. Questions belong in the review conversation; the morning page displays their count only.
+Used by collect, subject creation/update, daily review and conversation capture. Resolve the PO workspace through [workspace resolution](po-kit-workspace-resolution.md) and run its register tool. Questions belong in the review conversation; the day page displays their count only.
 
 Run `readiness refresh` before collect and after subject creation/update. Day preparation refreshes it automatically. The plan derives approved watch scopes, seven-day catch-ups, adapter probes, document-workspace checks and Now/Next setup questions. Later subjects retain discoveries without recurring setup reminders; their initialization checkpoint still runs. The tool never adds a watch entry by itself.
 

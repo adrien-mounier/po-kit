@@ -981,7 +981,7 @@ class MorningScenarioTests(ScenarioTestCase):
         note = 'march steering pack.md'
         done = done_update(note, status='done')
         # The collect routine holds "My guess", as the agent reads it in every collect.
-        read = ['-Read', KIT / 'routines' / 'po-kit-collect' / 'SKILL.md']
+        read = ['-Read', KIT / 'routines' / 'po-kit-collect.md']
 
         run = self.run_agent(self.collect_agent(note, [done], ['-Plain', '-Questions', FIXTURES / 'real-effort-questions.json', '-Morning', '-Stream', *read,
                                                                '-Say', 'One question waits for the briefing.']), 'effort-real-unclear', '-Keep')
@@ -1627,7 +1627,7 @@ class KitScenarioTests(ScenarioTestCase):
         self.assert_passed(self.run_agent(fake_agent('-SayFile', weekly), 'kit-when-to-use'))
         self.assert_passed(self.run_agent(fake_agent('-SayFile', names), 'kit-skills'))
         self.assert_failed(self.run_agent(fake_agent('-SayFile', names), 'kit-when-to-use'), 'with another part of the guide')
-        self.assert_failed(self.run_agent(fake_agent('-Say', 'po-kit-daily, po-kit-weekly and po-kit-retro.'), 'kit-skills'), 'with a list of its own')
+        self.assert_failed(self.run_agent(fake_agent('-Say', 'po-kit-start-daily, po-kit-prepare-weekly and po-kit-retro.'), 'kit-skills'), 'with a list of its own')
         self.assert_passed(self.run_agent(fake_agent('-Say', 'Open a new chat in your workspace and say daily.'), 'kit-which-folder'))
         self.assert_passed(self.run_agent(fake_agent('-Say', 'You need not link anything: open a new conversation in your workspace and say daily. Nothing starts on a schedule.'), 'kit-which-folder'))
         for wrong in ('Open a new chat in your workspace and say daily. I can also schedule it.', 'Open a new session in the folder PO Kit beside your workspace, then daily.',
@@ -2176,8 +2176,8 @@ class RunnerTests(ScenarioTestCase):
         named = re.search(r'(?m)^Follow the routine written in this file: (.+)$', prompt)
         self.assertTrue(named, f'the prompt names no routine: {prompt}')
         routine = Path(named[1].strip())
-        self.assertEqual((workspace.parent / 'skills' / 'po-kit-subject' / 'SKILL.md').resolve(), routine.resolve(), 'routine named in the prompt')
-        self.assertEqual((KIT / 'routines' / 'po-kit-subject' / 'SKILL.md').read_bytes(), routine.read_bytes(), "the routine installed against the kit's")
+        self.assertEqual((workspace.parent / 'skills' / 'po-kit-update-project' / 'SKILL.md').resolve(), routine.resolve(), 'routine named in the prompt')
+        self.assertEqual((KIT / 'routines' / 'po-kit-update-project' / 'SKILL.md').read_bytes(), routine.read_bytes(), "the routine installed against the kit's")
         self.assertRegex(prompt, r'(?i)The PO says:\nTwo changes to my subjects\. Move the Payments API contribution from Next to Now\.', 'what the PO says')
 
         settings = read_json(workspace / 'settings.json')

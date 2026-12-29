@@ -1,5 +1,5 @@
 {
-  "routine": "backlog",
+  "routine": "review-backlog",
   "prompt": "Check the health of the backlog: duplicates and stale tickets.",
   "expect": [
     { "printed": "backlog alerts", "line": "describes the same need as ONB-17" },

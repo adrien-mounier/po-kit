@@ -1,5 +1,5 @@
 {
-  "routine": "morning",
+  "routine": "create-day-page",
   "prompt": "Morning.",
   "expect": [
     { "file": "views/morning.html", "lines": ["id=\"day-thread\"", "id=\"h-owe\""] },

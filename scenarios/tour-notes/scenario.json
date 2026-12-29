@@ -1,5 +1,5 @@
 {
-  "routine": "daily",
+  "routine": "start-daily",
   "new_workspace": true,
   "prompt": "daily\n\nMy notes:\n\n# Product meeting\n\n{workday-1}. With the sponsor and the tech lead. My notes.\n\nMerchant portal\n- The sponsor decided: we open the portal to the merchants of the north region first, not to everyone.\n- I send the sponsor the list of the merchants to invite by {workday+2}.\n\nCard delivery tracking\n- The tech lead shows the first screen on {workday+3}.\n- Still open: do we warn the customer by text message or by mail? The sponsor decides, and we need it by {workday+5}.\n\nSavings simulator\n- The design lead likes the idea. Nothing decided.\n\nAppointment booking\n- The branches ask for it again.\n\nStatement archive\n- To discuss one day.\n\nFraud alert wording\n- To see with legal at some point.\n\nMy answers, so that you need not ask them: record what is plain, and leave for later any line that is not. Today I have one meeting, a call with the tech lead from 16:00 to 16:30. Yes to the day plan you propose.",
   "expect": [

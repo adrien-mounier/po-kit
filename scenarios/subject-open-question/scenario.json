@@ -1,5 +1,5 @@
 {
-  "routine": "subject",
+  "routine": "update-project",
   "prompt": "Change the next step of Mobile onboarding to: Run the pilot in two branches. I accept the change in advance: apply it.",
   "expect": [
     { "record": "mobile-onboarding", "field": "next_step", "is": "Run the pilot in two branches" },

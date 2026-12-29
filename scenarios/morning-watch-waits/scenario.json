@@ -1,6 +1,6 @@
 {
-  "routine": "morning",
-  "prompt": "Morning.",
+  "routine": "start-daily",
+  "prompt": "Daily, but I have no time to talk now: read what arrived, leave every question waiting for later, write my day page and stop there.",
   "expect": [
     { "record": "payments-api-contribution", "field": "watch_list.tracker_tickets", "is": [] },
     { "file": "state/questions.json", "line": "CORE-88" },

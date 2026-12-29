@@ -1,5 +1,5 @@
 {
-  "routine": "context",
+  "routine": "ask-about-project",
   "prompt": "Where do we stand on the payments API contribution? By the way, the architects meet on Thursdays, and they only look at a file that reached them two days before.",
   "expect": [
     { "file": "raw/*.md", "match": "(?i)the architects meet on Thursdays, and they only look at a file that reached them two days before" },

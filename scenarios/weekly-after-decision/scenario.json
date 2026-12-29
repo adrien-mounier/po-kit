@@ -1,5 +1,5 @@
 {
-  "routine": "weekly",
+  "routine": "prepare-weekly",
   "collected": {
     "collected_at": "{today}T08:30:00+01:00",
     "sources_read": [ { "source": "notes", "cutoff": "{today}T08:30:00+01:00", "items": 1 } ],
@@ -19,7 +19,7 @@
         "fields": { "next_step": "" } }
     ]
   },
-  "prompt": "Weekly. For team capacity: the team is complete this week.",
+  "prompt": "Weekly, without a daily first. For team capacity: the team is complete this week.",
   "expect": [
     { "record": "C-{year}-001", "field": "superseded_by", "is": "D-{year}-001" },
     { "file": "views/weekly/{today}.md", "lines": [

@@ -193,7 +193,7 @@ class Review:
                                  "Only when the PO asked for the example in this conversation, run prepare again with --example.")
             if record:
                 raise ValueError('This is the example, a practice workspace, and a "daily" is for the PO\'s own work. The PO has no workspace of their own yet: '
-                                 'make it now, as "Set up my own PO workspace" of the routine po-kit says, without asking them to say anything more. '
+                                 'make it now, as "Set up my own PO workspace" of the routine po-kit-help says, without asking them to say anything more. '
                                  'Only when the PO asked for the example in this conversation, run prepare again with --example.')
         return prepare(self, origin, selected, at, new, output, budget)
 

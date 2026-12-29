@@ -1,6 +1,6 @@
 {
-  "routine": "morning",
-  "prompt": "Morning.",
+  "routine": "start-daily",
+  "prompt": "Daily, but I have no time to talk now: read what arrived, leave every question waiting for later, write my day page and stop there.",
   "expect": [
     { "record": "C-{year}-002", "field": "owner", "is": "the PO" },
     { "record": "C-{year}-002", "field": "due_date", "is": "2026-03-06" },

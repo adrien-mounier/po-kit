@@ -1,5 +1,5 @@
 {
-  "routine": "po-kit",
+  "routine": "help",
   "prompt": "(You have just shown me the help card.)\n\n8",
   "expect": [
     {
@@ -8,11 +8,11 @@
     },
     {
       "file": "../agent-output.txt",
-      "last": "po-kit-weekly"
+      "last": "po-kit-prepare-weekly"
     },
     {
       "file": "../agent-output.txt",
-      "line": "po-kit-weekly"
+      "line": "po-kit-prepare-weekly"
     },
     {
       "file": "../agent-output.txt",

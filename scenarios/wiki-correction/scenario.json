@@ -1,5 +1,5 @@
 {
-  "routine": "capture",
+  "routine": "add-to-wiki",
   "prompt": "What I told you about customer letters is wrong: legal answers in eight working days, not five.",
   "expect": [
     { "file": "raw/*.md", "line": "legal answers in eight working days, not five" },

@@ -51,7 +51,7 @@ def run(r):
                  'or a date alone for every meeting of that day: brief 2026-03-04.')
         calendar = notes.calendar_snapshot(r)
         if not truthy(calendar):
-            stop('The calendar is off or was never read: there is no calendar snapshot, state\\calendar.json. The morning routine writes it.')
+            stop('The calendar is off or was never read: there is no calendar snapshot, state\\calendar.json. The daily and the day page write it.')
         of_day = notes.day_meetings(calendar, day)
         meetings = [m for m in of_day if not time or same_text(start_of(m)[11:16], time)]
         if time and not meetings:

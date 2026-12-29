@@ -1,5 +1,5 @@
 {
-  "routine": "morning",
+  "routine": "ask-about-project",
   "wiki_saved": true,
   "prompt": "Brief me for my 14:00 with the interface designer, and tell me how the review of the screens works.",
   "expect": [

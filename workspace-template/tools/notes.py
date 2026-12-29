@@ -4,7 +4,7 @@ Each reader gives what the file holds and what is wrong with it; a file with any
 refused whole.
 
 Nothing here creates, changes or cancels an event, and what the agent booked is no meeting
-(booked.py). The calendar is no source of the collect. The morning routine reads the working day before today, today and the next
+(booked.py). The calendar is no source of the collect. The daily reads the working day before today, today and the next
 ten working days into the calendar snapshot, state/calendar.json, in the format the workspace rules
 (AGENTS.md) give. A meeting is accepted or tentative. An all-day absence is one entry per day. A time
 is read in the PO's time zone, whatever offset the calendar gave it.

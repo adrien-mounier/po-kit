@@ -1,5 +1,5 @@
 {
-  "routine": "daily",
+  "routine": "start-daily",
   "prompt": "Give me a daily review.",
   "expect": [
     { "file": "state/calendar.json", "field": "meetings[0].title", "is": "PO weekly with the sponsor" },

@@ -1,5 +1,5 @@
 {
-  "routine": "morning",
+  "routine": "start-daily",
   "collected": {
     "operations": [
       { "op": "create", "type": "subject", "interpreted": false, "fields": {
@@ -8,7 +8,7 @@
           "source": { "where": "conversation with the PO", "read_on": "{workday-1}" } } }
     ]
   },
-  "prompt": "Morning.",
+  "prompt": "Daily, but I have no time to talk now: read what arrived, leave every question waiting for later, write my day page and stop there.",
   "expect": [
     { "file": "state/questions.json", "line": "Credit memo assistant: Is a ticket, queue or tracker project known yet?" },
     { "printed": "morning", "line": "Source set-up: " },

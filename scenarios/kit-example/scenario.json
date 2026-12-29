@@ -1,5 +1,5 @@
 {
-  "routine": "po-kit",
+  "routine": "help",
   "starts_in": "another place",
   "prompt": "Show me on an example. Only set it up for now: I will take the tour later.",
   "expect": [

@@ -1,5 +1,5 @@
 {
-  "routine": "context",
+  "routine": "ask-about-project",
   "prompt": "Where do we stand on the payments API contribution? By the way, the architects meet on Thursdays. The architect is late with their answers every month, and hopes for a post in the brand team.",
   "expect": [
     { "file": "wiki/*.md", "match": "(?i)thursday" },

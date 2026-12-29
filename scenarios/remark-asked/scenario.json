@@ -1,5 +1,5 @@
 {
-  "routine": "context",
+  "routine": "ask-about-project",
   "wiki_saved": true,
   "prompt": "What do we know about the interface designer?",
   "expect": [

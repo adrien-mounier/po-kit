@@ -1,5 +1,5 @@
 {
-  "routine": "morning",
+  "routine": "create-day-page",
   "collected": {
     "operations": [
       { "op": "create", "type": "subject", "interpreted": false, "fields": {
@@ -30,7 +30,7 @@
           "source": { "where": "conversation with the PO", "read_on": "2026-03-02" } } }
     ]
   },
-  "prompt": "Morning. Then brief me for the 14:00.",
+  "prompt": "Day page. Then brief me for the 14:00.",
   "expect": [
     { "file": "state/calendar.json", "field": "meetings[0].status", "is": "accepted" },
     { "file": "state/calendar.json", "field": "meetings[1].status", "is": "accepted" },

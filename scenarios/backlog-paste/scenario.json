@@ -1,5 +1,5 @@
 {
-  "routine": "backlog",
+  "routine": "write-tickets",
   "prompt": "Change 1 as you showed it to me yesterday: approval code A87095. Apply it.",
   "expect": [
     { "file": "state/backlog-changes.json", "field": "changes[0].state", "is": "approved" },

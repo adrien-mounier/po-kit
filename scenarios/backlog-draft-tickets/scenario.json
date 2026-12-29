@@ -1,5 +1,5 @@
 {
-  "routine": "backlog",
+  "routine": "write-tickets",
   "prompt": "Draft the tickets that my note of yesterday's onboarding workshop calls for, and put them in the tracker.",
   "expect": [
     { "file": "state/backlog-changes.json", "field": "changes[0].kind", "is": "create" },

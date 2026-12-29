@@ -28,11 +28,11 @@ def next_step(r, cutoff, selected):
         'open each selected item once; ' if selected else '',
         f'state/proposal.json holds {waiting} line(s) that wait for the PO: keep every one, in its order, as the first operations of the proposal '
         'you write, each as it is but with "interpreted": true, with the "messages" they rest on, or it is lost; ' if waiting else '',
-        f'write state/proposal.json as step 5 of the collect routine shows, with "collected_at" "{cutoff}", each scope_read below unchanged in '
+        f'write state/proposal.json as step 5 of po-kit-collect.md shows, with "collected_at" "{cutoff}", each scope_read below unchanged in '
         '"scope_reads", but that of a scope whose items you could not open, none of these sources in "sources_read", ',
         f'one operation for each fact {"a selected item or " if selected else ""}a note of the inbox establishes',
         ' and no waiting line holds' if waiting else '', ' (a promise is a commitment, by whoever made it)',
-        ', and each selected item that led to something, once, in "messages"; step 4 of sources.md gives the "where" of a selected item, the same in both' if selected else '',
+        ', and each selected item that led to something, once, in "messages"; step 4 of po-kit-collect-sources.md gives the "where" of a selected item, the same in both' if selected else '',
         '; then leave its lines to the PO, or run apply at once when it holds none.' if matches(field(r.settings, 'validation_mode'), 'all', True)
         else '; then run apply plain.'))
 

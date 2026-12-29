@@ -1,5 +1,5 @@
 {
-  "routine": "morning",
+  "routine": "create-day-page",
   "plan": {
     "date": "{today}", "start": "09:00", "end": "18:00",
     "blocks": [
@@ -14,7 +14,7 @@
       { "id": "buffer-pm", "kind": "buffer", "start": "17:30", "end": "18:00", "title": "End-of-day buffer", "completion": "none" }
     ]
   },
-  "prompt": "Morning.",
+  "prompt": "Day page.",
   "expect": [
     { "file": "state/calendar.json", "line": "Urgent call with the sponsor" },
     { "file": "views/morning.html", "line": "New since your plan of" },

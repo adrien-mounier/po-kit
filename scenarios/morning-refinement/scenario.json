@@ -1,6 +1,6 @@
 {
-  "routine": "morning",
-  "prompt": "Morning.",
+  "routine": "start-daily",
+  "prompt": "Daily, but I have no time to talk now: read what arrived, leave every question waiting for later, write my day page and stop there.",
   "expect": [
     { "printed": "backlog alerts", "line": "Refinement session to prepare: Onboarding refinement on {workday+2}." },
     { "file": "views/morning.html", "line": "not ready for Onboarding refinement" },

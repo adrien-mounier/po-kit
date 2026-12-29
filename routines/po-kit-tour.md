@@ -2,7 +2,7 @@
 
 The PO's first daily review, held when the receipt of `prepare` says `"tour": true`. In about 15 minutes, it takes a new PO from nothing to an agreed day and their day page, on their own work.
 
-**These six steps take the place of the daily routine's.** Of that routine, only "Keep the meeting open" and "Present and agree the day plan" hold here. Everything else it asks or offers starts at their second daily: document folders, gates, objectives, scores, the weekly, a new version of the kit.
+**These six steps take the place of the daily's.** Of the daily, only "Keep the meeting open" and "Present and agree the day plan" hold here. Everything else it asks or offers starts at their second daily: document folders, gates, objectives, scores, the weekly, a new version of the kit.
 
 ## The questions
 
@@ -69,7 +69,7 @@ Done when no line waits, or the PO left them.
 
 ## 3. Today's meetings
 
-- **A calendar is connected**: read today's meetings, today only, from today to tomorrow, as the end of a search is left out, into `state/calendar.json`, as step 2 of the [morning routine](po-kit-morning/SKILL.md) says. Ask nothing.
+- **A calendar is connected**: read today's meetings, today only, from today to tomorrow, as the end of a search is left out, into `state/calendar.json`, as step 1 of [the day page](po-kit-create-day-page/SKILL.md) says. Ask nothing.
 - **None is**: ask `Any meetings today?` What the PO says goes in the day plan, never in `state/calendar.json`.
 
 Done when you know today's meetings, or that there is none.
@@ -86,7 +86,7 @@ Only when `connections.json` has `mail`, `tracker`, `chat` or `documents` in ano
 
 With a chat, following a person also reads the PO's whole one-to-one chat with them: say so. With documents, a word reads each document changed in these seven days that holds it: say so too. For a common word, as "budget", which opens more than the subject, propose a narrower one. For tickets, name the ticket numbers or the project the notes give; when they give none, ask for it in this same question.
 
-- **On their yes**, read it as [automatic source setup](po-kit-source-readiness.md) and the [sources of the collect](po-kit-collect/sources.md) say:
+- **On their yes**, read it as [automatic source setup](po-kit-source-readiness.md) and the [sources of the collect](po-kit-collect-sources.md) say:
   1. Record on each subject **all that your question named, as it named it**: a person known by their role is followed by their role. One line per subject, applied with `apply <numbers> -DeferMorning`:
 
          { "op": "update", "id": "supplier-portal", "interpreted": false, "source": { "where": "conversation with the PO", "read_on": "2026-03-02" },
@@ -137,4 +137,4 @@ Done when `state/day-plan.json` is agreed for today, or there is none to agree t
    - on the example only: that "daily", said in a new conversation opened in any folder, starts on their own work and makes their workspace, and `Shall I delete the example? You can also say "delete the example" any other day.`;
    - **the help card, whole and last**: [the English one](po-kit-help-card-en.md) or [the French one](po-kit-help-card-fr.md), copied as it is, in its code block. Nothing comes after it, not even a question.
 
-Done when the PO has the help card. On the example, a yes that follows is for "delete the example" in [the routine that looks after the kit](po-kit/SKILL.md). On a no, or later, the example stays, and you do not offer it again.
+Done when the PO has the help card. On the example, a yes that follows is for "delete the example" in [the help](po-kit-help/SKILL.md). On a no, or later, the example stays, and you do not offer it again.

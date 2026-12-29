@@ -1,5 +1,5 @@
 {
-  "routine": "steering",
+  "routine": "prepare-steering-committee",
   "collected": {
     "operations": [
       { "op": "update", "id": "mobile-onboarding", "interpreted": false,

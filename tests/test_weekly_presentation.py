@@ -68,7 +68,7 @@ def reg(ws, *args, now=NOW, success=True):
 def demo_synthesis(prep, capacity=None):
     """Only a fictional test synthesis; the routine has the agent fill the template."""
     fr = prep["settings"]["languages"]["sponsor"] == "fr"
-    template = (KIT / "routines/po-kit-weekly" / ("template-fr.md" if fr else "template-en.md")).read_text(encoding="utf-8")
+    template = (KIT / "routines/po-kit-prepare-weekly" / ("template-fr.md" if fr else "template-en.md")).read_text(encoding="utf-8")
     headings = re.findall(r"^# (.+)$", template, re.M)
     records = prep["records"]
     commitments = [r for r in records if r["type"] == "commitment" and r["status"] == "open"]
@@ -420,7 +420,7 @@ class PersistenceContract(unittest.TestCase):
         result = install(KIT, "-Workspace", self.ws, "-SkillsFolder", skills, env=dict(os.environ, **IDENTITY))
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual({p: p.read_bytes() for p in protected}, before)
-        self.assertIn("weekly prepare", (skills / "po-kit-weekly/SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("weekly prepare", (skills / "po-kit-prepare-weekly/SKILL.md").read_text(encoding="utf-8"))
         self.kit.verify("2026-11-24")
 
     def test_stages_use_normal_proposal_validation_and_morning_links(self):

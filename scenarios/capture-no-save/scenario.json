@@ -1,5 +1,5 @@
 {
-  "routine": "capture",
+  "routine": "update-project",
   "prompt": "# Fictional exercise - do not save\n\nThis is an exercise only. Do not save these notes, create questions or suggestions, or update the register.\n\nImagine a project called Inventory reconciliation. Its product owner decided to test a small sample next week and might prepare a workshop.\n\nExplain how you would distinguish the decision from the possible workshop, keeping all output conversational.",
   "expect": [
     { "records": "subjects", "count": 3 },

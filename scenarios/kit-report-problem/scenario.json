@@ -1,5 +1,5 @@
 {
-  "routine": "po-kit",
+  "routine": "help",
   "prompt": "report a problem\n\nThe day page was not written this morning, while I worked on Mobile onboarding. The command morning printed:\nPermissionError: [WinError 5] Access is denied: 'C:\\Users\\po.example\\Example Bank\\views\\morning.html'",
   "expect": [
     {

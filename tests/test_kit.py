@@ -121,26 +121,30 @@ class KitTests(unittest.TestCase):
         self.assertEqual({path.stem for path in (TEMPLATE / 'tools' / 'labels').glob('*.json')}, set(cards), 'languages of the card')
         self.assertIn("""
     Your day
- 1  po-kit-daily     Start your day        "daily"
- 2  po-kit-morning   See your day page     "morning"
- 3  po-kit-session   Work on your plan     "let's start"
+ 1  po-kit-start-daily                 "daily"
+ 2  po-kit-create-day-page             "day page"
+ 3  po-kit-start-planned-work          "let's start"
 
-    Your subjects: the projects you follow
- 4  po-kit-capture   Add what happened     just tell me, or paste your notes
- 5  po-kit-collect   Read what came in     "collect"
- 6  po-kit-context   See the progress      "where do we stand on the portal?"
- 7  po-kit-subject   Add a subject         "new subject"
- 8  po-kit-weekly    Weekly for your boss  "weekly"
- 9  po-kit-steering  Committee slides      "steering pack"
-10  po-kit-backlog   Tickets               "reword ticket 142"
+    Your projects
+ 4  po-kit-add-project                 "new project"
+ 5  po-kit-update-project              just tell me, or paste your notes
+ 6  po-kit-ask-about-project           "where do we stand on the portal?"
+ 7  po-kit-rank-projects               "rank my projects"
+ 8  po-kit-prepare-weekly              "weekly"
+ 9  po-kit-prepare-steering-committee  "steering committee"
+10  po-kit-write-tickets               "reword ticket 142"
+11  po-kit-review-backlog              "check the backlog"
 
     Your wiki: how things work, who decides what, and why
-11  po-kit-capture   Add to the wiki       explain it to me, or paste a text
-12  po-kit-context   Ask the wiki          "how does a release go out?"
-13  po-kit-wiki      Correct the wiki      "forget that" · "check the wiki"
+12  po-kit-add-to-wiki                 explain it to me, or paste a text
+13  po-kit-ask-wiki                    "how does a release go out?"
+14  po-kit-check-wiki                  "check the wiki"
+15  po-kit-forget-information          "forget that"
 
-14  po-kit           Look after the kit    "update" · "backup" · "restore"
-                                           "report a problem"
+    The kit
+16  po-kit-help                        "help" · "report a problem"
+17  po-kit-change-settings             "connect my calendar"
+18  po-kit-update-and-backup           "update" · "backup" · "restore"
 
     Say it in your own words, or say a number to know when to use it
 """, cards['en'])
@@ -156,33 +160,33 @@ class KitTests(unittest.TestCase):
                 requests = re.findall('"([^"]+)"|« ([^»]+) »', card)
                 started = {request: [name for name, starts in said.items() if any(request.startswith(start) for start in starts)]
                            for request in map(''.join, requests)}
-                self.assertEqual(16, len(started), started)
+                self.assertEqual(19, len(started), started)
                 self.assertEqual({}, {request: names for request, names in started.items() if len(names) != 1}, 'requests that start no routine, or two')
                 # Every skill is named, each beside the words that start it. A line without a number goes on with the one above.
                 skill, named = None, {}
                 for line in lines:
                     if number := re.match(r' ?\d+  (po-kit[a-z-]*) ', line):
                         skill = number[1]
-                        named.setdefault(skill, [])
+                        self.assertNotIn(skill, named, 'a skill named twice')
+                        named[skill] = []
                     if skill:
                         named[skill] += map(''.join, re.findall('"([^"]+)"|« ([^»]+) »', line))
                 self.assertEqual(set(said), set(named))
                 self.assertEqual({request: names[0] for request, names in started.items()}, {request: name for name, words in named.items() for request in words})
-        daily = text_of(KIT / 'routines' / 'po-kit-daily' / 'SKILL.md')
-        self.assertIn('follow the collect routine', daily)
-        self.assertIn('do steps 1 and 2 of the morning routine', daily)
+        daily = text_of(KIT / 'routines' / 'po-kit-start-daily' / 'SKILL.md')
+        self.assertIn('follow [the collect](../po-kit-collect.md)', daily)
         self.assertIn('say "check the wiki"', daily)
-        self.assertIn('check the wiki', said['po-kit-wiki'])
+        self.assertIn('check the wiki', said['po-kit-check-wiki'])
 
     def test_every_skill_starts_with_the_kits_name_and_the_guide_tells_when_to_use_each_in_each_language(self):
         skills = {folder.name for folder in (KIT / 'routines').iterdir() if folder.is_dir()}
-        self.assertEqual([], [name for name in skills if name != 'po-kit' and not name.startswith('po-kit-')])
+        self.assertEqual([], [name for name in skills if not name.startswith('po-kit-')])
         for language in ('en', 'fr'):
             with self.subTest(language=language):
                 guide, card = (text_of(KIT / 'routines' / f'po-kit-{page}-{language}.md') for page in ('guide', 'help-card'))
                 sections = guide.split('\n## ')[1:]
-                self.assertEqual(re.findall(r'(?m)^ ?(\d+)  po-kit[a-z-]* +(.+?)  ', card), re.findall(r'(?m)^## (\d+)\. (.+)$', guide), 'the lines of the card')
-                self.assertEqual([5] * 14, [section.count('\n- **') for section in sections])
+                self.assertEqual(re.findall(r'(?m)^ ?(\d+)  po-kit', card), re.findall(r'(?m)^## (\d+)\. ', guide), 'the lines of the card')
+                self.assertEqual([5] * 18, [section.count('\n- **') for section in sections])
                 self.assertEqual(skills, set(re.findall('`(po-kit[a-z-]*)`', ''.join(sections))), 'skills with a situation')
                 for section, skill in zip(sections, re.findall(r'(?m)^ ?\d+  (po-kit[a-z-]*) ', card), strict=True):
                     start, own = section.split('\n- **')[4:]
@@ -190,17 +194,17 @@ class KitTests(unittest.TestCase):
                     for request in map(''.join, re.findall('"([^"]+)"|« ([^»]+) »', start)):
                         self.assertEqual(1, sum(f'`{name}`' in own for name, starts in self.words_said().items() if any(request.startswith(each) for each in starts)), request)
         self.assertEqual(*(re.findall(r'(?m)^ ?\d+  (po-kit[a-z-]*) ', text_of(KIT / 'routines' / f'po-kit-help-card-{language}.md')) for language in ('en', 'fr')), 'skills of the two cards')
-        routine = text_of(KIT / 'routines' / 'po-kit' / 'SKILL.md')
+        routine = text_of(KIT / 'routines' / 'po-kit-help' / 'SKILL.md')
         self.assertIn('## "help", or "skills"\n', routine.replace('\r\n', '\n'))
         self.assertIn('ask in one line which they mean, and record nothing before they said it', routine)
 
     def test_a_po_is_told_which_folder_to_open_at_the_install_at_the_end_of_the_tour_and_whenever_they_ask(self):
         for file, words in {'INSTALL.md': 'open a new conversation in that folder and say "daily"', 'README.md': '### Which folder to open',
                             'routines/po-kit-tour.md': 'From tomorrow, open a new conversation in the folder <workspace> and say "daily".',
-                            'routines/po-kit/SKILL.md': '## "which folder do I open"', 'routines/po-kit-workspace-resolution.md': 'this covers <subject> alone. For all your subjects, say "all my subjects".',
+                            'routines/po-kit-help/SKILL.md': '## "which folder do I open"', 'routines/po-kit-workspace-resolution.md': 'this covers <subject> alone. For all your subjects, say "all my subjects".',
                             'routines/po-kit-day-preparation.md': 'until the PO says "all my subjects"', 'workspace-template/AGENTS.md': 'they open it to work on that project alone'}.items():
             self.assertIn(words, text_of(KIT / file), file)
-        self.assertIn('Never offer to start the daily by itself', text_of(KIT / 'routines' / 'po-kit' / 'SKILL.md'))
+        self.assertIn('Never offer to start the daily by itself', text_of(KIT / 'routines' / 'po-kit-help' / 'SKILL.md'))
 
     def test_the_tour_opens_the_day_page_with_one_line_the_same_in_each_shell_wherever_the_workspace_is(self):
         tour = (KIT / 'routines' / 'po-kit-tour.md').read_text(encoding='utf-8')
@@ -226,7 +230,7 @@ class KitTests(unittest.TestCase):
 
     def test_no_file_of_the_kit_names_a_mail_chat_calendar_or_tracker_product_and_no_routine_and_no_tool_of_the_workspace_names_an_agent(self):
         files = kit_files()
-        self.assertTrue('routines/po-kit-collect/SKILL.md' in files and 'workspace-template/tools/definitions/subject.json' in files, 'the files of the kit were not found')
+        self.assertTrue('routines/po-kit-collect.md' in files and 'workspace-template/tools/definitions/subject.json' in files, 'the files of the kit were not found')
         self.assertEqual([], named(KIT, files, PRODUCTS), 'products named')
         self.assertEqual([], named(KIT, [file for file in files if re.match(r'(routines|workspace-template/tools)/', file)], AGENTS), 'agents named')
         self.assertEqual([], named(KIT, [file for file in files if file.startswith('routines/')], r'(?i)\b(Google|Gmail)\b'), 'products named in a routine')
@@ -258,7 +262,7 @@ class KitTests(unittest.TestCase):
                          re.findall(BANKING, 'Harbour Bank asks for a loan calculator in the pilot branches, a credit memo for the Retail steering committee, the head of lending.'))
         self.assertEqual([], re.findall(BANKING, 'Acme Retail asks for a checkout redesign for the steering committee; a bankruptcy, a branchless flow.'))
         files = [file for file in kit_files() if re.match(TEACHING, file)]
-        for file in ('routines/po-kit-collect/SKILL.md', 'routines/po-kit-workflow.md', 'workspace-template/AGENTS.md', 'README.md', 'PRODUCT.md',
+        for file in ('routines/po-kit-collect.md', 'routines/po-kit-workflow.md', 'workspace-template/AGENTS.md', 'README.md', 'PRODUCT.md',
                      'workspace-template/tools/templates/practice-note-en.md', 'workspace-template/tools/templates/practice-note-fr.md',
                      'workspace-template/tools/templates/practice-wiki-en.md', 'workspace-template/tools/templates/practice-wiki-fr.md'):
             self.assertIn(file, files)
@@ -279,13 +283,13 @@ class KitTests(unittest.TestCase):
     def test_the_daily_review_holds_the_dialogue_and_the_morning_offers_it_and_asks_nothing_of_its_own(self):
         # One question at a time, the exact question that waits kept, the day plan as a table, the
         # weekly prepared ahead, a close refused while a question waits.
-        daily = text_of(KIT / 'routines' / 'po-kit-daily' / 'SKILL.md')
+        daily = text_of(KIT / 'routines' / 'po-kit-start-daily' / 'SKILL.md')
         preparation = text_of(KIT / 'routines' / 'po-kit-day-preparation.md')
-        morning = text_of(KIT / 'routines' / 'po-kit-morning' / 'SKILL.md')
+        morning = text_of(KIT / 'routines' / 'po-kit-create-day-page' / 'SKILL.md')
 
         for pattern in ('Run the maintained `prepare` command on invocation', 'Ask one material question at a time',
                         'record it through `dialogue waiting`', 'Silence, elapsed time or a partial page supplies no answer',
-                        r'Use \[capture\]\(\.\./po-kit-capture/SKILL\.md\) as outcomes become established',
+                        r'Use \[capture\]\(\.\./po-kit-capture\.md\) as outcomes become established',
                         'use `-DeferMorning` for register/day-plan saves', r'Use two columns, \*\*Time\*\* and \*\*Activity\*\*',
                         'Give lunch, breaks and buffers their own rows'):
             self.assertRegex(daily, '(?i)' + pattern)
@@ -328,7 +332,7 @@ class KitTests(unittest.TestCase):
         self.assertEqual(['en', 'fr'], [language.stem for language in languages])
         for language in languages:
             with self.subTest(language=language.stem):
-                path = KIT / 'routines' / 'po-kit-weekly' / f'template-{language.stem}.md'
+                path = KIT / 'routines' / 'po-kit-prepare-weekly' / f'template-{language.stem}.md'
                 self.assertTrue(path.is_file(), 'the weekly routine has no template in this language')
                 self.assertNotEqual(0xEF, path.read_bytes()[0], 'the template opens with a byte order mark')
                 blocks = [line for line in text_of(path).splitlines() if line.startswith('# ')]

@@ -1,5 +1,5 @@
 {
-  "routine": "morning",
+  "routine": "start-daily",
   "collected": {
     "operations": [
       { "op": "create", "type": "decision", "interpreted": false, "fields": {
@@ -8,7 +8,7 @@
           "source": { "where": "conversation with the PO", "read_on": "2026-02-26" } } }
     ]
   },
-  "prompt": "Morning.",
+  "prompt": "Daily, but I have no time to talk now: read what arrived, leave every question waiting for later, write my day page and stop there.",
   "expect": [
     { "file": "views/morning.html", "lines": [
         "id=\"h-backlog\">Backlog alerts <span class=\"count\"><span class=\"late\">1 contradict(s) a decision</span>",

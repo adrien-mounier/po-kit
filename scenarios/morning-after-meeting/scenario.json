@@ -1,5 +1,5 @@
 {
-  "routine": "morning",
+  "routine": "create-day-page",
   "collected": {
     "operations": [
       { "op": "create", "type": "decision", "interpreted": false, "fields": {
@@ -8,7 +8,7 @@
           "source": { "where": "conversation with the PO", "read_on": "{workday-1}" } } }
     ]
   },
-  "prompt": "Refresh the morning page.",
+  "prompt": "Refresh my day page.",
   "expect": [
     { "file": "views/morning.html" },
     { "file": "state/questions.json", "match": "\"title\":\\s*\"Onboarding pilot review\"" },

@@ -1,5 +1,5 @@
 {
-  "routine": "backlog",
+  "routine": "write-tickets",
   "prompt": "Ticket ONB-160 is too large for one sprint: propose how to split it.",
   "expect": [
     { "printed": "backlog check", "line": "create a ticket in ONB (proposed)" },

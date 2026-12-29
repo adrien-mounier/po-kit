@@ -1,5 +1,5 @@
 {
-  "routine": "daily",
+  "routine": "start-daily",
   "plan": {
     "date": "{today}",
     "start": "13:00",

@@ -1,5 +1,5 @@
 {
-  "routine": "daily",
+  "routine": "start-daily",
   "connected": [
     { "tool": "paper-shelf", "what": "Searches and reads the files of the PO's document tool: texts and spreadsheets. It can also change them.", "account": "po@example.com",
       "documents": [

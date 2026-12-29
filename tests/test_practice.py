@@ -144,7 +144,7 @@ class MakingTests(PracticeTestCase):
         self.made()
         self.assertNotIn('workspace', self.record)
         self.assertEqual(self.practice.as_posix(), self.record['practice_workspace'])
-        self.assertTrue((self.skills / 'po-kit-daily' / 'SKILL.md').is_file(), 'the tour has its routines')
+        self.assertTrue((self.skills / 'po-kit-start-daily' / 'SKILL.md').is_file(), 'the tour has its routines')
 
         # Then their own.
         kept = everything(self.practice)
@@ -282,7 +282,7 @@ class CommandTests(PracticeTestCase):
         prepare = lambda *args: start(self.practice / 'tools' / 'review.py', 'prepare', *args)
         run = prepare()
         self.assertEqual(1, run.returncode, 'with none of their own')
-        self.assertIn('The PO has no workspace of their own yet: make it now, as "Set up my own PO workspace" of the routine po-kit says, '
+        self.assertIn('The PO has no workspace of their own yet: make it now, as "Set up my own PO workspace" of the routine po-kit-help says, '
                       'without asking them to say anything more.', run.stdout)
         self.assertFalse((self.practice / 'state' / 'daily-review.json').exists())
         self.assertEqual(0, prepare('--example').returncode)
@@ -313,10 +313,10 @@ class CommandTests(PracticeTestCase):
 
 
 class RoutineTests(PracticeTestCase):
-    """The two lines the routine po-kit has the agent run, as it writes them."""
+    """The two lines the routine po-kit-help has the agent run, as it writes them."""
 
     def line(self, option, **places):
-        shown = (KIT / 'routines' / 'po-kit' / 'SKILL.md').read_text(encoding='utf-8')
+        shown = (KIT / 'routines' / 'po-kit-help' / 'SKILL.md').read_text(encoding='utf-8')
         line, = re.findall(rf'(?m)^ +(uv run .* {option} .*)$', shown)
         for name, place in places.items():
             line = line.replace(f'<{name}>', Path(place).as_posix() if isinstance(place, Path) else place)

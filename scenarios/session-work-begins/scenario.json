@@ -1,5 +1,5 @@
 {
-  "routine": "session",
+  "routine": "start-planned-work",
   "wiki_saved": true,
   "plan": {
     "date": "{today}", "start": "09:00", "end": "18:00",

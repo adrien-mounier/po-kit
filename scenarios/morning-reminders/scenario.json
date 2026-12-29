@@ -1,5 +1,5 @@
 {
-  "routine": "morning",
+  "routine": "create-day-page",
   "collected": {
     "operations": [
       { "op": "create", "type": "commitment", "interpreted": false, "fields": {
@@ -12,7 +12,7 @@
           "source": { "where": "conversation with the PO", "read_on": "{today}" } } }
     ]
   },
-  "prompt": "Morning.",
+  "prompt": "Day page.",
   "expect": [
     { "file": "views/morning.html", "line": "data-ask=\"Draft the reminder for C-{year}-002\"" },
     { "file": "views/morning.html", "line": "data-ask=\"Draft a nudge for C-{year}-003\"" },

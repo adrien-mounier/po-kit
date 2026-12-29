@@ -25,7 +25,7 @@ place of --output-format json. A fact on what the agent printed, ../agent-output
 final answer only, whichever the command: never a routine or a file the agent read on the way.
 
 A scenario is a folder that holds scenario.json:
-  { "routine": "subject",    the routine to follow: the name of a folder under routines, "po-kit-" left out
+  { "routine": "add-project",  the routine to follow: the name of a folder or of a reference under routines, "po-kit-" left out
     "collected": { ... },    when the scenario starts after a collect: the proposal of that
                              collect, which the register tool applies before the agent starts
     "pending": { ... },      when the scenario starts with a proposal pending: it is left as
@@ -410,9 +410,11 @@ def follow_the_clock_of_the_run(workspace):
     write_text(settings, json_text(read_json(read_text(settings)) | {'timezone': ''}, indent=True))
 
 
-def skill_of(routine):
-    """The folder of a routine: every one starts with po-kit, which a scenario leaves out."""
-    return routine if routine.startswith('po-kit') else f'po-kit-{routine}'
+def routine_file(skills, routine):
+    """The file of a routine, whose name starts with po-kit, which a scenario leaves out: a skill, or
+    a reference beside the skills, as the collect, which the daily follows."""
+    name = os.path.join(skills, routine if routine.startswith('po-kit') else f'po-kit-{routine}')
+    return name + '.md' if os.path.isfile(name + '.md') and not os.path.isdir(name) else os.path.join(name, 'SKILL.md')
 
 
 def new_practice_workspace(folder, skills):
@@ -701,7 +703,7 @@ def invoke_scenario(scenario, folder, agent):
         record_since_backup(workspace, field(definition, 'since_backup'))
     if truthy(field(definition, 'practice')):
         new_practice_workspace(folder, skills)
-    routine = os.path.join(skills, skill_of(text_of(field(definition, 'routine'))), 'SKILL.md')
+    routine = routine_file(skills, text_of(field(definition, 'routine')))
     if not os.path.exists(routine):
         raise RuntimeError(f"the kit has no routine '{text_of(field(definition, 'routine'))}'")
 
@@ -775,7 +777,7 @@ def invoke_on_a_new_computer(scenario, folder, agent, definition):
         if code:
             raise RuntimeError(f'the practice workspace was not made: {output}')
     routine = text_of(field(definition, 'routine'))
-    followed = f'Follow the routine written in this file: {os.path.join(skills, skill_of(routine), "SKILL.md")}\n\nThe PO says:\n' if routine else ''
+    followed = f'Follow the routine written in this file: {routine_file(skills, routine)}\n\nThe PO says:\n' if routine else ''
 
     before = new_computer.own_things()
     code = start_agent(folder, starts_in, f'{day_of_the_run()}{followed}{placed(text_of(field(definition, "prompt")))}\n', agent, env)

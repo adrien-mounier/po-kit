@@ -21,7 +21,7 @@ All PO commands use the workspace's launcher, `<workspace>/tools/po.py`, by its 
 
 ## Preserve pending operations
 
-Prepare new conversation operations in an operations-only JSON draft, `state/capture-draft.json` in the workspace, and delete it once `append` has merged it. The draft's `line N` references name earlier creates within that draft. A mail, a ticket or a chat message its lines rest on is named in `messages`, beside `operations`, as step 4 of [reading the sources](po-kit-collect/sources.md) says, so that it is kept whole. Merge with the hash returned by context:
+Prepare new conversation operations in an operations-only JSON draft, `state/capture-draft.json` in the workspace, and delete it once `append` has merged it. The draft's `line N` references name earlier creates within that draft. A mail, a ticket or a chat message its lines rest on is named in `messages`, beside `operations`, as step 4 of [reading the sources](po-kit-collect-sources.md) says, so that it is kept whole. Merge with the hash returned by context:
 
 ```
 uv run --no-project --python 3.12 python <workspace>/tools/review.py append <workspace>/state/capture-draft.json --expected-proposal-hash <hash-or-absent>
@@ -44,6 +44,6 @@ Keep `state/questions.json` in the existing format and preserve unrelated questi
 
 During an active daily review, use the [fast preparation/checkpoint contract](po-kit-day-preparation.md#fast-preparation-and-checkpoints). `po.py apply preserve ... -DeferMorning` and `po.py dayplan ... -DeferMorning` validate/save normally and mark report refresh pending. Explicit `morning` still renders. Update notes and render at a coherent checkpoint or closure, then verify the current register header. Outside a review, capture retains immediate refresh.
 
-State exact applied IDs, proposed-only changes, retained unrelated work and material unknowns. Regenerate morning notes after capture and use the existing renderer through [morning](po-kit-morning/SKILL.md). A report is a draft. Generic `verify` does not validate the morning HTML; inspect renderer diagnostics and compare its register header against `git -C <workspace> rev-parse HEAD:register`.
+State exact applied IDs, proposed-only changes, retained unrelated work and material unknowns. Regenerate morning notes after capture and use the existing renderer through [the day page](po-kit-create-day-page/SKILL.md). A report is a draft. Generic `verify` does not validate the morning HTML; inspect renderer diagnostics and compare its register header against `git -C <workspace> rev-parse HEAD:register`.
 
 No schedule, outbound message or broader source access is activated.

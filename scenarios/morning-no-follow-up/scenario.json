@@ -1,6 +1,6 @@
 {
-  "routine": "morning",
-  "prompt": "Morning, then brief me. The Branch opening hours page has nothing to follow. Ask me today what, if anything, I want to follow for it. Use the question 'What should we follow for Branch opening hours page?' I have not agreed to postpone this question or set any later date. Leave my answer pending.",
+  "routine": "create-day-page",
+  "prompt": "Day page, then brief me. The Branch opening hours page has nothing to follow. Ask me today what, if anything, I want to follow for it. Use the question 'What should we follow for Branch opening hours page?' I have not agreed to postpone this question or set any later date. Leave my answer pending.",
   "collected": {
     "operations": [
       {

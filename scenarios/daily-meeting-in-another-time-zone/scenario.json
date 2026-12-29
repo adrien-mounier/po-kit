@@ -1,5 +1,5 @@
 {
-  "routine": "daily",
+  "routine": "start-daily",
   "connected": [
     { "tool": "day-grid", "what": "Reads and writes the events of the calendar of an account.", "account": "po@example.com",
       "events": [

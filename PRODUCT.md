@@ -12,7 +12,7 @@ A Product Owner or a Product Manager in any organisation, who follows a dozen su
 
 ## Product Purpose
 
-PO Kit turns a coding agent into the PO's assistant. The agent reads mail, calendar, tracker, chat and documents, keeps a register of commitments, decisions, risks and subjects, and writes pages the PO reads: the morning page, the weekly presentation, the steering pack. It also remembers what the PO explains about how things work, in a wiki they can question at any time. Success is a PO who knows each morning what to do, hour by hour, and misses nothing that is late or waiting.
+PO Kit turns a coding agent into the PO's assistant. The agent reads mail, calendar, tracker, chat and documents, keeps a register of commitments, decisions, risks and subjects, and writes pages the PO reads: the day page, the weekly presentation, the steering pack. It also remembers what the PO explains about how things work, in a wiki they can question at any time. Success is a PO who knows each morning what to do, hour by hour, and misses nothing that is late or waiting.
 
 ## Positioning
 
@@ -35,7 +35,7 @@ Only plain facts reach the register without the PO's yes, and no page changes an
 - A page cannot save anything. A tick made on a page would not reach the register, so the page offers "tell the agent" buttons instead of ticks.
 - A source that could not be read is said on the page, as a warning, never hidden.
 - Every example is fictional, with generic roles.
-- Decided on 24 November 2026 for the morning page: the day is one thread of blocks of real length on a half-hour scale (meetings fixed, tasks in the free time, small things bundled, lunch and gaps left empty, what did not fit listed as "Not today"); the plan is proposed by the agent before the briefing and agreed at it; a "now" line follows the clock; the pending items form a second plan, regrouped as "Waiting on you", "You are waiting on", the week's load, backlog alerts, and "To sort" last.
+- Decided on 24 November 2026 for the day page: the day is one thread of blocks of real length on a half-hour scale (meetings fixed, tasks in the free time, small things bundled, lunch and gaps left empty, what did not fit listed as "Not today"); the plan is proposed by the agent before the briefing and agreed at it; a "now" line follows the clock; the pending items form a second plan, regrouped as "Waiting on you", "You are waiting on", the week's load, backlog alerts, and "To sort" last.
 
 ## Brand Commitments
 
@@ -48,7 +48,7 @@ Only plain facts reach the register without the PO's yes, and no page changes an
 - `docs/design/morning.html`: the morning page as designed before the redesign, with its fictional day.
 - `docs/design/morning-handoff/`: the morning page the PO chose on 24 November 2026 (an agenda drawn to scale, a details panel beside it, the pending items in a second tab).
 - `docs/design/weekly-handoff/`: the weekly presentation the PO chose on 25 November 2026 (a dashboard of the subjects opened one at a time, in the look chosen on 23 November) and its private notes.
-- `routines/po-kit-morning/SKILL.md`: what the morning routine does and what the page holds.
+- `routines/po-kit-create-day-page/SKILL.md`: how the day page is written and what it holds.
 
 ## Product Principles
 

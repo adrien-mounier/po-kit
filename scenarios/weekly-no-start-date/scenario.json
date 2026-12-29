@@ -1,5 +1,5 @@
 {
-  "routine": "weekly",
+  "routine": "prepare-weekly",
   "prompt": "Weekly. For team capacity: the team is complete this week.",
   "expect": [
     { "file": "../agent-output.txt", "match": "(?i)period" },

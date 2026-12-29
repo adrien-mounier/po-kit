@@ -1,5 +1,5 @@
 {
-  "routine": "daily",
+  "routine": "start-daily",
   "starts_in": "PO Kit example",
   "practice": true,
   "prompt": "daily",
