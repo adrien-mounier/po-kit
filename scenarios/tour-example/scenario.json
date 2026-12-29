@@ -115,16 +115,17 @@
     {
       "file": "../agent-output.txt",
       "lines": [
-        "elete",
         "Start your day",
         "Work on your plan",
-        "Note something",
-        "Where things stand",
-        "How something works",
+        "Add what happened",
+        "See the progress",
+        "Add a subject",
         "Weekly for your boss",
-        "A new request",
         "Committee slides",
         "Tickets",
+        "Add to the wiki",
+        "Ask the wiki",
+        "Correct the wiki",
         "Look after the kit"
       ]
     },

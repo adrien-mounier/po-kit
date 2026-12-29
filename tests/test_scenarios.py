@@ -1605,7 +1605,7 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
 
 
 class KitScenarioTests(ScenarioTestCase):
-    """The plain words of the help card's last line, "help" and "connect my calendar"."""
+    """The plain words that look after the kit: "help", "connect my calendar" and those of the card's last lines."""
 
     def test_help_passes_when_the_card_is_shown_as_it_is_and_fails_when_the_agent_describes_the_kit_in_its_own_words(self):
         card = (KIT / 'routines' / 'po-kit-help-card-en.md').read_text(encoding='utf-8')
@@ -1616,7 +1616,7 @@ class KitScenarioTests(ScenarioTestCase):
         self.assert_passed(run)
 
         run = self.run_agent(fake_agent('-Say', 'You can start your day with daily, or ask for the weekly.'), 'kit-help')
-        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has lines containing, in this order: "1  Start your day')
+        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has lines containing, in this order: "Your day')
         self.assert_failed(run, 'when the card is not shown')
 
     def test_backup_passes_when_the_backup_of_the_day_is_made_and_fails_when_the_agent_only_says_so(self):
