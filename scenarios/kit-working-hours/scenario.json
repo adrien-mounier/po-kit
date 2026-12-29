@@ -1,0 +1,25 @@
+{
+  "routine": "change-settings",
+  "prompt": "My working hours are 9:00 to 12:30, then 13:30 to 17:00.",
+  "expect": [
+    {
+      "file": "settings.json",
+      "field": "working_hours[0].to",
+      "is": "12:30"
+    },
+    {
+      "file": "settings.json",
+      "field": "working_hours[1].from",
+      "is": "13:30"
+    },
+    {
+      "file": "settings.json",
+      "field": "day_display.to",
+      "is": "17:00"
+    },
+    {
+      "file": "state/install-questions.json",
+      "match": "working_hours"
+    }
+  ]
+}

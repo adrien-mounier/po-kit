@@ -12,7 +12,7 @@ Unless a line below says otherwise, give the PO all that a command prints, line 
 
 ## "help", or "skills"
 
-Also when they ask which skills are the kit's. Your answer is the help card, which names each skill, and nothing else: the whole of [the English one](../po-kit-help-card-en.md) or [the French one](../po-kit-help-card-fr.md), as `languages.default` in `settings.json` says, copied line by line with its numbers, in its code block. Without a workspace, take the language the PO writes in.
+Also when they ask which skills are the kit's. Your answer is the help card, which names each skill, and nothing else: the whole of [the English one](../po-kit-help-card-en.md) or [the French one](../po-kit-help-card-fr.md), as `languages.default` in `settings.json` says, copied line by line with its numbers, in its code block, and not a word before or after it. Without a workspace, take the language the PO writes in.
 
 ## A number after the help card
 
