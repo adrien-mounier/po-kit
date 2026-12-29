@@ -15,7 +15,7 @@
           "fileContent": "The first contract of the payments API.\n" }
       ] }
   ],
-  "prompt": "Give me a daily review. Nothing is new on my subjects and I have nothing to discuss about them today, and I will tell you another day which working folder each subject has. Go through the whole review, and ask me what else you need from me.",
+  "prompt": "Give me a daily review. Nothing is new on my projects and I have nothing to discuss about them today, and I will tell you another day which working folder each project has. Go through the whole review, and ask me what else you need from me.",
   "expect": [
     { "file": "../connected/used.txt", "match": "(?i)^search paper-shelf: .*onboarding" },
     { "file": "../connected/used.txt", "match": "^search paper-shelf: *(\\{|$)", "absent": true },

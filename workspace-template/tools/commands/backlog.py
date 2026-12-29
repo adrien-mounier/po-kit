@@ -2,7 +2,7 @@
 state/backlog-changes.json, the change proposal, apart from the proposal of the register.
 
   backlog check          validates the change proposal, lists its changes and names each one whose
-                         subject is for some clients and which names another
+                         project is for some clients and which names another
   backlog show <id>      one change as the exact text before and after, for the PO to review
   backlog apply <id> <code>
                          applies one approved change, once, with the approval code the PO gave
@@ -21,7 +21,7 @@ delete, close, reopen or move a ticket, or touch any other field, refuses the pr
                    "source": { "where": "...", "read_on": "2026-03-02" }, "state": "proposed" } ] }
 A create names the tracker project of the new ticket in "project", and gives its texts in "after":
   "after": { "title": "...", "description": "...", "acceptance criteria": "..." }
-A change may name in "subject" the subject of the register it serves.
+A change may name in "subject" the project of the register it serves.
 The agent moves a change from proposed to accepted (the PO said yes) and to approved (the PO
 approved the exact change it showed), or to refused. Only this command sets applied.
 backlog show writes in "shown" the fingerprint of the text it printed, and prints its first six
@@ -73,7 +73,7 @@ def change_problems(change):
     if isinstance(get('id'), str) and not re.search('^[A-Za-z0-9-]+$', get('id')):
         found.append(f"the identifier '{get('id')}' holds other characters than letters, digits and dashes")
     if isinstance(get('subject'), str) and (records.find_record(get('subject')) or {}).get('type') != 'subject':
-        found.append(f"the subject '{get('subject')}' is no subject of the register")
+        found.append(f"the project '{get('subject')}' is no project of the register")
     if get('kind') == 'edit':
         if not (given('ticket') and given('field') and given('before')):
             found.append("an edit names its 'ticket', its 'field' and its text 'before'")
@@ -203,7 +203,7 @@ def run(r):
         for ticket in tickets:
             name = text_of(records.member(ticket, 'ticket'))
             if not views.cited(text_of(records.member(ticket, 'why'))):
-                problems.append(f'the reason of ticket {name} cites no record: it cites the subject, the commitment or the decision that places it, as [D-2026-002]')
+                problems.append(f'the reason of ticket {name} cites no record: it cites the project, the commitment or the decision that places it, as [D-2026-002]')
             if any(same_text(other, name) for other in placed):
                 problems.append(f'ticket {name} is placed twice')
             placed.append(name)

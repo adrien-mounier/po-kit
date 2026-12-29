@@ -30,8 +30,8 @@ def updated(workspace, kit=KIT):
     return install(kit, '-Workspace', workspace, '-SkillsFolder', workspace.parent / 'skills', env=dict(os.environ, **IDENTITY))
 
 
-def subjects(workspace, since):
-    """The subjects of the commits made since a commit, oldest first."""
+def projects(workspace, since):
+    """The projects of the commits made since a commit, oldest first."""
     return git(workspace, 'log', '--reverse', '--format=%s', f'{since}..HEAD').splitlines()
 
 
@@ -43,7 +43,7 @@ class MigrationTests(unittest.TestCase):
         run = updated(workspace)
 
         self.assertEqual(0, run.returncode, f'exit code of the update, with output: {run.stdout}')
-        made = subjects(workspace, before)
+        made = projects(workspace, before)
         self.assertEqual(2, len(made), f'commits of the update: {made}')
         self.assertRegex(made[0], '^Update PO Kit to ')
         self.assertEqual('Migrate the workspace to format 2', made[1])
@@ -114,7 +114,7 @@ class MigrationTests(unittest.TestCase):
         # A kit with one more move, which renames a subject; it fails at first.
         kit = new_kit(self)
         move = kit / 'workspace-template' / 'tools' / 'moves' / 'zz-test.py'
-        renames = ('"""Renames a subject, for the test of the migration."""\n'
+        renames = ('"""Renames a project, for the test of the migration."""\n'
                    'def move(w):\n'
                    "    w.records['register/subjects/mobile-onboarding.json']['title'] += ' (moved)'\n")
         write_file(move, renames + "    raise RuntimeError('The move fails on purpose.')\n")
@@ -149,7 +149,7 @@ class MigrationTests(unittest.TestCase):
 
         self.assertEqual(0, run.returncode, f'exit code of the update, with output: {run.stdout}')
         self.assertIn('  Mobile onboarding was renamed.', run.stdout)
-        self.assertEqual(['Update PO Kit to v2', 'Migrate the workspace to format 2'], subjects(workspace, head), 'commits of the update run again')
+        self.assertEqual(['Update PO Kit to v2', 'Migrate the workspace to format 2'], projects(workspace, head), 'commits of the update run again')
         self.assertEqual('Mobile onboarding (moved)', subject_record(workspace)['title'])
         self.assertTrue({'register/subjects/mobile-onboarding.json', 'settings.json'} <= set(committed(workspace)), 'files of the migration commit')
 

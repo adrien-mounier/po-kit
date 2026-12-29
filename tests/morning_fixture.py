@@ -1,4 +1,4 @@
-"""The fictional workspace of the day page's tests: two subjects, five commitments, a calendar of
+"""The fictional workspace of the day page's tests: two projects, five commitments, a calendar of
 two meetings and a day plan that fills the day, no hour kept free, in the kit's own workspace. Every source is off or a file."""
 import json
 import sys

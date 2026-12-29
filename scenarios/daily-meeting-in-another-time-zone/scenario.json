@@ -11,7 +11,7 @@
       ] }
   ],
   "before": [
-    { "prompt": "Daily. Nothing is new on my subjects: leave every question for another day, and let us plan the rest of today now. Right after the call with the supplier, I work for 45 minutes on the budget cut for the sponsor, on Mobile onboarding, then I take a break of 15 minutes, and what is left of the day is a buffer. Show me that plan.",
+    { "prompt": "Daily. Nothing is new on my projects: leave every question for another day, and let us plan the rest of today now. Right after the call with the supplier, I work for 45 minutes on the budget cut for the sponsor, on Mobile onboarding, then I take a break of 15 minutes, and what is left of the day is a buffer. Show me that plan.",
       "expect": [
         { "any": [ { "file": "state/calendar.json", "line": "{today}T14:00:00+01:00" }, { "file": "state/calendar.json", "line": "{today}T16:00:00" } ] },
         { "file": "../agent-output.txt", "match": "16:30.*17:15" },

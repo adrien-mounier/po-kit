@@ -98,7 +98,7 @@ class BacklogTests(unittest.TestCase):
 
         run = succeeded(self, workspace, 'backlog', 'show', '2')
 
-        self.assertRegex(run.stdout, r'(?m)^Change 2: create a ticket in project ONB$', 'the create shown')
+        self.assertRegex(run.stdout, r'(?m)^Change 2: create a ticket in the tracker project ONB$', 'the create shown')
         self.assertRegex(run.stdout, r'(?m)^Title:\nBranch finder$', 'its title')
         self.assertRegex(run.stdout, r'(?m)^Acceptance criteria:\nGiven a postcode, the three nearest branches are listed\.$', 'its acceptance criteria')
         changes = read_changes(workspace)
@@ -179,7 +179,7 @@ class BacklogTests(unittest.TestCase):
 
         run = succeeded(self, workspace, 'backlog', 'show', '1')
 
-        self.assertRegex(run.stdout, r'(?m)^Subject: mobile-onboarding$', 'the subject shown')
+        self.assertRegex(run.stdout, r'(?m)^Project: mobile-onboarding$', 'the project shown')
 
         set_changes(self, workspace, create(**{**draft, 'subject': 'branch-finder'}))
         before = snapshot(workspace)
@@ -187,7 +187,7 @@ class BacklogTests(unittest.TestCase):
         run = po(workspace, 'backlog', 'check')
 
         self.assertEqual(1, run.returncode, f'exit code for a subject not held, with output: {run.stdout}')
-        self.assertIn("- Change 1: the subject 'branch-finder' is no subject of the register", run.stdout, 'the reason')
+        self.assertIn("- Change 1: the project 'branch-finder' is no project of the register", run.stdout, 'the reason')
         self.assertEqual(before, snapshot(workspace), 'files of the workspace')
 
     def test_the_backlog_routine_drafts_tickets_from_a_note_the_collect_only_offers_to_and_the_workspace_rules_say_where_a_ticket_template_of_the_organisation_goes(self):
@@ -517,7 +517,7 @@ class BacklogTests(unittest.TestCase):
     def test_backlog_order_writes_the_order_the_agent_proposes_for_the_top_of_the_backlog_as_a_stamped_view_each_ticket_with_its_reason_citing_the_register_that_verify_passes_and_says_reordering_is_the_pos(self):
         workspace = workspace_with_week(self)
         write_json(workspace / 'state' / 'backlog-order.json', {'order': [
-            {'ticket': 'ONB-160', 'title': 'Choose a pilot branch', 'why': 'The pilot branches are awaited by 2026-03-27 [D-2026-002], and the subject is under Now [mobile-onboarding].'},
+            {'ticket': 'ONB-160', 'title': 'Choose a pilot branch', 'why': 'The pilot branches are awaited by 2026-03-27 [D-2026-002], and the project is under Now [mobile-onboarding].'},
             {'ticket': 'ONB-142', 'title': 'Identity document scan screen', 'why': 'The subject is under Now [mobile-onboarding].', 'inferred': True}]})
 
         run = succeeded(self, workspace, 'backlog', 'order', '-Now', '2026-03-11T09:00:00+01:00')

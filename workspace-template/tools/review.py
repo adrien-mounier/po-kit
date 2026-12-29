@@ -89,7 +89,7 @@ class Review:
         ids = list(dict.fromkeys(ids + [r["id"] for r in registered if r.get("status") == "active"]))
         if selected:
             if any(s not in known for s in selected):
-                raise ValueError("Unknown configured subject.")
+                raise ValueError("Unknown configured project.")
             return selected
         # A session started in a project folder, or under one, is that subject's; anywhere else it
         # covers every subject.
@@ -368,7 +368,7 @@ def main():
     dialogue.add_argument("phase", choices=["ready", "discussing", "waiting"])
     dialogue.add_argument("--question")
     dialogue.add_argument("--question-id")
-    dialogue.add_argument("--older", metavar="SUBJECT", help="In place of the two others: the question on the older documents of this subject.")
+    dialogue.add_argument("--older", metavar="PROJECT", help="In place of the two others: the question on the older documents of this project.")
     dialogue.add_argument("--resolution", help="Actual PO answer or explicit deferral; never elapsed time.")
     sub.add_parser("prepared").add_argument("coverage")
     finish = sub.add_parser("finish")

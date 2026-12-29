@@ -11,7 +11,7 @@ MORNING = '2026-03-09T07:12:00+01:00'
 
 
 def questions_workspace(test):
-    """A workspace of Example Bank: the subject mobile-onboarding, the commitment C-2026-001 the tech lead
+    """A workspace of Example Bank: the project mobile-onboarding, the commitment C-2026-001 the tech lead
     owes the PO, and C-2026-002, superseded by the decision D-2026-001."""
     workspace = new_workspace(test)
     set_proposal(workspace, {'operations': [
@@ -55,7 +55,7 @@ class QuestionsTests(unittest.TestCase):
                           'New Who writes the security file? recommended: The architect. C-2026-001 Answer'], rows,
                          'lines of To sort: the oldest question, a question about no record, a question of today')
         self.assertRegex(sort, r'(?i)data-ask="Ask me your open question: Who writes the security file\?"', 'the request of the button')
-        self.assertRegex(run.stdout, r'(?im)^To sort 3: 3 open question\(s\), Inbox notes: .*$', 'the count printed')
+        self.assertRegex(run.stdout, r'(?im)^To sort 3: 3 open question\(s\), Notes: .*$', 'the count printed')
         self.assertRegex(run.stdout, r'(?im)^Open question on \[mobile-onboarding\], open 3 working day\(s\): Is the selfie check still in the pilot '
                                      r'\[mobile-onboarding\]\? Recommended: Yes: keep it\.$', 'a question printed for the briefing')
         self.assertRegex(run.stdout, r'(?im)^Open question, open 1 working day\(s\): Which subject does the card dispute mail belong to\? '
@@ -106,7 +106,7 @@ class QuestionsTests(unittest.TestCase):
 
         run = succeeded(self, workspace, 'morning', '-Now', MORNING)
 
-        self.assertRegex(run.stdout, '(?im)^To sort none, Inbox notes: .*$', 'the count printed')
+        self.assertRegex(run.stdout, '(?im)^To sort none, Notes: .*$', 'the count printed')
 
 
 if __name__ == '__main__':

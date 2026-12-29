@@ -1,5 +1,5 @@
 """Scores and the ranked portfolio: value, feasibility and risk from 1 to 5, each with its reason, the
-mark with its reason, and the view that ranks the subjects by value times feasibility."""
+mark with its reason, and the view that ranks the projects by value times feasibility."""
 import unittest
 
 from helpers import (KIT, assert_refused, commit_all, edit_json, new_workspace, po, read_check_report, read_json, rows, set_proposal,
@@ -31,7 +31,7 @@ def marked_workspace(test, mark='AI Act high-risk'):
 
 def ranked_workspace(test, *operations, mark=None):
     """A workspace whose settings list the clients of Example Bank, and name the mark when one is
-    given, and whose register holds these subjects, recorded on 2 March 2026."""
+    given, and whose register holds these projects, recorded on 2 March 2026."""
     workspace = workspace_with_clients(test, 'Harbour Bank', 'North Bank')
     if mark:
         edit_json(workspace / 'settings.json', lambda settings: settings.update(mark=mark))
@@ -139,10 +139,10 @@ class RankingTests(unittest.TestCase):
             '1 | Complaint triage assistant [complaint-triage-assistant] (Harbour Bank) | 16 | 4 | 4 | 3 | -',
             '2 | Branch kiosks pilot [branch-kiosks-pilot] | 10 | 5 | 2 | - | No',
             '3 | Credit memo drafting [credit-memo-drafting] | 10 | 5 | 2 | - | Yes',
-            '4 | Paper statements [paper-statements] | 10 | 2 | 5 | 1 | -']), rows(view, 'Ranked'), 'the subjects ranked')
+            '4 | Paper statements [paper-statements] | 10 | 2 | 5 | 1 | -']), rows(view, 'Ranked'), 'the projects ranked')
         self.assertEqual('\n'.join([
             'Card dispute handling [card-dispute-handling] | 4 | - | - | -',
-            'Mobile onboarding [mobile-onboarding] | - | - | - | Unknown']), rows(view, 'Not scored'), 'the subjects not scored, after')
+            'Mobile onboarding [mobile-onboarding] | - | - | - | Unknown']), rows(view, 'Not scored'), 'the projects not scored, after')
         self.assertNotEqual(0xEF, (workspace / 'views' / 'ranking.md').read_bytes()[0], 'the view opens with a byte order mark')
         succeeded(self, workspace, 'verify', 'views/ranking.md')
 
@@ -158,10 +158,10 @@ class RankingTests(unittest.TestCase):
         self.assertRegex(view, r'\| Rank \| Subject +\| Value x feasibility \| Value \| Feasibility \| Risk \| AI Act high-risk \| Work changes \|', 'header of the ranked table')
         self.assertIn('Risk, AI Act high-risk and whether the work changes stand beside the score, never in it.', view, 'the note')
         ranked = rows(view, 'Ranked').split('\n')
-        self.assertEqual(f'1 | Instant credit scoring [instant-credit-scoring] | 25 | 5 | 5 | - | {MARKED} | -', ranked[0], 'the subject marked yes ranked first, marked')
-        self.assertEqual('2 | Credit memo drafting [credit-memo-drafting] | 9 | 3 | 3 | - | No | -', ranked[1], 'the subject marked no')
+        self.assertEqual(f'1 | Instant credit scoring [instant-credit-scoring] | 25 | 5 | 5 | - | {MARKED} | -', ranked[0], 'the project marked yes ranked first, marked')
+        self.assertEqual('2 | Credit memo drafting [credit-memo-drafting] | 9 | 3 | 3 | - | No | -', ranked[1], 'the project marked no')
         self.assertEqual(f'Loan applicant screening [loan-applicant-screening] | - | - | - | {MARKED} | -', rows(view, 'Not scored'),
-                         'the subject marked yes not scored, marked')
+                         'the project marked yes not scored, marked')
 
     def test_view_ranking_keeps_to_the_subjects_of_one_client_and_those_that_name_none_says_so_in_its_stamp_and_writes_its_labels_in_french(self):
         workspace = ranked_workspace(
@@ -178,9 +178,9 @@ class RankingTests(unittest.TestCase):
         self.assertEqual('\n'.join([
             '1 | Complaint triage assistant [complaint-triage-assistant] (Harbour Bank) | 16 | 4 | 4 | - | - | Oui',
             '2 | Instant credit scoring [instant-credit-scoring] | 6 | 3 | 2 | - | **\u26a0 Oui** | -']), rows(view, 'Classés'),
-            'the subjects of Harbour Bank and those of every client')
-        self.assertNotIn('payment-dispute-triage', view, 'the subject of North Bank is shown')
-        self.assertIn('## Non notés\n\nAucun sujet.', view, 'none left unscored')
+            'the projects of Harbour Bank and those of every client')
+        self.assertNotIn('payment-dispute-triage', view, 'the project of North Bank is shown')
+        self.assertIn('## Non notés\n\nAucun projet.', view, 'none left unscored')
 
     def test_export_gives_the_scores_of_each_subject_and_its_mark_under_the_name_the_settings_give_it_each_with_its_reason_so_that_the_weekly_synthesis_and_the_steering_pack_can_cite_them(self):
         workspace = ranked_workspace(
@@ -196,8 +196,8 @@ class RankingTests(unittest.TestCase):
                       'value: 5, It saves the analysts hours each week. | feasibility: 4, The data is at hand. | risk: 4, A refused loan hurts a customer. | '
                       'Uses customer income data: yes, It reads the income of retail customers.', lines, 'the scored subject')
         self.assertIn('- Mobile onboarding [mobile-onboarding] | subject | fact | horizon: now | clearance: none | clients: all | Uses customer income data: no, It reads identity documents only.',
-                      lines, 'the subject marked no')
-        self.assertIn('- Paper statements [paper-statements] | subject | fact | horizon: now | clearance: none | clients: all', lines, 'the subject without scores')
+                      lines, 'the project marked no')
+        self.assertIn('- Paper statements [paper-statements] | subject | fact | horizon: now | clearance: none | clients: all', lines, 'the project without scores')
 
     def test_the_collect_and_subject_routines_propose_scores_on_a_line_of_their_own_interpreted_each_with_its_reason_and_the_mark_only_when_the_settings_name_one_with_no_ai_act_guidance(self):
         for routine in ('po-kit-collect', 'po-kit-project-record'):

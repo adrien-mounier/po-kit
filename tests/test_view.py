@@ -9,10 +9,10 @@ MORNING = '2026-03-02T09:15:00+01:00'
 
 
 def workspace_with_subjects(test, *subjects):
-    """A workspace whose register holds these subjects of Example Bank, recorded on 2 March 2026. Each
+    """A workspace whose register holds these projects of Example Bank, recorded on 2 March 2026. Each
     one is given as the fields subject_operation replaces or adds."""
     workspace = new_workspace(test)
-    set_proposal(workspace, {'operations': [subject_operation(**fields) for fields in subjects]})
+    set_proposal(workspace, {'operations': [subject_operation(**fields) for fields in projects]})
     succeeded(test, workspace, 'apply', '-Today', '2026-03-02')
     return workspace
 
@@ -67,7 +67,7 @@ class ViewTests(unittest.TestCase):
 
     def test_a_closed_subject_does_not_appear_in_the_portfolio_view_it_leaves_the_view_at_the_apply_that_closes_it(self):
         workspace = workspace_with_subjects(self, dict(title='Paper statements'), dict(title='Mobile onboarding'))
-        self.assertIn('paper-statements', read_view(workspace), 'the view before the subject is closed')
+        self.assertIn('paper-statements', read_view(workspace), 'the view before the project is closed')
         set_proposal(workspace, {'operations': [{'op': 'update', 'id': 'paper-statements', 'interpreted': True, 'fields': {'status': 'closed'},
                                                  'source': {'where': 'conversation with the PO', 'read_on': '2026-03-03'}}]})
 
@@ -86,7 +86,7 @@ class ViewTests(unittest.TestCase):
         succeeded(self, workspace, 'view', '-Now', MORNING)
 
         shown = rows(read_view(workspace), 'Now').split('\n')
-        self.assertEqual('Branch kiosks pilot [branch-kiosks-pilot] | Product | **Missing gate** |  | ', shown[0], 'the subject whose clearance is missing gate')
+        self.assertEqual('Branch kiosks pilot [branch-kiosks-pilot] | Product | **Missing gate** |  | ', shown[0], 'the project whose clearance is missing gate')
         self.assertEqual('Card dispute handling [card-dispute-handling] | Product | Pending |  | ', shown[1], 'the pending subject')
         self.assertEqual('Mobile onboarding [mobile-onboarding] | Product | Cleared by the sponsor on 2026-02-20 |  | ', shown[2], 'the cleared subject')
 
@@ -99,8 +99,8 @@ class ViewTests(unittest.TestCase):
 
         view = read_view(workspace)
         shown = rows(view, 'Now').split('\n')
-        self.assertEqual('Card dispute handling [card-dispute-handling] | Product | None |  | Agree a date with the tech lead', shown[0], 'the subject whose date is not confirmed')
-        self.assertEqual('Mobile onboarding [mobile-onboarding] | Product | None | 2026-03-16 | Present the target journey to the committee', shown[1], 'the subject whose date is confirmed')
+        self.assertEqual('Card dispute handling [card-dispute-handling] | Product | None |  | Agree a date with the tech lead', shown[0], 'the project whose date is not confirmed')
+        self.assertEqual('Mobile onboarding [mobile-onboarding] | Product | None | 2026-03-16 | Present the target journey to the committee', shown[1], 'the project whose date is confirmed')
         self.assertNotIn('2026-04-01', view, 'the date that is not confirmed appears in the view')
 
     def test_what_a_subject_says_stays_in_its_cell_a_bar_or_a_line_break_does_not_break_the_table(self):
@@ -186,8 +186,8 @@ class ViewTests(unittest.TestCase):
         succeeded(self, workspace, 'view', 'fr', '-Now', MORNING)
 
         shown = rows(read_view(workspace), 'Maintenant').split('\n')
-        self.assertEqual('Branch kiosks pilot [branch-kiosks-pilot] | Contribution | **Validation manquante** |  | ', shown[0], 'the subject whose clearance is missing gate')
-        self.assertEqual('Card dispute handling [card-dispute-handling] | Produit | Aucun |  | ', shown[1], 'the subject without clearance')
+        self.assertEqual('Branch kiosks pilot [branch-kiosks-pilot] | Contribution | **Validation manquante** |  | ', shown[0], 'the project whose clearance is missing gate')
+        self.assertEqual('Card dispute handling [card-dispute-handling] | Produit | Aucun |  | ', shown[1], 'the project without clearance')
         self.assertEqual('Mobile onboarding [mobile-onboarding] | Produit | En attente |  | ', shown[2], 'the pending subject')
         self.assertRegex(stamp(self, workspace, 'Vue portefeuille', 'Maintenant'),
                          r'(?i)\n> Dernière collecte : 2026-03-02T08:30:00\+01:00\.\n> Sources non couvertes par la dernière collecte : aucune\.$', 'stamp')

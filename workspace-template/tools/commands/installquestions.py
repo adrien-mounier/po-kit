@@ -34,7 +34,7 @@ PO who wants none. A workspace that never asked that question has its first look
 "older_notes_offered" is the day the offer to fill the wiki from the notes filed before it was given to the agent, which is
 once, at a daily review: only a workspace that filed notes before the wiki, and has some left to take in, gets it.
 
-The older documents of a subject are offered by readiness older, near the end of a daily, one subject a day and only on a day when this command
+The older documents of a project are offered by readiness older, near the end of a daily, one project a day and only on a day when this command
 offered nothing else. "tools_offered" is the day a new tool was, and one found on a day of older documents waits for the next daily.
 
 "documents_offered" is the day the PO was offered to have the collect read the documents they had put among the tools read when they
@@ -227,7 +227,7 @@ def offer_of_documents(r, kept):
         return None
     listed = '; '.join(f"{text_of(field(tool, 'tool'))} ({text_of(field(tool, 'what'))})" for tool in tools)
     return (f'The PO has these tools read when they ask: {listed}. When one holds their documents, offer once, among your questions of this review: shall I also read, '
-            'at each daily, the documents that changed and that hold a keyword of your subjects? On a yes, do as "Connect what the PO picks" of po-kit-connected-tools.md '
+            'at each daily, the documents that changed and that hold a keyword of your projects? On a yes, do as "Connect what the PO picks" of po-kit-connected-tools.md '
             'says. Without one, it stays as it is. This command does not give this offer again.')
 
 
@@ -287,7 +287,7 @@ def run(r):
             say('The PO picked older documents that are not read yet: run readiness older, which names them, and tell the PO in one line.')
         elif may_offer_older_documents(r):
             say('Near the end of the review, after that look for a new tool, run readiness older: it gives the one offer left for today, the older documents of a '
-                'subject by their names, or says that there is none. It is a step of this review, even when the PO puts off the other questions of the set-up.')
+                'project by their names, or says that there is none. It is a step of this review, even when the PO puts off the other questions of the set-up.')
         return
     names = [name.strip() for name in r.arguments[1:] if name.strip()]
     if r.arguments[0] in ('listed', 'newtools') and names:

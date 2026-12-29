@@ -20,7 +20,7 @@ class MarkMoveTests(unittest.TestCase):
         run = updated(workspace)
 
         self.assertEqual(0, run.returncode, f'exit code of the update, with output: {run.stdout}')
-        self.assertIn('  2 subjects\' AI Act marks are now the mark "AI Act high-risk"; the kit\'s former guidance on judging it is at the end of workspace-context.md.',
+        self.assertIn('  2 projects\' AI Act marks are now the mark "AI Act high-risk"; the kit\'s former guidance on judging it is at the end of workspace-context.md.',
                       run.stdout, 'the summary')
         memo, kiosks = subject_record(workspace, 'credit-memo-assistant'), subject_record(workspace, 'branch-kiosks-pilot')
         self.assertEqual((True, 'It drafts the creditworthiness assessment of a natural person, which Annex III lists.'), (memo['mark'], memo['mark_reason']))
@@ -39,7 +39,7 @@ class MarkMoveTests(unittest.TestCase):
         succeeded(self, workspace, 'view', 'ranking', '-Now', '2026-03-05T09:00:00+01:00')
         ranking = (workspace / 'views' / 'ranking.md').read_text(encoding='utf-8')
         self.assertRegex(ranking, r'\| Risk \| AI Act high-risk \| Work changes \|', 'the ranked portfolio')
-        self.assertRegex(ranking, r'Credit memo assistant \[credit-memo-assistant\].*\*\*\u26a0 Yes\*\*', 'the subject marked yes')
+        self.assertRegex(ranking, r'Credit memo assistant \[credit-memo-assistant\].*\*\*\u26a0 Yes\*\*', 'the project marked yes')
 
     def test_updating_a_workspace_that_never_held_an_ai_act_mark_names_no_mark_and_leaves_the_context_file_as_it_was(self):
         workspace = fixture_workspace(self)
@@ -53,7 +53,7 @@ class MarkMoveTests(unittest.TestCase):
         self.assertNotIn('mark', run.stdout, 'the summary')
         self.assertNotIn('mark', read_json(workspace / 'settings.json'), 'the settings')
         self.assertEqual(CONTEXT, (workspace / 'workspace-context.md').read_bytes().decode('utf-8'), 'the context file')
-        self.assertNotIn('mark', subject_record(workspace, 'credit-memo-assistant'), 'the subject')
+        self.assertNotIn('mark', subject_record(workspace, 'credit-memo-assistant'), 'the project')
         succeeded(self, workspace, 'check', '-Today', '2026-03-05')
 
 

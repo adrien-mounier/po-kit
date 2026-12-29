@@ -40,7 +40,7 @@ def workspace_with_wiki(test):
 
 
 def collected(*notes):
-    """The proposal of a collect that read these notes: a subject, and a commitment for each note."""
+    """The proposal of a collect that read these notes: a project, and a commitment for each note."""
     return {'collected_at': NOW, 'notes_processed': list(notes), 'operations': [subject_operation(), *(
         record_operation('commitment', subject='line 1', source={'where': f'inbox/{note}', 'read_on': '2026-04-01'}) for note in notes)]}
 

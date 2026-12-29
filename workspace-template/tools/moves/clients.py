@@ -1,4 +1,4 @@
-"""The client banks become clients: the settings' list, each subject's, and the placeholder of the organisation's intake card templates."""
+"""The client banks become clients: the settings' list, each project's, and the placeholder of the organisation's intake card templates."""
 from migration import rename
 
 
@@ -14,7 +14,7 @@ def move(w):
                     f"{', '.join(map(str, clients))}.")
     moved = sum(1 for record in w.subjects if rename(record, 'banks', 'clients') and named(record['clients']))
     if moved:
-        said.append(f"The client banks of {moved} subject{'s are now their' if moved > 1 else ' are now its'} clients.")
+        said.append(f"The client banks of {moved} project{'s are now their' if moved > 1 else ' are now its'} clients.")
     for path in sorted((w.folder / 'templates').glob('intake-*.md')):
         name = f'templates/{path.name}'
         text = w.read(name)

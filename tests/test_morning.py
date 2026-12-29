@@ -182,14 +182,14 @@ class MorningTests(unittest.TestCase):
         state = register_state(workspace)
         self.assertRegex(page, '(?i)<h1>Monday 2 March</h1>', 'the date')
         self.assertRegex(page, '(?i)Generated <time datetime="2026-03-02T07:12:00\\+01:00">07:12</time>', 'when the page was written')
-        self.assertRegex(page, '(?i)<p class="sources"><span class="src">[^\\n]*Last settled collection: 2026-03-02T06:50:00\\+01:00; covered sources: Inbox notes\\.</span> '
+        self.assertRegex(page, '(?i)<p class="sources"><span class="src">[^\\n]*News last read 06:50 \\(Notes\\)\\.</span> '
                                f'<span class="src">Off: tracker, chat, calendar</span> <span class="src">Register state {state}</span></p>', 'the sources and the register state')
         self.assertRegex(page, '(?i)<p class="sources">Mail: not covered by last settled collection; current check unconfirmed; Tracker: off; Chat: off</p>', 'the source not read')
         self.assertRegex(page, '(?i)<title>Your day \u00B7 Monday 2 March</title>', 'the title of the page')
 
         fresh = workspace_with_subject(self)
         succeeded(self, fresh, 'morning', '-Now', EARLY)
-        self.assertRegex(read_page(fresh), '(?i)No collect has run yet: no source is read', 'the bar before any collect')
+        self.assertRegex(read_page(fresh), '(?i)No news was read yet\\. Say &quot;daily&quot;', 'the bar before any collect')
 
     def test_to_sort_is_one_count_line_that_opens_in_place(self):
         """The pending proposal, each unclassified item and each stale subject."""
@@ -204,7 +204,7 @@ class MorningTests(unittest.TestCase):
         sort = block(read_page(workspace), 'sort')
         self.assertRegex(sort, '(?is)^<section class="block pg" id="sort"[^>]*>\\s*<details class="fold">\\s*<summary>\\s*<h2 id="h-sort">To sort <span class="count">',
                          'the count line opens in place')
-        self.assertEqual('4: 1 proposal waiting for your yes, 2 unclassified, 1 stale subject(s)', count(sort), 'counts of To sort')
+        self.assertEqual('4: 1 proposal waiting for your yes, 2 unclassified, 1 stale project(s)', count(sort), 'counts of To sort')
         self.assertRegex(sort, '(?i)<b>Proposal</b></span>\\s*<span class="what"><span class="t">1 line\\(s\\) waiting for your yes</span></span>', 'the pending proposal')
         self.assertRegex(sort, '(?i)<span class="t">Who owns the queue screens\\?</span> <span class="who">mail from the tech lead</span></span>\\s*'
                                '<span class="ref">collected Fri 27</span>', 'an unclassified item')

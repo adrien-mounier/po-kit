@@ -7,14 +7,14 @@ from helpers import (add_inbox_note, assert_refused, committed, edit_json, git, 
                      record_operation, register_state, set_collect_proposal, set_proposal, snapshot, subject_operation, succeeded, unsaved,
                      update_operation, workspace_with_subject, write_file)
 
-MISSING_GATE = r'subject under Now with a missing gate \(architecture review\) and a clearance other than missing gate'
-STALE_SUBJECT = '### Subject under Now not updated for more than 7 day(s)'
+MISSING_GATE = r'project under Now with a missing gate \(architecture review\) and a clearance other than missing gate'
+STALE_SUBJECT = '### Project under Now not updated for more than 7 day(s)'
 SOURCE_NOT_READ = '### Source not read for more than 3 day(s)'
 
 
 def checked_workspace(test, *more):
     """A workspace of Example Bank in order, recorded on 2 March 2026 by a collect that read the notes,
-    the only source that is not off: the subject mobile-onboarding under Now and, attached to it, the
+    the only source that is not off: the project mobile-onboarding under Now and, attached to it, the
     commitment C-2026-001, the decision D-2026-001 and the risk R-2026-001. more adds operations to
     that first proposal: a record attached to mobile-onboarding is attached to the line that creates it."""
     workspace = new_workspace(test)
@@ -78,7 +78,7 @@ def add_dated_note(workspace, name, date):
 
 
 def workspace_with_cleared_subject(test):
-    """A workspace whose settings name one gate, and whose register holds the subject mobile-onboarding
+    """A workspace whose settings name one gate, and whose register holds the project mobile-onboarding
     under Now, cleared by the sponsor, and the pending decision D-2026-001."""
     workspace = new_workspace(test)
     edit_json(workspace / 'settings.json', lambda settings: settings.update(gates=['architecture review']))
@@ -177,10 +177,10 @@ class CheckTests(unittest.TestCase):
         run, report = check(workspace)
 
         self.assertEqual(1, run.returncode, f'exit code, with output: {run.stdout}')
-        self.assertEqual('Card dispute handling [card-dispute-handling]', listed(report, '### Cleared subject without a name and a date'),
-                         'cleared subjects without a name and a date')
+        self.assertEqual('Card dispute handling [card-dispute-handling]', listed(report, '### Cleared project without a name and a date'),
+                         'cleared projects without a name and a date')
         self.assertEqual('Mobile onboarding [mobile-onboarding] (architecture review)',
-                         listed(report, '### Subject under Now with a missing gate and a clearance other than missing gate'), 'subjects with a missing gate')
+                         listed(report, '### Project under Now with a missing gate and a clearance other than missing gate'), 'subjects with a missing gate')
         self.assertEqual('Open the pilot to ten branches [D-2026-001]', listed(report, '### Taken decision without its author'), 'taken decisions without their author')
         self.assertRegex(run.stdout, r'(?im)^Check: 3 error\(s\), 0 warning\(s\)\.', 'output')
 
@@ -236,19 +236,19 @@ class CheckTests(unittest.TestCase):
 
         run, report = check(workspace, '2026-03-09')
 
-        self.assertEqual('', listed(report, STALE_SUBJECT), 'stale subjects seven days after the last update')
+        self.assertEqual('', listed(report, STALE_SUBJECT), 'stale projects seven days after the last update')
 
         run, report = check(workspace, '2026-03-10')
 
         self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
-        self.assertEqual('Mobile onboarding [mobile-onboarding] (last updated: 2026-03-02)', listed(report, STALE_SUBJECT), 'stale subjects eight days after the last update')
+        self.assertEqual('Mobile onboarding [mobile-onboarding] (last updated: 2026-03-02)', listed(report, STALE_SUBJECT), 'stale projects eight days after the last update')
 
         set_proposal(workspace, {'operations': [update_operation('mobile-onboarding', next_step='Present the target journey to the committee')]})
         succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
 
         run, report = check(workspace, '2026-03-10')
 
-        self.assertEqual('', listed(report, STALE_SUBJECT), 'stale subjects once the subject is updated')
+        self.assertEqual('', listed(report, STALE_SUBJECT), 'stale projects once the project is updated')
 
     def test_a_commitment_a_decision_or_a_risk_recorded_or_updated_for_a_subject_counts_as_an_update_of_that_subject_which_is_not_stale_on_that_day(self):
         workspace = checked_workspace(self, subject_operation(title='Paper statements'))
@@ -256,7 +256,7 @@ class CheckTests(unittest.TestCase):
 
         run, report = check(workspace, '2026-03-10')
 
-        self.assertEqual(f'Mobile onboarding [mobile-onboarding] (last updated: 2026-03-02)\n{paper}', listed(report, STALE_SUBJECT), 'stale subjects before anything is recorded')
+        self.assertEqual(f'Mobile onboarding [mobile-onboarding] (last updated: 2026-03-02)\n{paper}', listed(report, STALE_SUBJECT), 'stale projects before anything is recorded')
 
         set_proposal(workspace, {'operations': [record_operation('risk', title='The committee room is not booked')]})
         succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
@@ -264,18 +264,18 @@ class CheckTests(unittest.TestCase):
         run, report = check(workspace, '2026-03-10')
 
         # The other subject, for which nothing was recorded, is still stale.
-        self.assertEqual(paper, listed(report, STALE_SUBJECT), 'stale subjects on the day a risk is recorded for one of them')
+        self.assertEqual(paper, listed(report, STALE_SUBJECT), 'stale projects on the day a risk is recorded for one of them')
 
         run, report = check(workspace, '2026-03-18')
 
-        self.assertEqual(f'Mobile onboarding [mobile-onboarding] (last updated: 2026-03-10)\n{paper}', listed(report, STALE_SUBJECT), 'stale subjects eight days after the risk was recorded')
+        self.assertEqual(f'Mobile onboarding [mobile-onboarding] (last updated: 2026-03-10)\n{paper}', listed(report, STALE_SUBJECT), 'stale projects eight days after the risk was recorded')
 
         set_proposal(workspace, {'operations': [update_operation('C-2026-001', due_date='2026-04-10')]})
         succeeded(self, workspace, 'apply', '-Today', '2026-03-18')
 
         run, report = check(workspace, '2026-03-18')
 
-        self.assertEqual(paper, listed(report, STALE_SUBJECT), 'stale subjects on the day a commitment of one of them is updated')
+        self.assertEqual(paper, listed(report, STALE_SUBJECT), 'stale projects on the day a commitment of one of them is updated')
 
     def test_records_that_are_done_dropped_closed_or_superseded_raise_no_staleness_warning(self):
         workspace = checked_workspace(self, record_operation('commitment', title='Send the pilot figures to the sponsor', due_date='2026-03-10'),
@@ -360,7 +360,7 @@ class CheckTests(unittest.TestCase):
         add_dated_note(workspace, 'steering committee.md', '2026-03-01')
         add_dated_note(workspace, 'call with the tech lead.md', '2026-03-02')
         add_dated_note(workspace, 'done/2026-02/kick-off.md', '2026-02-10')
-        rule = '### Inbox note older than 2 day(s)'
+        rule = '### Note not recorded for more than 2 day(s)'
 
         run, report = check(workspace, '2026-03-03')
 
@@ -415,7 +415,7 @@ class CheckTests(unittest.TestCase):
         def delay(name, days):
             edit_json(settings, lambda content: content['delays_in_days'].update({name: days}))
 
-        # On 5 March the subject was updated and the notes were read three days ago, and the note is two days old.
+        # On 5 March the project was updated and the notes were read three days ago, and the note is two days old.
         run, report = check(workspace, '2026-03-05')
 
         self.assertEqual('# Check report\n## Errors\n## Warnings', headings(report), 'headings with the default delays')
@@ -423,13 +423,13 @@ class CheckTests(unittest.TestCase):
         delay('subject', 2)
         run, report = check(workspace, '2026-03-05')
 
-        self.assertEqual('# Check report\n## Errors\n## Warnings\n### Subject under Now not updated for more than 2 day(s)', headings(report),
-                         'headings with a shorter delay for subjects')
+        self.assertEqual('# Check report\n## Errors\n## Warnings\n### Project under Now not updated for more than 2 day(s)', headings(report),
+                         'headings with a shorter delay for projects')
 
         delay('inbox_note', 1)
         run, report = check(workspace, '2026-03-05')
 
-        self.assertEqual('steering committee.md (dated 2026-03-03)', listed(report, '### Inbox note older than 1 day(s)'), 'old notes with a shorter delay for inbox notes')
+        self.assertEqual('steering committee.md (dated 2026-03-03)', listed(report, '### Note not recorded for more than 1 day(s)'), 'old notes with a shorter delay for inbox notes')
 
         delay('source', 2)
         run, report = check(workspace, '2026-03-05')
@@ -440,8 +440,8 @@ class CheckTests(unittest.TestCase):
         delay('subject', 30)
         run, report = check(workspace, '2026-03-05')
 
-        self.assertEqual('# Check report\n## Errors\n## Warnings\n### Inbox note older than 1 day(s)\n### Source not read for more than 2 day(s)', headings(report),
-                         'headings with a longer delay for subjects')
+        self.assertEqual('# Check report\n## Errors\n## Warnings\n### Note not recorded for more than 1 day(s)\n### Source not read for more than 2 day(s)', headings(report),
+                         'headings with a longer delay for projects')
 
     def test_with_errors_and_warnings_the_check_report_lists_the_errors_first_then_the_warnings_each_under_its_rule_and_the_check_fails(self):
         workspace = checked_workspace(self, record_operation('commitment', title='Draft the target journey'))
@@ -473,7 +473,7 @@ class CheckTests(unittest.TestCase):
                          'overdue commitments')
         self.assertEqual('notes (dernière lecture : 2026-03-02T08:30:00+01:00)', listed(report, '### Source non lue depuis plus de 3 jour(s)'), 'sources not read')
         self.assertEqual('# Rapport de contrôle\n## Erreurs\n### Décision prise sans son auteur\n## Avertissements\n### Engagement en retard\n'
-                         '### Sujet sous Maintenant sans mise à jour depuis plus de 7 jour(s)\n### Source non lue depuis plus de 3 jour(s)', headings(report),
+                         '### Projet sous Maintenant sans mise à jour depuis plus de 7 jour(s)\n### Source non lue depuis plus de 3 jour(s)', headings(report),
                          'headings of the check report')
 
     def test_check_refuses_to_run_when_a_record_was_changed_outside_the_register_tool_and_writes_nothing(self):
@@ -554,7 +554,7 @@ class CheckTests(unittest.TestCase):
         assert_refused(self, workspace,
                        "(?i)Line 1: taken decision without its author: a taken decision gives 'decided_by'",
                        '(?i)Line 2: taken decision without its author',
-                       "(?i)Line 3: cleared subject without a name and a date: a cleared subject gives 'cleared_by' and 'cleared_on'",
+                       "(?i)Line 3: cleared project without a name and a date: a cleared project gives 'cleared_by' and 'cleared_on'",
                        '(?i)Line 4: cleared subject without a name and a date')
 
         set_proposal(workspace, {'operations': [update_operation('D-2026-001', status='taken', decided_by='the sponsor')]})

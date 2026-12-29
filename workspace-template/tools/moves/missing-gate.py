@@ -8,5 +8,5 @@ def move(w):
     if not moved:
         return []
     many = len(moved) > 1
-    return [f"{len(moved)} subject{'s' if many else ''} out of frame {'are' if many else 'is'} now missing gate: "
+    return [f"{len(moved)} project{'s' if many else ''} out of frame {'are' if many else 'is'} now missing gate: "
             + ', '.join(f"{record['title']} [{record['id']}]" for record in moved)]

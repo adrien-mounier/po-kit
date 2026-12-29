@@ -50,7 +50,7 @@ HOW = (f'Write the invitation in {DRAFT}, as UTF-8, then run invitation show:',
        '{ "title": "Pilot scope", "start": "2026-03-05T14:00", "end": "2026-03-05T15:00", "online": true, "text": "Which branches open first.",',
        '  "people": [ { "who": "the tech lead", "address": "tech.lead@example.com", "from": "your meeting of Tuesday" } ] }',
        NEVER_GUESSED,
-       'Propose what the PO did not say, as how long it lasts: they read it all before it leaves. "subject" is the identifier of the subject it serves, '
+       'Propose what the PO did not say, as how long it lasts: they read it all before it leaves. "subject" is the identifier of the project it serves, '
        'when it serves one. Its text holds no remark about a person and names no client but the one it is for.')
 
 
@@ -231,7 +231,7 @@ def problems_of(r, draft):
     folded = [address.casefold() for address in addresses]
     found += [f"'{address}' is invited twice" for address in dict.fromkeys(folded) if folded.count(address) > 1]
     if subject and (records.find_record(subject) or {}).get('type') != 'subject':
-        found.append(f"'{subject}' is no subject of the register")
+        found.append(f"'{subject}' is no project of the register")
     try:
         if not all(re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d', draft[part]) for part in ('start', 'end')):
             raise ValueError

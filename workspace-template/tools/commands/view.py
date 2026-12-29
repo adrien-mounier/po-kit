@@ -2,11 +2,11 @@
 
     view                     with the labels of the default language of settings.json
     view fr                  with the labels of another language; what the records say is never translated
-    view client Acme Retail  the subjects of one client of settings.json and those that name no
+    view client Acme Retail  the projects of one client of settings.json and those that name no
                              client; its stamp says so. It names no other client, nor does another
                              view of one client. view fr client Acme Retail does both.
-    view intake <subject>    the intake card of a subject, views\\intake\\<subject>.md; view intake
-                             <subject> fr in another language
+    view intake <project>    the intake card of a project, views\\intake\\<project>.md; view intake
+                             <project> fr in another language
     view ranking             the ranked portfolio, views\\ranking.md; it takes a language and a client
                              as the portfolio view does: view ranking fr client Acme Retail
     view governance          the governance checklist, views\\governance.md; it takes a language and a
@@ -15,19 +15,19 @@
                              language
 
 apply regenerates the portfolio view after every write, in the default language, with every
-subject. The ranked portfolio, the governance checklist and the objectives evidence are written on
+project. The ranked portfolio, the governance checklist and the objectives evidence are written on
 request only.
 
-The ranked portfolio orders the active subjects by value times feasibility, highest first, ties by
+The ranked portfolio orders the active projects by value times feasibility, highest first, ties by
 value, then title; those without both scores follow, under "not scored", by title. Risk, the mark
 when settings.json names one, under that name, and whether the work changes have their own columns:
-they never weigh on the rank, and a subject marked yes is shown so, in a word and an icon, wherever
+they never weigh on the rank, and a project marked yes is shown so, in a word and an icon, wherever
 it stands.
 
 The intake card is written from a template: templates\\intake-<language>.md in the workspace when the
 organisation has its own, otherwise the kit's, tools\\templates\\intake-<language>.md. Each {name} of
 the template is replaced by its value: {title}, {id}, {stamp}, the parts (records.INTAKE_PARTS),
-{clients}, {work_changes} and {clearance}. A part the subject does not give is shown as not given,
+{clients}, {work_changes} and {clearance}. A part the project does not give is shown as not given,
 and clients it names none of as all of them. A template that leaves out one of them is refused, so
 that a card always holds them all. When settings.json lists no client, {clients} is not asked for:
 each line of the template that holds it is left out, with the blank line after it, so that the card
@@ -257,8 +257,8 @@ def run(r):
     if words and words[0] == 'intake':
         found = records.find_record(text_of(words[1])) if len(words) > 1 else None
         if not found or found['type'].casefold() != 'subject':
-            stop('view intake takes the identifier of a subject of the register' + (f", and '{words[1]}' is none" if len(words) > 1 else '')
-                 + '. Nothing was written: view intake <subject>')
+            stop('view intake takes the identifier of a project of the register' + (f", and '{words[1]}' is none" if len(words) > 1 else '')
+                 + '. Nothing was written: view intake <project>')
         write_intake_card(r, found['record'], words[2] if len(words) > 2 else field(field(r.settings, 'languages'), 'default'))
         return
     kind = words[0] if words and words[0] in ('ranking', 'governance', 'objectives') else None

@@ -1,4 +1,4 @@
-"""Moves each subject's data needed, which the intake no longer asks, to a line of its notes; leaves the line of the data needed out of the organisation's intake card templates; drops an open question on the data needed.
+"""Moves each project's data needed, which the intake no longer asks, to a line of its notes; leaves the line of the data needed out of the organisation's intake card templates; drops an open question on the data needed.
 The history keeps what it says.
 """
 import json
@@ -32,7 +32,7 @@ def move(w):
             moved.append(record)
     if moved:
         one = len(moved) == 1
-        said.append(f"The data needed of {len(moved)} subject{'' if one else 's'} {'is' if one else 'are'} now a line of {'its' if one else 'their'} notes: "
+        said.append(f"The data needed of {len(moved)} project{'' if one else 's'} {'is' if one else 'are'} now a line of {'its' if one else 'their'} notes: "
                     + ', '.join(f"{record.get('title')} [{record.get('id')}]" for record in moved) + '.')
     for path in sorted((w.folder / 'templates').glob('intake-*.md')):
         name = f'templates/{path.name}'

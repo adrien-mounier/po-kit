@@ -63,7 +63,7 @@ class SettleTests(unittest.TestCase):
 
         succeeded(self, workspace, 'apply', '11,2')
 
-        subjects = workspace / 'register' / 'subjects'
+        projects = workspace / 'register' / 'subjects'
         self.assertEqual('product', read_json(subjects / 'mobile-onboarding.json')['kind'], 'kind of the first subject recorded')
         self.assertEqual('service', read_json(subjects / 'mobile-onboarding-2.json')['kind'], 'kind of the second subject recorded')
 
@@ -80,7 +80,7 @@ class SettleTests(unittest.TestCase):
         self.assertEqual(1, run.returncode, f'exit code, with output: {run.stdout}')
         self.assertRegex(run.stdout, r'(?i)Selection refused\. Nothing was written\.', 'output')
         for line in (3, 5):
-            self.assertIn(f'- Line {line} is attached to the subject that line 1 creates, and the selection drops line 1.', run.stdout,
+            self.assertIn(f'- Line {line} is attached to the project that line 1 creates, and the selection drops line 1.', run.stdout,
                           f'reason for line {line}')
         self.assertEqual(2, sum(line.startswith('- ') for line in run.stdout.splitlines()), f'number of reasons, with output: {run.stdout}')
         self.assertEqual(before, snapshot(workspace), 'files of the workspace')
@@ -205,7 +205,7 @@ class SettleTests(unittest.TestCase):
         hook.unlink()
         succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
 
-        self.assertEqual('next', read_json(workspace / 'register' / 'subjects' / 'mobile-onboarding.json')['horizon'], 'horizon of the subject')
+        self.assertEqual('next', read_json(workspace / 'register' / 'subjects' / 'mobile-onboarding.json')['horizon'], 'horizon of the project')
         self.assertTrue((workspace / 'register' / 'commitments' / '2026' / 'C-2026-001.json').exists(), 'the commitment was not recorded')
         self.assertTrue(filed(workspace, '2026-03-10-steering-committee.md').exists(), 'the note is not filed')
         self.assertEqual([], unsaved(workspace), 'changes left out of the commit')

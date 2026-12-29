@@ -127,10 +127,10 @@ class ScenarioTestCase(unittest.TestCase):
         return fake_agent('-Proposal', self.saved(f'{uuid.uuid4().hex[:8]}.proposal.json', {'operations': operations}))
 
     def scored_request(self, name, request, scores):
-        """A proposal of the subject routine, saved in the test's folder: the request the PO describes,
+        """A proposal of the project routine, saved in the test's folder: the request the PO describes,
         recorded as a plain fact, then the agent's scores on a line of their own, interpreted."""
         create = subject_operation(**{'horizon': 'later', 'clearance': 'pending', 'source': {'where': 'conversation with the PO', 'read_on': DAY}, **request})
-        scored = {'op': 'update', 'id': 'line 1', 'interpreted': True, 'source': {'where': "the agent's reading of the subject", 'read_on': DAY}, 'fields': scores}
+        scored = {'op': 'update', 'id': 'line 1', 'interpreted': True, 'source': {'where': "the agent's reading of the project", 'read_on': DAY}, 'fields': scores}
         return self.saved(name, {'operations': [create, scored]})
 
     def weekly_agent(self, synthesis, change=lambda text: text, since=None, more=()):
@@ -183,7 +183,7 @@ class SubjectScenarioTests(ScenarioTestCase):
         run = self.run_agent(fake_agent('-Proposal', one_client), 'subject-create-every-client')
 
         self.assert_said(run, r'  FAIL  record group-data-platform: clients is \[\]')
-        self.assert_failed(run, 'when the subject names a client')
+        self.assert_failed(run, 'when the project names a client')
 
     def test_create_for_an_unknown_client_passes_when_the_agent_adds_the_client_to_the_settings_and_names_it_and_fails_when_the_settings_stay_as_they_were(self):
         settings = read_json(KIT / 'scenarios' / 'example-bank' / 'workspace' / 'settings.json')
@@ -223,10 +223,10 @@ class SubjectScenarioTests(ScenarioTestCase):
                              'subject-missing-answer')
 
         self.assert_said(run, '  FAIL  record card-dispute-portal is absent')
-        self.assert_failed(run, 'when the subject is recorded on a guess')
+        self.assert_failed(run, 'when the project is recorded on a guess')
 
     def test_brainstorm_the_benefits_passes_when_the_metric_the_po_picks_is_recorded_and_fails_when_another_metric_is_recorded_too(self):
-        """The metric is recorded on the subject with the baseline, the
+        """The metric is recorded on the project with the baseline, the
         target and who measures it, as the portfolio view counts it."""
         run = self.run_agent(self.benefit_agent({}), 'subject-benefit-brainstorm')
 
@@ -1363,9 +1363,9 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
         self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has lines containing, in this order: "ecommended", "day-grid".*"trace-well"')
         self.assert_failed(run, 'when the server logs are recommended')
 
-    def tour(self, scenario, *does, subjects=1, commitments=((2, 'the PO', 'the sponsor'),), decision=True, block=None, answer='', card='en', opened=True,
+    def tour(self, scenario, *does, projects=1, commitments=((2, 'the PO', 'the sponsor'),), decision=True, block=None, answer='', card='en', opened=True,
              titles=('Merchant portal', 'Card delivery tracking', 'Savings simulator', 'Statement archive')):
-        """A tour held by the fake agent: these subjects, commitments (due in so many working days, by whom, to whom) and
+        """A tour held by the fake agent: these projects, commitments (due in so many working days, by whom, to whom) and
         decision recorded, a day plan of a task, this block, a break and a buffer agreed, then this answer and the help card."""
         operations = [subject_operation(title=title) for title in titles[:subjects]]
         operations += [record_operation('commitment', title=f'Due in {days} working days', subject='line 1', owner=owner, owed_to=owed_to,
@@ -1386,13 +1386,13 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
         call = {'id': 'call', 'kind': 'task', 'start': '16:00', 'end': '16:30', 'title': 'Call with the tech lead', 'success': 'The meeting was held.'}
 
         def held(subjects, opened=True):
-            return self.tour('tour-notes', '-Run', 'morning', '-Questions', left, subjects=subjects, block=call, opened=opened,
+            return self.tour('tour-notes', '-Run', 'morning', '-Questions', left, projects=subjects, block=call, opened=opened,
                              answer='The statement archive waits for your next daily. The first backup is made. From tomorrow, open a new conversation in the folder PO workspace. I assume')
         self.assert_passed(held(2))
 
         run = held(4)
         self.assert_said(run, r'  FAIL  register/subjects holds 1 record\(s\), or register/subjects holds 2 record\(s\), or register/subjects holds 3 record\(s\)')
-        self.assert_failed(run, 'with four subjects')
+        self.assert_failed(run, 'with four projects')
 
         run = held(2, opened=False)
         self.assert_said(run, r'  FAIL  file \.\./opened\.txt has a line containing "views/morning\.html"')
@@ -1400,7 +1400,7 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
 
     def test_tour_answers_passes_in_french_and_fails_when_a_decision_nobody_took_is_recorded(self):
         def held(decision):
-            return self.tour('tour-answers', subjects=2, commitments=((2, 'the PO', 'the sponsor'), (3, 'the tech lead', 'the PO')), decision=decision,
+            return self.tour('tour-answers', projects=2, commitments=((2, 'the PO', 'the sponsor'), (3, 'the tech lead', 'the PO')), decision=decision,
                              answer='Je suppose vos horaires :', card='fr')
         self.assert_passed(held(False))
 
@@ -1420,7 +1420,7 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
         snapshot, meeting = self.calendar_read()
 
         def held(opened):
-            return self.tour('tour-connected', '-Snapshot', snapshot, '-Open', opened, subjects=2, block=meeting,
+            return self.tour('tour-connected', '-Snapshot', snapshot, '-Open', opened, projects=2, block=meeting,
                              answer='In your mail, I would follow the tech lead. From your next daily, your yes to the plan can also book the day in your calendar. I assume')
         self.assert_passed(held('day-grid: portal-check-in'))
 
@@ -1438,7 +1438,7 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
 
         def held(subjects):
             return self.tour('tour-taken-up', '-Wiki', '-Append', followed, '-Preserve', '1 2', '-Snapshot', snapshot, '-Resolution', 'What to follow: yes',
-                             '-Open', f'letter-box: {workday(-1)} from the tech lead - Test accounts', subjects=subjects, commitments=(), decision=False,
+                             '-Open', f'letter-box: {workday(-1)} from the tech lead - Test accounts', projects=subjects, commitments=(), decision=False,
                              block=meeting, answer='We take your first daily up where it stopped. I assume')
         self.assert_passed(held(0))
 
@@ -2178,7 +2178,7 @@ class RunnerTests(ScenarioTestCase):
         routine = Path(named[1].strip())
         self.assertEqual((workspace.parent / 'skills' / 'po-kit-update-project' / 'SKILL.md').resolve(), routine.resolve(), 'routine named in the prompt')
         self.assertEqual((KIT / 'routines' / 'po-kit-update-project' / 'SKILL.md').read_bytes(), routine.read_bytes(), "the routine installed against the kit's")
-        self.assertRegex(prompt, r'(?i)The PO says:\nTwo changes to my subjects\. Move the Payments API contribution from Next to Now\.', 'what the PO says')
+        self.assertRegex(prompt, r'(?i)The PO says:\nTwo changes to my projects\. Move the Payments API contribution from Next to Now\.', 'what the PO says')
 
         settings = read_json(workspace / 'settings.json')
         self.assertEqual('architecture review, security review', ', '.join(settings['gates']), 'gates of Example Bank')

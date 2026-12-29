@@ -179,13 +179,13 @@ class Readiness:
             needed = []
             if not (watch.get("people") or watch.get("keywords")):
                 needed.append(("scope", "Which people or keywords should be followed?",
-                               "Propose the subject title as a keyword for confirmation; people remain unknown."))
+                               "Propose the project title as a keyword for confirmation; people remain unknown."))
             if self.connections.get("tracker", {}).get("mode", "off") != "off" and not any(watch.get(f) for f in ("tracker_projects", "tracker_tickets", "tracker_queues")):
                 needed.append(("tracker", "Is a ticket, queue or tracker project known yet?",
                                "Leave the mapping unknown if no identifier is available; ask again in a week."))
             if documentation[subject]["status"] != "ready":
                 needed.append(("documentation", "Where is the dedicated document workspace, and is it accessible?",
-                               "Confirm an existing working folder or create one under the subject's unchanged identity; keep remote access unverified until checked."))
+                               "Confirm an existing working folder or create one under the project's unchanged identity; keep remote access unverified until checked."))
             for kind, question, recommended in needed:
                 gid = key([subject, kind])
                 old = self.state["gaps"].get(gid, {})
@@ -265,7 +265,7 @@ class Readiness:
             subject, field, value = suggestion["about"], suggestion["field"], suggestion["value"].strip()
             evidence = suggestion.get("source", {})
             if subject not in self.subjects or field not in FIELDS or not value or not evidence.get("where") or not evidence.get("read_on") or not suggestion.get("reason"):
-                raise ValueError("Suggestions need an active subject, watch field, value, reason and permitted source provenance.")
+                raise ValueError("Suggestions need an active project, watch field, value, reason and permitted source provenance.")
             sid = key([subject, field, value.casefold()])
             if sid not in self.state["suggestions"]:
                 incoming[sid] = suggestion | {"value": value, "added": self.now[:10], "status": "proposed"}
@@ -317,9 +317,9 @@ class Readiness:
         if subject is None and unread:
             return self.older_reading(*next(iter(unread.items())))
         if subject is None:
-            return self.older_search(left[0]["id"]) if left else ["No subject is left to offer older documents for: say nothing of it to the PO."]
+            return self.older_search(left[0]["id"]) if left else ["No project is left to offer older documents for: say nothing of it to the PO."]
         if subject not in self.subjects:
-            raise ValueError(f"'{subject}' is no active subject.")
+            raise ValueError(f"'{subject}' is no active project.")
         self.state.setdefault("older_documents", {})
         names = self.offered().get(subject, [])
         if given[:1] == ("picked",) and given[1:] or given == ("declined",):
@@ -338,7 +338,7 @@ class Readiness:
             return [f"The PO said no on {self.state['older_documents'][subject]['on']}: these documents stay closed, and nothing is searched. "
                     f"When the PO asks for them now, run readiness older {subject} again."]
         if given and given != ("again",):
-            raise ValueError("readiness older takes a subject, then the file of the matches, or picked and the identifiers picked, or declined, or read and the identifiers read.")
+            raise ValueError("readiness older takes a project, then the file of the matches, or picked and the identifiers picked, or declined, or read and the identifiers read.")
         return self.older_question(subject, names) if names else self.older_search(subject)
 
     def older_unread(self):
@@ -396,14 +396,14 @@ class Readiness:
         return self.older_question(subject, names, len(best) - len(names))
 
     def older_question(self, subject, names, more=0):
-        return [f"Ask the PO, in one question, which of these older documents of {self.subjects[subject]['title']} you may read, or none. They are found by the subject's "
+        return [f"Ask the PO, in one question, which of these older documents of {self.subjects[subject]['title']} you may read, or none. They are found by the project's "
                 "keywords and nobody opened them: give every name, as here.",
                 *(f"{number}. {one['title']}, of {one['day']} [{one['id']}]" for number, one in enumerate(names, 1)),
                 *([f"{more} more fit less well: say how many, and that a narrower keyword finds them."] if more else []),
                 f"Open none before their answer; one they gave ahead counts. Then run readiness older {subject} picked <identifier> <identifier>, with what stands between "
                 f"brackets for each they picked, or readiness older {subject} declined.",
-                "A name can be private: write none in a file of this workspace. The open questions keep this one by its subject, until the answer: add nothing there. In a review, "
-                f"record that it waits with dialogue waiting --older {subject}, which writes it by its subject too."]
+                "A name can be private: write none in a file of this workspace. The open questions keep this one by its project, until the answer: add nothing there. In a review, "
+                f"record that it waits with dialogue waiting --older {subject}, which writes it by its project too."]
 
     def older_answer(self, subject, shown, answer, picked):
         names = {one["id"]: one for one in shown}
@@ -417,8 +417,8 @@ class Readiness:
         (self.workspace / OLDER_MATCHES).unlink(missing_ok=True)
         self.sync_questions()
         if not picked:
-            return [f"Recorded: these documents stay closed, and this subject is never offered again. When the PO asks for them, any day, run readiness older {subject} again."]
-        return ["Recorded: this subject is never offered again.", *self.older_reading(subject, [names[name] for name in picked])]
+            return [f"Recorded: these documents stay closed, and this project is never offered again. When the PO asks for them, any day, run readiness older {subject} again."]
+        return ["Recorded: this project is never offered again.", *self.older_reading(subject, [names[name] for name in picked])]
 
     def older_reading(self, subject, names):
         """How to read those the PO picked."""

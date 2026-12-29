@@ -1,6 +1,6 @@
 # PO Kit
 
-A kit that turns a coding agent into the assistant of any Product Owner or Product Manager, the PO below, whatever their organisation. The agent reads the PO's notes, mail, tracker, chat, documents and calendar, keeps one register of the PO's subjects, holds the PO's daily review, and writes the PO's day page, weekly synthesis and presentation, and steering pack. It recommends; the PO decides. It sends nothing and changes nothing in a source without the PO.
+A kit that turns a coding agent into the assistant of any Product Owner or Product Manager, the PO below, whatever their organisation. The agent reads the PO's notes, mail, tracker, chat, documents and calendar, keeps one register of the PO's projects, holds the PO's daily review, and writes the PO's day page, weekly synthesis and presentation, and steering pack. It recommends; the PO decides. It sends nothing and changes nothing in a source without the PO.
 
 **To start, paste this sentence into your agent**, Claude Code or Codex, on Windows or on a Mac. You type no command ([what to expect](#install)):
 
@@ -16,7 +16,7 @@ Every example in this repository is fictional. Words are defined in `GLOSSARY.md
 
 - **The kit** is this repository: the routines, the register tool, the workspace template and their tests. An update replaces it whole.
 - **The workspace** is a folder on the PO's machine, under version control. It holds the PO's data and is never touched by an update, but by the migration once, when an earlier kit made it (below), and to add the folders of the wiki, empty, when it lacks them:
-  - `register/`: the subjects, commitments, decisions, risks and benefits, one file each;
+  - `register/`: the projects, commitments, decisions, risks and benefits, one file each;
   - `inbox/`: where the agent keeps a note the PO handed over until it is recorded, then filed in `raw/`; the PO never has to open it;
   - `raw/`: the raw sources of the wiki, kept as they were received;
   - `wiki/`: what the agent knows of the PO's work that lasts, in linked pages it writes and keeps current, with their list, `index.md`, and its log, `log.md`. The launcher's `wiki save` saves both folders, refuses a raw source that was changed, and says which links, pages and sources do not hold together;
@@ -83,7 +83,7 @@ Every skill of the kit starts with `po-kit`, so that the PO can tell them from t
 | "connect my calendar", "my working hours are…", "change a setting" | connects a tool, for reading only; changes the hours, the place of the backups, or whether the remarks about people are kept | `po-kit-change-settings` |
 | "update", "backup", "restore" | installs the new version, makes a backup, or goes back to one. Before a restore and an update, it says what they change and waits for the PO's yes | `po-kit-update-and-backup` |
 
-A request a colleague sends the PO, whatever it is about and in any source, becomes a subject at once with an intake card (the problem, who asks, the expected gain, whether the work changes and the clearance), and with the mark when the PO names one: the answer, yes or no with its reason, to the one question the PO names under `mark` in `settings.json` for every subject, as "Uses patient data", shown beside the score in the ranked portfolio and the steering pack. The mark is to check, never legal advice. A workspace an earlier kit made, whose subjects hold AI Act marks, keeps them through the migration: its mark is named "AI Act high-risk", and the kit's former guidance on judging it is added to the end of the PO's `workspace-context.md`; a subject's data needed, which the card no longer asks, becomes a line of its notes.
+A request a colleague sends the PO, whatever it is about and in any source, becomes a project at once with an intake card (the problem, who asks, the expected gain, whether the work changes and the clearance), and with the mark when the PO names one: the answer, yes or no with its reason, to the one question the PO names under `mark` in `settings.json` for every project, as "Uses patient data", shown beside the score in the ranked portfolio and the steering pack. The mark is to check, never legal advice. A workspace an earlier kit made, whose projects hold AI Act marks, keeps them through the migration: its mark is named "AI Act high-risk", and the kit's former guidance on judging it is added to the end of the PO's `workspace-context.md`; a project's data needed, which the card no longer asks, becomes a line of its notes.
 
 ## What the agent remembers
 
@@ -100,7 +100,7 @@ The PO explains something once. What lasts of it (how things work, who decides w
 - **The tracker: one change at a time, approved with a code.** The agent may create a ticket or reword its title, description or acceptance criteria. It shows the exact text with a 6-character approval code; the change is applied only when the PO gives that code back in a later message. The register tool refuses any close, delete, reopen, move, or change of status, assignee, estimate, sprint or priority. Without a tracker connection that may write, the PO pastes the text.
 - **No judgement of people.** Nothing about a person's performance or career is recorded, and the agent says when it left such a remark out. A PO who needs these notes can lift this for their wiki alone, by a line of their own rules that they read and accept first: they are then in the backups, and the agent shows them only when the PO asks about that person. A backlog alert is about the ticket, never about who works on it.
 - **Facts and guesses are kept apart.** What someone said is `reported`; what the agent reads into it is `hypothesis`. Every record keeps its source.
-- **Only the watch lists are read.** Each subject has a watch list: people, keywords, chat channels, tracker projects. The agent searches the sources for them and opens only what the search returns. A document is searched by the keywords alone, never by a person; the older ones, which no daily reads, are offered once per subject, ten names at most, and the agent opens only those the PO picks. It never lists a source's folder, since the names alone can be private. The calendar folder is the one exception: the daily and the day page may list it.
+- **Only the watch lists are read.** Each project has a watch list: people, keywords, chat channels, tracker projects. The agent searches the sources for them and opens only what the search returns. A document is searched by the keywords alone, never by a person; the older ones, which no daily reads, are offered once per project, ten names at most, and the agent opens only those the PO picks. It never lists a source's folder, since the names alone can be private. The calendar folder is the one exception: the daily and the day page may list it.
 - **Values of benefits are stated by a person**, with their source. The agent never measures or estimates one.
 
 ### The chat rule
@@ -109,7 +109,7 @@ Decided by the owner on 2026-11-13, replacing user story 32 of the tranche 2 spe
 
 - A channel or group chat is read when a watch list names it.
 - **A one-to-one chat with a person on a watch list is read in full.**
-- **Any other one-to-one chat is searched only for the subjects' keywords**, and only the messages that hold one are used, not the rest of the conversation.
+- **Any other one-to-one chat is searched only for the projects' keywords**, and only the messages that hold one are used, not the rest of the conversation.
 - A one-to-one message that matches nothing is never opened, quoted, recorded or mentioned, nor the name of its conversation.
 
 The rule lives in `routines/po-kit-collect-sources.md` and is proven by the `collect-chat` scenario.
@@ -120,14 +120,14 @@ The PO never has to remember to set up a source:
 
 - **Each entry of a watch list is read on its own**, from where it was last read. A new entry is read seven days back, and how far a source was read never moves backwards.
 - **Each search a connection makes has its own dated proof.** A connection that answers proves no search: a search never proven, or proven unsupported, is not made, never replaced by a wider read, and the source is said not covered. A folder of exported files needs no proof.
-- **What the agent reads suggests new ways to follow a subject**: a person, a keyword, a ticket, a queue, a channel. Each suggestion waits for the PO's yes in the daily review, and says when following a person opens their one-to-one chat with the PO. One refused is not offered again.
-- **A subject with nothing to follow becomes a set-up question** for the daily review, and the day page counts them. A question nobody can answer yet is asked again a week later.
+- **What the agent reads suggests new ways to follow a project**: a person, a keyword, a ticket, a queue, a channel. Each suggestion waits for the PO's yes in the daily review, and says when following a person opens their one-to-one chat with the PO. One refused is not offered again.
+- **A project with nothing to follow becomes a set-up question** for the daily review, and the day page counts them. A question nobody can answer yet is asked again a week later.
 
-The agent can only spot what it may already read: the PO's notes, what the PO says, the calendar, and what the watch lists match. Start each subject with its name and code name as keywords and the people already known.
+The agent can only spot what it may already read: the PO's notes, what the PO says, the calendar, and what the watch lists match. Start each project with its name and code name as keywords and the people already known.
 
 ## The PO's files
 
-`settings.json` bounds what a record may say and tunes the views: the organisation's gates and the PO's objectives (adapt both to your organisation: the governance checklist and the objectives evidence follow them), the clients your subjects serve, when you want to tell them apart, the kinds of task, working hours, the hours the day page shows, the time kept free of planned work at both ends of the day (an hour each in a new workspace), the "start soon" margin, the words that mark a steering committee or a refinement session in a meeting title, how stale a ticket may get, the sponsor and the languages. `timezone`, a time zone name as Windows writes it (`Romance Standard Time`) or by its usual name (`Europe/Paris`), puts every hour the views show in the PO's time zone, whatever offset a source gave. `project_folders`, empty by default, ties each of the PO's project folders to one subject: a session the agent starts in one writes to that subject only.
+`settings.json` bounds what a record may say and tunes the views: the organisation's gates and the PO's objectives (adapt both to your organisation: the governance checklist and the objectives evidence follow them), the clients your projects serve, when you want to tell them apart, the kinds of task, working hours, the hours the day page shows, the time kept free of planned work at both ends of the day (an hour each in a new workspace), the "start soon" margin, the words that mark a steering committee or a refinement session in a meeting title, how stale a ticket may get, the sponsor and the languages. `timezone`, a time zone name as Windows writes it (`Romance Standard Time`) or by its usual name (`Europe/Paris`), puts every hour the views show in the PO's time zone, whatever offset a source gave. `project_folders`, empty by default, ties each of the PO's project folders to one project: a session the agent starts in one writes to that project only.
 
 `connections.json` says how each source (`notes`, `mail`, `tracker`, `chat`, `calendar` and, once connected, `documents`) is read on this machine:
 
@@ -147,7 +147,7 @@ What to expect:
 
 - **One message of questions.** Four to answer: may I install what is missing, is this folder fine for your workspace, English or French, and do you start with notes, with an example or with a backup to bring back. Three to skip in a word: your working hours, a place for a daily backup, and which of your connected tools the agent may read.
 - **Nothing is installed before the yes.** The kit needs two programs, `uv`, which fetches Python too, and Git. The agent installs the missing ones from their official source, for the PO's account alone. On a Mac, Apple opens a window of its own for Git. The agent may also show the PO a confirmation to accept, for a command or for a file it writes in its own skills folder.
-- **A first daily right away**, in the same conversation, in about 15 minutes: the PO's subjects, a day plan they agreed, their day page, and a card of what they can say next.
+- **A first daily right away**, in the same conversation, in about 15 minutes: the PO's projects, a day plan they agreed, their day page, and a card of what they can say next.
 - **From the next day**: open a new conversation in the folder "PO workspace" and say "daily", or "weekly". See [which folder to open](#which-folder-to-open).
 - **An install that stops goes on**: "continue the install" takes it up without asking the same questions again.
 - **A computer that refuses**: the agent stops, writes a short message for the IT team, and installs none of the kit.
@@ -159,7 +159,7 @@ The PO can ask the agent to remove the kit at any time: their workspace stays wh
 | The PO wants to | They open a new conversation in |
 |---|---|
 | hold their daily or their weekly, note something, ask a question | **PO workspace**, the folder the kit made at the install |
-| work on one project alone, once its folder is tied to a subject | that project's folder |
+| work on one project alone, once its folder is tied to a project | that project's folder |
 
 "daily" works from any other folder too: the kit finds the workspace by itself. In a project's folder, it covers that project alone, and says so. The folder "PO Kit" is the program: nobody needs to open it. Neither of the kit's two folders is to be moved or renamed.
 

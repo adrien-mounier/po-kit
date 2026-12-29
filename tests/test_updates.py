@@ -8,7 +8,7 @@ from helpers import (assert_refused, committed, git, new_workspace, read_json, r
 
 
 def workspace_with_records(test):
-    """A workspace whose register holds, recorded on 2026-03-03, the subject mobile-onboarding and, attached
+    """A workspace whose register holds, recorded on 2026-03-03, the project mobile-onboarding and, attached
     to it, the commitment C-2026-001, the decision D-2026-001 and the risk R-2026-001."""
     workspace = new_workspace(test)
     set_proposal(workspace, {'operations': [
@@ -241,10 +241,10 @@ class UpdatesTests(unittest.TestCase):
         assert_refused(self, workspace,
                        "Line 1: record 'C-2026-009' to supersede does not exist in the register",
                        "Line 2: record 'C-2026-001' is already superseded by 'C-2026-002'",
-                       "Line 3: 'mobile-onboarding' is a subject: a subject is closed, not superseded",
+                       "Line 3: 'mobile-onboarding' is a project: a project is closed, not superseded",
                        "Line 5: record 'R-2026-001' is already superseded by line 4",
                        "Line 6: record 'line 4' to supersede does not exist in the register",
-                       "Line 7: a subject supersedes no record",
+                       "Line 7: a project supersedes no record",
                        "Line 8: field 'supersedes' must be text, not '5'")
 
     def test_only_the_register_tool_marks_a_record_as_superseded_a_proposal_cannot_give_that_status_update_a_superseded_record_or_change_what_a_record_supersedes(self):
@@ -280,9 +280,9 @@ class UpdatesTests(unittest.TestCase):
 
         subject = record(workspace, 'subjects/mobile-onboarding.json')
         self.assertEqual(('closed', '2026-03-10', 'Mobile onboarding', 'now'),
-                         (subject['status'], subject['date_updated'], subject['title'], subject['horizon']), 'the subject')
+                         (subject['status'], subject['date_updated'], subject['title'], subject['horizon']), 'the project')
         first = subject['history'][0]
-        self.assertEqual(('status', 'active', 'closed'), (first['field'], first['previous'], first['new']), 'history of the subject')
+        self.assertEqual(('status', 'active', 'closed'), (first['field'], first['previous'], first['new']), 'history of the project')
         self.assertEqual(before, record_files(workspace), 'record files')
         for attached in ('commitments/2026/C-2026-001', 'decisions/2026/D-2026-001', 'risks/R-2026-001'):
             kept = record(workspace, f'{attached}.json')
@@ -307,7 +307,7 @@ class UpdatesTests(unittest.TestCase):
                          'the commitment, corrected then superseded')
         self.assertEqual(['owner', 'status', 'superseded_by'], [one['field'] for one in commitment['history']], 'history of the commitment')
         self.assertEqual('C-2026-001', record(workspace, 'commitments/2026/C-2026-002.json')['supersedes'], 'record that the new commitment supersedes')
-        self.assertEqual('next', record(workspace, 'subjects/mobile-onboarding.json')['horizon'], 'horizon of the subject')
+        self.assertEqual('next', record(workspace, 'subjects/mobile-onboarding.json')['horizon'], 'horizon of the project')
         self.assertEqual(before, [(workspace / 'register' / file).read_bytes() for file in untouched], 'records of the dropped lines')
 
         self.assertEqual(['register/commitments/2026/C-2026-001.json', 'register/commitments/2026/C-2026-002.json',

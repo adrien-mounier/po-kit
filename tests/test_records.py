@@ -147,13 +147,13 @@ class RecordsTests(unittest.TestCase):
 
         preview = succeeded(self, workspace, 'preview')
 
-        self.assertRegex(preview.stdout, r'(?i)\| Card dispute form \[REQ#4521\] +\|', 'title of the subject in the preview')
+        self.assertRegex(preview.stdout, r'(?i)\| Card dispute form \[REQ#4521\] +\|', 'title of the project in the preview')
         self.assertRegex(preview.stdout, r'(?i)\| Review the wording \[REQ#4522\] of the form +\|', 'title of the commitment in the preview')
 
         succeeded(self, workspace, 'apply', '-Today', '2026-03-03')
 
         self.assertEqual('Card dispute form [REQ#4521]', record(workspace, 'subjects/card-dispute-form-req-4521.json')['title'],
-                         'title of the subject recorded')
+                         'title of the project recorded')
         commitment = record(workspace, 'commitments/2026/C-2026-001.json')
         self.assertEqual('Review the wording [REQ#4522] of the form', commitment['title'], 'title of the commitment recorded')
         self.assertEqual('Asked again in [REQ#4530].', commitment['notes'], 'notes of the commitment recorded')

@@ -26,7 +26,7 @@ def workspace_with_clients(test, *clients):
 
 
 def intake_workspace(test, *operations):
-    """A workspace whose settings list Harbour Bank, and whose register holds these subjects."""
+    """A workspace whose settings list Harbour Bank, and whose register holds these projects."""
     workspace = workspace_with_clients(test, 'Harbour Bank')
     set_proposal(workspace, {'operations': list(operations)})
     succeeded(test, workspace, 'apply', '-Today', '2026-03-02')
@@ -90,7 +90,7 @@ class IntakeTests(unittest.TestCase):
         succeeded(self, workspace, 'check', '-Today', '2026-03-02')
 
         report = read_check_report(workspace)
-        self.assertRegex(report, r'### Subject under Later, pending, with an incomplete intake\r?\n\r?\n'
+        self.assertRegex(report, r'### Project under Later, pending, with an incomplete intake\r?\n\r?\n'
                                  r'- Credit memo drafting \[credit-memo-drafting\] \(missing: expected gain\)\r?\n', 'the warning')
         self.assertNotRegex(report, '(?i)complaint-triage-assistant|mobile-onboarding|paper-statements', 'a subject warned of wrongly')
 
@@ -143,7 +143,7 @@ class IntakeTests(unittest.TestCase):
         for given in (['credit-memo-drafting'], []):
             run = po(workspace, 'view', 'intake', *given, '-Now', MORNING)
             self.assertEqual(1, run.returncode, f'exit code, with output: {run.stdout}')
-            self.assertRegex(run.stdout, '(?i)view intake <subject>', 'how to call it')
+            self.assertRegex(run.stdout, '(?i)view intake <project>', 'how to call it')
         self.assertEqual(before, snapshot(workspace), 'files of the workspace')
 
     def test_a_template_of_the_organisation_in_the_workspace_replaces_the_kits_for_that_workspace_the_kits_stays_in_tools(self):
@@ -174,7 +174,7 @@ class IntakeTests(unittest.TestCase):
 
         self.assertRegex(rules, r'(?i)A template of the organisation goes in `templates/intake-<language>\.md` in this workspace', 'where the template of the organisation goes')
         self.assertRegex(rules, "(?i)replaces the kit's for this workspace only", 'what it replaces')
-        self.assertRegex(rules, '(?i)`view intake <subject>`', 'how the card is written')
+        self.assertRegex(rules, '(?i)`view intake <project>`', 'how the card is written')
         self.assertRegex(rules, '(?i)For every new subject, a request or not, ask whether the way people work changes', 'the work changes question')
 
     def test_the_workspace_rules_and_the_routines_take_in_any_request_ask_the_organisations_own_intake_questions_and_never_the_data_needed(self):

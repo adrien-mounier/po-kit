@@ -1,6 +1,6 @@
 ---
 name: po-kit-start-planned-work
-description: Start a work block of the day plan - the one the PO names, at once, or else the one planned for this hour once they said yes - sum up its subject and begin the work, and note at its end what was done. Use when the PO says "let's start", "start my 10 o'clock" or "let's work on what I planned", names a task of their plan to work on now, or in French "on commence", "on y va" or "je commence ma session de 10 h", and when such a session ends. The day itself, its review or its page, opens with po-kit-start-daily or po-kit-create-day-page.
+description: Start a work block of the day plan - the one the PO names, at once, or else the one planned for this hour once they said yes - sum up its project and begin the work, and note at its end what was done. Use when the PO says "let's start", "start my 10 o'clock" or "let's work on what I planned", names a task of their plan to work on now, or in French "on commence", "on travaille sur ce que j'ai prévu", "on y va" or "je commence ma session de 10 h", and when such a session ends. The day itself, its review or its page, opens with po-kit-start-daily or po-kit-create-day-page.
 ---
 
 # Start planned work
@@ -21,7 +21,7 @@ Otherwise, as on "let's start" alone, ask, in the PO's language:
 
     Start what? At 10:00 you planned "Budget cut for the sponsor". Is that the one?
 
-When the session it names first is not of this hour, say when it ended or starts, and list the others with their times. **End your turn on that question, even when one session alone is left**: until they answer, open nothing on the subject, draft nothing and save nothing.
+When the session it names first is not of this hour, say when it ended or starts, and list the others with their times. **End your turn on that question, even when one session alone is left**: until they answer, open nothing on the project, draft nothing and save nothing.
 
 With no plan for today, or no session left in it, say so and ask what they want to work on, unless they said it. That is the session: it has no block, and the plan stays as it is.
 
@@ -31,7 +31,7 @@ Done when the PO named the work, or said yes to it.
 
 All of this in one message, the one that follows their yes:
 
-1. **The subject in a few lines**, from its records, those `dayplan session` names first, and from the pages of the wiki that bear on it, cited as [a question on a project](../po-kit-ask-about-project/SKILL.md) says. For a session that prepares a meeting, add what `brief` gives on it, as [meeting occurrence and subject evidence](../po-kit-meeting-context.md) says.
+1. **The project in a few lines**, from its records, those `dayplan session` names first, and from the pages of the wiki that bear on it, cited as [a question on a project](../po-kit-ask-about-project/SKILL.md) says. For a session that prepares a meeting, add what `brief` gives on it, as [meeting occurrence and project evidence](../po-kit-meeting-context.md) says.
 2. **What the session must produce**: the block's own words. Without a block, propose it in one sentence.
 3. **The work itself**: a first draft, or the one question it cannot start without. Where a routine does that work, as the steering pack, the weekly or a ticket, follow it.
 

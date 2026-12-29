@@ -34,7 +34,7 @@ class DataNeededMoveTests(unittest.TestCase):
         self.assertIn('| Requested by | {requested_by} |\n| Expected gain | {expected_gain} |', template.replace('\r\n', '\n'),
                       "the organisation's intake card template")
         self.assertIn('intake review', read_json(workspace / 'settings.json')['task_kinds'], 'the kinds of task of the PO')
-        for line in ('  The data needed of 1 subject is now a line of its notes: Credit memo assistant [credit-memo-assistant].',
+        for line in ('  The data needed of 1 project is now a line of its notes: Credit memo assistant [credit-memo-assistant].',
                      '  templates/intake-en.md: its line of the data needed is left out.',
                      '  1 open question on the data needed is dropped: What data does the branch kiosks pilot need? [branch-kiosks-pilot]'):
             self.assertIn(line, run.stdout, 'the summary of the migration')

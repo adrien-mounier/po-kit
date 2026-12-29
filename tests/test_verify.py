@@ -60,11 +60,11 @@ class VerifyTests(unittest.TestCase):
             record_operation('commitment', title='Review the wording [REQ#4522, REQ#4523] of the form', subject='line 1', owner='the PO')]})
         succeeded(self, workspace, 'apply', '-Today', '2026-03-10')
 
-        # apply regenerated the portfolio view, which names the subject by its title.
+        # apply regenerated the portfolio view, which names the project by its title.
         run = po(workspace, 'verify', 'views/portfolio.md')
 
         self.assertRegex(read_view(workspace), r'(?i)\| Card dispute form \[REQ#4521\] \[card-dispute-form-req-4521\] +\|',
-                         'the subject in the portfolio view')
+                         'the project in the portfolio view')
         self.assertEqual(0, run.returncode, f'exit code for the portfolio view, with output: {run.stdout}')
 
         view = set_stored_view(workspace, ['# Weekly synthesis', '', *exported_stamp(self, workspace),
@@ -75,7 +75,7 @@ class VerifyTests(unittest.TestCase):
 
         run = succeeded(self, workspace, 'verify', view)
 
-        self.assertRegex(run.stdout, r'(?i)\b2 record\(s\)', 'records cited: the subject and the commitment')
+        self.assertRegex(run.stdout, r'(?i)\b2 record\(s\)', 'records cited: the project and the commitment')
 
     def test_verify_fails_when_a_cited_record_is_superseded_or_is_a_numbered_identifier_that_the_register_does_not_hold_and_lists_each_identifier_concerned(self):
         workspace = workspace_with_week(self)

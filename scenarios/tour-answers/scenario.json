@@ -109,20 +109,24 @@
     {
       "file": "../agent-output.txt",
       "lines": [
-        "Commencer la journée",
-        "Voir la page du jour",
-        "Avancer sur le plan",
-        "Ajouter du nouveau",
-        "Lire les nouveautés",
-        "Voir l'avancement",
-        "Ajouter un sujet",
-        "Weekly pour le chef",
-        "Slides du comité",
-        "Tickets",
-        "Enrichir le wiki",
-        "Interroger le wiki",
-        "Corriger le wiki",
-        "Entretenir le kit"
+        "po-kit-start-daily",
+        "po-kit-create-day-page",
+        "po-kit-start-planned-work",
+        "po-kit-add-project",
+        "po-kit-update-project",
+        "po-kit-ask-about-project",
+        "po-kit-rank-projects",
+        "po-kit-prepare-weekly",
+        "po-kit-prepare-steering-committee",
+        "po-kit-write-tickets",
+        "po-kit-review-backlog",
+        "po-kit-add-to-wiki",
+        "po-kit-ask-wiki",
+        "po-kit-check-wiki",
+        "po-kit-forget-information",
+        "po-kit-help",
+        "po-kit-change-settings",
+        "po-kit-update-and-backup"
       ]
     },
     {

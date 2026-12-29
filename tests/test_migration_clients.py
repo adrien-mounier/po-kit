@@ -1,4 +1,4 @@
-"""The migration's move of the client banks: the settings' list, each subject's and the placeholder of
+"""The migration's move of the client banks: the settings' list, each project's and the placeholder of
 the organisation's own intake card template become clients, and a portfolio view stored filtered on
 a client bank still verifies."""
 import sys
@@ -37,7 +37,7 @@ class ClientsMoveTests(unittest.TestCase):
         self.assertIn('| Client banks | {clients} |', template, "the organisation's intake card template")
         self.assertNotIn('{banks}', template, "the organisation's intake card template")
         for line in ('  3 client banks are now clients: Harbour Bank, North Bank, Alpine Bank.',
-                     '  The client banks of 2 subjects are now their clients.',
+                     '  The client banks of 2 projects are now their clients.',
                      '  templates/intake-en.md: its placeholder {banks} is now {clients}.'):
             self.assertIn(line, run.stdout, 'the summary of the migration')
 
@@ -47,9 +47,9 @@ class ClientsMoveTests(unittest.TestCase):
         self.assertIn('| Client banks | Harbour Bank, North Bank |', read_view(workspace, 'intake/credit-memo-assistant.md'), 'the intake card')
         succeeded(self, workspace, 'view', 'client', 'Alpine Bank', '-Now', '2026-03-05T10:00:00+01:00')
         view = read_view(workspace)
-        self.assertIn('[branch-kiosks-pilot] (Alpine Bank) ', view, 'the subject of Alpine Bank')
-        self.assertIn('[mobile-onboarding]', view, 'the subject that names no client')
-        self.assertNotIn('credit-memo-assistant', view, 'the subject of other clients')
+        self.assertIn('[branch-kiosks-pilot] (Alpine Bank) ', view, 'the project of Alpine Bank')
+        self.assertIn('[mobile-onboarding]', view, 'the project that names no client')
+        self.assertNotIn('credit-memo-assistant', view, 'the project of other clients')
 
     def test_a_workspace_that_listed_no_client_bank_moves_to_an_empty_list_of_clients_and_its_summary_never_names_clients(self):
         workspace = fixture_workspace(self)

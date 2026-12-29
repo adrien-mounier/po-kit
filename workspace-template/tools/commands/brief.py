@@ -9,7 +9,7 @@ It writes nothing.
                              the one occurrence the calendar gives that identifier at that start;
                              --title <exact title> in its place when the calendar gives none
 
-A brief is the one the morning page shows (meeting_context.meeting_brief): the subjects the meeting
+A brief is the one the morning page shows (meeting_context.meeting_brief): the projects the meeting
 concerns, their open commitments, the decisions awaited and, from the agent's notes in
 state/morning.json, what matters and what each decision still lacks. Notes that cite a record
 missing or superseded are left out, and brief says why. A record is cited as a view cites it:
@@ -75,9 +75,9 @@ def run(r):
         if trim(text_of(field(note, 'key'))):
             say(f"What matters: {format_value(field(note, 'key'))}")
         subjects = ', '.join(f"{format_value(field(s, 'title'))} [{text_of(field(s, 'id'))}]" for s in brief['subjects'])
-        say(f"Subjects: {subjects or 'none of your subjects'}")
+        say(f"Projects: {subjects or 'none of your projects'}")
         if brief['scope_basis'] == 'unconfirmed':
-            say('Subject association unconfirmed. Discovery candidates: ' + ', '.join(text_of(title) for title in records.member(brief['candidate_subjects'], 'title')))
+            say('Project association unconfirmed. Discovery candidates: ' + ', '.join(text_of(title) for title in records.member(brief['candidate_subjects'], 'title')))
         occurrence = field(note, 'occurrence')
         if truthy(occurrence):
             say(f"Occurrence: {text_of(field(occurrence, 'status'))}. Evidence: {text_of(field(occurrence, 'source'))}")

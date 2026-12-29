@@ -560,8 +560,8 @@ def say_read_for_nothing(found, then):
         print(f'For you to check, not for the PO: {len(found)} message(s) that you read, and that nothing in this proposal names, or `unclassified` alone:',
               *(f'- {said}' for said in found[:10]), *([f'- and {len(found) - 10} more'] if len(found) > 10 else []),
               'Look at each again. One that says something that lasts, as how a process works or who decides what, goes in `messages` with its `why`, '
-              f'even when it is about no subject: {then} '
-              'One that waits for the PO to say which subject it belongs to, that led to an open question, that holds only a remark about a person, or that holds nothing useful, is right as it is.', sep='\n')
+              f'even when it is about no project: {then} '
+              'One that waits for the PO to say which project it belongs to, that led to an open question, that holds only a remark about a person, or that holds nothing useful, is right as it is.', sep='\n')
 
 
 def is_there(copy):

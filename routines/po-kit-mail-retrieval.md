@@ -6,7 +6,7 @@ Read this before mail retrieval for collect, a daily review or a meeting brief. 
 
 Use applied watches and explicit authorization in this conversation. A request to read two named subjects or a person's messages authorizes those bounded reads immediately; it does not silently add a permanent watch or authorize other sources. Preserve narrower one-off permission in a working receipt. Persistent `people` watches also permit chat individual chats: explain that access effect and use proposal/preview/apply only when that persistent scope is confirmed.
 
-For review setup, derive concrete correspondent suggestions from current records, their linked working notes and subject-associated attendees. Known names remain known even if their native identity needs resolution. Present those people alongside product names/code names; a title-only search is not equivalent to following known owners. An unanswered setup gap stays visible.
+For review setup, derive concrete correspondent suggestions from current records, their linked working notes and project-associated attendees. Known names remain known even if their native identity needs resolution. Present those people alongside product names/code names; a title-only search is not equivalent to following known owners. An unanswered setup gap stays visible.
 
 ## Search and verify
 

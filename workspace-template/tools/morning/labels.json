@@ -1,8 +1,8 @@
 {
   "en": {
-    "meeting_unconfirmed": "Subject association unconfirmed",
-    "meeting_identity_ask": "Exact calendar occurrence: {identity}. Use brief --start with this timestamp and --meeting-id when available, or --title only for a unique legacy occurrence. Confirm its subject association before preparing it; keep other occurrences separate.",
-    "meeting_unavailable": "Meeting details cannot be matched uniquely to this calendar occurrence. Verify the invitation and its subject association.",
+    "meeting_unconfirmed": "Project association unconfirmed",
+    "meeting_identity_ask": "Exact calendar occurrence: {identity}. Use brief --start with this timestamp and --meeting-id when available, or --title only for a unique legacy occurrence. Confirm its project association before preparing it; keep other occurrences separate.",
+    "meeting_unavailable": "Meeting details cannot be matched uniquely to this calendar occurrence. Verify the invitation and its project association.",
     "title": "Your day", "today": "Today", "pending": "Pending", "details": "Task details",
     "now": "Now", "jump_now": "Show the current block", "queue_groups": "Obligation groups", "queue_own": "What I owe", "queue_incoming": "What I’m owed",
     "close": "Close task details", "sources": "Sources & verification", "limits": "Some checks are incomplete or unconfirmed",
@@ -53,9 +53,9 @@
     "footer": "Planned durations are not actual effort. The agent saves evidenced updates through the capture workflow."
   },
   "fr": {
-    "meeting_unconfirmed": "Association aux sujets à confirmer",
-    "meeting_identity_ask": "Occurrence exacte du calendrier : {identity}. Utiliser brief --start avec cet horodatage et --meeting-id si disponible, ou --title uniquement pour une occurrence ancienne unique. Confirmer ses sujets avant de la préparer ; conserver les autres occurrences séparément.",
-    "meeting_unavailable": "Impossible de rattacher les détails à une occurrence unique du calendrier. Vérifier l’invitation et les sujets associés.",
+    "meeting_unconfirmed": "Association aux projets à confirmer",
+    "meeting_identity_ask": "Occurrence exacte du calendrier : {identity}. Utiliser brief --start avec cet horodatage et --meeting-id si disponible, ou --title uniquement pour une occurrence ancienne unique. Confirmer ses projets avant de la préparer ; conserver les autres occurrences séparément.",
+    "meeting_unavailable": "Impossible de rattacher les détails à une occurrence unique du calendrier. Vérifier l’invitation et les projets associés.",
     "title": "Votre journée", "today": "Aujourd’hui", "pending": "En attente", "details": "Détail de la tâche",
     "now": "Maintenant", "jump_now": "Afficher le créneau en cours", "queue_groups": "Groupes d’engagements", "queue_own": "Ce que je dois", "queue_incoming": "Ce qu’on me doit",
     "close": "Fermer le détail", "sources": "Sources et vérification", "limits": "Certaines vérifications sont partielles ou non confirmées",

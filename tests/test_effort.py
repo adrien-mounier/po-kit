@@ -13,7 +13,7 @@ SEEN = '2026-03-02T07:12:00+01:00'
 
 def workspace_with_kinds(test):
     """A workspace whose settings list the kinds of task steering pack and intake review, and whose
-    register holds the subject mobile-onboarding."""
+    register holds the project mobile-onboarding."""
     workspace = new_workspace(test)
     edit_json(workspace / 'settings.json', lambda settings: settings.update(task_kinds=['steering pack', 'intake review']))
     set_proposal(workspace, {'operations': [subject_operation()]})

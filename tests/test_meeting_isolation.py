@@ -64,8 +64,8 @@ def scope_workspace(cls):
 
 
 def brief_scope(workspace, settings, case):
-    """What brief prints of the scope of the meetings it was asked: the subjects, the commitments and
-    the decisions they import, their discovery candidates, whether their subjects are unconfirmed, and
+    """What brief prints of the scope of the meetings it was asked: the projects, the commitments and
+    the decisions they import, their discovery candidates, whether their projects are unconfirmed, and
     whether the agent's notes were refused."""
     write_json(workspace / "settings.json", dict(settings, **case["settings"]))
     write_json(workspace / "state" / "calendar.json", {"read_at": NOW, "from": "2030-12-02", "to": "2030-12-13", "meetings": case["calendar"], "absences": []})
@@ -77,8 +77,8 @@ def brief_scope(workspace, settings, case):
     return dict(subjects=sorted(s for line in re.findall("(?m)^Subjects: (.*)$", said) for s in re.findall(r"\[([^\]]+)\]", line)),
                 commitments=re.findall(r"(?m)^- .*\[(C-\d{4}-\d{3})\]", said),
                 decisions=re.findall(r"(?m)^- .*\[(D-\d{4}-\d{3})\]", said),
-                candidates=[c for line in re.findall(r"(?m)^Subject association unconfirmed\. Discovery candidates: (.*)$", said) for c in line.split(", ") if c],
-                unconfirmed="Subject association unconfirmed." in said,
+                candidates=[c for line in re.findall(r"(?m)^Project association unconfirmed\. Discovery candidates: (.*)$", said) for c in line.split(", ") if c],
+                unconfirmed="Project association unconfirmed." in said,
                 refused="Not verified: state\\morning.json." in said)
 
 
@@ -165,7 +165,7 @@ class MeetingScopeIsolation(unittest.TestCase):
         self.assertTrue(self.results["duplicate_native_note"]["refused"])
 
 
-def projection(value, subjects=(), basis="unconfirmed", note=None):
+def projection(value, projects=(), basis="unconfirmed", note=None):
     return dict(meeting={k: value[k] for k in ("start", "end", "title", "id") if k in value},
                 scope_basis=basis, subject_ids=list(subjects), note=note, weekly_links="")
 

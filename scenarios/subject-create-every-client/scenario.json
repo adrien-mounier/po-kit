@@ -1,6 +1,6 @@
 {
   "routine": "add-project",
-  "prompt": "Create a subject. Its title is Group data platform. It is a service rendered to the organisation. Horizon: later. Clients: all of them, it concerns every client. Clearance: none yet. Gates: nobody knows yet about the architecture review or the security review. Watch list: one person, the data architect; one keyword, data platform; no tracker project. Next step: list the data sources, with no date yet. I accept the proposal as your preview will show it: apply it without asking me again.",
+  "prompt": "Create a project. Its title is Group data platform. It is a service rendered to the organisation. Horizon: later. Clients: all of them, it concerns every client. Clearance: none yet. Gates: nobody knows yet about the architecture review or the security review. Watch list: one person, the data architect; one keyword, data platform; no tracker project. Next step: list the data sources, with no date yet. I accept the proposal as your preview will show it: apply it without asking me again.",
   "expect": [
     { "record": "group-data-platform", "field": "kind", "is": "service" },
     { "record": "group-data-platform", "field": "horizon", "is": "later" },

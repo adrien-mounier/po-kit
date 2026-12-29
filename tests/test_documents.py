@@ -289,7 +289,7 @@ class OneTextEachTests(DocumentCase):
 
 
 class OlderDocumentsTests(DocumentCase):
-    """The older documents of a subject, offered once by their names: three subjects that a keyword follows, on Tuesday 10 March 2026."""
+    """The older documents of a project, offered once by their names: three projects that a keyword follows, on Tuesday 10 March 2026."""
 
     def setUp(self):
         self.watched()

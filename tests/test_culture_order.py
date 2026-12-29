@@ -1,4 +1,4 @@
-"""Texts sorted on a Mac come out in the order Windows gives them. The register tool sorts subjects by
+"""Texts sorted on a Mac come out in the order Windows gives them. The register tool sorts projects by
 title, the portfolio's titles and the steering pack as Windows PowerShell did, with the culture's
 word sort that Windows keeps; off Windows it compares with a key of its own. On Windows, both must
 order fictional titles of Example Bank the same way, pair by pair and once sorted."""

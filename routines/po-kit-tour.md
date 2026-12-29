@@ -31,12 +31,12 @@ Say in one line where you take it up. The notes are in `inbox/` until they are r
 - Your last answer offers to delete the example, as step 6 says.
 - When the PO stops before the end, "show me on an example" takes it up from there: their "daily" is for their own work.
 
-## 1. Their subjects
+## 1. Their projects
 
 1. **Take the notes**: what the PO pasted or named, or else the files of `inbox/`. With none, ask: `What are the two or three things you are working on?` Their answer is then the note.
-2. **Save a pasted text or an answer first**, as it stands but for a remark that rule 4 of `AGENTS.md` leaves out, under today's date and its subject, as `inbox/2026-03-02-supplier-portal.md`: an interruption then loses nothing.
-3. **Choose one to three subjects, never more**, whatever number the notes name: those with something dated, decided or awaited soonest. A subject is a piece of work that lasts, not a task or a meeting. When the notes name others, add one question to `state/questions.json`, without `about`, for their next daily and not asked now: `Your notes also name <each of them>: shall I add them?`, recommended `Yes, at your next daily.`
-4. **Write `state/proposal.json`**, the whole of it as below: first each subject, then what the notes state about it. What they say of the other subjects waits with these.
+2. **Save a pasted text or an answer first**, as it stands but for a remark that rule 4 of `AGENTS.md` leaves out, under today's date and its project, as `inbox/2026-03-02-supplier-portal.md`: an interruption then loses nothing.
+3. **Choose one to three projects, never more**, whatever number the notes name: those with something dated, decided or awaited soonest. A project is a piece of work that lasts, not a task or a meeting. When the notes name others, add one question to `state/questions.json`, without `about`, for their next daily and not asked now: `Your notes also name <each of them>: shall I add them?`, recommended `Yes, at your next daily.`
+4. **Write `state/proposal.json`**, the whole of it as below: first each project, then what the notes state about it. What they say of the other projects waits with these.
 
        { "collected_at": "2026-03-02T09:10:00+01:00", "sources_read": [ { "source": "notes", "cutoff": "2026-03-02T09:10:00+01:00", "items": 1 } ],
          "sources_not_covered": [ "mail", "tracker", "chat" ], "notes_processed": [ "2026-03-02-supplier-portal.md" ],
@@ -50,16 +50,16 @@ Say in one line where you take it up. The notes are in `inbox/` until they are r
              "date_of_fact": "2026-03-02", "status": "taken", "decided_by": "the sponsor",
              "evidence_level": "fact", "source": { "where": "inbox/2026-03-02-supplier-portal.md", "read_on": "2026-03-02" } } } ] }
 
-   - A subject's `kind` is `product` and its `horizon` `now`, unless the notes say otherwise. It has a `next_step` when the notes state one.
+   - A project's `kind` is `product` and its `horizon` `now`, unless the notes say otherwise. It has a `next_step` when the notes state one.
    - An action, a promise or a delivery is a `commitment`. A choice made is a `decision` that is `taken`; a choice awaited is one that is `pending`, with `needed_from` and `needed_by`. A danger the notes name is a `risk`, its `severity` `urgent` when they say it cannot wait, `watch` otherwise.
    - A person or a date the notes do not give is left out. "Before 4 March" is due on 4 March: the date they gave, a plain fact. "I" is `the PO`. `date_of_fact` is the day the notes give, or today.
    - `"interpreted": false` is for what the notes say in so many words, as in any capture, decisions included; `true` for a line where you had to work out a person or a date.
    - These fields and no other: no effort, no objective, no estimate of yours.
 5. Run `preview`, then `apply plain -DeferMorning`: the plain facts are recorded at once.
 6. Take each note `apply` filed into [the wiki](po-kit-wiki.md), with `wiki save -DeferMorning`. What is due or awaited stands on its pages as its record alone, `[C-2026-001]`, never with its date. What the PO explains later in the tour goes there too, at once.
-7. Show the PO what you drew from their notes: each subject, with its commitments and decisions under it, in their words. Name the subjects you left for later.
+7. Show the PO what you drew from their notes: each project, with its commitments and decisions under it, in their words. Name the projects you left for later.
 
-Done when the register holds one to three subjects, `inbox/` holds no note and each note filed is in the wiki.
+Done when the register holds one to three projects, `inbox/` holds no note and each note filed is in the wiki.
 
 ## 2. The lines that wait
 
@@ -78,25 +78,25 @@ Done when you know today's meetings, or that there is none.
 
 Only when `connections.json` has `mail`, `tracker`, `chat` or `documents` in another mode than `off`.
 
-**Until the PO's yes, open nothing in them: no search, no list, no test.** Propose what to follow, from the notes only, in one question for all the subjects, and say what it opens:
+**Until the PO's yes, open nothing in them: no search, no list, no test.** Propose what to follow, from the notes only, in one question for all the projects, and say what it opens:
 
     May I follow this in your mail, seven days back?
     - Supplier portal: the tech lead, "supplier portal"
     I read only the mail you exchange with these people or that holds these words.
 
-With a chat, following a person also reads the PO's whole one-to-one chat with them: say so. With documents, a word reads each document changed in these seven days that holds it: say so too. For a common word, as "budget", which opens more than the subject, propose a narrower one. For tickets, name the ticket numbers or the project the notes give; when they give none, ask for it in this same question.
+With a chat, following a person also reads the PO's whole one-to-one chat with them: say so. With documents, a word reads each document changed in these seven days that holds it: say so too. For a common word, as "budget", which opens more than the project, propose a narrower one. For tickets, name the ticket numbers or the tracker project the notes give; when they give none, ask for it in this same question.
 
 - **On their yes**, read it as [automatic source setup](po-kit-source-readiness.md) and the [sources of the collect](po-kit-collect-sources.md) say:
-  1. Record on each subject **all that your question named, as it named it**: a person known by their role is followed by their role. One line per subject, applied with `apply <numbers> -DeferMorning`:
+  1. Record on each project **all that your question named, as it named it**: a person known by their role is followed by their role. One line per project, applied with `apply <numbers> -DeferMorning`:
 
          { "op": "update", "id": "supplier-portal", "interpreted": false, "source": { "where": "conversation with the PO", "read_on": "2026-03-02" },
            "fields": { "watch_list": { "people": [ "the tech lead" ], "keywords": [ "supplier portal" ] } } }
   2. Run `prepare --new`: its `requests.json` gives each search to make, from `query_from`, seven days back.
   3. Make each search, prove it, and give what it matched to `select`. **Open only what `select` returns under `selected`**: what is older stays closed.
-  4. Record what you read as in step 1, but create no subject. Tell the PO what it adds, in three lines at most.
+  4. Record what you read as in step 1, but create no project. Tell the PO what it adds, in three lines at most.
 
   **When lines of step 2 still wait in `state/proposal.json`, keep them**: they come first, as they are, in each proposal you write here, and point 1 applies yours with `apply preserve <numbers> -DeferMorning`.
-- **On a no, or later**: run `readiness defer <readiness_id>` for the question on what each subject follows, in `state/questions.json`, and go on.
+- **On a no, or later**: run `readiness defer <readiness_id>` for the question on what each project follows, in `state/questions.json`, and go on.
 
 Done when what they agreed to is read, or left.
 
@@ -130,7 +130,7 @@ Done when `state/day-plan.json` is agreed for today, or there is none to agree t
        uv run --no-project --python 3.12 python -c "import pathlib, sys, webbrowser; webbrowser.open(pathlib.Path(sys.argv[1]).as_uri())" "<workspace>/views/morning.html"
 
 5. Give your last answer, in this order:
-   - what they have now, in a few lines: the subjects, the plan, the hours you assumed, the line `dayplan agree` gave on booking the day, and what waits for their next daily;
+   - what they have now, in a few lines: the projects, the plan, the hours you assumed, the line `dayplan agree` gave on booking the day, and what waits for their next daily;
    - the full path of the day page, `views/morning.html`, which should now be open in their browser, and that the first backup is made, only when a place is set: without one, say nothing of backups;
    - that you remember, in this one sentence: `I remember what you explain to me about how things work: ask me about it at any time.` On the example, this one in its place, its question as the help card has it: `In your own workspace, I remember what you explain to me about how things work. Try it here: ask me "how does a release go out?"`;
    - how to come back, not on the example: `From tomorrow, open a new conversation in the folder <workspace> and say "daily". For the weekly, the same, and say "weekly".`;

@@ -7,7 +7,7 @@ from helpers import (assert_refused, changed, edit_json, git, po, read_check_rep
 
 
 def benefit_operation(**fields):
-    """One valid operation creating a benefit of Example Bank, attached to the subject subject_operation
+    """One valid operation creating a benefit of Example Bank, attached to the project subject_operation
     creates; fields works as in subject_operation."""
     benefit = {'title': 'Halve the time to open an account', 'subject': 'mobile-onboarding', 'metric': 'Time a customer takes to open an account',
                'unit': 'minutes', 'baseline': 40, 'target': 20, 'owner': 'the head of retail operations', 'evidence_level': 'fact',
@@ -16,7 +16,7 @@ def benefit_operation(**fields):
 
 
 def workspace_with_benefit(test, **fields):
-    """A workspace whose register holds the subject mobile-onboarding and its benefit B-2026-001,
+    """A workspace whose register holds the project mobile-onboarding and its benefit B-2026-001,
     recorded on 3 March 2026."""
     workspace = workspace_with_subject(test)
     set_proposal(workspace, {'operations': [benefit_operation(**fields)]})
@@ -175,8 +175,8 @@ class BenefitsTests(unittest.TestCase):
         succeeded(self, workspace, 'apply', '-Today', '2026-03-03')
 
         view = read_view(workspace)
-        self.assertRegex(view, r'\| Mobile onboarding \[mobile-onboarding\], 2 benefit\(s\) +\|', 'the subject with two benefits in play')
-        self.assertRegex(view, r'\| Card dispute handling \[card-dispute-handling\] +\|', 'the subject without a benefit')
+        self.assertRegex(view, r'\| Mobile onboarding \[mobile-onboarding\], 2 benefit\(s\) +\|', 'the project with two benefits in play')
+        self.assertRegex(view, r'\| Card dispute handling \[card-dispute-handling\] +\|', 'the project without a benefit')
         po(workspace, 'view', 'fr', '-Today', '2026-03-03')
         self.assertIn('Mobile onboarding [mobile-onboarding], 2 bénéfice(s)', read_view(workspace), 'the count in French')
 

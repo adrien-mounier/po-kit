@@ -222,7 +222,7 @@ When Python does not run, write the report yourself, in `<home>/po-kit-problem-r
 <the error as it was printed>
 ```
 
-Delete `po-kit-error.txt`, then read the report: where the name of a person, a client, an organisation or a subject is left, put `[name]` in its place. Then show the PO the whole of it, correct what they still find in it, and give them the address where they can post it: https://github.com/adrien-mounier/po-kit/issues. Only they post it, or pass it on.
+Delete `po-kit-error.txt`, then read the report: where the name of a person, a client, an organisation or a project is left, put `[name]` in its place. Then show the PO the whole of it, correct what they still find in it, and give them the address where they can post it: https://github.com/adrien-mounier/po-kit/issues. Only they post it, or pass it on.
 
 ## Remove the kit
 

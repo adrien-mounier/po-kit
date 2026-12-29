@@ -43,7 +43,7 @@ def plain(text):
 
 
 def a_workspace_with_names(test):
-    """A workspace whose register and settings name people, clients, a sponsor and subjects."""
+    """A workspace whose register and settings name people, clients, a sponsor and projects."""
     workspace = new_workspace(test)
     edit_json(workspace / 'settings.json', lambda settings: settings.update(
         clients=['Harbour Crédit', 'the lagoon team', 'Data'], sponsor={'name': 'Ingrid Sørensen', 'email': 'ingrid.sorensen@example.com'}))

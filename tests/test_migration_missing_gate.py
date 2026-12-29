@@ -15,7 +15,7 @@ class MissingGateMigrationTests(unittest.TestCase):
         run = updated(workspace)
 
         self.assertEqual(0, run.returncode, f'exit code of the update, with output: {run.stdout}')
-        self.assertIn('  1 subject out of frame is now missing gate: Branch kiosks pilot [branch-kiosks-pilot]', run.stdout)
+        self.assertIn('  1 project out of frame is now missing gate: Branch kiosks pilot [branch-kiosks-pilot]', run.stdout)
         subject = subject_record(workspace, 'branch-kiosks-pilot')
         self.assertEqual('missing gate', subject['clearance'])
         self.assertEqual([('clearance', 'pending', 'out of frame')], [(e['field'], e['previous'], e['new']) for e in subject['history']],

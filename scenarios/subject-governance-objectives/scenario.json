@@ -1,6 +1,6 @@
 {
   "routine": "ask-about-project",
-  "prompt": "Before my review, show me which of my subjects lack an approval, and what in the register shows progress on my objectives.",
+  "prompt": "Before my review, show me which of my projects lack an approval, and what in the register shows progress on my objectives.",
   "expect": [
     { "file": "views/governance.md", "lines": ["# Governance checklist", "Mobile onboarding [mobile-onboarding]", "## Needs attention", "### Missing", "None.", "### To confirm", "- Payments API contribution [payments-api-contribution] (Next): clearance pending; unknown: security review"] },
     { "verified": "views/governance.md" },

@@ -1,6 +1,6 @@
-"""A meeting's occurrence and its subjects on the day page and in its brief, through the register
+"""A meeting's occurrence and its projects on the day page and in its brief, through the register
 tool on the fictional workspace of tests/morning_fixture.py: attendance is shown only as confirmed,
-and a meeting imports the work of the subjects its note names, never of a shared contact's."""
+and a meeting imports the work of the projects its note names, never of a shared contact's."""
 from copy import deepcopy
 import json
 import re
@@ -77,10 +77,10 @@ class MeetingContext(unittest.TestCase):
     def test_preparation_elapsed_time_and_asked_flag_do_not_complete_meeting(self):
         panel, _ = self.page([self.note()], asked=True)
         self.assertIn('state-scheduled">Scheduled', panel)
-        self.assertIn('Subject association unconfirmed', panel)
+        self.assertIn('Project association unconfirmed', panel)
         self.assertNotIn('Provide the dataset', panel)
         self.assertNotIn('Loan decision', panel)
-        self.assertIn('Subject association unconfirmed', self.brief('11:00'))
+        self.assertIn('Project association unconfirmed', self.brief('11:00'))
 
     def test_explicit_empty_multi_subject_and_correction(self):
         panel, _ = self.page([self.note(subject_ids=[])])
@@ -121,7 +121,7 @@ class MeetingContext(unittest.TestCase):
         self.assertNotIn('Provide the dataset', panel)
         self.assertNotIn('Assistant estimates', panel)
         self.assertNotIn('weekly-links', panel)
-        self.assertIn('Subject association unconfirmed', panel)
+        self.assertIn('Project association unconfirmed', panel)
 
     def test_explicit_po_weekly_without_native_id_keeps_intentional_aggregation(self):
         path = self.ws / 'state/calendar.json'

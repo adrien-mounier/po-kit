@@ -237,14 +237,14 @@ def meeting_notes_problems(r, notes, meetings):
         if 'subject_ids' in keys:
             given = get('subject_ids')
             if not isinstance(given, list):
-                problems.append('Meeting subject_ids must be an array; [] explicitly means no subject.')
+                problems.append('Meeting subject_ids must be an array; [] explicitly means no project.')
             ids = given if isinstance(given, list) else [given]
             if len(unique(ids)) != len(ids):
                 problems.append('Meeting subject_ids must be distinct.')
             for identifier in ids:
                 found = records.find_record(identifier) if isinstance(identifier, str) and trim(identifier) else None
                 if not found or found['type'] != 'subject' or matches(field(found['record'], 'status'), 'superseded', True):
-                    problems.append(f'Meeting subject scope names an unusable subject: {text_of(identifier)}.')
+                    problems.append(f'Meeting project scope names an unusable project: {text_of(identifier)}.')
         occurrence = get('occurrence')
         if occurrence is not None:
             status = field(occurrence, 'status')

@@ -1,5 +1,5 @@
 """The clients a subject concerns: listed by name in the settings when the PO wants to tell them apart,
-named by the subject, shown by the views and used to keep to one client's subjects. A PO who lists
+named by the project, shown by the views and used to keep to one client's projects. A PO who lists
 none never sees the word."""
 import re
 import unittest
@@ -20,7 +20,7 @@ def set_clients(workspace, clients):
 
 
 def workspace_with_clients(test):
-    """A workspace of Example Bank whose settings list three clients, and whose subjects concern
+    """A workspace of Example Bank whose settings list three clients, and whose projects concern
     Harbour Bank, North Bank, all of them, and Harbour Bank with Alpine Bank."""
     workspace = new_workspace(test)
     set_clients(workspace, CLIENTS)
@@ -50,7 +50,7 @@ class ClientsTests(unittest.TestCase):
 
     def test_settings_with_no_list_of_clients_and_a_subject_recorded_without_them_keep_working_and_a_subject_proposed_without_them_concerns_them_all(self):
         workspace = workspace_with_subject(self)
-        # No list of clients in the settings, no field on the subject, as an older workspace holds them.
+        # No list of clients in the settings, no field on the project, as an older workspace holds them.
         for path in (workspace / 'settings.json', workspace / 'register' / 'subjects' / 'mobile-onboarding.json'):
             old = read_json(path)
             del old['clients']
@@ -63,7 +63,7 @@ class ClientsTests(unittest.TestCase):
         self.assertRegex(run.stdout, r'(?i)Check: 0 error\(s\)', 'check after apply')
         self.assertEqual([], read_json(workspace / 'register' / 'subjects' / 'card-dispute-handling.json')['clients'],
                          'clients recorded for a subject proposed without them')
-        self.assertRegex(read_view(workspace), r'(?i)\| Card dispute handling \[card-dispute-handling\] +\| Product \|', 'the subject without clients in the portfolio view')
+        self.assertRegex(read_view(workspace), r'(?i)\| Card dispute handling \[card-dispute-handling\] +\| Product \|', 'the project without clients in the portfolio view')
 
     def test_the_portfolio_view_shows_the_clients_of_a_subject_beside_its_title_and_nothing_beside_a_subject_that_concerns_them_all(self):
         workspace = new_workspace(self)
@@ -73,8 +73,8 @@ class ClientsTests(unittest.TestCase):
         succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
 
         view = read_view(workspace)
-        self.assertRegex(view, r'(?i)\| Mobile onboarding \[mobile-onboarding\] \(North Bank, Harbour Bank\) +\| Product \|', 'the subject with clients')
-        self.assertRegex(view, r'(?i)\| Card dispute handling \[card-dispute-handling\] +\| Product \|', 'the subject without clients')
+        self.assertRegex(view, r'(?i)\| Mobile onboarding \[mobile-onboarding\] \(North Bank, Harbour Bank\) +\| Product \|', 'the project with clients')
+        self.assertRegex(view, r'(?i)\| Card dispute handling \[card-dispute-handling\] +\| Product \|', 'the project without clients')
 
     def test_view_for_one_client_lists_its_subjects_and_those_that_name_no_client_and_its_stamp_names_the_client(self):
         workspace = workspace_with_clients(self)
@@ -82,11 +82,11 @@ class ClientsTests(unittest.TestCase):
         run = succeeded(self, workspace, 'view', 'client', 'Harbour', 'Bank', '-Now', '2026-03-02T09:15:00+01:00')
 
         view = read_view(workspace)
-        self.assertRegex(view, r'(?i)\[mobile-onboarding\] \(Harbour Bank\)', 'the subject of the client')
-        self.assertRegex(view, r'(?i)\[card-dispute-handling\] +\|', 'the subject that names no client')
-        self.assertRegex(view, r'(?i)\[loan-calculator\] \(Harbour Bank\) ', 'the subject of the client and another')
-        self.assertNotRegex(view, '(?i)branch-kiosks-pilot', 'the subject of another client is in the view')
-        self.assertRegex(view, r'\n> Filtered on the client Harbour Bank: its subjects and those that name no client\.\r?\n\r?\n## Now', 'stamp')
+        self.assertRegex(view, r'(?i)\[mobile-onboarding\] \(Harbour Bank\)', 'the project of the client')
+        self.assertRegex(view, r'(?i)\[card-dispute-handling\] +\|', 'the project that names no client')
+        self.assertRegex(view, r'(?i)\[loan-calculator\] \(Harbour Bank\) ', 'the project of the client and another')
+        self.assertNotRegex(view, '(?i)branch-kiosks-pilot', 'the project of another client is in the view')
+        self.assertRegex(view, r'\n> Filtered on the client Harbour Bank: its projects and those that name no client\.\r?\n\r?\n## Now', 'stamp')
         self.assertRegex(run.stdout, r"Portfolio view written in 'en' for the client Harbour Bank: views\\portfolio\.md", 'output')
 
     def test_a_view_for_one_client_names_no_other_wherever_its_name_stands_and_the_view_of_all_names_them_all(self):
@@ -157,7 +157,7 @@ class ClientsTests(unittest.TestCase):
 
         view = read_view(workspace)
         self.assertRegex(view, '(?i)^# Vue portefeuille', 'title of the view')
-        self.assertRegex(view, r'(?i)\[branch-kiosks-pilot\] \(North Bank\)', 'the subject of the client')
+        self.assertRegex(view, r'(?i)\[branch-kiosks-pilot\] \(North Bank\)', 'the project of the client')
         self.assertNotRegex(view, '(?i)mobile-onboarding|loan-calculator', 'a subject of another client is in the view')
         self.assertRegex(view, r'\n> Filtrée sur le client North Bank : ses sujets et ceux qui ne nomment aucun client\.\r?\n', 'stamp')
 

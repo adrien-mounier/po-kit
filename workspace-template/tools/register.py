@@ -1022,14 +1022,14 @@ def check_project_folders(listed):
             continue
         folder, subject = field(entry, 'folder'), field(entry, 'subject')
         if not (isinstance(folder, str) and folder and isinstance(subject, str) and subject):
-            stop('Each project folder gives its folder and the one subject it is tied to, as { "folder": '
+            stop('Each project folder gives its folder and the one project it is tied to, as { "folder": '
                  '"C:/projects/mobile-onboarding", "subject": "mobile-onboarding" }. Nothing was done. '
                  'It is project_folders in settings.json.')
         folders.append((folder, subject, os.path.abspath(os.path.join(WORKSPACE, folder)).rstrip('\\/') + os.sep))
     for folder, subject, path in folders:
         for _, other, outer in folders:
             if subject != other and path.upper().startswith(outer.upper()):
-                stop(f"The project folder '{folder}' is tied to two subjects, {other} and {subject}. "
+                stop(f"The project folder '{folder}' is tied to two projects, {other} and {subject}. "
                      'Nothing was done. It is project_folders in settings.json.')
 
 

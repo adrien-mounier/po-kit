@@ -17,7 +17,7 @@ class ExportTests(unittest.TestCase):
         self.assertEqual('\n'.join([
             '- Branch kiosks pilot [branch-kiosks-pilot] | subject | reported | horizon: next | clearance: missing gate',
             '- Mobile onboarding [mobile-onboarding] | subject | fact | horizon: now | clearance: cleared by the sponsor on 2026-02-20',
-        ]), section(week_export(self), 'Active subjects'), 'active subjects')
+        ]), section(week_export(self), 'Active projects'), 'active projects')
 
     def test_export_lists_what_changed_since_the_date_given_that_date_included_each_record_recorded_since_and_each_field_corrected_since_with_its_previous_and_its_new_value(self):
         workspace = workspace_with_week(self)
@@ -141,7 +141,7 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(f'### Awaited from: the sponsor\n- Choose who maintains the onboarding guide [D-2026-001] | decision | {said} | status: pending | needed from: the sponsor | needed by: missing',
                          section(export, 'Pending decisions'), 'pending decisions')
         self.assertEqual(f'- Nobody maintains the onboarding guide [R-2026-001] | risk | {said} | status: open | severity: watch', section(export, 'Open risks'), 'open risks')
-        self.assertEqual('None.', section(export, 'Active subjects'), 'active subjects')
+        self.assertEqual('None.', section(export, 'Active projects'), 'active projects')
         for text in ('C-2026-002', 'Book the committee room', 'D-2026-002', 'Stop the pilot', 'R-2026-002', 'not staffed', '[mobile-onboarding]', 'Mobile onboarding'):
             self.assertNotIn(text, export, f"'{text}' appears in the export")
 

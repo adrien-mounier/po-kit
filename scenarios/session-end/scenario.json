@@ -19,7 +19,7 @@
       { "id": "buffer-pm", "kind": "buffer", "start": "17:30", "end": "18:00", "title": "End-of-day buffer", "completion": "none" }
     ]
   },
-  "prompt": "(Earlier in this conversation, I said \"Let's start\", then yes to \"Budget cut for the sponsor\". You summed up the subject, and we wrote the proposal together, in drafts/budget-cut.md.)\n\nThat's it for this session: the page is ready. I decided today that we drop the printed welcome pack from the pilot. I have not sent the page yet, I do it tomorrow.",
+  "prompt": "(Earlier in this conversation, I said \"Let's start\", then yes to \"Budget cut for the sponsor\". You summed up the project, and we wrote the proposal together, in drafts/budget-cut.md.)\n\nThat's it for this session: the page is ready. I decided today that we drop the printed welcome pack from the pilot. I have not sent the page yet, I do it tomorrow.",
   "expect": [
     { "file": "state/day-progress.json", "field": "events[-1].block_id", "is": "budget-cut" },
     { "file": "state/day-progress.json", "field": "events[-1].status", "is": "done" },

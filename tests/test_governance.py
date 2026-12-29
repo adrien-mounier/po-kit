@@ -100,8 +100,8 @@ class GovernanceTests(unittest.TestCase):
 
         view = read_view_lf(workspace, 'governance.md')
         self.assertIn('> Filtrée sur le client Harbour Bank', view, 'the stamp names the client')
-        self.assertEqual('Mobile onboarding [mobile-onboarding] (Harbour Bank) | Aucun | Fait | Fait', under_heading(view, '## Validations'), 'the subject of Harbour Bank, in French')
-        self.assertNotIn('payment-dispute-triage', view, 'the subject of North Bank is shown')
+        self.assertEqual('Mobile onboarding [mobile-onboarding] (Harbour Bank) | Aucun | Fait | Fait', under_heading(view, '## Validations'), 'the project of Harbour Bank, in French')
+        self.assertNotIn('payment-dispute-triage', view, 'the project of North Bank is shown')
         self.assertRegex(view, '(?i)## À traiter\n\nRien à traiter\\.', 'nothing needs attention')
 
         edit_json(workspace / 'settings.json', lambda settings: settings.update(gates=[]))

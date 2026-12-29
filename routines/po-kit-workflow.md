@@ -4,7 +4,7 @@ Read [workspace resolution](po-kit-workspace-resolution.md), the workspace's `AG
 
 Reuse required instructions already read and retained in this session when unchanged; check/reread affected material after changes or compaction loses it. Load case-specific references when that case applies. Keep full selected records and source evidence in working files; print compact counts, changed IDs, diagnostics and exact paths. A truncation notice requires a targeted read of missing relevant content, not another full dump.
 
-The routines live in the agent's skills folder. Use their full paths from a project session. A project folder is a subject's by its entry in `project_folders` of the workspace's `settings.json`; folder names are not identities. A session started anywhere else coordinates across subjects; a project session writes only its subject, and may read the material dependencies of the others. Technical execution needs an explicit task or existing authority.
+The routines live in the agent's skills folder. Use their full paths from a project session. A project folder is a project's by its entry in `project_folders` of the workspace's `settings.json`; folder names are not identities. A session started anywhere else coordinates across projects; a project session writes only its project, and may read the material dependencies of the others. Technical execution needs an explicit task or existing authority.
 
 ## Local helper and commands
 
@@ -15,7 +15,7 @@ uv run --no-project --python 3.12 python <workspace>/tools/review.py --from <ini
 uv run --no-project --python 3.12 python <workspace>/tools/review.py --subject mobile-onboarding context --history
 ```
 
-Read full selected records, including notes. `--history` adds retained field history; use Git history/source evidence when needed. The helper separates applied records, relevant pending lines, other pending count, questions, calendar, source cursors and prior preparation. It does not certify fresh source truth or choose what deserves attention. Targeted search in the subject's project folder should follow the actual question; opening the whole source corpus is unnecessary.
+Read full selected records, including notes. `--history` adds retained field history; use Git history/source evidence when needed. The helper separates applied records, relevant pending lines, other pending count, questions, calendar, source cursors and prior preparation. It does not certify fresh source truth or choose what deserves attention. Targeted search in the project's folder should follow the actual question; opening the whole source corpus is unnecessary.
 
 All PO commands use the workspace's launcher, `<workspace>/tools/po.py`, by its full path. Helper/launcher calls hold the system's own lock on `state/operation.lock` throughout the operation, on Windows and on a Mac. Concurrent writers receive a clear running-operation error; crashes release the lock automatically. The residual ignored lock file cannot block later work. Run shared state edits sequentially; Git index locks retain their separate owner-check rule.
 

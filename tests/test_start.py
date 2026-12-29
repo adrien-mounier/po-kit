@@ -35,7 +35,7 @@ def start_row(html_block, record):
 
 def start_workspace(test, commitments, **settings):
     """A workspace of Example Bank seen on Monday 2 March 2026, with the working hours 10:00 to 12:00 and
-    14:00 to 18:00, none kept free, the kind of task steering pack, the subject mobile-onboarding and these commitments,
+    14:00 to 18:00, none kept free, the kind of task steering pack, the project mobile-onboarding and these commitments,
     given as their fields, attached to it."""
     workspace = new_workspace(test)
     saved = read_json(workspace / 'settings.json')
@@ -123,7 +123,7 @@ class StartTests(unittest.TestCase):
         self.assertRegex(read_page(workspace), '(?is)<li id="first-3">(?:(?!</li>).)*data-ask="Tell me what C-2026-005 needs: March steering pack"',
                          'the request of a line to start today, in Do first')
         self.assertRegex(start_row(start, 'C-2026-006'), '(?i)data-ask="Show me where I am on C-2026-006: Draft the pilot timeline"', 'the request a line copies')
-        self.assertRegex(run.stdout, '(?im)^Start soon 1 late to start, 2 to start today, 1 more, Inbox notes: .*$', 'what morning prints')
+        self.assertRegex(run.stdout, '(?im)^Start soon 1 late to start, 2 to start today, 1 more, Notes: .*$', 'what morning prints')
 
     def test_a_task_started_is_not_late_to_start_past_its_latest_start_it_shows_as_started_and_late_only_once_past_its_due_date(self):
         """The commitments of the test:
@@ -145,7 +145,7 @@ class StartTests(unittest.TestCase):
         self.assertRegex(start_row(start, 'C-2026-002'), '(?i)<span class="due late"><span class="sr k">Due </span><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>'
                                                          'Fri 27, 3 days late</span>', 'its due date says it is late, in red')
         self.assertNotRegex(start, '(?i)late to start', f'a task started is counted late to start: {start}')
-        self.assertRegex(run.stdout, '(?im)^Start soon 2 more, Inbox notes: .*$', 'what morning prints')
+        self.assertRegex(run.stdout, '(?im)^Start soon 2 more, Notes: .*$', 'what morning prints')
 
     def test_every_task_of_start_soon_is_shown_none_folded_whatever_the_meetings_of_the_day(self):
         """One whose latest start is next week is not amber. With a lead of
@@ -207,7 +207,7 @@ class StartTests(unittest.TestCase):
                                                    '<span class="sr">: 0 half-day\\(s\\) free, 0 planned, 3 half-day\\(s\\) of work that do not fit</span></li>$', 'the day that does not fit')
         self.assertRegex(start, '(?i)<p class="week-cap"><b>This week</b>: 2 days of work, 1\\.5 days free\\. <span class="late"><svg class="i" aria-hidden="true"><use href="#i-alert"/>'
                                 '</svg> 1 day does not fit: Wed 4\\.</span></p>', 'the sentence of the week')
-        self.assertRegex(run.stdout, '(?im)^Start soon 1 to start today, Does not fit: Wed 4, Inbox notes: .*$', 'the counts of the block')
+        self.assertRegex(run.stdout, '(?im)^Start soon 1 to start today, Does not fit: Wed 4, Notes: .*$', 'the counts of the block')
 
     def test_a_week_with_a_day_that_does_not_fit_by_less_than_a_quarter_of_a_day_says_so_in_red_and_never_that_nothing_does_not_fit(self):
         """C-2026-001, due Wed 4 with 0.7 d, starts today: 0.44 d on Mon 2

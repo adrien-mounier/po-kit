@@ -229,7 +229,7 @@ class ReadinessTests(unittest.TestCase):
         file = workspace / 'state' / 'suggestions.json'
         source = {'where': 'inbox/call.md', 'read_on': '2026-03-10'}
         write_json(file, [{'about': 'mobile-onboarding', 'field': 'people', 'value': 'the architect', 'reason': 'Owns the target journey in the note.', 'source': source},
-                          {'about': 'mobile-onboarding', 'field': 'tracker_tickets', 'value': 'ONB-177', 'reason': 'The note names this ticket for the subject.', 'source': source}])
+                          {'about': 'mobile-onboarding', 'field': 'tracker_tickets', 'value': 'ONB-177', 'reason': 'The note names this ticket for the project.', 'source': source}])
 
         succeeded(self, workspace, 'readiness', 'suggest', file, '-Now', '2026-03-10T10:00:00+01:00')
 
@@ -332,7 +332,7 @@ class ReadinessTests(unittest.TestCase):
 
     def test_a_watch_list_follows_single_tickets_and_queues_of_the_tracker(self):
         now = '2026-03-10T10:00:00+01:00'
-        # Without them, the subject under Now is asked about: what the last check finds absent exists.
+        # Without them, the project under Now is asked about: what the last check finds absent exists.
         self.assertEqual(1, len(gap_questions(plan(self, readiness_workspace(self, connections=TRACKER), now))), 'the question on a subject following nothing in the tracker')
 
         workspace = readiness_workspace(self, {'people': ['the tech lead'], 'tracker_tickets': ['ONB-177'], 'tracker_queues': ['Onboarding support']}, connections=TRACKER)

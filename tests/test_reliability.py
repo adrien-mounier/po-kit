@@ -185,7 +185,7 @@ class ReliabilityTests(unittest.TestCase):
         page = read_page(workspace)
 
         self.assertIn('<b>10:15</b>', page, 'hour of the message in Tokyo')
-        self.assertIn('Last settled collection: 2026-03-10T09:40:00+09:00', page, 'hour of the last collect in Tokyo')
+        self.assertIn('News last read 09:40 (Notes, Mail).', page, 'hour of the last collect in Tokyo')
         self.assertNotRegex(page, '01:15|00:40', 'an hour in UTC is shown')
 
     def test_the_cutoff_of_a_source_and_the_time_of_the_last_collect_are_shown_in_the_time_zone_of_the_po_to_the_second(self):

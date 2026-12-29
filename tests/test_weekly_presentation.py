@@ -131,7 +131,7 @@ class ModelContract(unittest.TestCase):
             with self.subTest(identifier=identifier):
                 payload = deepcopy(self.payload)
                 payload["subjects"][identifier] = {}
-                with self.assertRaisesRegex(WeeklyError, "only active subjects"):
+                with self.assertRaisesRegex(WeeklyError, "only active projects"):
                     build(self.prep, payload)
 
     def test_explicit_later_selection_keeps_source_scope_checks(self):

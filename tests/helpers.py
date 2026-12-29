@@ -337,14 +337,14 @@ def workspace_with_week(test):
     """A workspace of Example Bank after two collects a week apart, as the weekly synthesis finds it;
     built once for all tests, then copied for each.
 
-    Applied on 2026-03-03, with the notes and the mail read: three subjects, and the records attached
+    Applied on 2026-03-03, with the notes and the mail read: three projects, and the records attached
     to them. Applied on 2026-03-10, with the notes read and the tracker not covered:
     - C-2026-003 has its due date moved, and C-2026-005 is done;
     - the decision D-2026-005 supersedes the commitment C-2026-001;
     - the commitment C-2026-006 is recorded;
     - the risk R-2026-003 is closed;
-    - the risk R-2026-004 moves from the subject paper-statements to mobile-onboarding;
-    - the subject paper-statements is closed, with the commitment C-2026-004 still attached to it.
+    - the risk R-2026-004 moves from the project paper-statements to mobile-onboarding;
+    - the project paper-statements is closed, with the commitment C-2026-004 still attached to it.
     The settings list the objectives 1, 3 and 5. The mail is read from a folder, and the tracker is off."""
     workspace = temporary_folder(test) / 'workspace'
     shutil.copytree(built_week(), workspace)
@@ -412,7 +412,7 @@ def read_view(workspace, name='portfolio.md'):
 
 
 def rows(view, heading):
-    """The subjects a view shows under a heading: one line per subject, its cells joined by ' | '.
+    """The projects a view shows under a heading: one line per subject, its cells joined by ' | '.
     Nothing when the heading is absent or has no table."""
     under, found = False, []
     for line in view.splitlines():

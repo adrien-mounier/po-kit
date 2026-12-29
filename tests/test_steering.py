@@ -212,7 +212,7 @@ class SteeringTests(unittest.TestCase):
 
         self.assertIn('Rank Subject Value x feasibility Value Feasibility Risk AI Act high-risk Work changes 1 Mobile onboarding [mobile-onboarding] 16 4 4 2 - Yes '
                       '2 Credit memo drafting [credit-memo-drafting] Harbour Bank 15 5 3 - Yes -', text, 'the ranked rows')
-        self.assertIn('Not scored yet: Complaint triage assistant [complaint-triage-assistant].', text, 'the subjects not scored')
+        self.assertIn('Not scored yet: Complaint triage assistant [complaint-triage-assistant].', text, 'the projects not scored')
         self.assertIn('Risk, AI Act high-risk and whether the work changes stand beside the score, never in it.', text, 'the note')
 
     def test_with_no_mark_named_the_portfolio_slide_has_no_mark_column_and_its_note_names_none_in_french_too(self):
@@ -246,9 +246,9 @@ class SteeringTests(unittest.TestCase):
 
         text = deck_text(deck)
         for title in [f'Use case {i} for the branch advisers of Example Bank' for i in range(3, count)] + ['Mobile onboarding', 'Credit memo drafting']:
-            self.assertIn(title, text, f'the subject {title}')
+            self.assertIn(title, text, f'the project {title}')
         self.assertRegex(text, rf'\b{count} Fraud alert explanation for branch advisers \[fraud-alert-explanation-for-branch-advisers\] 1 1 1 - Yes',
-                         'the subject marked yes ranked last, with its mark')
+                         'the project marked yes ranked last, with its mark')
         first = re.search(r'<h2 id="h-portfolio">The portfolio, ranked \(1/(\d)\)</h2>', deck)
         self.assertIsNotNone(first, 'the first portfolio slide, marked as continued')
         slides = int(first[1])
@@ -312,7 +312,7 @@ class SteeringTests(unittest.TestCase):
 
         deck = steered(self, workspace)
 
-        # Five subjects, five benefits, six decisions taken, four awaited from the committee and two
+        # Five projects, five benefits, six decisions taken, four awaited from the committee and two
         # from others, six risks and five commitments late: what a slide of short titles holds. The
         # titles of a hundred characters fill two lines, those of two hundred four.
         for name in ('portfolio', 'value', 'decisions', 'risks'):

@@ -21,7 +21,7 @@ class MorningFixesTests(unittest.TestCase):
         succeeded(self, workspace, 'morning', '-Now', '2026-03-10T09:00:00+07:00')
         page = read_page(workspace)
         self.assertRegex(page, '(?i)<b>06:30</b>', 'message on the PO current day')
-        self.assertRegex(page, '(?i)Last settled collection: 2026-03-10T06:50:00\\+07:00; covered sources: Inbox notes, Mail\\.', 'collection in PO time')
+        self.assertRegex(page, '(?i)News last read 06:50 \\(Notes, Mail\\)\\.', 'collection in PO time')
         self.assertNotRegex(page, '(?i)<b>[^<]*23:30</b>', 'sender clock was displayed')
 
         settings['timezone'] = 'Romance Standard Time'
@@ -33,7 +33,7 @@ class MorningFixesTests(unittest.TestCase):
         succeeded(self, workspace, 'morning', '-Now', '2026-03-30T10:00:00+02:00')
         page = read_page(workspace)
         self.assertRegex(page, '(?i)<b>09:30</b>', 'Example region daylight-saving message hour')
-        self.assertRegex(page, '(?i)Last settled collection: 2026-03-30T09:50:00\\+02:00; covered sources: Inbox notes, Mail\\.',
+        self.assertRegex(page, '(?i)News last read 09:50 \\(Notes, Mail\\)\\.',
                          'Example region daylight-saving collection hour')
 
     def test_morning_keeps_a_question_dated_today_on_a_subject_without_follow_up_and_a_later_date_needs_the_pos_agreement(self):

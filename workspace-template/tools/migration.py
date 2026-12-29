@@ -13,7 +13,7 @@ first line and defines move(w), which changes w in place and returns the lines o
 none when it moved nothing:
   w.settings  the settings, as read_json reads them;
   w.records   every record of the register, by its path from the workspace (register/subjects/x.json);
-  w.subjects  the records of the subjects among them;
+  w.subjects  the records of the projects among them;
   w.read(name), w.write(name, text)   any other file of the workspace, as text.
 rename(fields, old, new), below, renames a field of the settings or of a record where it stands. A
 record is written only when a move changed it; the settings always, at format 2. Standard library

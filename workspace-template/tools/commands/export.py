@@ -8,7 +8,7 @@ The same register state, the same date and the same moment given as -Now print t
 What it prints, in this order:
   # Export of the register since <date>
   ## Stamp                  the stamp of the view to write from this export, ready to copy
-  ## Active subjects        with horizon, clearance and clients when the settings list some ("all"
+  ## Active projects        with horizon, clearance and clients when the settings list some ("all"
                             when it names none),
                             then the scores and the mark it holds, each with its reason
   ## Changes since <date>   each record recorded since, each field corrected since
@@ -69,7 +69,7 @@ def format_record(r, record, closed, culture, effort_words, more=()):
         if get('mark') is not None:
             says.append(f"{views.mark_name(r) or 'mark'}: {views.format_mark(record, 'yes', 'no', '')}, {format_value(get('mark_reason'))}")
     else:
-        says.append(f"subject: {text_of(get('subject'))}" + (' (closed)' if holds(closed, get('subject'), True) else ''))
+        says.append(f"project: {text_of(get('subject'))}" + (' (closed)' if holds(closed, get('subject'), True) else ''))
         if differs(get('type'), 'benefit', True):
             says.append(f"date of fact: {text_of(get('date_of_fact'))}")
         says.append(f"status: {text_of(get('status'))}")
@@ -171,11 +171,11 @@ def run(r):
 
     for said in [f'# Export of the register since {since}', '',
                  'Each record is one line: Title [identifier] | type | evidence level | what it says. The records that are superseded or closed are left out, '
-                 'and so are those of a closed subject unless they are still open: an open commitment, a pending decision or an open risk of a closed subject '
-                 'is listed, and its line says "(closed)" after its subject.']:
+                 'and so are those of a closed project unless they are still open: an open commitment, a pending decision or an open risk of a closed project '
+                 'is listed, and its line says "(closed)" after its project.']:
         print(said)
     section('Stamp', views.stamp(r, labels))
-    section('Active subjects', [line(record) for record in of('subject')])
+    section('Active projects', [line(record) for record in of('subject')])
 
     changed = []
     for record in kept:

@@ -20,7 +20,7 @@ NOW = '2026-11-17T09:00:00+07:00'
 
 
 def operation(kind, title, **fields):
-    """A create line of a proposal, interpreted, on the subject Mobile onboarding."""
+    """A create line of a proposal, interpreted, on the project Mobile onboarding."""
     values = dict(title=title, subject='mobile-onboarding', date_of_fact='2026-11-17',
                   evidence_level='reported', source={'where': 'fixture conversation', 'read_on': '2026-11-17'})
     if kind == 'subject':
@@ -94,7 +94,7 @@ class Workflows(unittest.TestCase):
         self.git('commit', '-qm', 'Fixture state')
         proposal = (self.ws / 'state/proposal.json').read_bytes()
 
-        # Started in a folder under the project folder: the subject of that folder only.
+        # Started in a folder under the project folder: the project of that folder only.
         context = self.helper('--from', str(self.project / 'documentation'), 'context')
 
         self.assertEqual(['mobile-onboarding'], context['scope'])
@@ -118,7 +118,7 @@ class Workflows(unittest.TestCase):
         self.assertEqual(['mobile-onboarding', 'payments-api-contribution'], self.helper('--from', str(self.ws.parent), 'context')['scope'])
         payments = self.helper('--from', str(self.project), '--subject', 'payments-api-contribution', 'context')
         self.assertEqual(([2], 1), ([o['line'] for o in payments['pending_operations']], payments['other_pending_count']))
-        self.assertIn('Unknown configured subject.', self.helper('--subject', 'invented', 'context', success=False))
+        self.assertIn('Unknown configured project.', self.helper('--subject', 'invented', 'context', success=False))
 
         self.assertEqual(proposal, (self.ws / 'state/proposal.json').read_bytes())
         self.assertEqual('', self.git('status', '--porcelain'), 'the helper leaves nothing to commit, its bytecode included')

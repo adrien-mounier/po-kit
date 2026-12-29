@@ -315,7 +315,7 @@ class MessageThatWaitsTests(unittest.TestCase):
         self.mails = {}
         for name, when in (('plan', '2026-03-09T10:00:00+01:00'), ('menu', '2026-03-09T11:00:00+01:00')):
             where = f'exports/mail/received/{name}.txt'
-            write_file(self.workspace / where, f'From: the tech lead\nTo: the PO\nDate: {when}\nSubject: The {name}\n\nI will send the test plan by 2026-03-20.\n')
+            write_file(self.workspace / where, f'From: the tech lead\nTo: the PO\nDate: {when}\nProject: The {name}\n\nI will send the test plan by 2026-03-20.\n')
             self.mails[name] = {'id': f'{where}@{when}', 'when': when, 'where': where}
 
     def select(self, now, *names):

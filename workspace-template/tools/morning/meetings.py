@@ -1,6 +1,6 @@
-"""Bind one calendar occurrence to validated subject evidence and its own work.
+"""Bind one calendar occurrence to validated project evidence and its own work.
 
-No HTML, list position, title keyword or shared contact establishes a subject scope.
+No HTML, list position, title keyword or shared contact establishes a project scope.
 tools/meeting_context.py and this module independently enforce that rule.
 """
 from __future__ import annotations
@@ -79,7 +79,7 @@ def _identity(meeting):
 
 def _ids(value):
     if not isinstance(value, list) or any(not isinstance(item, str) or not item.strip() for item in value) or len(set(value)) != len(value):
-        raise ValueError("Meeting subject scope must be a list of distinct subject identifiers.")
+        raise ValueError("Meeting project scope must be a list of distinct project identifiers.")
     return value
 
 
@@ -151,11 +151,11 @@ class MeetingContexts:
         basis = brief.get("scope_basis")
         ids = _ids(brief.get("subject_ids"))
         if basis not in {"explicit", "weekly", "unconfirmed"}:
-            raise ValueError("Meeting subject association has an unknown basis.")
+            raise ValueError("Meeting project association has an unknown basis.")
         for identifier in ids:
             record = known.get(identifier, {})
             if record.get("type") != "subject" or record.get("status") != "active":
-                raise ValueError("Meeting scope names a missing or inactive subject.")
+                raise ValueError("Meeting scope names a missing or inactive project.")
         weekly_ids = settings.get("weekly_meeting_ids") or []
         if not isinstance(weekly_ids, list) or any(not isinstance(i, str) or not i.strip() for i in weekly_ids):
             raise ValueError("PO weekly identifiers must be an explicit calendar identifier list.")
@@ -184,17 +184,17 @@ class MeetingContexts:
         if basis == "explicit":
             scope = _ids(note.get("subject_ids"))
             if any(known.get(i, {}).get("type") != "subject" or known[i].get("status") == "superseded" for i in scope):
-                raise ValueError("Explicit meeting evidence names an unusable subject.")
+                raise ValueError("Explicit meeting evidence names an unusable project.")
             expected = {i for i in scope if known[i].get("status") == "active"}
             if set(ids) != expected:
-                raise ValueError("The brief differs from its explicit subject evidence.")
+                raise ValueError("The brief differs from its explicit project evidence.")
         elif basis == "weekly":
             if not po_weekly:
                 raise ValueError("Portfolio aggregation requires an explicitly identified PO weekly.")
             if any(known[i].get("horizon") not in {"now", "next"} for i in ids) or "subject_ids" in note:
                 raise ValueError("Weekly scope cannot override explicit meeting evidence.")
         elif ids or "subject_ids" in note:
-            raise ValueError("An unconfirmed association cannot import subject work.")
+            raise ValueError("An unconfirmed association cannot import project work.")
         links = brief.get("weekly_links", "")
         if not isinstance(links, str) or (links and not po_weekly):
             raise ValueError("PO weekly actions need an explicitly identified PO weekly.")

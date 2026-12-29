@@ -24,7 +24,7 @@ Or what a folder of the kit is for, or whether there is an easier way to start. 
 
 - **For the daily, the weekly and all the rest: their workspace**, `<workspace>`. A new conversation there each day, and "daily": nothing to link. What you recorded is there in the next conversation.
 - **From another folder, "daily" finds the workspace too.** The workspace stays the simplest: the program you run in may ask fewer permissions there.
-- **A project folder**, when `project_folders` lists some: to work on that project alone. What is said there is recorded for its subject only, so the daily is not for there.
+- **A project folder**, when `project_folders` lists some: to work on that project alone. What is said there is recorded for its project only, so the daily is not for there.
 - **The kit's folder**, `<kit>`, is the program: they never open it. They move or rename neither it nor the workspace: when they want to, they ask you first.
 
 Never offer to start the daily by itself, at an hour or by a scheduled task: it is a conversation that needs their answers, and the kit was not tried so. When they ask for it, tell them that.

@@ -446,11 +446,11 @@ def record_rules(r, type_name, record):
     if type_name == 'subject':
         broken += weekly_stage_record(r, record)
         if matches(get('clearance'), 'cleared', True) and not (trim(text_of(get('cleared_by'))) and truthy(get('cleared_on'))):
-            broken.append({'rule': 'cleared_without_name_and_date', 'reason': "cleared subject without a name and a date: a cleared subject gives 'cleared_by' and 'cleared_on'"})
+            broken.append({'rule': 'cleared_without_name_and_date', 'reason': "cleared project without a name and a date: a cleared project gives 'cleared_by' and 'cleared_on'"})
         missing = ', '.join(text_of(name) for gate in piped(get('gates')) if matches(field(gate, 'state'), 'missing', True) for name in piped(field(gate, 'name')))
         if matches(get('horizon'), 'now', True) and missing and differs(get('clearance'), 'missing gate', True):
             broken.append({'rule': 'missing_gate_not_stated', 'detail': missing,
-                           'reason': f"subject under Now with a missing gate ({missing}) and a clearance other than missing gate: its clearance is '{text_of(get('clearance'))}'"})
+                           'reason': f"project under Now with a missing gate ({missing}) and a clearance other than missing gate: its clearance is '{text_of(get('clearance'))}'"})
         # A score is a guess until its reason says why.
         unreasoned = ', '.join(f"'{score}' needs '{reason}'" for score, reason in SCORE_REASONS.items()
                                if get(score) is not None and not trim(text_of(get(reason))))

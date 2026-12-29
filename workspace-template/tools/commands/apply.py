@@ -189,7 +189,7 @@ def run(r):
         operation = operations[line - 1]
         named = proposal.line_named(field(field(operation, 'fields'), 'subject'))
         if named in dropped:
-            wrong.append(f'Line {line} is attached to the subject that line {named} creates, and the selection drops line {named}')
+            wrong.append(f'Line {line} is attached to the project that line {named} creates, and the selection drops line {named}')
         # So does an update of the record a line creates.
         named = proposal.line_named(field(operation, 'id')) if matches(field(operation, 'op'), 'update', True) else None
         if named in dropped:

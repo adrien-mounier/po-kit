@@ -174,11 +174,11 @@ class OneWorkspaceTests(unittest.TestCase):
         succeeded(self, workspace, 'check')
 
         cases = (
-            ('the same folder, two subjects', rf"The project folder '{root}/credit-memo' is tied to two subjects, branch-finder and credit-memo\.",
+            ('the same folder, two projects', rf"The project folder '{root}/credit-memo' is tied to two projects, branch-finder and credit-memo\.",
              [{'folder': f'{root}/credit-memo', 'subject': 'credit-memo'}, {'folder': other_way, 'subject': 'branch-finder'}]),
-            ('a folder under the folder of another subject', rf"The project folder '{root}/credit-memo/branch' is tied to two subjects, credit-memo and branch-finder\.",
+            ('a folder under the folder of another subject', rf"The project folder '{root}/credit-memo/branch' is tied to two projects, credit-memo and branch-finder\.",
              [{'folder': f'{root}/credit-memo', 'subject': 'credit-memo'}, {'folder': f'{root}/credit-memo/branch', 'subject': 'branch-finder'}]),
-            ('two subjects in one entry', 'Each project folder gives its folder and the one subject it is tied to',
+            ('two projects in one entry', 'Each project folder gives its folder and the one subject it is tied to',
              [{'folder': f'{root}/credit-memo', 'subject': ['credit-memo', 'branch-finder']}]),
             ('no subject', 'Each project folder gives its folder and the one subject it is tied to', [{'folder': f'{root}/credit-memo'}]))
         for why, says, folders in cases:

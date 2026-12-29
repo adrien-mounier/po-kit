@@ -1,6 +1,6 @@
 """Today's meetings on the day page, and the brief of a meeting: read from the calendar snapshot,
 state/calendar.json, that the morning routine writes. A meeting is tied to its exact occurrence; a
-watch list only suggests its subjects, and the agent's note names those the PO confirmed."""
+watch list only suggests its projects, and the agent's note names those the PO confirmed."""
 import re
 import unittest
 
@@ -188,22 +188,22 @@ class MeetingsTests(unittest.TestCase):
 
         stand_up = panel(read_page(workspace), '09:30')
         self.assertRegex(stand_up, '(?i)<dt>With</dt><dd>the tech lead</dd>', 'who attends')
-        self.assertRegex(stand_up, '(?i)<dt>Subjects</dt><dd>Subject association unconfirmed</dd>', 'a subject the watch list only suggests')
+        self.assertRegex(stand_up, '(?i)<dt>Projects</dt><dd>Project association unconfirmed</dd>', 'a subject the watch list only suggests')
         self.assertNotRegex(stand_up, '(?i)C-2026-004', 'the work of a subject not confirmed')
         run = self.brief(workspace, '09:30')
-        self.assertRegex(run.stdout, '(?im)^Subject association unconfirmed\\. Discovery candidates: Mobile onboarding$', 'what brief says of it')
+        self.assertRegex(run.stdout, '(?im)^Project association unconfirmed\\. Discovery candidates: Mobile onboarding$', 'what brief says of it')
 
         set_notes(workspace, {'start': '2026-03-02T09:30:00+01:00', 'title': 'Stand-up: onboarding', 'subject_ids': ['mobile-onboarding'], 'key': 'The test scope is due today.'})
         succeeded(self, workspace, 'morning', '-Now', MORNING)
 
         page = read_page(workspace)
         stand_up = panel(page, '09:30')
-        self.assertRegex(stand_up, '(?i)<dt>Subjects</dt><dd>Mobile onboarding <span class="id">mobile-onboarding</span></dd>', 'the subject the note confirms')
+        self.assertRegex(stand_up, '(?i)<dt>Projects</dt><dd>Mobile onboarding <span class="id">mobile-onboarding</span></dd>', 'the project the note confirms')
         self.assertRegex(stand_up, '(?i)<li>Confirm the test scope <span class="who">the PO owes the tech lead, <span class="late">due 2026-03-02</span></span> '
                                    '<span class="id">C-2026-004</span></li>|<li>Confirm the test scope <span class="who">the PO owes the tech lead, due 2026-03-02</span> '
                                    '<span class="id">C-2026-004</span></li>', 'its open commitment')
         self.assertNotRegex(stand_up, '(?i)Decisions', 'a brief without decisions lists them')
-        self.assertRegex(panel(page, '11:00'), '(?i)<dt>Subjects</dt><dd>Subject association unconfirmed</dd>', 'a meeting no note names')
+        self.assertRegex(panel(page, '11:00'), '(?i)<dt>Projects</dt><dd>Project association unconfirmed</dd>', 'a meeting no note names')
 
     def test_a_watch_list_suggests_a_meetings_subject_by_whole_words_only_whatever_the_case(self):
         """The keyword AI names no daily, the tech lead no tech leader."""
@@ -216,7 +216,7 @@ class MeetingsTests(unittest.TestCase):
             meeting('2026-03-02T14:00', '2026-03-02T14:30', 'Sync with the tech lead', ['The Tech Lead, Example Bank'])])
 
         def candidates(time):
-            found = re.search('(?im)^Subject association unconfirmed\\. Discovery candidates: (.*)$', self.brief(workspace, time).stdout)
+            found = re.search('(?im)^Project association unconfirmed\\. Discovery candidates: (.*)$', self.brief(workspace, time).stdout)
             return found[1].strip() if found else None
 
         self.assertEqual('', candidates('09:30'), 'a meeting that holds the keyword and the person only inside other words')
@@ -232,11 +232,11 @@ class MeetingsTests(unittest.TestCase):
         succeeded(self, workspace, 'morning', '-Now', MORNING)
 
         harbour = panel(read_page(workspace), '14:00')
-        self.assertRegex(harbour, '(?i)<dt>Subjects</dt><dd>Credit memo drafting <span class="id">credit-memo-drafting</span></dd>', 'the subject the note names')
+        self.assertRegex(harbour, '(?i)<dt>Projects</dt><dd>Credit memo drafting <span class="id">credit-memo-drafting</span></dd>', 'the project the note names')
         self.assertEqual('C-2026-001 D-2026-001', ' '.join(re.findall('<span class="id">([CD]-[0-9-]+)</span>', harbour)), 'records of the brief')
         self.assertRegex(harbour, '(?i)<li>Choose the pilot scope <span class="who">from the sponsor, by 2026-03-06</span> <span class="id">D-2026-001</span>', 'the decision awaited')
 
-        # The note names both subjects: the late commitment of North Bank's subject comes with it.
+        # The note names both projects: the late commitment of North Bank's subject comes with it.
         set_notes(workspace, {'start': '2026-03-02T14:00:00+01:00', 'title': 'Credit memo pilot check-in', 'subject_ids': ['credit-memo-drafting', 'kyc-document-reader']})
         succeeded(self, workspace, 'morning', '-Now', MORNING)
 
@@ -295,14 +295,14 @@ class MeetingsTests(unittest.TestCase):
 
         run = succeeded(self, workspace, 'brief', '2026-03-03', '10:00', '-Now', MORNING)
         self.assertRegex(run.stdout, '(?im)^2026-03-03 10:00-11:00 KYC review, accepted\\.$', 'the meeting of another day, its subject not confirmed so its client unknown')
-        self.assertRegex(run.stdout, '(?im)^Subject association unconfirmed\\. Discovery candidates: KYC document reader$', 'its subject only suggested')
+        self.assertRegex(run.stdout, '(?im)^Project association unconfirmed\\. Discovery candidates: KYC document reader$', 'its subject only suggested')
 
         run = succeeded(self, workspace, 'brief', '2026-03-03', '-Now', MORNING)
         self.assertRegex(run.stdout, '(?im)^2026-03-03 10:00-11:00 KYC review, accepted\\.', 'with a date and no time, every meeting of that day')
 
         run = self.brief(workspace)
         self.assertEqual('09:30 11:00 14:00', ' '.join(re.findall('(?m)^2026-03-02 ([0-9:]+)-', run.stdout)), 'without a time, every meeting of today')
-        self.assertRegex(run.stdout, '(?im)^Subjects: none of your subjects$', 'a meeting no note names')
+        self.assertRegex(run.stdout, '(?im)^Projects: none of your projects$', 'a meeting no note names')
 
     def test_brief_for_a_start_and_an_identifier_prepares_the_brief_of_that_one_occurrence_and_refuses_one_missing_or_that_two_meetings_match(self):
         workspace = meetings_workspace(self)

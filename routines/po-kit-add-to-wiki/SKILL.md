@@ -1,6 +1,6 @@
 ---
 name: po-kit-add-to-wiki
-description: Add to the wiki what lasts of the PO's work, or correct it, in the same turn, whenever the PO says or pastes it - how something works, who decides what, what a term means - and take in what they wrote before they had the kit, their older notes or an older wiki, a few at a time. Use when the PO explains how something works, says that what you know of it is wrong, or says "add to the wiki", "take in my older notes" or "take in my older wiki", or in French "ajoute au wiki", "reprends mes anciennes notes" or "reprends mon ancien wiki". News of a subject in the same text is recorded too.
+description: Add to the wiki what lasts of the PO's work, or correct it, in the same turn, whenever the PO says or pastes it - how something works, who decides what, what a term means - and take in what they wrote before they had the kit, their older notes or an older wiki, a few at a time. Use when the PO explains how something works, says that what you know of it is wrong, or says "add to the wiki", "take in my older notes" or "take in my older wiki", or in French "ajoute au wiki", "reprends mes anciennes notes" or "reprends mon ancien wiki". News of a project in the same text is recorded too.
 ---
 
 # Add to the wiki

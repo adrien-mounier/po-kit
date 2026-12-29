@@ -415,7 +415,7 @@ class InstallerTests(unittest.TestCase):
         through_the_old_kit(workspace / 'tools' / 'po.ps1', 'apply', '-Today', '2026-03-02')
         write_file(workspace / 'notes of the PO' / 'steering committee.md', 'The sponsor wants the demo moved to April.\n')
         mine, status = data_snapshot(workspace), git(workspace, 'status', '--porcelain')
-        self.assertIn('register/subjects/mobile-onboarding.json', mine, 'the subject the old kit saved')
+        self.assertIn('register/subjects/mobile-onboarding.json', mine, 'the project the old kit saved')
 
         run = installed(KIT, workspace, skills)
 

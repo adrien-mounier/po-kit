@@ -83,8 +83,8 @@ class PlainTests(unittest.TestCase):
         self.assertEqual(0, plain.returncode, f'exit code of apply plain, with output: {plain.stdout}')
         self.assertEqual(0, run.returncode, f'exit code of the later apply, with output: {run.stdout}')
         subject = record(workspace, 'subjects/mobile-onboarding.json')
-        self.assertEqual(['architecture review: planned'], [f"{gate['name']}: {gate['state']}" for gate in subject['gates']], 'gates of the subject')
-        self.assertEqual("Await the sponsor's answer", subject['next_step'], 'next step of the subject')
+        self.assertEqual(['architecture review: planned'], [f"{gate['name']}: {gate['state']}" for gate in subject['gates']], 'gates of the project')
+        self.assertEqual("Await the sponsor's answer", subject['next_step'], 'next step of the project')
         self.assertEqual('inbox/call-with-the-tech-lead.md', subject['history'][-1]['source']['where'], 'source of the change')
         self.assertEqual([1], record(workspace, 'commitments/2026/C-2026-002.json')['objectives'], 'objectives of the commitment, a list')
 
@@ -115,7 +115,7 @@ class PlainTests(unittest.TestCase):
         run = succeeded(self, workspace, 'apply', 'plain', '-Today', '2026-03-03')
 
         subject = record(workspace, 'subjects/mobile-onboarding.json')
-        self.assertEqual('next', subject['horizon'], "horizon of the subject, the PO's change")
+        self.assertEqual('next', subject['horizon'], "horizon of the project, the PO's change")
         self.assertIsNone(subject.get('value_score'), "the scores are recorded without the PO's yes")
         self.assertRegex(run.stdout, r'(?im)^Waiting for the PO: 1 line\(s\), still pending\.', 'what waits')
         pending = pending_operations(workspace)
@@ -334,7 +334,7 @@ class PlainTests(unittest.TestCase):
 
 
 def workspace_with_records(test):
-    """A workspace whose register holds the subject mobile-onboarding, the open commitment C-2026-001
+    """A workspace whose register holds the project mobile-onboarding, the open commitment C-2026-001
     and the pending decision D-2026-001."""
     workspace = workspace_with_subject(test)
     set_proposal(workspace, {'operations': [record_operation('commitment', due_date='2026-03-20'), record_operation('decision')]})

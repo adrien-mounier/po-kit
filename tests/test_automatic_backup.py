@@ -14,7 +14,7 @@ RECEIPT = 'state/morning-update.json'
 
 class AutomaticBackupTests(unittest.TestCase):
     def save(self, workspace, title, *options, day=DAY, time='10:00'):
-        """Records a subject, as any capture does."""
+        """Records a project, as any capture does."""
         set_proposal(workspace, {'operations': [subject_operation(title=title)]})
         return succeeded(self, workspace, 'apply', *options, '-Now', f'{day}T{time}:00+01:00').stdout
 

@@ -256,7 +256,7 @@ def previous_outcomes(previous, all_records):
 
 def build(preparation, payload):
     if not isinstance(payload, dict) or set(payload) - {"run", "subjects", "proposed", "capacity", "other_points", "decisions", "plan_results"}:
-        raise WeeklyError("Weekly input has run, subjects, proposed, capacity, other_points and optional decisions and plan_results.")
+        raise WeeklyError("Weekly input has run, projects, proposed, capacity, other_points and optional decisions and plan_results.")
     if payload.get("run") != preparation["run"]:
         raise WeeklyError("The input names another preparation. Prepare again and use its run identifier.")
     capacity = payload.get("capacity")
@@ -278,14 +278,14 @@ def build(preparation, payload):
     shown = {k for k, r in active.items() if r.get("horizon") in {"now", "next"}}
     selected = payload.get("subjects", {})
     if not isinstance(selected, dict) or set(selected) - set(active):
-        raise WeeklyError("Subject notes must name only active subjects in this export.")
+        raise WeeklyError("Project notes must name only active projects in this export.")
     # Explicit meeting selections extend visibility without changing register priorities.
     shown.update(selected)
     decisions_input = payload.get("decisions", {})
     pending = sorted((r for r in eligible.values() if r["type"] == "decision" and r.get("status") == "pending" and r["subject"] in shown),
                      key=lambda r: (r.get("needed_by") or "9999-12-31", r["id"]))
     if not isinstance(decisions_input, dict) or set(decisions_input) - {r["id"] for r in pending}:
-        raise WeeklyError("Decision notes must name a pending decision of a shown subject.")
+        raise WeeklyError("Decision notes must name a pending decision of a shown project.")
     for d in pending:
         notes = decisions_input.get(d["id"], {})
         if not isinstance(notes, dict) or set(notes) - {"title", "consequence"}:
@@ -312,7 +312,7 @@ def build(preparation, payload):
         movement = word(subject, related, period)
         supplied = selected.get(identifier, {})
         if not isinstance(supplied, dict) or set(supplied) - {"changed", "this_week", "next", "blocking"}:
-            raise WeeklyError(f"{identifier}: subject notes have changed, this_week, next and blocking only.")
+            raise WeeklyError(f"{identifier}: project notes have changed, this_week, next and blocking only.")
         changed = line(supplied["changed"], eligible, period, "changed", identifier) if supplied.get("changed") else None
         if movement != "quiet" and changed is None:
             raise WeeklyError(f"{identifier}: select a source-bound line on what changed.")
@@ -349,7 +349,7 @@ def build(preparation, payload):
         raise WeeklyError("proposed is a list of source-bound next-step suggestions.")
     proposed = [line(b, eligible, period, "proposed") for b in proposed_input]
     if any(p["subject"] not in shown for p in proposed):
-        raise WeeklyError("A proposed step belongs to a subject outside the shown portfolio.")
+        raise WeeklyError("A proposed step belongs to a project outside the shown portfolio.")
     if any(eligible[p["record"]]["type"] == "commitment" for p in proposed):
         raise WeeklyError("A recorded commitment is already agreed; do not relabel it proposed.")
     plan_sources = {r["id"]: r for r in agreed}

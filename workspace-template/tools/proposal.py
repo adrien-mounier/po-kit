@@ -7,9 +7,9 @@ A line of a proposal is an operation, numbered from 1 as preview shows it. Each 
 "interpreted": true when the routine interpreted its source (a decision, a status change, an
 inferred deadline), false when it is a plain fact quoted from the source.
 
-A record other than a subject names its subject in the field "subject": the identifier of a subject
-of the register, or "line N" for the subject that line N, an earlier line of the same proposal,
-creates. apply records the identifier that subject received.
+A record other than a project names its project in the field "subject": the identifier of a project
+of the register, or "line N" for the project that line N, an earlier line of the same proposal,
+creates. apply records the identifier that project received.
 
 An update changes fields of one record of the register, named by its identifier:
   { "op": "update", "id": "C-2026-001", "interpreted": true,
@@ -21,9 +21,9 @@ to change with its whole new value, and "source" the source of the change, writt
 a record. For each field whose value changes, apply adds an entry to the history of the record, and
 it moves the date updated:
   { "date": "2026-03-10", "field": "due_date", "previous": "2026-03-20", "new": "2026-04-10", "source": { ... } }
-Closing a subject is an update of its status. No operation deletes a record.
+Closing a project is an update of its status. No operation deletes a record.
 
-A created record supersedes a record of the register, of any type but subject, by naming its
+A created record supersedes a record of the register, of any type but project, by naming its
 identifier in the field "supersedes". apply then marks the old record as an update would, with the
 source of the new record: the status "superseded", and the identifier of the new record in
 "superseded_by". Only the register tool does this: a proposal neither gives that status nor updates a
@@ -71,7 +71,7 @@ def check_subject(subject, line, operations):
         exists = named < line and matches(field(created, 'op'), 'create', True) and matches(field(created, 'type'), 'subject', True)
     else:
         exists = matches((records.find_record(subject) or {}).get('type'), 'subject')
-    return [] if exists else [f"subject '{subject}' exists neither in the register nor earlier in this proposal (the subject that line N creates is named 'line N')"]
+    return [] if exists else [f"project '{subject}' exists neither in the register nor earlier in this proposal (the project that line N creates is named 'line N')"]
 
 
 def watch_added(operation, operations):
@@ -148,12 +148,12 @@ def check_superseding(operation, line, superseded):
     if not isinstance(old, str) or not trim(old):
         return found
     if matches(field(operation, 'type'), 'subject'):
-        return found + ['a subject supersedes no record']
+        return found + ['a project supersedes no record']
     record = records.find_record(old)
     if not record:
         found.append(f"record '{old}' to supersede does not exist in the register")
     elif matches(record['type'], 'subject'):
-        found.append(f"'{old}' is a subject: a subject is closed, not superseded")
+        found.append(f"'{old}' is a project: a project is closed, not superseded")
     elif matches(field(record['record'], 'status'), 'superseded', True):
         found.append(f"record '{old}' is already superseded by '{text_of(field(record['record'], 'superseded_by'))}'")
     elif old.casefold() in superseded:
@@ -202,7 +202,7 @@ def check_update(r, operation, superseded, line, operations):
         subject = field(fields, 'subject')
         if (truthy(field(field(record, 'fields'), 'subject')) and isinstance(subject, str) and trim(subject)
                 and differs((records.find_record(subject) or {}).get('type'), 'subject')):
-            problems.append(f"subject '{subject}' does not exist in the register")
+            problems.append(f"project '{subject}' does not exist in the register")
         problems += check_status_proposed(found['type'], fields)
         if named('supersedes'):
             problems.append("field 'supersedes' is given when a record is created: an update cannot change it")
@@ -387,14 +387,15 @@ def preview(r):
             keywords, documents = [entry[10:] for entry in added if entry.startswith('keywords: ')], field(r.connections, 'documents')
             if keywords and truthy(documents) and differs(field(documents, 'mode'), 'off', True):
                 details.append(f"reads each document, private ones included, that holds: {', '.join(keywords)}")
-        cells = [str(number), text_of(field(operation, 'op')), text_of(type_name), format_value(field(fields, 'title')), format_value(field(fields, 'subject')),
+        # The register stores a project as a subject.
+        cells = [str(number), text_of(field(operation, 'op')), 'project' if matches(type_name, 'subject') else text_of(type_name), format_value(field(fields, 'title')), format_value(field(fields, 'subject')),
                  format_value(field(fields, 'evidence_level')), 'yes' if truthy(field(operation, 'interpreted')) else 'no',
                  '; '.join(detail for detail in details if detail)]
         rows.append([cell.replace('|', '\\|') for cell in cells])
 
     print(f'Pending proposal: {len(operations)} operation(s). Nothing is written until it is applied.')
     print()
-    for line in views.write_table(['#', 'Operation', 'Type', 'Title', 'Subject', 'Evidence', 'Interpreted', 'Details'], rows):
+    for line in views.write_table(['#', 'Operation', 'Type', 'Title', 'Project', 'Evidence', 'Interpreted', 'Details'], rows):
         print(line)
     say_left_out(r)
     waiting.keep(operations)

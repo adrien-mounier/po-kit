@@ -8,11 +8,11 @@ web
 
 ## Users
 
-A Product Owner or a Product Manager in any organisation, who follows a dozen subjects, sometimes for several clients: organisations, teams or markets. They are not an engineer. They read the kit's pages on a work laptop, in Edge on Windows, between meetings. The sponsor reads the weekly presentation on a shared screen.
+A Product Owner or a Product Manager in any organisation, who follows a dozen projects, sometimes for several clients: organisations, teams or markets. They are not an engineer. They read the kit's pages on a work laptop, in Edge on Windows, between meetings. The sponsor reads the weekly presentation on a shared screen.
 
 ## Product Purpose
 
-PO Kit turns a coding agent into the PO's assistant. The agent reads mail, calendar, tracker, chat and documents, keeps a register of commitments, decisions, risks and subjects, and writes pages the PO reads: the day page, the weekly presentation, the steering pack. It also remembers what the PO explains about how things work, in a wiki they can question at any time. Success is a PO who knows each morning what to do, hour by hour, and misses nothing that is late or waiting.
+PO Kit turns a coding agent into the PO's assistant. The agent reads mail, calendar, tracker, chat and documents, keeps a register of commitments, decisions, risks and projects, and writes pages the PO reads: the day page, the weekly presentation, the steering pack. It also remembers what the PO explains about how things work, in a wiki they can question at any time. Success is a PO who knows each morning what to do, hour by hour, and misses nothing that is late or waiting.
 
 ## Positioning
 
@@ -47,7 +47,7 @@ Only plain facts reach the register without the PO's yes, and no page changes an
 
 - `docs/design/morning.html`: the morning page as designed before the redesign, with its fictional day.
 - `docs/design/morning-handoff/`: the morning page the PO chose on 24 November 2026 (an agenda drawn to scale, a details panel beside it, the pending items in a second tab).
-- `docs/design/weekly-handoff/`: the weekly presentation the PO chose on 25 November 2026 (a dashboard of the subjects opened one at a time, in the look chosen on 23 November) and its private notes.
+- `docs/design/weekly-handoff/`: the weekly presentation the PO chose on 25 November 2026 (a dashboard of the projects opened one at a time, in the look chosen on 23 November) and its private notes.
 - `routines/po-kit-create-day-page/SKILL.md`: how the day page is written and what it holds.
 
 ## Product Principles

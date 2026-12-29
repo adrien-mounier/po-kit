@@ -1,13 +1,13 @@
 # PO Kit
 
-An installable kit that turns a coding agent into a Product Owner's assistant: it keeps one reliable register of the PO's subjects and derives every deliverable from it. The kit holds no real data; real data lives in a workspace on the machine where the PO works.
+An installable kit that turns a coding agent into a Product Owner's assistant: it keeps one reliable register of the PO's projects and derives every deliverable from it. The kit holds no real data; real data lives in a workspace on the machine where the PO works.
 
 ## Language
 
 ### Where things live
 
 **Kit**:
-The installable package of rules, routines, register tool, templates and tests. It never contains real names, real subjects or real documents.
+The installable package of rules, routines, register tool, templates and tests. It never contains real names, real projects or real documents.
 _Avoid_: framework, harness, template repo
 
 **Workspace**:
@@ -27,7 +27,7 @@ A note, a document handed over or the full copy of a mail, a chat message, a tic
 _Avoid_: working note, input, reference
 
 **Older document**:
-A document of the PO's document tool last changed more than seven days ago, which no collect reads. The agent offers those of a subject once, when the subject is created or in a daily, one subject a day: ten names at most, found by its keywords. It opens only those the PO picks: what lasts in them goes into the wiki, with their copy, and nothing to the register. The PO may ask for them at any time.
+A document of the PO's document tool last changed more than seven days ago, which no collect reads. The agent offers those of a project once, when the project is created or in a daily, one project a day: ten names at most, found by its keywords. It opens only those the PO picks: what lasts in them goes into the wiki, with their copy, and nothing to the register. The PO may ask for them at any time.
 _Avoid_: archive, old file
 
 **Remark about a person**:
@@ -51,8 +51,8 @@ A tool the PO connected that the agent reads only when the PO asks, such as the 
 _Avoid_: extra source, plugin, integration
 
 **Project folder**:
-A folder of the PO's work outside the workspace, tied to one subject in the setting `project_folders`. A session the agent starts in it, or in a folder under it, writes to that subject only; anywhere else a session covers the whole portfolio.
-_Avoid_: project workspace, repo, parent folder
+A folder of the PO's work outside the workspace, tied to one project in the setting `project_folders`. A session the agent starts in it, or in a folder under it, writes to that project only; anywhere else a session covers the whole portfolio.
+_Avoid_: workspace, repo, parent folder
 
 **Launcher**:
 The workspace's `tools/po.py`, through which every command of the register tool starts, from any folder, as `uv run --no-project --python 3.12 python <workspace>/tools/po.py <command>` in any shell. It lets one operation run at a time on the workspace, refusing a second while one runs; after a save it checks what the register and the day plan now hold, leaves a save receipt, writes the day page again and makes the backup of the day.
@@ -89,19 +89,19 @@ _Avoid_: bug report, crash log, ticket, check report (which is on the register)
 ### The register
 
 **Register**:
-The single set of records stating what is true about the PO's subjects. Every view is derived from it.
+The single set of records stating what is true about the PO's projects. Every view is derived from it.
 _Avoid_: backlog, database, wiki, tracker
 
 **Record**:
-One entry of the register, of exactly one type: subject, commitment, decision, risk or benefit. (French: fiche.)
+One entry of the register, of exactly one type: project, commitment, decision, risk or benefit. (French: fiche.)
 _Avoid_: card, item, entry, note, ticket
 
-**Subject**:
-A stream of work the PO follows: a product the PO steers, a contribution to someone else's product, or a service rendered to the organisation.
-_Avoid_: project, workstream, initiative, epic
+**Project**:
+A stream of work the PO follows: a product the PO steers, a contribution to someone else's product, or a service rendered to the organisation. The register stores it under its first name, `subject`: the folder `register/subjects` and the names of the fields keep that word, which no PO reads. The ticket tool's own project is always a tracker project.
+_Avoid_: subject (the stored name), workstream, initiative, epic
 
 **Client**:
-An organisation, team or market the PO's subjects serve, listed by name in the settings when the PO wants to tell them apart. A subject names the clients it concerns; one that names none concerns them all. A PO who lists none never sees the word.
+An organisation, team or market the PO's projects serve, listed by name in the settings when the PO wants to tell them apart. A project names the clients it concerns; one that names none concerns them all. A PO who lists none never sees the word.
 _Avoid_: client bank, customer, account, stakeholder
 
 **Commitment**:
@@ -133,7 +133,7 @@ A threat to a commitment, a blocking decision that cannot wait, or a significant
 _Avoid_: issue, blocker (except in the heading "Blockers and decisions expected from the sponsor" of the weekly synthesis), alert
 
 **Benefit**:
-A gain a subject promises: a metric with its unit, its baseline, its target and the one person who measures it, and the values measured over time, each stated by a person with its source and the date it was measured. A subject may hold several. (French: bénéfice.)
+A gain a project promises: a metric with its unit, its baseline, its target and the one person who measures it, and the values measured over time, each stated by a person with its source and the date it was measured. A project may hold several. (French: bénéfice.)
 _Avoid_: KPI, outcome, value (except a measured value of a benefit)
 
 **Objective**:
@@ -147,27 +147,27 @@ _Avoid_: manager, stakeholder; boss, but on the help card, as the PO's own word
 ### What a record says about itself
 
 **Horizon**:
-Where a subject sits in time: now, next or later.
+Where a project sits in time: now, next or later.
 _Avoid_: phase, priority, status
 
 **Work changes**:
-Whether a subject changes the way people work, or only adds a tool: yes, no or unknown, with one sentence. The agent asks it for every new subject.
+Whether a project changes the way people work, or only adds a tool: yes, no or unknown, with one sentence. The agent asks it for every new project.
 _Avoid_: transformation, impact, change management
 
 **Score**:
-The agent's rating of a subject from 1 to 5, with one reason: its value, its feasibility or its risk. Proposed as an interpreted operation, it counts once the PO says yes.
+The agent's rating of a project from 1 to 5, with one reason: its value, its feasibility or its risk. Proposed as an interpreted operation, it counts once the PO says yes.
 _Avoid_: rating, grade, priority
 
 **Mark**:
-The answer, yes or no with its reason, to the one question the PO names in the settings for every subject, such as "AI Act high-risk" or "Uses patient data". Shown beside the score, never in it; never legal advice. A PO who names none has no mark.
+The answer, yes or no with its reason, to the one question the PO names in the settings for every project, such as "AI Act high-risk" or "Uses patient data". Shown beside the score, never in it; never legal advice. A PO who names none has no mark.
 _Avoid_: check (the register tool's verification), flag, compliance status, AI Act mark
 
 **Clearance**:
-Whether someone with authority has approved work on a subject: cleared, pending, missing gate, or none, which is what a subject carries until a clearance is stated. It is independent of the horizon. (French: pastille « feu vert ».)
+Whether someone with authority has approved work on a project: cleared, pending, missing gate, or none, which is what a project carries until a clearance is stated. It is independent of the horizon. (French: pastille « feu vert ».)
 _Avoid_: approval status, validation, sign-off
 
 **Missing gate**:
-The clearance of a subject whose work exists while a mandatory gate is missing. (French: validation manquante.)
+The clearance of a project whose work exists while a mandatory gate is missing. (French: validation manquante.)
 _Avoid_: out of frame, non-compliant, blocked, unapproved
 
 **Gate**:
@@ -187,7 +187,7 @@ To replace a record by a newer one while keeping both, linked to each other.
 _Avoid_: delete, overwrite, archive
 
 **Stale**:
-Said of a record or a source that has not been updated within its allowed delay. A commitment, decision, risk or benefit recorded or updated for a subject counts as an update of that subject. An open benefit is stale when no value was measured within the delay of a subject.
+Said of a record or a source that has not been updated within its allowed delay. A commitment, decision, risk or benefit recorded or updated for a project counts as an update of that project. An open benefit is stale when no value was measured within the delay of a project.
 _Avoid_: outdated, old (except "older than" its delay for an inbox note or an unclassified item), expired
 
 ### How the register changes
@@ -221,7 +221,7 @@ How what the PO states or pastes during a conversation is recorded, meeting note
 _Avoid_: collect (which reads the sources), note-taking, logging
 
 **Question on a project**:
-What the PO asks of a subject or of all of them: progress, decisions and why, promises, risks, history, technical details. The agent answers from the register, the pending proposal, the notes and the wiki, with their citations, and says what none of them holds. A question changes nothing; a comparison or an analysis the PO asks for becomes a page of the wiki.
+What the PO asks of a project or of all of them: progress, decisions and why, promises, risks, history, technical details. The agent answers from the register, the pending proposal, the notes and the wiki, with their citations, and says what none of them holds. A question changes nothing; a comparison or an analysis the PO asks for becomes a page of the wiki.
 _Avoid_: context, summary, recap, memory
 
 **Inbox**:
@@ -229,11 +229,11 @@ The folder where the agent keeps a note the PO handed over until it is recorded 
 _Avoid_: drop zone, staging
 
 **Watch list**:
-The people, keywords, tracker projects, queues, single tickets and chat channels attached to a subject. It bounds what a collect may read. A keyword searches the mail, the chat and the documents; a person searches no document. A chat channel is a channel or a group chat. A one-to-one chat is read whole with a person of a watch list; in any other, only the messages that hold a keyword of a watch list are read, and the rest is never read. No routine lists a source's folder as a whole: it opens only what the watch lists match, by its path.
+The people, keywords, tracker projects, queues, single tickets and chat channels attached to a project. It bounds what a collect may read. A keyword searches the mail, the chat and the documents; a person searches no document. A chat channel is a channel or a group chat. A one-to-one chat is read whole with a person of a watch list; in any other, only the messages that hold a keyword of a watch list are read, and the rest is never read. No routine lists a source's folder as a whole: it opens only what the watch lists match, by its path.
 _Avoid_: filter, scope, query
 
 **Unclassified**:
-Collected material that looks relevant but matches no subject, held for the PO to say which one it belongs to. What it explains goes into the wiki, which needs no subject.
+Collected material that looks relevant but matches no project, held for the PO to say which one it belongs to. What it explains goes into the wiki, which needs no project.
 _Avoid_: misc, backlog, pending
 
 **Cutoff**:
@@ -249,11 +249,11 @@ The source set-up's readiness proof: the dated evidence that a connection makes 
 _Avoid_: verification, health check
 
 **Suggestion**:
-A way to follow a subject that the evidence reveals (a person, a keyword, a ticket, a queue, a channel), kept by the source set-up as a question for the PO. It never enters the register without the PO's yes; one refused is not offered again.
+A way to follow a project that the evidence reveals (a person, a keyword, a ticket, a queue, a channel), kept by the source set-up as a question for the PO. It never enters the register without the PO's yes; one refused is not offered again.
 _Avoid_: auto-watch, discovery
 
 **Set-up question**:
-A question of the source set-up about a subject under Now or Next: nothing to follow, no ticket while the tracker is read, no document folder. It is asked in the daily review; one deferred comes back seven days later.
+A question of the source set-up about a project under Now or Next: nothing to follow, no ticket while the tracker is read, no document folder. It is asked in the daily review; one deferred comes back seven days later.
 _Avoid_: watch gap, ask_on
 
 **Installation question**:
@@ -281,7 +281,7 @@ The time kept free of planned work at the start and at the end of the PO's day: 
 _Avoid_: buffer (a pause inside the plan), the margin of "Latest start", which is in days
 
 **Session**:
-One work block of the day plan, held by the PO with the agent on one subject. It opens when the PO says "let's start" and confirms which one, and it is over once what was done is noted on the plan and in the register, or the PO says that nothing was. Nothing starts it by itself.
+One work block of the day plan, held by the PO with the agent on one project. It opens when the PO says "let's start" and confirms which one, and it is over once what was done is noted on the plan and in the register, or the PO says that nothing was. Nothing starts it by itself.
 _Avoid_: meeting (which has other people), task, slot; the session of a project folder is another thing, a conversation opened with the agent there
 
 **Booking**:
@@ -293,7 +293,7 @@ A meeting with other people that the agent creates in the PO's calendar, which s
 _Avoid_: booking (which is for the PO alone), request, event
 
 **Occurrence**:
-One meeting at one start, as the calendar gives it, with its identifier when it has one. A brief and the agent's notes are tied to an occurrence, never to a title alone, and a meeting concerns only the subjects the PO confirmed for it.
+One meeting at one start, as the calendar gives it, with its identifier when it has one. A brief and the agent's notes are tied to an occurrence, never to a title alone, and a meeting concerns only the projects the PO confirmed for it.
 _Avoid_: event, instance, slot
 
 **Backlog alert**:
@@ -321,7 +321,7 @@ The register tool's list, in the workspace state, of every change to the tracker
 _Avoid_: audit trail, history (which is a record's), journal
 
 **Open question**:
-A question a routine could not settle, kept in the workspace state with the record or subject it concerns, the agent's recommended answer and the day it was added, until the PO answers it. The agent asks it when its moment comes: when the PO talks about its subject, or in the daily review.
+A question a routine could not settle, kept in the workspace state with the record or project it concerns, the agent's recommended answer and the day it was added, until the PO answers it. The agent asks it when its moment comes: when the PO talks about its project, or in the daily review.
 _Avoid_: todo, pending question, query
 
 **Plain fact**:
@@ -347,23 +347,23 @@ The header of a view stating when it was generated, which register state it refl
 _Avoid_: header, metadata, footer
 
 **Portfolio view**:
-The view listing every active subject by horizon, with its clearance and its clients. Asked for one client, it keeps to that client's subjects and those that name no client, and names no other client: "another client" stands in place of a name. The governance checklist does the same.
+The view listing every active project by horizon, with its clearance and its clients. Asked for one client, it keeps to that client's projects and those that name no client, and names no other client: "another client" stands in place of a name. The governance checklist does the same.
 _Avoid_: roadmap, board, portfolio overview
 
 **Ranked portfolio**:
-The view ranking the active subjects by value times feasibility, highest first, with risk, the mark and whether the work changes beside the score; the subjects without both scores follow, not scored. Asked for one client, it keeps to the subjects the portfolio view keeps, and names no other client.
+The view ranking the active projects by value times feasibility, highest first, with risk, the mark and whether the work changes beside the score; the projects without both scores follow, not scored. Asked for one client, it keeps to the projects the portfolio view keeps, and names no other client.
 _Avoid_: priority list, leaderboard, scoring board
 
 **Proposed order**:
-The view of the order the agent proposes for the top of the backlog, the ticket to take first at the top, each with why it stands there, citing a subject's horizon, a commitment's due date or a decision. Nothing is moved in the tracker: reordering is the PO's.
-_Avoid_: backlog ranking, prioritisation, ranked portfolio (which ranks subjects)
+The view of the order the agent proposes for the top of the backlog, the ticket to take first at the top, each with why it stands there, citing a project's horizon, a commitment's due date or a decision. Nothing is moved in the tracker: reordering is the PO's.
+_Avoid_: backlog ranking, prioritisation, ranked portfolio (which ranks projects)
 
 **Split**:
 The agent's proposal to cut a ticket too large for one sprint into two to four smaller tickets: a `create` change for each, and an `edit` of the original's text saying what remains, each in the change proposal and approved one at a time. The original is never closed.
 _Avoid_: breakdown, decomposition, sub-tasks
 
 **Intake card**:
-The view of a subject taken in from a request a colleague sends the PO, written from a template: the problem, who asks, the expected gain, whether the work changes, the mark when the PO names one, and the clearance, with its clients when the PO lists clients. A part not given is shown as such. A request taken in is a subject under Later, pending; a refused one is closed with its reason. (French: fiche de demande.)
+The view of a project taken in from a request a colleague sends the PO, written from a template: the problem, who asks, the expected gain, whether the work changes, the mark when the PO names one, and the clearance, with its clients when the PO lists clients. A part not given is shown as such. A request taken in is a project under Later, pending; a refused one is closed with its reason. (French: fiche de demande.)
 _Avoid_: intake form, request form, use case sheet
 
 **Check report**:
@@ -379,7 +379,7 @@ The view written each week for the sponsor.
 _Avoid_: weekly report, weekly brief, status report
 
 **Weekly presentation**:
-The view written for the PO's weekly with the sponsor, to be shown on a screen: a dashboard of the subjects, one subject at a time, the decisions to take and what blocks, the plan, one annex. Written at the same request as the weekly synthesis, from the same export and the same state of the register, and verified like it; a correction is made in the register, then both are written again.
+The view written for the PO's weekly with the sponsor, to be shown on a screen: a dashboard of the projects, one project at a time, the decisions to take and what blocks, the plan, one annex. Written at the same request as the weekly synthesis, from the same export and the same state of the register, and verified like it; a correction is made in the register, then both are written again.
 _Avoid_: deck, slides, steering pack (which is for a committee)
 
 **Private notes**:
@@ -387,11 +387,11 @@ The page written with the weekly presentation for the PO alone: what to ask, who
 _Avoid_: speaker notes, annex
 
 **Stage**:
-A step of a subject's life that the organisation names in the settings, such as scoping, design, tests, with a weight each if it wishes; a subject records the stages it passed and the one it is in. It is not a gate: a gate is a mandatory approval; a stage measures progress.
+A step of a project's life that the organisation names in the settings, such as scoping, design, tests, with a weight each if it wishes; a project records the stages it passed and the one it is in. It is not a gate: a gate is a mandatory approval; a stage measures progress.
 _Avoid_: phase, milestone, gate
 
 **Word of the week**:
-The one word the register tool gives a subject in the weekly presentation for what happened to it in the period: new, stage passed, postponed, in progress, or no change, the first that applies.
+The one word the register tool gives a project in the weekly presentation for what happened to it in the period: new, stage passed, postponed, in progress, or no change, the first that applies.
 _Avoid_: status, trend, label
 
 **Steering pack**:
@@ -399,7 +399,7 @@ The view the register tool writes for a steering committee of the calendar snaps
 _Avoid_: board pack, slides, presentation (which is the weekly's)
 
 **Meeting brief**:
-For one occurrence of a meeting of the calendar snapshot: the subjects the PO confirmed it concerns, or every subject under Now and Next for the PO's weekly, their open commitments, the decisions awaited and what each still lacks. A meeting whose subjects are not confirmed lists the subjects whose watch lists its title and attendees match as candidates, and brings none of their work.
+For one occurrence of a meeting of the calendar snapshot: the projects the PO confirmed it concerns, or every project under Now and Next for the PO's weekly, their open commitments, the decisions awaited and what each still lacks. A meeting whose projects are not confirmed lists the projects whose watch lists its title and attendees match as candidates, and brings none of their work.
 _Avoid_: meeting prep, briefing (which the daily review replaced), agenda
 
 **Do first**:

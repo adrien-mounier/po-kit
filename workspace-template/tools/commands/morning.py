@@ -285,7 +285,7 @@ class Morning:
 
     def source_name(self, source):
         fr = self.language == 'fr'
-        return {'mail': 'Mail', 'chat': 'Chat', 'tracker': 'Tracker', 'documents': 'Documents', 'notes': 'Notes' if fr else 'Inbox notes',
+        return {'mail': 'Mail', 'chat': 'Chat', 'tracker': 'Tracker', 'documents': 'Documents', 'notes': 'Notes',
                 'calendar': 'Agenda' if fr else 'Calendar'}.get(source, source)
 
     def format_source_status(self, source, status):
@@ -318,10 +318,9 @@ class Morning:
 
     def format_last_collect(self, timestamp, sources):
         names = ', '.join(self.source_name(text_of(source)) for source in sources)
-        shown = display_timestamp(self.r.settings, timestamp)
-        if self.language == 'fr':
-            return f'Dernière collecte validée : {shown} ; sources couvertes : {names}.'
-        return f'Last settled collection: {shown}; covered sources: {names}.'
+        said = self.say('read').replace('{1}', self.format_moment(timestamp)).replace('{0}', names or '-')
+        today = workspace_moment(self.r.settings, read_timestamp(text_of(timestamp))).at.date().isoformat() == self.r.today
+        return said if today else f"{said} {self.say('read_again')}"
 
     def review_header(self):
         path = WORKSPACE / 'state' / 'daily-review.json'
@@ -495,7 +494,7 @@ class Morning:
         """What the brief of a meeting says when its subjects are not confirmed: the candidates."""
         if brief['scope_basis'] != 'unconfirmed':
             return None
-        label = 'Association au sujet a confirmer' if self.language == 'fr' else 'Subject association unconfirmed'
+        label = 'Association au projet a confirmer' if self.language == 'fr' else 'Project association unconfirmed'
         titles = ', '.join(text_of(title) for title in records.member(brief['candidate_subjects'], 'title'))
         return f'<dt>{html(label)}</dt><dd>{html(titles if titles else label)}</dd>'
 
@@ -1081,7 +1080,7 @@ def run(r):
             .replace('{{header}}', NEWLINE.join(morning.header())).replace('{{blocks}}', NEWLINE.join(blocks)))
     changes = morning.publish(page, blocks)
 
-    said = [f"Morning page written in '{language}': views\\morning.html"]
+    said = [f"Day page written in '{language}': views\\morning.html"]
     for heading in re.finditer('<h2 id="h-[a-z]+">(.*?)</h2>', NEWLINE.join(blocks)):
         said.append(views.html_decode(trim(re.sub(f'{SPACE}+', ' ', re.sub('<[^>]+>', '', heading[1])))))
     said += booked + changes

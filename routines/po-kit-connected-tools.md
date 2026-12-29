@@ -18,11 +18,11 @@ Show the PO every tool, under these three headings in their language, one line e
 
     Recommended
     - <tool>: your calendar (po@example.com)
-    - <tool>: your documents: I read those that change and hold a keyword of your subjects, no other
+    - <tool>: your documents: I read those that change and hold a keyword of your projects, no other
     Useful when you ask
     - <tool>: the organisation's designs
     Not recommended
-    - <tool>: server logs, of no use for your subjects
+    - <tool>: server logs, of no use for your projects
 
     I looked at names and descriptions only and opened nothing. Which of them may I read?
 

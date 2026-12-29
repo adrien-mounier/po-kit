@@ -1,6 +1,6 @@
 """The context of a meeting of the calendar snapshot: which one occurrence of the calendar it is, which
-note of the agent's goes with it, the subjects the PO confirmed it concerns, and its brief, as brief
-prints it. Occurrence evidence and subject scope are independent of invitation response and
+note of the agent's goes with it, the projects the PO confirmed it concerns, and its brief, as brief
+prints it. Occurrence evidence and project scope are independent of invitation response and
 fulfilment.
 
 meetings is always every meeting of the calendar snapshot the command read, its times in the PO's

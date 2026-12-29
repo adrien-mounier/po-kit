@@ -5,12 +5,12 @@
     readiness suggest <suggestions.json> keeps what the evidence reveals, as questions for the PO
     readiness reject <readiness_id>      a suggestion refused, never offered again
     readiness defer <readiness_id>       a question nobody can answer yet, asked again in seven days
-    readiness older                      the subject whose older documents come next, for the daily: one a day, when nothing else was offered that day
-    readiness older <subject>            how to find those of this subject, or the names that wait for the PO's answer
-    readiness older <subject> <matches.json>      the names to show the PO, ten at most
-    readiness older <subject> picked <id> <id>    their answer, or declined: what to read, and how
-    readiness older <subject> read <id>  this one is read: what is left
-    readiness older <subject> again      the PO said none before, and asks for them now
+    readiness older                      the project whose older documents come next, for the daily: one a day, when nothing else was offered that day
+    readiness older <project>            how to find those of this project, or the names that wait for the PO's answer
+    readiness older <project> <matches.json>      the names to show the PO, ten at most
+    readiness older <project> picked <id> <id>    their answer, or declined: what to read, and how
+    readiness older <project> read <id>  this one is read: what is left
+    readiness older <project> again      the PO said none before, and asks for them now
 
 It prints what source_readiness.py prints, and fails when it fails.
 """
