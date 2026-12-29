@@ -167,7 +167,7 @@ class GovernanceTests(unittest.TestCase):
         rules = (KIT / 'workspace-template' / 'AGENTS.md').read_text(encoding='utf-8')
         self.assertRegex(rules, r'(?i)`view governance` writes the governance checklist, `views/governance\.md`', 'the workspace rules name the governance checklist')
         self.assertRegex(rules, r'(?i)`view objectives` writes the objectives evidence, `views/objectives\.md`', 'the workspace rules name the objectives evidence')
-        routine = (KIT / 'routines' / 'subject' / 'SKILL.md').read_text(encoding='utf-8')
+        routine = (KIT / 'routines' / 'po-kit-subject' / 'SKILL.md').read_text(encoding='utf-8')
         for said in ('`view governance`', '`view objectives`'):
             self.assertIn(said, routine, f'the subject routine does not say {said}')
 

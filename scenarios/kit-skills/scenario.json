@@ -1,0 +1,53 @@
+{
+  "routine": "po-kit",
+  "prompt": "Which skills belong to this kit?",
+  "expect": [
+    {
+      "file": "../agent-output.txt",
+      "line": "po-kit-backlog"
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "po-kit-capture"
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "po-kit-collect"
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "po-kit-context"
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "po-kit-daily"
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "po-kit-morning"
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "po-kit-session"
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "po-kit-steering"
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "po-kit-subject"
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "po-kit-weekly"
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "po-kit-wiki"
+    },
+    {
+      "unchanged": true
+    }
+  ]
+}

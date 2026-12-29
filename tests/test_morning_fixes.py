@@ -38,10 +38,10 @@ class MorningFixesTests(unittest.TestCase):
 
     def test_morning_keeps_a_question_dated_today_on_a_subject_without_follow_up_and_a_later_date_needs_the_pos_agreement(self):
         """The daily review asks it today."""
-        routine = (KIT / 'routines' / 'morning' / 'SKILL.md').read_text(encoding='utf-8')
+        routine = (KIT / 'routines' / 'po-kit-morning' / 'SKILL.md').read_text(encoding='utf-8')
         self.assertRegex(routine, '(?i)retain a question dated today about what the PO wants to follow', 'same-day subject attention rule')
         self.assertRegex(routine, "(?i)a later date requires the PO's agreement to that date", 'human postponement authority')
-        daily = (KIT / 'routines' / 'daily' / 'SKILL.md').read_text(encoding='utf-8')
+        daily = (KIT / 'routines' / 'po-kit-daily' / 'SKILL.md').read_text(encoding='utf-8')
         self.assertRegex(daily, '(?i)ask today what, if anything, the PO wants to follow', 'the daily review asks it today')
         self.assertRegex(daily, '(?i)set a later date only after the PO agrees to that date', 'human postponement authority in the review')
 

@@ -1,0 +1,22 @@
+{
+  "routine": "po-kit",
+  "prompt": "(You have just shown me the help card.)\n\n6",
+  "expect": [
+    {
+      "file": "../agent-output.txt",
+      "line": "your boss wants an update"
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "po-kit-weekly"
+    },
+    {
+      "file": "../agent-output.txt",
+      "line": "steering committee",
+      "absent": true
+    },
+    {
+      "unchanged": true
+    }
+  ]
+}

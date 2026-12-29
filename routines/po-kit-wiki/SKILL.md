@@ -1,5 +1,5 @@
 ---
-name: wiki
+name: po-kit-wiki
 description: Look after the wiki when the PO asks for that by name - check it and repair it, take back something they said or handed over, once they said yes to exactly what goes, take in what they wrote before it, their older notes or an older wiki, a few at a time, or keep the remarks about people it leaves out by default. Use when the PO says "check the wiki", "forget that", "take in my older notes", "take in my older wiki" or "keep my remarks about people", or no longer wants these kept, or in French "vérifie le wiki", "oublie ça", "reprends mes anciennes notes", "reprends mon ancien wiki" or "garde mes remarques sur les personnes". A question the wiki answers needs no routine.
 ---
 
@@ -29,7 +29,7 @@ When the conversation shows that the PO already saw what goes and said yes, `sta
 3. **Run `wiki forget`**: it writes nothing. When it refuses, correct the request. Then give the PO, in plain words, each passage and each file that goes, what you will correct, which old notes of a project folder still say it and are theirs to change, and that the same thing told in other words may remain; then ask for their yes. **End your turn there**: "forget that", said before they saw it, is not that yes. On a no, delete `state/forget.json`.
 4. **On their yes, correct by hand each place the command listed.** A page loses the statement and its link, and "What changed" says nothing of it; a page left with nothing goes, with its line in the list and the links to it. An entry of the log keeps its date and loses the words. A question or a pending line that says it goes. When a pending line says it in other words, so that the command did not list it: take it out too, name in `left_out` of the proposal every pending line you took out, those the command listed as well, `[ { "line": "<its title>", "why": "the PO took it back" } ]`, run the register tool's `preview` once, without giving the PO the words it prints, then take these entries out, or the next collect asks for the lines again. Then run `wiki forget <fingerprint>`, and correct what it still names, until it says that all is removed. It writes the entry of the log itself.
 5. **Correct what `wiki check` names after it**, then `wiki save`.
-6. **Tell the PO** what the command says to tell: it is gone from the wiki and its sources; the history and the backups made before still hold it; which records of the register still say it, by their identifiers, with your offer to correct them. On a yes to that offer, follow [capture](../capture/SKILL.md).
+6. **Tell the PO** what the command says to tell: it is gone from the wiki and its sources; the history and the backups made before still hold it; which records of the register still say it, by their identifiers, with your offer to correct them. On a yes to that offer, follow [capture](../po-kit-capture/SKILL.md).
 
 From step 4 on, nothing you write repeats what was removed: neither the log, nor a page, nor a record's reason, nor your answer.
 

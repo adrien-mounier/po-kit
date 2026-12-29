@@ -144,7 +144,7 @@ class MakingTests(PracticeTestCase):
         self.made()
         self.assertNotIn('workspace', self.record)
         self.assertEqual(self.practice.as_posix(), self.record['practice_workspace'])
-        self.assertTrue((self.skills / 'daily' / 'SKILL.md').is_file(), 'the tour has its routines')
+        self.assertTrue((self.skills / 'po-kit-daily' / 'SKILL.md').is_file(), 'the tour has its routines')
 
         # Then their own.
         kept = everything(self.practice)

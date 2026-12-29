@@ -34,7 +34,7 @@ class PageTests(unittest.TestCase):
         self.assertRegex(run.stdout, r'0 error\(s\)')
         record = read_json(home / '.claude' / 'skills' / 'po-kit-installation.json')
         self.assertEqual([home / 'PO workspace', home / 'PO Kit'], [Path(record[place]).resolve() for place in ('workspace', 'kit')])
-        self.assertTrue((home / '.claude' / 'skills' / 'daily' / 'SKILL.md').is_file(), 'the routines are not where Claude Code looks')
+        self.assertTrue((home / '.claude' / 'skills' / 'po-kit-daily' / 'SKILL.md').is_file(), 'the routines are not where Claude Code looks')
         self.assertEqual(install_page.ADDRESS, git(home / 'PO Kit', 'config', 'remote.origin.url').strip(), "the clone looks for its updates elsewhere than at the kit's page")
 
     def test_uv_is_never_installed_on_a_machine_that_is_not_the_clouds(self):
@@ -67,9 +67,9 @@ class PageTests(unittest.TestCase):
 
     def test_every_program_of_the_kit_and_every_reference_that_the_page_names_is_there(self):
         page = text_of('INSTALL.md')
-        named = set(re.findall(r'<kit>/([\w./-]+\.\w+)', page)) | {f'routines/{path}' for path in re.findall(r'<skills>/((?:daily|po-kit)/SKILL\.md)', page)}
+        named = set(re.findall(r'<kit>/([\w./-]+\.\w+)', page)) | {f'routines/{path}' for path in re.findall(r'<skills>/((?:po-kit-daily|po-kit)/SKILL\.md)', page)}
         self.assertLessEqual({'workspace-template/tools/install.py', 'workspace-template/tools/restore.py', 'workspace-template/tools/problem_report.py',
-                              'INSTALL.md', 'routines/daily/SKILL.md', 'routines/po-kit/SKILL.md'}, named)
+                              'INSTALL.md', 'routines/po-kit-daily/SKILL.md', 'routines/po-kit/SKILL.md'}, named)
         self.assertEqual([], [path for path in sorted(named) if not (KIT / path).is_file()])
         for heading, file in (('## The questions of the installation', 'workspace-template/AGENTS.md'), ('## The settings', 'workspace-template/AGENTS.md'),
                               ('## "show me on an example"', 'routines/po-kit/SKILL.md')):
@@ -139,7 +139,7 @@ class PageTests(unittest.TestCase):
 
     def test_a_po_who_only_took_the_example_is_led_by_daily_alone_to_the_questions_of_the_page_with_nothing_more_to_say(self):
         said = 'Set up my own PO workspace'
-        self.assertIn('(../po-kit-workspace-resolution.md)', text_of('routines/daily/SKILL.md'))
+        self.assertIn('(../po-kit-workspace-resolution.md)', text_of('routines/po-kit-daily/SKILL.md'))
         self.assertIn(f'On "daily", do not stop: go straight on to "{said}" in [the routine that looks after the kit](po-kit/SKILL.md)',
                       text_of('routines/po-kit-workspace-resolution.md'))
         for name in ('routines/po-kit-tour.md', 'routines/po-kit/SKILL.md'):

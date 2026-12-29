@@ -200,7 +200,7 @@ class RankingTests(unittest.TestCase):
         self.assertIn('- Paper statements [paper-statements] | subject | fact | horizon: now | clearance: none | clients: all', lines, 'the subject without scores')
 
     def test_the_collect_and_subject_routines_propose_scores_on_a_line_of_their_own_interpreted_each_with_its_reason_and_the_mark_only_when_the_settings_name_one_with_no_ai_act_guidance(self):
-        for routine in ('collect', 'subject'):
+        for routine in ('po-kit-collect', 'po-kit-subject'):
             text = (KIT / 'routines' / routine / 'SKILL.md').read_text(encoding='utf-8')
             for said in ('`"interpreted": true`', '`value_reason`', '`feasibility_reason`', '`risk_reason`', '`mark_reason`', 'only when `settings.json` names one under `mark`',
                          'never legal advice', 'drop them', '`view ranking`'):

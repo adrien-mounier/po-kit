@@ -1,5 +1,5 @@
 ---
-name: session
+name: po-kit-session
 description: Open a work session of the day plan - ask the PO which one, name the one planned for this hour, then once they said yes sum up its subject and begin the work, and note at its end what was done. Use when the PO says "let's start", "start my 10 o'clock" or "let's work on what I planned", or in French "on commence", "on y va" or "je commence ma session de 10 h", and when such a session ends. The day itself, its review or its page, opens with daily or morning.
 ---
 
@@ -11,7 +11,7 @@ A **session** is one work block of the day plan the PO agreed. It needs the plan
 
 ## 1. Ask which one
 
-When the entry of `calendar` in `connections.json` has `"writes": true`, the plan is booked in the PO's calendar, where they may have moved a session: first read it again into the calendar snapshot, as step 2 of [morning](../morning/SKILL.md) says. Otherwise read no calendar.
+When the entry of `calendar` in `connections.json` has `"writes": true`, the plan is booked in the PO's calendar, where they may have moved a session: first read it again into the calendar snapshot, as step 2 of [morning](../po-kit-morning/SKILL.md) says. Otherwise read no calendar.
 
 Run `dayplan session` through the workspace's launcher, with the hour when the PO named one: `dayplan session 11:00`. It says which session fits that hour, or the nearest one with the meeting that stands there, then the others of the day; take its word for it, never count the hours yourself. Then ask, in the PO's language:
 
@@ -27,17 +27,17 @@ Done when the PO said yes, or named another one: that is their yes to it.
 
 All of this in one message, the one that follows their yes:
 
-1. **The subject in a few lines**, from its records, those `dayplan session` names first, and from the pages of the wiki that bear on it, cited as [context](../context/SKILL.md) says. For a session that prepares a meeting, add what `brief` gives on it, as [meeting occurrence and subject evidence](../po-kit-meeting-context.md) says.
+1. **The subject in a few lines**, from its records, those `dayplan session` names first, and from the pages of the wiki that bear on it, cited as [context](../po-kit-context/SKILL.md) says. For a session that prepares a meeting, add what `brief` gives on it, as [meeting occurrence and subject evidence](../po-kit-meeting-context.md) says.
 2. **What the session must produce**: the block's own words. Without a block, propose it in one sentence.
 3. **The work itself**: a first draft, or the one question it cannot start without. Where a routine does that work, as the steering pack, the weekly or a ticket, follow it.
 
-As the work goes, [capture](../capture/SKILL.md) keeps what the PO decides, promises or explains.
+As the work goes, [capture](../po-kit-capture/SKILL.md) keeps what the PO decides, promises or explains.
 
 ## 3. Close it
 
 The session ends when what it must produce is there and the PO agrees, or when they stop. Before your last message:
 
-1. **In the register**, by [capture](../capture/SKILL.md): each thing decided, promised or done.
+1. **In the register**, by [capture](../po-kit-capture/SKILL.md): each thing decided, promised or done.
 2. **On the plan**, as "Capture during the day" of [the day plan](../po-kit-day-plan.md) says: one `dayplan progress` event on the block, `done` when what it must produce is there, otherwise `in_progress` with what is left. A block whose completion is `records` takes no event: it is done once its commitments are. A session without a block has nothing to note here.
 
 Then tell the PO what was done, where it is noted and what is left.

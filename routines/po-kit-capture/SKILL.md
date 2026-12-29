@@ -1,5 +1,5 @@
 ---
-name: capture
+name: po-kit-capture
 description: Automatically capture new PO meeting notes and corrections, including alongside context, what the PO explains in passing of how things work, and meaningful work outcomes into evidence-backed records and the wiki's pages, preserving pending work and exploratory options.
 ---
 
@@ -23,7 +23,7 @@ Completion: give the wiki's one line, then the register's exact applied IDs, pro
 
 As meaningful conversation/source evidence arrives, use [automatic source setup](../po-kit-source-readiness.md) to retain newly identified people, keywords, tickets/queues and named conversations as suggestions. Mentions alone do not confirm a watch-list expansion; present the exact addition and access effect in the next daily review.
 
-Retrieve the affected subject/records with [context](../context/SKILL.md), then follow [shared workflow](../po-kit-workflow.md). Keep the original wording, provenance and actual authority available in the raw source.
+Retrieve the affected subject/records with [context](../po-kit-context/SKILL.md), then follow [shared workflow](../po-kit-workflow.md). Keep the original wording, provenance and actual authority available in the raw source.
 
 Classify internally against existing subjects, commitments, decisions, risks and benefits. Deduplicate by actual event/action and native/version provenance. Create independent atomic records when status, owner, decision or completion can evolve separately; otherwise update the relevant record with concise notes. Preserve previous conflicting evidence. Update subject next steps when an adopted change makes them obsolete; use supersession for a replaced decision/action. A decision several people discussed names in `page` the wiki page that tells its story, as `wiki/guest-checkout-dropped.md`; one already recorded gets it by an update. Brainstorming, a possible rebuild, provisional role or unexplained presentation request establishes no commitment or formal approval by itself.
 
@@ -37,9 +37,9 @@ An objective link establishes contribution, not completion, skill mastery or pro
 
 Append an operations-only conversation draft with the helper's optimistic proposal hash, inspect its preview and apply explicitly authorised lines through `apply preserve`. For external collection, retain the complete kit collection envelope and actual selected coverage; settlement is separate from a conversation save. Existing pending work on another subject retains its own authority. If a new change overlaps held work, reconcile that precise conflict without soliciting a second approval for already established facts.
 
-Report applied IDs and exact remaining status. During an active daily review, end register/day-plan saves with `-DeferMorning`: capture immediately, retain note corrections for the next coherent checkpoint and state **saved; page refresh pending**. Invoke [morning](../morning/SKILL.md) at that checkpoint, an explicit page request, completion or interruption, reusing eligible preparation. Outside a review, correct notes and refresh immediately after capture. Avoid restarting dialogue or repeating eligible collection. Completion means each meaningful outcome is applied, explicitly proposed, linked as exploratory context or retained as an unknown, with unrelated work preserved.
+Report applied IDs and exact remaining status. During an active daily review, end register/day-plan saves with `-DeferMorning`: capture immediately, retain note corrections for the next coherent checkpoint and state **saved; page refresh pending**. Invoke [morning](../po-kit-morning/SKILL.md) at that checkpoint, an explicit page request, completion or interruption, reusing eligible preparation. Outside a review, correct notes and refresh immediately after capture. Avoid restarting dialogue or repeating eligible collection. Completion means each meaningful outcome is applied, explicitly proposed, linked as exploratory context or retained as an unknown, with unrelated work preserved.
 
-During an active daily review, capture completion returns to [meeting continuity](../daily/SKILL.md#keep-the-meeting-open). Report the saved result in commentary and resume the pending discussion; any page refreshed here remains an intermediate draft.
+During an active daily review, capture completion returns to [meeting continuity](../po-kit-daily/SKILL.md#keep-the-meeting-open). Report the saved result in commentary and resume the pending discussion; any page refreshed here remains an intermediate draft.
 
 ## Agreed day-plan progress
 

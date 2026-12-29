@@ -1,5 +1,5 @@
 ---
-name: steering
+name: po-kit-steering
 description: Draft the steering pack for a steering committee of the PO's calendar - one self-contained HTML deck of six slides, views/steering/<date>.html, that the register tool writes from the register and from your commentary, verified like the weekly synthesis, for the PO to present and print to PDF. Use when the PO says "steering pack" or "dossier du comité", asks for the pack of a steering committee, or pastes the request the morning page's button copies ("Draft the steering pack for ... of 2026-03-09").
 ---
 

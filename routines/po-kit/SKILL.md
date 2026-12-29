@@ -1,6 +1,6 @@
 ---
 name: po-kit
-description: Look after the PO Kit itself - show the help card of what the PO can ask, say which folder to open, connect a tool, make a backup, go back to an earlier one, update the kit, report a problem with it, show the kit on a fictional example and delete that example, make the workspace of a PO who only took the example. Use when the PO says "help", "which folder do I open", "connect my calendar", "backup", "restore", "update", "report a problem", "show me on an example", "delete the example" or "Set up my own PO workspace", asks what you can do for them or which tools you can read, or says it in French, as "aide", "quel dossier ouvrir", "connecte mon agenda", "sauvegarde", "restaurer", "mise à jour", "signaler un problème", "montre-moi sur un exemple", "supprime l'exemple" or "crée mon propre espace de travail".
+description: Look after the PO Kit itself - show the help card of what the PO can ask, say which folder to open, connect a tool, make a backup, go back to an earlier one, update the kit, report a problem with it, show the kit on a fictional example and delete that example, make the workspace of a PO who only took the example. Use when the PO says "help", "skills", a number right after the help card, "which folder do I open", "connect my calendar", "backup", "restore", "update", "report a problem", "show me on an example", "delete the example" or "Set up my own PO workspace", asks what you can do for them or which tools you can read, or says it in French, as "aide", "quel dossier ouvrir", "connecte mon agenda", "sauvegarde", "restaurer", "mise à jour", "signaler un problème", "montre-moi sur un exemple", "supprime l'exemple" or "crée mon propre espace de travail".
 ---
 
 # Look after the kit
@@ -12,6 +12,10 @@ Unless a line below says otherwise, give the PO all that a command prints, line 
 ## "help"
 
 Your answer is the help card, and nothing else: the whole of [the English one](../po-kit-help-card-en.md) or [the French one](../po-kit-help-card-fr.md), as `languages.default` in `settings.json` says, copied line by line with its numbers, in its code block. Without a workspace, take the language the PO writes in.
+
+## A number, or "skills"
+
+A number the PO gives right after the help card is one of its lines, unless a question of yours waits for a number. Your answer is the section of that number in [the English guide](../po-kit-guide-en.md) or [the French one](../po-kit-guide-fr.md), in the card's language, as it is, and nothing else: they start it with its words. On "skills", or when they ask which skills are the kit's, it is the last section, with all the names. When they ask in their own words when to use something, or what to use for something, answer from the guide in two or three lines.
 
 ## "which folder do I open"
 
@@ -59,7 +63,7 @@ The example is a practice workspace, apart from the PO's own. The places in thes
 
        uv run --no-project --python 3.12 python "<kit>/workspace-template/tools/install.py" -Practice "<folder>/PO Kit example" -SkillsFolder "<skills_folder>" -Language <language>
 
-2. Hold the [daily](../daily/SKILL.md) in it now, its `prepare` run with `--example`. When the PO wants it later, tell them to say "show me on an example" again: their "daily" is for their own work. When `prepare` says that its tour is over, offer to delete it and make a new one.
+2. Hold the [daily](../po-kit-daily/SKILL.md) in it now, its `prepare` run with `--example`. When the PO wants it later, tell them to say "show me on an example" again: their "daily" is for their own work. When `prepare` says that its tour is over, offer to delete it and make a new one.
 
 ## "delete the example"
 

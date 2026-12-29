@@ -174,7 +174,7 @@ Not for the example. Read "The questions of the installation" and "The settings"
 1. You have just made or brought back a workspace of the PO's own: delete the folder `<skills>/po-kit-install`, always, even when they have the example too. You have just made the example alone: delete it as well, unless they also answered question 2, 5, 6 or 7, which "Set up my own PO workspace" will use.
 2. Tell the PO in two or three lines that the kit is installed, where their workspace is, and what to do from tomorrow: open a new conversation in that folder and say "daily". There is nothing else to link or to choose. With the example alone, they have no workspace yet: say only that the example is ready. When you used the line of "A program your session does not find", add that they close and open you again once this conversation is over.
 3. Go on at once, in this same turn, reading the file by its path. The install ends with the first question of what follows, not with a report:
-   - **notes, or none**: asking for the install was asking for the first daily, so start it without waiting for the word. Hold it as `<skills>/daily/SKILL.md` says, for about 15 minutes; the notes they gave are its notes;
+   - **notes, or none**: asking for the install was asking for the first daily, so start it without waiting for the word. Hold it as `<skills>/po-kit-daily/SKILL.md` says, for about 15 minutes; the notes they gave are its notes;
    - **the example**: do step 2 of "show me on an example" in `<skills>/po-kit/SKILL.md`;
    - **a backup**: give them what the restore printed, say in a line which of their answers now stand in place of the backup's, and offer a "daily".
 

@@ -377,7 +377,7 @@ class RestoreTests(RestoreCase):
         skills = self.workspace / '.agents' / 'skills'
         run = install(KIT, '-Workspace', self.workspace, '-SkillsFolder', skills, env=dict(os.environ, **IDENTITY))
         self.assertEqual(0, run.returncode, run.stdout)
-        mine, routine, record = skills / 'mine' / 'SKILL.md', skills / 'daily' / 'SKILL.md', skills / 'po-kit-installation.json'
+        mine, routine, record = skills / 'mine' / 'SKILL.md', skills / 'po-kit-daily' / 'SKILL.md', skills / 'po-kit-installation.json'
         write_file(mine, 'Of Wednesday.')
         # Saved by hand, all of it, one of the kit's own files forced in.
         git(self.workspace, 'add', '-A')
@@ -797,7 +797,7 @@ class NewComputerTests(RestoreCase):
         self.assertIn('The folder mail is read from is not there: exports/mail', run.stdout)
         self.assertEqual(target.as_posix(), read_json(skills / 'po-kit-installation.json')['workspace'])
         self.assertEqual(skills.as_posix(), git(target, 'config', 'po-kit.skills-folder').strip())
-        self.assertTrue((skills / 'daily' / 'SKILL.md').exists())
+        self.assertTrue((skills / 'po-kit-daily' / 'SKILL.md').exists())
         set_proposal(target, {'operations': [record_operation('decision')]})
         succeeded(self, target, 'apply', '-Now', FRIDAY, env=env)
 

@@ -96,8 +96,8 @@ def updated_workspace(test):
     kit = new_kit(test)
     template = kit / 'workspace-template'
     write_file(template / 'tools' / 'commands' / 'retired.py', '# retired: a command that version 2 drops.\n')
-    write_file(kit / 'routines' / 'collect' / 'SKILL.md', '# Collect, version 1\n')
-    write_file(kit / 'routines' / 'collect' / 'reference' / 'retired.md', 'A reference that version 2 drops.\n')
+    write_file(kit / 'routines' / 'po-kit-collect' / 'SKILL.md', '# Collect, version 1\n')
+    write_file(kit / 'routines' / 'po-kit-collect' / 'reference' / 'retired.md', 'A reference that version 2 drops.\n')
     write_file(template / 'tools' / 'weekly' / 'retired.js', '// retired: a file of the weekly layer that version 2 drops.\n')
     save_kit(kit, 'v1')
     workspace, skills = install_target(test)
@@ -146,8 +146,8 @@ def updated_workspace(test):
     defaults = read_json(template / 'settings.json')
     defaults['per_source_cap'] = 80
     write_json(template / 'settings.json', defaults)
-    write_file(kit / 'routines' / 'collect' / 'SKILL.md', '# Collect, version 2\n')
-    shutil.rmtree(kit / 'routines' / 'collect' / 'reference')
+    write_file(kit / 'routines' / 'po-kit-collect' / 'SKILL.md', '# Collect, version 2\n')
+    shutil.rmtree(kit / 'routines' / 'po-kit-collect' / 'reference')
     write_file(kit / 'routines' / 'weekly-synthesis' / 'SKILL.md', '# Weekly synthesis\n')
     # And the layers of the work machine: their tools, routines and references.
     for file in LAYERS_TOOLS:
@@ -235,7 +235,7 @@ class InstallerTests(unittest.TestCase):
 
     def test_every_routine_of_the_kit_is_copied_into_the_skills_folder_given_beside_the_skills_already_there(self):
         kit = new_kit(self)
-        for routine in ('collect', 'weekly-synthesis'):
+        for routine in ('po-kit-collect', 'weekly-synthesis'):
             write_file(kit / 'routines' / routine / 'SKILL.md', f'# {routine}\n')
             write_file(kit / 'routines' / routine / 'reference' / 'blocks.md', f'Reference of {routine}.\n')
         save_kit(kit, 'v1')
@@ -249,7 +249,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(0, run.returncode, f'exit code, with output: {run.stdout}')
         # The two routines of this test, and those the kit already ships.
         routines = [folder.name for folder in (kit / 'routines').iterdir() if folder.is_dir()]
-        self.assertTrue({'collect', 'weekly-synthesis'} <= set(routines), f'the kit of this test lacks its routines: {routines}')
+        self.assertTrue({'po-kit-collect', 'weekly-synthesis'} <= set(routines), f'the kit of this test lacks its routines: {routines}')
         for routine in routines:
             with self.subTest(routine=routine):
                 self.assertTrue((skills / routine).exists(), 'the routine was not copied')
@@ -274,7 +274,7 @@ class InstallerTests(unittest.TestCase):
 
     def test_a_folder_of_the_skills_folder_that_carries_the_name_of_a_routine_and_was_not_installed_by_the_kit_is_left_as_it_is_the_installer_names_it_and_changes_nothing(self):
         workspace, skills = install_target(self)
-        own = skills / 'weekly'
+        own = skills / 'po-kit-weekly'
         write_file(own / 'SKILL.md', '# The weekly routine the PO wrote\n')
         write_file(own / 'notes' / 'my template.md', 'Mine.\n')
         before = snapshot(skills, leave_out=())
@@ -292,7 +292,7 @@ class InstallerTests(unittest.TestCase):
         for time in ('first', 'second'):
             run = installed(KIT, workspace, skills)
             self.assertEqual(0, run.returncode, f'exit code of the {time} run once the folder is moved away, with output: {run.stdout}')
-        self.assertEqual((KIT / 'routines' / 'weekly' / 'SKILL.md').read_bytes(), (skills / 'weekly' / 'SKILL.md').read_bytes(), "the routine installed against the kit's")
+        self.assertEqual((KIT / 'routines' / 'po-kit-weekly' / 'SKILL.md').read_bytes(), (skills / 'po-kit-weekly' / 'SKILL.md').read_bytes(), "the routine installed against the kit's")
         self.assertTrue((skills / 'my-weekly' / 'notes' / 'my template.md').is_file(), "the PO's own folder was touched")
 
     def test_a_clone_of_the_workspace_keeps_every_file_as_it_was_written_whatever_the_line_ending_setting_of_the_machine_that_clones_it(self):
@@ -324,7 +324,7 @@ class InstallerTests(unittest.TestCase):
         for file in ('AGENTS.md', 'CLAUDE.md'):
             self.assertEqual((template / file).read_bytes(), (story.workspace / file).read_bytes(), f"{file} against the kit's")
         self.assertEqual('v2', (story.workspace / 'tools' / 'kit-version.txt').read_text(encoding='utf-8').strip(), 'kit version recorded')
-        self.assertEqual(snapshot(story.kit / 'routines' / 'collect', leave_out=()), routine_snapshot(story.skills / 'collect'), 'files of the routine collect')
+        self.assertEqual(snapshot(story.kit / 'routines' / 'po-kit-collect', leave_out=()), routine_snapshot(story.skills / 'po-kit-collect'), 'files of the routine collect')
         self.assertTrue((story.skills / 'weekly-synthesis' / 'SKILL.md').is_file(), 'the routine that version 2 brings was not copied')
 
     def test_an_update_keeps_every_line_the_po_added_to_the_workspaces_gitignore_and_adds_once_each_line_of_the_kits_it_lacks_an_update_that_brings_nothing_new_changes_nothing(self):
@@ -383,7 +383,7 @@ class InstallerTests(unittest.TestCase):
         for file in LAYERS_TOOLS:
             self.assertIn('Changed by version 2', (tools / file).read_text(encoding='utf-8'), f'tools/{file} of version 2')
         self.assertFalse((tools / 'weekly' / 'retired.js').exists(), 'a file of the weekly layer that version 2 drops is still there')
-        for routine in ('daily', 'capture', 'context'):
+        for routine in ('po-kit-daily', 'po-kit-capture', 'po-kit-context'):
             self.assertEqual(snapshot(story.kit / 'routines' / routine, leave_out=()), routine_snapshot(story.skills / routine), f'files of the routine {routine}')
         self.assertEqual((story.kit / 'routines' / 'po-kit-day-preparation.md').read_bytes(), (story.skills / 'po-kit-day-preparation.md').read_bytes(),
                          "the day preparation reference against the kit's")
@@ -455,7 +455,7 @@ class InstallerTests(unittest.TestCase):
 
     def test_run_twice_in_a_row_the_second_run_changes_nothing(self):
         kit = new_kit(self)
-        write_file(kit / 'routines' / 'collect' / 'SKILL.md', '# Collect\n')
+        write_file(kit / 'routines' / 'po-kit-collect' / 'SKILL.md', '# Collect\n')
         save_kit(kit, 'v1')
         workspace, skills = install_target(self)
         installed(kit, workspace, skills)
@@ -803,7 +803,7 @@ sys.exit(install.main())
         write_file(skills / 'my-routine' / 'notes' / 'template.md', 'Mine.\r\n')
         write_file(skills / 'my notes.md', 'Mine too.\n')
         # A routine the PO copied to change it carries the installer's mark, and a note may be named as a reference is.
-        shutil.copytree(skills / 'context', skills / 'my-context')
+        shutil.copytree(skills / 'po-kit-context', skills / 'my-context')
         write_file(skills / 'po-kit-my-notes.md', 'Mine as well.\n')
         of_the_po = ('my', 'po-kit-my-')
         own = {name: data for name, data in snapshot(skills, leave_out=()).items() if name.startswith(of_the_po)}
@@ -818,10 +818,11 @@ sys.exit(install.main())
         self.assertFalse((skills / 'retired').exists(), 'the retired routine is still there')
         self.assertFalse((skills / 'po-kit-retired.md').exists(), 'the retired reference is still there')
         self.assertIn('  Removed, no longer in the kit: po-kit-retired.md, retired\n', run.stdout)
+        self.assertIn('tell the PO to end this conversation once what is under way is done, and to open a new one', run.stdout)
         self.assertEqual(own, {name: data for name, data in snapshot(skills, leave_out=()).items() if name.startswith(of_the_po)}, "the PO's own files")
-        self.assertTrue((skills / 'daily' / 'SKILL.md').is_file(), 'a routine the kit still ships')
+        self.assertTrue((skills / 'po-kit-daily' / 'SKILL.md').is_file(), 'a routine the kit still ships')
         self.assertTrue((skills / 'po-kit-workflow.md').is_file(), 'a reference the kit still ships')
-        self.assertNotIn('Removed', installed(kit, workspace, skills).stdout, 'an update that retires nothing')
+        self.assertNotRegex(installed(kit, workspace, skills).stdout, 'Removed|a new one', 'an update that retires nothing')
 
 
 if __name__ == '__main__':

@@ -1,5 +1,5 @@
 ---
-name: daily
+name: po-kit-daily
 description: Hold the PO's daily review, on the whole portfolio or one subject, when the PO says "daily", asks for a daily review, a point or an interactive briefing. Prepare inside a time budget, read the approved scopes, pick what deserves attention and say why, ask one question that matters at a time and keep the exact question that waits, capture what is established as the review goes, present and agree the day plan as a table of times and activities, raise the weekly's preparation ahead of time, and end, complete or partial, by writing the day page. Report-only requests use morning.
 ---
 
@@ -15,9 +15,9 @@ Run the maintained `prepare` command on invocation. It reads no source itself: t
 
 ## Collect and read the calendar first
 
-Before the first brief, do steps 1 and 2 of the morning routine, `SKILL.md` in the folder `morning`, beside the folder of this routine, without asking. A morning or review earlier in this conversation that did them stands instead, with its actual cutoffs and coverage.
+Before the first brief, do steps 1 and 2 of the morning routine, `SKILL.md` in the folder `po-kit-morning`, beside the folder of this routine, without asking. A morning or review earlier in this conversation that did them stands instead, with its actual cutoffs and coverage.
 
-1. Collect what arrived since the last collect: follow the collect routine, `SKILL.md` in the folder `collect`, from its step 2 to point 2 of its step 6, with the morning's differences. Its proposal, `state/proposal.json`, holds `collected_at`, the notes' entry in `sources_read`, the unchanged `scope_read` receipt of each `select` in `scope_reads`, but that of items you could not open, one operation for each fact the messages establish, and `messages`, those to keep whole. Under `Validation mode: interpreted.` run `apply plain` on it: it records the plain facts, settles the collect and leaves the other lines waiting for this review. Under `Validation mode: all.` every line waits.
+1. Collect what arrived since the last collect: follow the collect routine, `SKILL.md` in the folder `po-kit-collect`, from its step 2 to point 2 of its step 6, with the morning's differences. Its proposal, `state/proposal.json`, holds `collected_at`, the notes' entry in `sources_read`, the unchanged `scope_read` receipt of each `select` in `scope_reads`, but that of items you could not open, one operation for each fact the messages establish, and `messages`, those to keep whole. Under `Validation mode: interpreted.` run `apply plain` on it: it records the plain facts, settles the collect and leaves the other lines waiting for this review. Under `Validation mode: all.` every line waits.
 2. Read the calendar into the calendar snapshot `state/calendar.json`, as the morning's step 2 says.
 
 A message you found and read is in neither the register nor the review until the collect's proposal holds it. Done when `state/proposal.json` holds every line of the collect, or `apply plain` settled it and `state/last-collect.json` carries its time, and the snapshot is written.
@@ -34,7 +34,7 @@ Use [automatic source setup](../po-kit-source-readiness.md) in this conversation
 
 Once the review is prepared, run `installquestions` through the workspace's launcher: it says which questions of the installation (working hours, backup, connected tools) are due. Ask each one it gives in this review, one at a time among your other questions, after what matters most today, in the PO's language. Record the PO's word at once: `installquestions answered <question>`, once the answer is where the command says; `declined` when the PO wants none; `skipped` when the PO passes or leaves it for later. Until the PO replies, record nothing: the question waits, as any other. Never ask one the command does not give, nor mention that it was skipped. When it gives words to tell the PO about their backups, they open your next message, before its question. For the connected tools, follow the [reference on connected tools](../po-kit-connected-tools.md): the PO chooses from a sorted list, and you open nothing in a tool before their yes. When the command has you look for a tool connected since, do it near the end of the review, as that reference says. When it sends you to `readiness older`, run it after that: it has you find the older documents of one subject by their names, and gives the question to ask the PO. **An on-request tool is not read by the review**, only when the PO asks for something it holds.
 
-Begin with [context](../context/SKILL.md), then [shared day preparation](../po-kit-day-preparation.md). Portfolio is the default when the PO asks for an overall review; a focused discussion may start with one subject. Reuse eligible report preparation and include updates already captured between reviews.
+Begin with [context](../po-kit-context/SKILL.md), then [shared day preparation](../po-kit-day-preparation.md). Portfolio is the default when the PO asks for an overall review; a focused discussion may start with one subject. Reuse eligible report preparation and include updates already captured between reviews.
 
 Before asking for a meeting outcome or presenting its brief, perform the applicable bounded source checks through [bounded mail retrieval](../po-kit-mail-retrieval.md), reusing eligible evidence. State failed, capped or skipped checks and their continuation; unrelated discovery/setup is not a prerequisite for discussing a sufficiently evidenced point. If watches are absent, propose concrete people and product keywords from permitted evidence; keep broader access awaiting confirmation.
 
@@ -52,13 +52,13 @@ Challenge planned work proportionately: expected value versus effort, actual use
 
 For justified follow-through, state the expected result, sufficient completion criterion and owner: agent preparation within scope, PO decision/preparation, or work awaited from another owner. Complete authorised preparation when possible. Technical execution and third-party commitments retain their actual authority.
 
-Use [capture](../capture/SKILL.md) as outcomes become established and as the PO explains something that lasts: the register and the wiki both hold it before your next question. Preserve useful working context, pending operations and deferred questions through interruptions. Apply explicit PO facts/decisions with preview validation and no redundant final administrative yes; confirm only consequential ambiguity or an unadopted proposal.
+Use [capture](../po-kit-capture/SKILL.md) as outcomes become established and as the PO explains something that lasts: the register and the wiki both hold it before your next question. Preserve useful working context, pending operations and deferred questions through interruptions. Apply explicit PO facts/decisions with preview validation and no redundant final administrative yes; confirm only consequential ambiguity or an unadopted proposal.
 
 During this review use `-DeferMorning` for register/day-plan saves and for `wiki save`, then refresh the morning notes/page at a coherent checkpoint, explicit page request, completion or interruption. Report **saved; page refresh pending** between checkpoints. Keep validated capture immediate; avoid one renderer invocation per small update. A framework change may continue independently while useful review points are discussed. Preserve the PO's unresolved timing/attendance decisions.
 
 Capture checks objective contribution for each affected record. Discuss proposed links only when confirming them changes an important interpretation of the work, its priorities or the objective evidence. Explain the proposed contribution and why confirmation matters; retain other inferred links as pending proposals without running a daily objective-by-objective questionnaire. Reuse approved and inherited links. A focused review need not inspect untouched records, and a contribution link is not evidence that an objective is achieved or a career assessment.
 
-Record complete or partial metadata through day preparation and automatically invoke [morning](../morning/SKILL.md) after a completed review, reusing preparation. On interruption, retain results/questions; any generated report labels it partial. That last `morning`, run once the review is recorded, also makes the backup of the day, which holds what the `-DeferMorning` saves recorded. When it says that only the backup is missing, as when its place cannot be reached, tell the PO so with the date of the last good one, and carry on. Finish with what needs attention and why, justified follow-through, exact saved/proposed status and material unknowns. Success includes no new action/decision. The ten-minute administrative target excludes substantive product discussion.
+Record complete or partial metadata through day preparation and automatically invoke [morning](../po-kit-morning/SKILL.md) after a completed review, reusing preparation. On interruption, retain results/questions; any generated report labels it partial. That last `morning`, run once the review is recorded, also makes the backup of the day, which holds what the `-DeferMorning` saves recorded. When it says that only the backup is missing, as when its place cannot be reached, tell the PO so with the date of the last good one, and carry on. Finish with what needs attention and why, justified follow-through, exact saved/proposed status and material unknowns. Success includes no new action/decision. The ten-minute administrative target excludes substantive product discussion.
 
 ## Present and agree the day plan
 
@@ -76,7 +76,7 @@ Once the plan is saved, do what `bookings` prints, as [book the agreed day](../p
 
 ## At the end, the offer of the weekly check of the wiki
 
-Only when the receipt of `prepare` gives `wiki_check_due_since`: end your final summary with one line, `The wiki's weekly check is due: say "check the wiki".` Leave the check itself to that request, which the routine `wiki` follows once the review is closed.
+Only when the receipt of `prepare` gives `wiki_check_due_since`: end your final summary with one line, `The wiki's weekly check is due: say "check the wiki".` Leave the check itself to that request, which the routine `po-kit-wiki` follows once the review is closed.
 
 ## Last, a new version of the kit
 

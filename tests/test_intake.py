@@ -178,7 +178,7 @@ class IntakeTests(unittest.TestCase):
         self.assertRegex(rules, '(?i)For every new subject, a request or not, ask whether the way people work changes', 'the work changes question')
 
     def test_the_workspace_rules_and_the_routines_take_in_any_request_ask_the_organisations_own_intake_questions_and_never_the_data_needed(self):
-        for name in ('workspace-template/AGENTS.md', 'routines/collect/SKILL.md', 'routines/subject/SKILL.md'):
+        for name in ('workspace-template/AGENTS.md', 'routines/po-kit-collect/SKILL.md', 'routines/po-kit-subject/SKILL.md'):
             text = (KIT / name).read_text(encoding='utf-8')
             self.assertRegex(text, "(?i)the organisation's own intake questions", f'{name}: the questions of the organisation')
             self.assertNotRegex(text, '(?i)data[ _]needed|AI use case', f'{name}: the intake of an AI use case')

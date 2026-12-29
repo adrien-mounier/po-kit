@@ -14,12 +14,16 @@
 # the kit by one sentence and it looks after itself. A file has its latest reason; the text gives
 # the earlier ones. Each ticket that brings a file in adds its reason here, beside its path.
 
-rename	skills/example-bank-capture-updates/	skills/capture/
-rename	skills/example-bank-daily-review/	skills/daily/
+rename	skills/backlog/	skills/po-kit-backlog/
+rename	skills/collect/	skills/po-kit-collect/
+rename	skills/steering/	skills/po-kit-steering/
+rename	skills/weekly/	skills/po-kit-weekly/
+rename	skills/example-bank-capture-updates/	skills/po-kit-capture/
+rename	skills/example-bank-daily-review/	skills/po-kit-daily/
 rename	skills/example-bank-day-preparation.md	skills/po-kit-day-preparation.md
-rename	skills/example-bank-initialize-subject/	skills/subject/
-rename	skills/example-bank-morning-report/	skills/morning/
-rename	skills/example-bank-retrieve-context/	skills/context/
+rename	skills/example-bank-initialize-subject/	skills/po-kit-subject/
+rename	skills/example-bank-morning-report/	skills/po-kit-morning/
+rename	skills/example-bank-retrieve-context/	skills/po-kit-context/
 rename	skills/example-bank-workflow.md	skills/po-kit-workflow.md
 rename	skills/po-day-plan.md	skills/po-kit-day-plan.md
 rename	skills/po-mail-retrieval.md	skills/po-kit-mail-retrieval.md

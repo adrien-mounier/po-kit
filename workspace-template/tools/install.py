@@ -404,6 +404,7 @@ def install():
     retired = sorted((entry for entry in os.scandir(SKILLS) if entry.name in before and entry.name.casefold() not in shipped
                       and not is_link(entry.path) and (entry.is_file() or os.path.exists(os.path.join(entry.path, MARK)))),
                      key=lambda entry: entry.name)
+    gone = any(entry.is_dir() for entry in retired)
     for entry in retired:
         remove(entry.path)
 
@@ -431,6 +432,9 @@ def install():
 
     say(f'PO Kit {version} is installed.', f'  {"Practice workspace" if to_practise else "Workspace"}: {WORKSPACE}', f'  Routines:  {len(routines)}, in {SKILLS}', *([held] if held else []),
         *([f'  Removed, no longer in the kit: {", ".join(entry.name for entry in retired)}'] if retired else []),
+        # A conversation that is open knows the skills by the names it started with.
+        *(['Skills changed their name or are gone: tell the PO to end this conversation once what is under way is done, and to open a new one for their next request.']
+          if gone else []),
         'The register tool runs on this machine.', 'The Python tools run on this machine.', *([waiting(taken)] if taken else []),
         *([f'Warning: {in_a_cloud}', harm,
            'It works as before. When you can, close your agent, move the workspace to a folder outside it, then run this installer again with the new location.'] if synced else []),

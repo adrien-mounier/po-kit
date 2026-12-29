@@ -1,5 +1,5 @@
 ---
-name: backlog
+name: po-kit-backlog
 description: Propose changes to tickets of the tracker - create a ticket, or reword the title, the description or the acceptance criteria of one - and apply each one only after the PO said yes and approved the exact text, one change at a time, logging each. Use when the PO says "reword ticket" or "reformule le ticket", asks to create a ticket they describe, to draft the tickets a meeting note calls for, to split a ticket too large, or how to order the top of the backlog, approves or refuses a change you proposed, or says a change they pasted is done. Also checks the backlog's health - tickets not ready for a refinement session near, duplicates, stale tickets, tickets still open for work a decision dropped - for the morning page, or when the PO asks.
 ---
 

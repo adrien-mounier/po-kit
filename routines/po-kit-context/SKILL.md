@@ -1,5 +1,5 @@
 ---
-name: context
+name: po-kit-context
 description: Retrieve cited subject or portfolio context for coordination questions, meaningful work, review preparation or session resume. Use when the PO asks "where do we stand on" a subject, or "how does" something go in their organisation, who decides it or why, in French "où en est-on sur" or "comment se passe", or wants a comparison, an analysis or a text drawn from what is known. It does not start a daily review.
 ---
 
@@ -7,7 +7,7 @@ description: Retrieve cited subject or portfolio context for coordination questi
 
 Before this routine, read [workspace resolution](../po-kit-workspace-resolution.md) and find the PO workspace as it says, never by searching folders.
 
-When the PO also supplies new meeting notes or a correction, or explains something that lasts, complete this retrieval, then run [capture](../capture/SKILL.md) in the same turn. A plain question changes nothing. **A comparison or an analysis the PO asks for becomes a page at once**, without asking, as "Keep a good answer" of [the wiki](../po-kit-wiki.md) says: your answer gives it whole, then names its page. An explicit instruction not to save takes precedence.
+When the PO also supplies new meeting notes or a correction, or explains something that lasts, complete this retrieval, then run [capture](../po-kit-capture/SKILL.md) in the same turn. A plain question changes nothing. **A comparison or an analysis the PO asks for becomes a page at once**, without asking, as "Keep a good answer" of [the wiki](../po-kit-wiki.md) says: your answer gives it whole, then names its page. An explicit instruction not to save takes precedence.
 
 **A question on how something works, who decides what or why something was decided is the wiki's**: answer it as "The wiki" of the workspace's `AGENTS.md` says. The rest of this routine is for a question on what moves.
 

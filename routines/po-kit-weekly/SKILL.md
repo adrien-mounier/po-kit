@@ -1,5 +1,5 @@
 ---
-name: weekly
+name: po-kit-weekly
 description: Generate the verified weekly synthesis, meeting presentation, private PO notes and single-slide email visual; retain agreed work for the next weekly. Use when the PO says "weekly", for weekly preparation, debrief reporting or a weekly visual to paste in email.
 ---
 

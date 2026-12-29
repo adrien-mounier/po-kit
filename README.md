@@ -31,28 +31,51 @@ Every example in this repository is fictional. Words are defined in `GLOSSARY.md
 - **The routines**, under `routines/`, are the skills the agent follows. The installer copies them to the folder where the agent looks for its skills.
 - **The workspace rules**, `AGENTS.md` (and `CLAUDE.md`, the same for another agent), sit in the workspace and bind the agent whatever the routine.
 
+## When to use what
+
+The PO never needs a skill's name: they say what they want, and the agent picks the skill. "help" shows all of this in the conversation, and a number gives the detail of one line.
+
+| The situation | What to say | The skill |
+|---|---|---|
+| My day begins | "daily" | `po-kit-daily` |
+| I want my day page, without questions | "morning" | `po-kit-morning` |
+| I have an hour to work | "let's start" | `po-kit-session` |
+| I come out of a meeting, or a decision was taken | tell the agent, or paste the notes | `po-kit-capture` |
+| I dropped files in the inbox | "collect" | `po-kit-collect` |
+| Someone asks me for news of a subject | "where do we stand on…" | `po-kit-context` |
+| I learnt how something works, or who decides what | explain it to the agent | `po-kit-capture` |
+| I forgot how something works, or why it was decided | "how does… work?" | `po-kit-context` |
+| Something in the wiki must go, or be checked | "forget that", "check the wiki" | `po-kit-wiki` |
+| Someone asks me for something new | "new subject" | `po-kit-subject` |
+| My boss wants an update | "weekly" | `po-kit-weekly` |
+| A steering committee is coming | "steering pack" | `po-kit-steering` |
+| A ticket is unclear or too large | "reword ticket…" | `po-kit-backlog` |
+| Something fails, or I want the new version | "report a problem", "update" | `po-kit` |
+
+Every skill of the kit starts with `po-kit`, so that the PO can tell them from the others: in Claude Code, typing `/po-kit` lists them. The full guide is in [English](routines/po-kit-guide-en.md) and in [French](routines/po-kit-guide-fr.md).
+
 ## What the PO says
 
 | The PO says | The agent | Routine |
 |---|---|---|
-| "daily" | holds the daily review, the PO's own conversation with the agent (not the team's stand-up, which it briefs like any meeting): prepares within a time budget; when no morning ran before it, collects what arrived since the last collect, recording its plain facts, and reads the calendar, as the morning does; picks what deserves attention and says why, asks one question that matters at a time and keeps the exact question that waits, records what is settled as the review goes, presents the day plan as a table of times and activities and saves it once the PO accepts it, books its work blocks in the PO's calendar when they allowed it, raises the next weekly ahead of time, and ends by writing the day page | `daily` |
-| "morning" | collects what is new, records the plain facts, reads the calendar, and writes the day page: the day plan the PO agreed, or until then today's meetings with a brief each, the lunch break, the margins and the free time; what to do first, messages awaiting a reply, what to start soon, the workload of the next ten working days, backlog alerts, reminders, and every pending line in a second view. Then offers the daily review. | `morning` |
-| "let's start", "start my 10 o'clock" | asks which session to start, naming the one the day plan holds for this hour, or the nearest one with the others of the day; once the PO said yes, sums up its subject, says what it must produce and begins the work; at the end, notes what was done on the plan and in the register. With no plan today, asks what to work on. It needs no calendar | `session` |
-| "collect", or pastes notes | turns the inbox, the pasted text, and the mail, tickets, chat messages and documents within the watch lists into a proposal of commitments, decisions, risks and updates, shown before anything is recorded | `collect` |
-| states what was agreed, or pastes meeting notes or a correction, during a conversation | records the plain facts at once and leaves the rest waiting for the PO, keeping the PO's original words; a correction replaces what was recorded, with its history; "do not save" saves nothing of the message, nor of what follows on its topic | `capture` |
-| "forget that" | shows exactly what it would take out of the wiki and its raw sources, does it once the PO says yes, then says what still holds it: the history, the earlier backups, and the records of the register, which it offers to correct | `wiki` |
-| "where do we stand on…", or resumes work on a subject | gives what the register, the pending proposal, the open questions and the working files hold on the subject, or on the whole portfolio, with their citations, before any other routine speaks; a comparison or an analysis the PO asks for becomes a page of the wiki | `context` |
-| "how does a release go out?", or who decides something, or why it was decided | answers from the wiki, with the page and its date, or says that the wiki does not know, in any conversation | `context` |
-| "new subject", "change the subject…", "score it", "close it" | asks a few questions, then proposes the subject; brainstorms its benefits; scores it and writes the ranked portfolio | `subject` |
-| "which subjects lack an approval?", "what shows progress on my objectives?" | writes the governance checklist (every subject, the state of each mandatory gate; then those missing one or whose clearance is missing gate, and, under Now or Next, those whose clearance is pending or whose gate is unknown or not stated, to confirm) or the objectives evidence (for each objective, the subjects, decisions taken, benefits, commitments and open risks that relate to it, naming no person) | `subject` |
-| "weekly" | writes the weekly synthesis for the sponsor, in the sponsor's language, checks every claim against the register, and leaves it as a mail draft when the mail connection can; then the presentation for the PO's weekly, one subject at a time, and the PO's private notes beside it, both bound to the register as it stood | `weekly` |
-| "steering pack" | drafts a six-slide deck for a steering committee of the calendar, from the register, for the PO to present and print to PDF | `steering` |
+| "daily" | holds the daily review, the PO's own conversation with the agent (not the team's stand-up, which it briefs like any meeting): prepares within a time budget; when no morning ran before it, collects what arrived since the last collect, recording its plain facts, and reads the calendar, as the morning does; picks what deserves attention and says why, asks one question that matters at a time and keeps the exact question that waits, records what is settled as the review goes, presents the day plan as a table of times and activities and saves it once the PO accepts it, books its work blocks in the PO's calendar when they allowed it, raises the next weekly ahead of time, and ends by writing the day page | `po-kit-daily` |
+| "morning" | collects what is new, records the plain facts, reads the calendar, and writes the day page: the day plan the PO agreed, or until then today's meetings with a brief each, the lunch break, the margins and the free time; what to do first, messages awaiting a reply, what to start soon, the workload of the next ten working days, backlog alerts, reminders, and every pending line in a second view. Then offers the daily review. | `po-kit-morning` |
+| "let's start", "start my 10 o'clock" | asks which session to start, naming the one the day plan holds for this hour, or the nearest one with the others of the day; once the PO said yes, sums up its subject, says what it must produce and begins the work; at the end, notes what was done on the plan and in the register. With no plan today, asks what to work on. It needs no calendar | `po-kit-session` |
+| "collect", or pastes notes | turns the inbox, the pasted text, and the mail, tickets, chat messages and documents within the watch lists into a proposal of commitments, decisions, risks and updates, shown before anything is recorded | `po-kit-collect` |
+| states what was agreed, or pastes meeting notes or a correction, during a conversation | records the plain facts at once and leaves the rest waiting for the PO, keeping the PO's original words; a correction replaces what was recorded, with its history; "do not save" saves nothing of the message, nor of what follows on its topic | `po-kit-capture` |
+| "forget that" | shows exactly what it would take out of the wiki and its raw sources, does it once the PO says yes, then says what still holds it: the history, the earlier backups, and the records of the register, which it offers to correct | `po-kit-wiki` |
+| "where do we stand on…", or resumes work on a subject | gives what the register, the pending proposal, the open questions and the working files hold on the subject, or on the whole portfolio, with their citations, before any other routine speaks; a comparison or an analysis the PO asks for becomes a page of the wiki | `po-kit-context` |
+| "how does a release go out?", or who decides something, or why it was decided | answers from the wiki, with the page and its date, or says that the wiki does not know, in any conversation | `po-kit-context` |
+| "new subject", "change the subject…", "score it", "close it" | asks a few questions, then proposes the subject; brainstorms its benefits; scores it and writes the ranked portfolio | `po-kit-subject` |
+| "which subjects lack an approval?", "what shows progress on my objectives?" | writes the governance checklist (every subject, the state of each mandatory gate; then those missing one or whose clearance is missing gate, and, under Now or Next, those whose clearance is pending or whose gate is unknown or not stated, to confirm) or the objectives evidence (for each objective, the subjects, decisions taken, benefits, commitments and open risks that relate to it, naming no person) | `po-kit-subject` |
+| "weekly" | writes the weekly synthesis for the sponsor, in the sponsor's language, checks every claim against the register, and leaves it as a mail draft when the mail connection can; then the presentation for the PO's weekly, one subject at a time, and the PO's private notes beside it, both bound to the register as it stood | `po-kit-weekly` |
+| "steering pack" | drafts a six-slide deck for a steering committee of the calendar, from the register, for the PO to present and print to PDF | `po-kit-steering` |
 | "set up my own PO workspace" | for a PO who only took the example, who can also just say "daily": asks what the installation has not asked yet, makes their workspace and holds their first daily | `po-kit` |
 | "show me on an example", "delete the example" | holds the PO's tour on fictional work, with a small wiki to put questions to, in a practice workspace apart from their own, which stays as it is; deletes that folder once the PO says yes | `po-kit` |
 | "help", "connect my calendar", "backup", "restore", "update", "report a problem" | shows the help card, one screen of what the PO can say, in the workspace's language; connects a tool, for reading only; makes a backup, goes back to one, updates the kit, or writes a problem report. Before a restore and an update, it says what they change and waits for the PO's yes | `po-kit` |
-| "check the wiki" | rereads the wiki, which a daily offers once a week: repairs links and pages on the same thing, looks again at each statement that went, and brings the PO three doubts at most, each with its sources and the answer it recommends | `wiki` |
-| "take in my older notes", "take in my older wiki" | fills the wiki from the notes filed before it, or from the folder of a wiki the PO kept before: five at a time, the most recent first, until the PO stops. The originals are neither changed, moved nor deleted. The first daily after the update offers it, once | `wiki` |
-| "reword ticket…", "draft the tickets from this note", "split…", "how should I order the backlog?" | proposes ticket texts, splits and an order; changes the tracker only after the PO approved each exact text with its approval code | `backlog` |
+| "check the wiki" | rereads the wiki, which a daily offers once a week: repairs links and pages on the same thing, looks again at each statement that went, and brings the PO three doubts at most, each with its sources and the answer it recommends | `po-kit-wiki` |
+| "take in my older notes", "take in my older wiki" | fills the wiki from the notes filed before it, or from the folder of a wiki the PO kept before: five at a time, the most recent first, until the PO stops. The originals are neither changed, moved nor deleted. The first daily after the update offers it, once | `po-kit-wiki` |
+| "reword ticket…", "draft the tickets from this note", "split…", "how should I order the backlog?" | proposes ticket texts, splits and an order; changes the tracker only after the PO approved each exact text with its approval code | `po-kit-backlog` |
 
 A request a colleague sends the PO, whatever it is about and in any source, becomes a subject at once with an intake card (the problem, who asks, the expected gain, whether the work changes and the clearance), and with the mark when the PO names one: the answer, yes or no with its reason, to the one question the PO names under `mark` in `settings.json` for every subject, as "Uses patient data", shown beside the score in the ranked portfolio and the steering pack. The mark is to check, never legal advice. A workspace an earlier kit made, whose subjects hold AI Act marks, keeps them through the migration: its mark is named "AI Act high-risk", and the kit's former guidance on judging it is added to the end of the PO's `workspace-context.md`; a subject's data needed, which the card no longer asks, becomes a line of its notes.
 
@@ -83,7 +106,7 @@ Decided by the owner on 2026-11-13, replacing user story 32 of the tranche 2 spe
 - **Any other one-to-one chat is searched only for the subjects' keywords**, and only the messages that hold one are used, not the rest of the conversation.
 - A one-to-one message that matches nothing is never opened, quoted, recorded or mentioned, nor the name of its conversation.
 
-The rule lives in `routines/collect/sources.md` and is proven by the `collect-chat` scenario.
+The rule lives in `routines/po-kit-collect/sources.md` and is proven by the `collect-chat` scenario.
 
 ## How the sources stay set up
 

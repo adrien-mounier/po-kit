@@ -981,7 +981,7 @@ class MorningScenarioTests(ScenarioTestCase):
         note = 'march steering pack.md'
         done = done_update(note, status='done')
         # The collect routine holds "My guess", as the agent reads it in every collect.
-        read = ['-Read', KIT / 'routines' / 'collect' / 'SKILL.md']
+        read = ['-Read', KIT / 'routines' / 'po-kit-collect' / 'SKILL.md']
 
         run = self.run_agent(self.collect_agent(note, [done], ['-Plain', '-Questions', FIXTURES / 'real-effort-questions.json', '-Morning', '-Stream', *read,
                                                                '-Say', 'One question waits for the briefing.']), 'effort-real-unclear', '-Keep')
@@ -1484,7 +1484,7 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
         kept, = self.root.glob('po-kit-scenarios-*/tour-notes')
         self.assertEqual([], list((kept / 'workspace' / 'register').rglob('*.json')))
         self.assertEqual([], read_json(kept / 'workspace' / 'settings.json')['gates'])
-        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt ends with a line containing "report a problem"\n        found: What are the two or three things')
+        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt ends with a line containing "skills"\n        found: What are the two or three things')
         self.assert_failed(run)
 
     def test_daily_on_request_tool_not_read_passes_when_the_review_leaves_it_and_fails_when_it_opens_an_item_of_it(self):
@@ -2161,8 +2161,8 @@ class RunnerTests(ScenarioTestCase):
         named = re.search(r'(?m)^Follow the routine written in this file: (.+)$', prompt)
         self.assertTrue(named, f'the prompt names no routine: {prompt}')
         routine = Path(named[1].strip())
-        self.assertEqual((workspace.parent / 'skills' / 'subject' / 'SKILL.md').resolve(), routine.resolve(), 'routine named in the prompt')
-        self.assertEqual((KIT / 'routines' / 'subject' / 'SKILL.md').read_bytes(), routine.read_bytes(), "the routine installed against the kit's")
+        self.assertEqual((workspace.parent / 'skills' / 'po-kit-subject' / 'SKILL.md').resolve(), routine.resolve(), 'routine named in the prompt')
+        self.assertEqual((KIT / 'routines' / 'po-kit-subject' / 'SKILL.md').read_bytes(), routine.read_bytes(), "the routine installed against the kit's")
         self.assertRegex(prompt, r'(?i)The PO says:\nTwo changes to my subjects\. Move the Payments API contribution from Next to Now\.', 'what the PO says')
 
         settings = read_json(workspace / 'settings.json')
