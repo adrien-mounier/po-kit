@@ -395,7 +395,7 @@ The one word the register tool gives a project in the weekly presentation for wh
 _Avoid_: status, trend, label
 
 **Steering pack**:
-The view the register tool writes for a steering committee of the calendar snapshot, from the register and the agent's commentary: one HTML deck of six slides in a fixed order, one landscape page each, a long list going on over the slides after its own, verified like the weekly synthesis. The day page offers it from five working days before the committee until it exists. The PO presents it and shares it as a PDF; it counts for nothing until the PO uses it. (French: dossier du comité.)
+The view the register tool writes for a steering committee of the calendar snapshot, from the register and the agent's commentary: one HTML deck of six slides in a fixed order, one landscape page each, a long list going on over the slides after its own, verified like the weekly synthesis. It covers one project, several or all, and the choice is kept for the next committee of the same title. The day page offers it from five working days before the committee until it exists. The PO presents it and shares it as a PDF; it counts for nothing until the PO uses it. (French: dossier du comité.)
 _Avoid_: board pack, slides, presentation (which is the weekly's)
 
 **Meeting brief**:

@@ -59,6 +59,7 @@ Python from fake-agent.ps1. It starts the kit's programs with the Python it runs
   -SteeringNotes <file>
                     leaves this commentary of the steering pack, dated as the notes on the meetings
   -Steering         has the register tool write the steering pack of the first committee it names
+  -Covers <subject> with -Steering, on this subject alone
   -Changes <file>   leaves this change proposal for the tracker
   -BacklogShow <id> has the register tool show this change of the change proposal, as the routine
                     does before the PO approves it
@@ -110,7 +111,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(os.path.abspath(__file__)).parents[2] / 'scenarios'))
 from run import RUN_TIME  # noqa: E402  the runner's own pattern: importing the runner starts nothing
 VALUES = ('Note', 'Connections', 'Settings', 'Proposal', 'Found', 'Unavailable', 'Append', 'Preserve', 'Weekly', 'Snapshot', 'MeetingNotes',
-          'Questions', 'Report', 'Say', 'Intake', 'SteeringNotes', 'Read', 'Changes', 'BacklogShow', 'BacklogApply', 'Order',
+          'Questions', 'Report', 'Say', 'Intake', 'SteeringNotes', 'Covers', 'Read', 'Changes', 'BacklogShow', 'BacklogApply', 'Order',
           'Alerts', 'Now', 'Since', 'Presentation', 'DayPlan', 'Waiting', 'Resolution', 'Finish',
           'Open', 'Requests', 'NewTools', 'Run', 'Problem', 'SayFile', 'In', 'InstallKit')
 SWITCHES = ('Pending', 'Scoped', 'Plain', 'Check', 'Morning', 'ByHand', 'Stream', 'Ranking', 'Steering', 'Prepare', 'CheckUpdate', 'RestoreLatest',
@@ -330,7 +331,7 @@ def steps(given, prompt):
     if given.Steering:
         named = [found[1] for found in re.finditer(r'(?im)steering (\d{4}-\d\d-\d\d)$', output('register', 'steering'))]
         if named:
-            shown('register', 'steering', named[0])
+            shown('register', 'steering', named[0], *([given.Covers] if given.Covers else []))
     if given.Weekly:
         today = date.today().isoformat()
         if given.Since:
