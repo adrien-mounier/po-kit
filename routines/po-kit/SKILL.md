@@ -1,6 +1,6 @@
 ---
 name: po-kit
-description: Look after the PO Kit itself - show the help card of what the PO can ask, connect a tool, make a backup, go back to an earlier one, update the kit, report a problem with it, show the kit on a fictional example and delete that example, make the workspace of a PO who only took the example. Use when the PO says "help", "connect my calendar", "backup", "restore", "update", "report a problem", "show me on an example", "delete the example" or "Set up my own PO workspace", asks what you can do for them or which tools you can read, or says it in French, as "aide", "connecte mon agenda", "sauvegarde", "restaurer", "mise à jour", "signaler un problème", "montre-moi sur un exemple", "supprime l'exemple" or "crée mon propre espace de travail".
+description: Look after the PO Kit itself - show the help card of what the PO can ask, say which folder to open, connect a tool, make a backup, go back to an earlier one, update the kit, report a problem with it, show the kit on a fictional example and delete that example, make the workspace of a PO who only took the example. Use when the PO says "help", "which folder do I open", "connect my calendar", "backup", "restore", "update", "report a problem", "show me on an example", "delete the example" or "Set up my own PO workspace", asks what you can do for them or which tools you can read, or says it in French, as "aide", "quel dossier ouvrir", "connecte mon agenda", "sauvegarde", "restaurer", "mise à jour", "signaler un problème", "montre-moi sur un exemple", "supprime l'exemple" or "crée mon propre espace de travail".
 ---
 
 # Look after the kit
@@ -12,6 +12,17 @@ Unless a line below says otherwise, give the PO all that a command prints, line 
 ## "help"
 
 Your answer is the help card, and nothing else: the whole of [the English one](../po-kit-help-card-en.md) or [the French one](../po-kit-help-card-fr.md), as `languages.default` in `settings.json` says, copied line by line with its numbers, in its code block. Without a workspace, take the language the PO writes in.
+
+## "which folder do I open"
+
+Or what a folder of the kit is for, or whether there is an easier way to start. Answer in a few lines, with the real paths, those of the installation record and of `project_folders` in `settings.json`, and only what they asked:
+
+- **For the daily, the weekly and all the rest: their workspace**, `<workspace>`. A new conversation there each day, and "daily": nothing to link, nothing is lost between two conversations.
+- **From another folder, "daily" finds the workspace too.** The workspace stays the simplest: the program may ask fewer permissions there, and their conversations stay together.
+- **A project folder**, when `project_folders` lists some: to work on that project alone. What is said there is recorded for its subject only, so the daily is not for there.
+- **The kit's folder**, `<kit>`, is the program: they never open it. They move or rename neither it nor the workspace: when they want to, they ask you first.
+
+Never offer to start the daily by itself, at an hour or by a scheduled task: it is a conversation that needs their answers, and the kit was not tried so. When they ask for it, tell them that.
 
 ## "connect my calendar"
 

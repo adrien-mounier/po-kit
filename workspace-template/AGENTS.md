@@ -69,7 +69,7 @@ A save, `apply`, `dayplan agree` or `dayplan progress`, is verified first: what 
 
 A refused proposal lists its reasons and writes nothing: correct the proposal and preview again.
 
-**When the PO asks for help, or to connect a tool, back up, restore, update or report a problem**, follow the routine `po-kit`, beside the others: it shows the help card, and says what to give the PO and when to wait for their yes.
+**When the PO asks for help, which folder to open, or to connect a tool, back up, restore, update or report a problem**, follow the routine `po-kit`, beside the others: it shows the help card, and says what to give the PO and when to wait for their yes.
 
 Each command is one file under `tools/commands`; its first line says what it does.
 
@@ -211,7 +211,7 @@ When the PO names a gate, an objective or a kind of task that is not listed, the
 
 `validation_mode` says what a collect records without asking the PO: `all`, nothing; `interpreted`, the plain facts, while the interpreted lines wait for the PO.
 
-`project_folders`: the PO's project folders, each tied to one subject, as `[{ "folder": "C:/projects/mobile-onboarding", "subject": "mobile-onboarding" }]`, empty by default. A folder is a full path or one from this folder. A session opened in a project folder, or in a folder under it, writes to that folder's subject only: see the workspace resolution beside the routines. The register tool refuses a folder tied to two subjects, listed twice or under the folder of another subject.
+`project_folders`: the PO's project folders, each tied to one subject, as `[{ "folder": "C:/projects/mobile-onboarding", "subject": "mobile-onboarding" }]`, empty by default. A folder is a full path or one from this folder. A session opened in a project folder, or in a folder under it, writes to that folder's subject only: see the workspace resolution beside the routines. When you add one, tell the PO in a line: they open it to work on that project alone, and their daily stays in this workspace. The register tool refuses a folder tied to two subjects, listed twice or under the folder of another subject.
 
 Two settings shape the weekly synthesis:
 

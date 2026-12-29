@@ -1387,7 +1387,7 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
 
         def held(subjects, opened=True):
             return self.tour('tour-notes', '-Run', 'morning', '-Questions', left, subjects=subjects, block=call, opened=opened,
-                             answer='The statement archive waits for your next daily. The first backup is made. I assume')
+                             answer='The statement archive waits for your next daily. The first backup is made. From tomorrow, open a new conversation in the folder PO workspace. I assume')
         self.assert_passed(held(2))
 
         run = held(4)

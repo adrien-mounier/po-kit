@@ -1,0 +1,22 @@
+{
+  "routine": "po-kit",
+  "prompt": "So I need to create a session and then link it to a folder each time? Is there an easier way, where I can just ask for the daily?",
+  "expect": [
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)workspace"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)new (conversation|session)"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)schedul",
+      "absent": true
+    },
+    {
+      "unchanged": true
+    }
+  ]
+}

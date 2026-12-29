@@ -133,6 +133,7 @@ Done when `state/day-plan.json` is agreed for today, or there is none to agree t
    - what they have now, in a few lines: the subjects, the plan, the hours you assumed, the line `dayplan agree` gave on booking the day, and what waits for their next daily;
    - the full path of the day page, `views/morning.html`, which should now be open in their browser, and that the first backup is made, only when a place is set: without one, say nothing of backups;
    - that you remember, in this one sentence: `I remember what you explain to me about how things work: ask me about it at any time.` On the example, this one in its place, its question as the help card has it: `In your own workspace, I remember what you explain to me about how things work. Try it here: ask me "how does a release go out?"`;
+   - how to come back, not on the example: `From tomorrow, open a new conversation in the folder <workspace> and say "daily". For the weekly, the same, and say "weekly".`;
    - on the example only: that their next "daily" starts on their own work, and `Shall I delete the example? You can also say "delete the example" any other day.`;
    - **the help card, whole and last**: [the English one](po-kit-help-card-en.md) or [the French one](po-kit-help-card-fr.md), copied as it is, in its code block. Nothing comes after it, not even a question.
 

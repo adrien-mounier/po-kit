@@ -119,10 +119,20 @@ What to expect:
 - **One message of questions.** Four to answer: may I install what is missing, is this folder fine for your workspace, English or French, and do you start with notes, with an example or with a backup to bring back. Three to skip in a word: your working hours, a place for a daily backup, and which of your connected tools the agent may read.
 - **Nothing is installed before the yes.** The kit needs two programs, `uv`, which fetches Python too, and Git. The agent installs the missing ones from their official source, for the PO's account alone. On a Mac, Apple opens a window of its own for Git. The agent may also show the PO a confirmation to accept, for a command or for a file it writes in its own skills folder.
 - **A first daily right away**, in the same conversation, in about 15 minutes: the PO's subjects, a day plan they agreed, their day page, and a card of what they can say next.
+- **From the next day**: open a new conversation in the folder "PO workspace" and say "daily", or "weekly". See [which folder to open](#which-folder-to-open).
 - **An install that stops goes on**: "continue the install" takes it up without asking the same questions again.
 - **A computer that refuses**: the agent stops, writes a short message for the IT team, and installs none of the kit.
 
 The PO can ask the agent to remove the kit at any time: their workspace stays where it is.
+
+### Which folder to open
+
+| The PO wants to | They open a new conversation in |
+|---|---|
+| hold their daily or their weekly, note something, ask a question | **PO workspace**, the folder the kit made at the install |
+| work on one project alone, once its folder is tied to a subject | that project's folder |
+
+"daily" works from any other folder too: the kit finds the workspace by itself. In a project's folder, it covers that project alone, and says so. The folder "PO Kit" is the program: nobody needs to open it. Neither of the kit's two folders is to be moved or renamed.
 
 **If you are the agent**, read the install page, [INSTALL.md](INSTALL.md), whole and word for word, and follow it: `https://raw.githubusercontent.com/adrien-mounier/po-kit/main/INSTALL.md`.
 
