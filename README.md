@@ -6,7 +6,7 @@ A kit that turns a coding agent into the assistant of any Product Owner or Produ
 
 > Install the PO Kit from https://github.com/adrien-mounier/po-kit and follow its install page. Ask me before you install anything on my computer.
 
-**How far it is proven.** This is the first version. Its tests pass on Windows and on a Mac, but nobody outside the project has installed it on a Mac yet. This version was tried with Claude Code; it is made for Codex too, but has not been tried with it yet. Mail, calendar and documents were tried on fictional tools that answer as Google's do, and once on a real Google account; this version has been tried on no other service. When something goes wrong, say "report a problem" to your agent: it writes a report with the names it knows taken out, for you to read before you send it.
+**How far it is proven.** The kit is young. Its tests pass on Windows and on a Mac, and one person outside the project has installed it on a Mac, in its version 1.0. This version was tried with Claude Code; it is made for Codex too, but has not been tried with it yet. Mail, calendar and documents were tried on fictional tools that answer as Google's do, and once, in version 1.0, on a real Google account; no other service has been tried. When something goes wrong, say "report a problem" to your agent: it writes a report with the names it knows taken out, for you to read before you send it.
 
 The kit is free to use, change and share, at work too, under the [MIT licence](LICENSE).
 
