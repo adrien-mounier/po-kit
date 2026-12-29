@@ -165,7 +165,7 @@ class MeetingScopeIsolation(unittest.TestCase):
         self.assertTrue(self.results["duplicate_native_note"]["refused"])
 
 
-def projection(value, projects=(), basis="unconfirmed", note=None):
+def projection(value, subjects=(), basis="unconfirmed", note=None):
     return dict(meeting={k: value[k] for k in ("start", "end", "title", "id") if k in value},
                 scope_basis=basis, subject_ids=list(subjects), note=note, weekly_links="")
 
