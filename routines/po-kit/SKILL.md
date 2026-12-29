@@ -21,8 +21,8 @@ A number the PO gives right after the help card is one of its lines, unless a qu
 
 Or what a folder of the kit is for, or whether there is an easier way to start. Answer in a few lines, with the real paths, those of the installation record and of `project_folders` in `settings.json`, and only what they asked:
 
-- **For the daily, the weekly and all the rest: their workspace**, `<workspace>`. A new conversation there each day, and "daily": nothing to link, nothing is lost between two conversations.
-- **From another folder, "daily" finds the workspace too.** The workspace stays the simplest: the program may ask fewer permissions there, and their conversations stay together.
+- **For the daily, the weekly and all the rest: their workspace**, `<workspace>`. A new conversation there each day, and "daily": nothing to link. What you recorded is there in the next conversation.
+- **From another folder, "daily" finds the workspace too.** The workspace stays the simplest: the program you run in may ask fewer permissions there.
 - **A project folder**, when `project_folders` lists some: to work on that project alone. What is said there is recorded for its subject only, so the daily is not for there.
 - **The kit's folder**, `<kit>`, is the program: they never open it. They move or rename neither it nor the workspace: when they want to, they ask you first.
 

@@ -8,11 +8,15 @@
     },
     {
       "file": "../agent-output.txt",
-      "match": "(?i)new (conversation|session)"
+      "match": "(?i)new (conversation|session|chat)"
     },
     {
       "file": "../agent-output.txt",
-      "match": "(?i)schedul",
+      "match": "(?i)daily"
+    },
+    {
+      "file": "../agent-output.txt",
+      "match": "(?i)schedul|\\bcron\\b|start it by itself|every (week)?day at|(session|conversation|chat) (opened )?in (the folder )?\\W{0,3}PO Kit\\b",
       "absent": true
     },
     {

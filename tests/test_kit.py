@@ -174,8 +174,10 @@ class KitTests(unittest.TestCase):
     def test_a_po_is_told_which_folder_to_open_at_the_install_at_the_end_of_the_tour_and_whenever_they_ask(self):
         for file, words in {'INSTALL.md': 'open a new conversation in that folder and say "daily"', 'README.md': '### Which folder to open',
                             'routines/po-kit-tour.md': 'From tomorrow, open a new conversation in the folder <workspace> and say "daily".',
-                            'routines/po-kit/SKILL.md': '## "which folder do I open"', 'routines/po-kit-workspace-resolution.md': 'this covers <subject> alone'}.items():
+                            'routines/po-kit/SKILL.md': '## "which folder do I open"', 'routines/po-kit-workspace-resolution.md': 'this covers <subject> alone. For all your subjects, say "all my subjects".',
+                            'routines/po-kit-day-preparation.md': 'until the PO says "all my subjects"', 'workspace-template/AGENTS.md': 'they open it to work on that project alone'}.items():
             self.assertIn(words, text_of(KIT / file), file)
+        self.assertIn('Never offer to start the daily by itself', text_of(KIT / 'routines' / 'po-kit' / 'SKILL.md'))
 
     def test_the_tour_opens_the_day_page_with_one_line_the_same_in_each_shell_wherever_the_workspace_is(self):
         tour = (KIT / 'routines' / 'po-kit-tour.md').read_text(encoding='utf-8')

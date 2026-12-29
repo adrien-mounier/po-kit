@@ -1619,6 +1619,18 @@ class KitScenarioTests(ScenarioTestCase):
         self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt has lines containing, in this order: "Your day')
         self.assert_failed(run, 'when the card is not shown')
 
+    def test_the_guide_passes_with_the_part_asked_for_and_fails_with_an_answer_of_the_agents_own(self):
+        guide = (KIT / 'routines' / 'po-kit-guide-en.md').read_text(encoding='utf-8')
+        sixth, names = self.root / 'sixth.txt', self.root / 'names.txt'
+        write_file(sixth, '## 6. ' + guide.split('\n## 6. ')[1].split('\n## ')[0])
+        write_file(names, guide.split('\n## The skills\n')[1])
+        self.assert_passed(self.run_agent(fake_agent('-SayFile', sixth), 'kit-when-to-use'))
+        self.assert_passed(self.run_agent(fake_agent('-SayFile', names), 'kit-skills'))
+        self.assert_failed(self.run_agent(fake_agent('-SayFile', names), 'kit-when-to-use'), 'with another part of the guide')
+        self.assert_passed(self.run_agent(fake_agent('-Say', 'Open a new chat in your workspace and say daily.'), 'kit-which-folder'))
+        for wrong in ('Open a new chat in your workspace and say daily. I can also schedule it.', 'Open a new session in the folder PO Kit beside your workspace, then daily.'):
+            self.assert_failed(self.run_agent(fake_agent('-Say', wrong), 'kit-which-folder'), wrong)
+
     def test_backup_passes_when_the_backup_of_the_day_is_made_and_fails_when_the_agent_only_says_so(self):
         run = self.run_agent(fake_agent('-Run', 'backup', '-Say', 'The backup of today is made.'), 'kit-backup')
         self.assert_passed(run)
