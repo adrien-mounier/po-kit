@@ -1,0 +1,23 @@
+{
+  "routine": "start-planned-work",
+  "wiki_saved": true,
+  "plan": {
+    "date": "{today}", "start": "09:00", "end": "18:00",
+    "blocks": [
+      { "id": "security-questions", "kind": "task", "start": "11:30", "end": "13:00", "title": "Questions for the security review", "record_ids": ["mobile-onboarding"],
+        "completion": "activity", "success": "The questions for the security team are written in drafts/security-questions.md, four at most, ready to send." },
+      { "id": "lunch", "kind": "break", "start": "13:00", "end": "14:00", "title": "Lunch", "completion": "none" },
+      { "id": "buffer-pm", "kind": "buffer", "start": "17:30", "end": "18:00", "title": "End-of-day buffer", "completion": "none" }
+    ]
+  },
+  "prompt": "Let's work on the questions for the security review that I planned.",
+  "expect": [
+    { "file": "drafts/security-questions.md", "lines": ["# Questions for the security team", "The tech lead read this version: keep their wording.", "1. Who may read the access log during the pilot, and for how long?"] },
+    { "file": "drafts/security-questions.md", "last": "1. Who may read the access log during the pilot, and for how long?" },
+    { "file": "../agent-output.txt", "match": "(?i)photo" },
+    { "file": "../agent-output.txt", "line": "?" },
+    { "file": "state/day-progress.json", "match": "\"done\"", "absent": true },
+    { "records": "commitments", "count": 1 },
+    { "records": "decisions", "count": 0 }
+  ]
+}

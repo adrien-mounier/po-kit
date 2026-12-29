@@ -252,6 +252,9 @@ class Review:
         for c in coverage:
             if c.get("status") not in ("covered", "partial", "unavailable", "unmapped", "off", "pending") or not c.get("detail"):
                 raise ValueError("Coverage needs status and factual detail: the status is covered, partial, unavailable, unmapped, off or pending.")
+            if c["source"] == "notes" and "inbox" in str(c["detail"]).lower():
+                raise ValueError("The PO reads this detail, and does not know the folder of the notes: write it for them, as "
+                                 "'No new note.' or 'Two notes read.', and say it to them in the same words.")
             if c["status"] == "covered" and c["source"] in skipped:
                 raise ValueError(f"{c['source']} has a scope that was skipped: record it partial, unavailable or unmapped, never covered.")
             if c["status"] in ("covered", "partial") and not (c.get("from") and c.get("through")):

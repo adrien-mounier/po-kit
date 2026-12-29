@@ -33,7 +33,7 @@ All of this in one message, the one that follows their yes:
 
 1. **The project in a few lines**, from its records, those `dayplan session` names first, and from the pages of the wiki that bear on it, cited as [a question on a project](../po-kit-ask-about-project/SKILL.md) says. For a session that prepares a meeting, add what `brief` gives on it, as [meeting occurrence and project evidence](../po-kit-meeting-context.md) says.
 2. **What the session must produce**: the block's own words. Without a block, propose it in one sentence.
-3. **The work itself**: a first draft, or the one question it cannot start without. When the block names a file, write the draft there now: it is a draft, and needs no other yes. Where a routine does that work, as the steering pack, the weekly or a ticket, follow it.
+3. **The work itself**: a first draft, or the one question it cannot start without. When the block names a file that does not exist yet, write the draft there now: it is a draft, and needs no other yes. When that file exists, change nothing in it before the PO said yes to what you would change. Where a routine does that work, as the steering pack, the weekly or a ticket, follow it.
 
 As the work goes, [capture](../po-kit-capture.md) keeps what the PO decides, promises or explains.
 
