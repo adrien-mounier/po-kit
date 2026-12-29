@@ -159,7 +159,7 @@ class ClientsTests(unittest.TestCase):
         self.assertRegex(view, '(?i)^# Vue portefeuille', 'title of the view')
         self.assertRegex(view, r'(?i)\[branch-kiosks-pilot\] \(North Bank\)', 'the project of the client')
         self.assertNotRegex(view, '(?i)mobile-onboarding|loan-calculator', 'a subject of another client is in the view')
-        self.assertRegex(view, r'\n> Filtrée sur le client North Bank : ses sujets et ceux qui ne nomment aucun client\.\r?\n', 'stamp')
+        self.assertRegex(view, r'\n> Filtrée sur le client North Bank : ses projets et ceux qui ne nomment aucun client\.\r?\n', 'stamp')
 
         before = snapshot(workspace)
         for client in ('South Bank', 'harbour bank', ''):

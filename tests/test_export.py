@@ -22,11 +22,11 @@ class ExportTests(unittest.TestCase):
     def test_export_lists_what_changed_since_the_date_given_that_date_included_each_record_recorded_since_and_each_field_corrected_since_with_its_previous_and_its_new_value(self):
         workspace = workspace_with_week(self)
         self.assertEqual('\n'.join([
-            '- Order the kiosks [C-2026-003] | commitment | fact | subject: branch-kiosks-pilot | date of fact: 2026-03-02 | status: open | owner: the tech lead | due date: 2026-04-16 | changed 2026-03-10: due_date: 2026-04-02 -> 2026-04-16',
-            '- Book the committee room [C-2026-005] | commitment | fact | subject: mobile-onboarding | date of fact: 2026-03-02 | status: done | owner: the PO | due date: 2026-03-06 | changed 2026-03-10: status: open -> done',
-            '- Brief the branch managers [C-2026-006] | commitment | fact | subject: branch-kiosks-pilot | date of fact: 2026-03-09 | status: open | owner: the PO | due date: 2026-03-24 | recorded 2026-03-10',
-            '- Suspend the presentation of the pilot [D-2026-005] | decision | fact | subject: mobile-onboarding | date of fact: 2026-03-09 | status: taken | decided by: the sponsor | recorded 2026-03-10',
-            '- Customers keep asking for paper [R-2026-004] | risk | fact | subject: mobile-onboarding | date of fact: 2026-03-02 | status: open | severity: watch | changed 2026-03-10: subject',
+            '- Order the kiosks [C-2026-003] | commitment | fact | project: branch-kiosks-pilot | date of fact: 2026-03-02 | status: open | owner: the tech lead | due date: 2026-04-16 | changed 2026-03-10: due_date: 2026-04-02 -> 2026-04-16',
+            '- Book the committee room [C-2026-005] | commitment | fact | project: mobile-onboarding | date of fact: 2026-03-02 | status: done | owner: the PO | due date: 2026-03-06 | changed 2026-03-10: status: open -> done',
+            '- Brief the branch managers [C-2026-006] | commitment | fact | project: branch-kiosks-pilot | date of fact: 2026-03-09 | status: open | owner: the PO | due date: 2026-03-24 | recorded 2026-03-10',
+            '- Suspend the presentation of the pilot [D-2026-005] | decision | fact | project: mobile-onboarding | date of fact: 2026-03-09 | status: taken | decided by: the sponsor | recorded 2026-03-10',
+            '- Customers keep asking for paper [R-2026-004] | risk | fact | project: mobile-onboarding | date of fact: 2026-03-02 | status: open | severity: watch | changed 2026-03-10: subject',
         ]), section(exported(self, workspace, '2026-03-10'), 'Changes since 2026-03-10'), 'changes since the day of the second apply')
 
         self.assertEqual('None.', section(exported(self, workspace, '2026-03-11'), 'Changes since 2026-03-11'), 'changes since the day after')
@@ -34,27 +34,27 @@ class ExportTests(unittest.TestCase):
         # Since the day of the first apply, every record the export lists was recorded or changed.
         changes = section(exported(self, workspace, '2026-03-03'), 'Changes since 2026-03-03').split('\n')
         self.assertEqual(15, len(changes), 'records changed since the first apply, in: ' + '\n'.join(changes))
-        self.assertIn('- Order the kiosks [C-2026-003] | commitment | fact | subject: branch-kiosks-pilot | date of fact: 2026-03-02 | status: open | owner: the tech lead | due date: 2026-04-16 | recorded 2026-03-03 | changed 2026-03-10: due_date: 2026-04-02 -> 2026-04-16',
+        self.assertIn('- Order the kiosks [C-2026-003] | commitment | fact | project: branch-kiosks-pilot | date of fact: 2026-03-02 | status: open | owner: the tech lead | due date: 2026-04-16 | recorded 2026-03-03 | changed 2026-03-10: due_date: 2026-04-02 -> 2026-04-16',
                       changes, 'the record recorded then corrected')
 
     def test_export_lists_the_open_commitments_with_owner_and_due_date_and_says_so_when_either_is_missing(self):
         self.assertEqual('\n'.join([
-            '- Send the onboarding figures to the sponsor [C-2026-002] | commitment | reported | subject: mobile-onboarding | date of fact: 2026-03-02 | status: open | owner: missing | due date: missing',
-            '- Order the kiosks [C-2026-003] | commitment | fact | subject: branch-kiosks-pilot | date of fact: 2026-03-02 | status: open | owner: the tech lead | due date: 2026-04-16',
+            '- Send the onboarding figures to the sponsor [C-2026-002] | commitment | reported | project: mobile-onboarding | date of fact: 2026-03-02 | status: open | owner: missing | due date: missing',
+            '- Order the kiosks [C-2026-003] | commitment | fact | project: branch-kiosks-pilot | date of fact: 2026-03-02 | status: open | owner: the tech lead | due date: 2026-04-16',
             # Still open on a subject that is closed: someone still owes it.
-            '- Archive the paper statement templates [C-2026-004] | commitment | fact | subject: paper-statements (closed) | date of fact: 2026-03-02 | status: open | owner: the PO | due date: missing',
-            '- Brief the branch managers [C-2026-006] | commitment | fact | subject: branch-kiosks-pilot | date of fact: 2026-03-09 | status: open | owner: the PO | due date: 2026-03-24',
+            '- Archive the paper statement templates [C-2026-004] | commitment | fact | project: paper-statements (closed) | date of fact: 2026-03-02 | status: open | owner: the PO | due date: missing',
+            '- Brief the branch managers [C-2026-006] | commitment | fact | project: branch-kiosks-pilot | date of fact: 2026-03-09 | status: open | owner: the PO | due date: 2026-03-24',
         ]), section(week_export(self), 'Open commitments'), 'open commitments')
 
     def test_export_lists_the_pending_decisions_grouped_by_the_person_awaited_whatever_the_case_of_the_name_and_says_so_when_the_person_or_the_date_is_missing(self):
         self.assertEqual('\n'.join([
             '### Awaited from: missing',
-            '- Keep or drop the paper option at onboarding [D-2026-004] | decision | fact | subject: mobile-onboarding | date of fact: 2026-03-02 | status: pending | needed from: missing | needed by: 2026-04-30',
+            '- Keep or drop the paper option at onboarding [D-2026-004] | decision | fact | project: mobile-onboarding | date of fact: 2026-03-02 | status: pending | needed from: missing | needed by: 2026-04-30',
             '### Awaited from: the sponsor',
-            '- Choose the pilot branches [D-2026-001] | decision | fact | subject: mobile-onboarding | date of fact: 2026-03-02 | status: pending | needed from: the sponsor | needed by: 2026-03-27',
-            '- Name the kiosk supplier [D-2026-003] | decision | fact | subject: branch-kiosks-pilot | date of fact: 2026-03-02 | status: pending | needed from: The sponsor | needed by: missing',
+            '- Choose the pilot branches [D-2026-001] | decision | fact | project: mobile-onboarding | date of fact: 2026-03-02 | status: pending | needed from: the sponsor | needed by: 2026-03-27',
+            '- Name the kiosk supplier [D-2026-003] | decision | fact | project: branch-kiosks-pilot | date of fact: 2026-03-02 | status: pending | needed from: The sponsor | needed by: missing',
             '### Awaited from: the tech lead',
-            '- Fund the kiosk maintenance [D-2026-002] | decision | fact | subject: branch-kiosks-pilot | date of fact: 2026-03-02 | status: pending | needed from: the tech lead | needed by: missing',
+            '- Fund the kiosk maintenance [D-2026-002] | decision | fact | project: branch-kiosks-pilot | date of fact: 2026-03-02 | status: pending | needed from: the tech lead | needed by: missing',
         ]), section(week_export(self), 'Pending decisions'), 'pending decisions')
 
     def test_export_says_how_each_source_is_covered_its_mode_whether_the_last_collect_read_it_and_how_far_it_was_last_read(self):
@@ -135,7 +135,7 @@ class ExportTests(unittest.TestCase):
 
         export = exported(self, workspace, '2026-03-10')
 
-        said = 'fact | subject: mobile-onboarding (closed) | date of fact: 2026-03-02'
+        said = 'fact | project: mobile-onboarding (closed) | date of fact: 2026-03-02'
         self.assertEqual(f'- Hand the onboarding guide over to the branch network [C-2026-001] | commitment | {said} | status: open | owner: the PO | due date: missing',
                          section(export, 'Open commitments'), 'open commitments')
         self.assertEqual(f'### Awaited from: the sponsor\n- Choose who maintains the onboarding guide [D-2026-001] | decision | {said} | status: pending | needed from: the sponsor | needed by: missing',
@@ -223,9 +223,9 @@ class ExportTests(unittest.TestCase):
 
     def test_export_lists_the_open_risks_with_their_severity_the_urgent_ones_first(self):
         self.assertEqual('\n'.join([
-            '- The kiosk supplier may withdraw [R-2026-002] | risk | fact | subject: branch-kiosks-pilot | date of fact: 2026-03-02 | status: open | severity: urgent | owner: the tech lead',
-            '- The pilot branches are not staffed [R-2026-001] | risk | hypothesis | subject: mobile-onboarding | date of fact: 2026-03-02 | status: open | severity: watch',
-            '- Customers keep asking for paper [R-2026-004] | risk | fact | subject: mobile-onboarding | date of fact: 2026-03-02 | status: open | severity: watch',
+            '- The kiosk supplier may withdraw [R-2026-002] | risk | fact | project: branch-kiosks-pilot | date of fact: 2026-03-02 | status: open | severity: urgent | owner: the tech lead',
+            '- The pilot branches are not staffed [R-2026-001] | risk | hypothesis | project: mobile-onboarding | date of fact: 2026-03-02 | status: open | severity: watch',
+            '- Customers keep asking for paper [R-2026-004] | risk | fact | project: mobile-onboarding | date of fact: 2026-03-02 | status: open | severity: watch',
         ]), section(week_export(self), 'Open risks'), 'open risks')
 
 

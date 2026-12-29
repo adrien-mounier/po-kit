@@ -187,11 +187,11 @@ class RecordsTests(unittest.TestCase):
             subject_operation(subject='branch-network')]})
 
         assert_refused(self, workspace,
-                       "Line 2: subject 'branch-network' exists neither in the register nor earlier in this proposal",
-                       "Line 3: subject 'line 5' exists neither in the register nor earlier in this proposal",
-                       "Line 4: subject 'line 1' exists neither in the register nor earlier in this proposal",
-                       "Line 6: subject 'line 6' exists neither in the register nor earlier in this proposal",
-                       "Line 7: subject 'Mobile-Onboarding' exists neither in the register nor earlier in this proposal",
+                       "Line 2: project 'branch-network' exists neither in the register nor earlier in this proposal",
+                       "Line 3: project 'line 5' exists neither in the register nor earlier in this proposal",
+                       "Line 4: project 'line 1' exists neither in the register nor earlier in this proposal",
+                       "Line 6: project 'line 6' exists neither in the register nor earlier in this proposal",
+                       "Line 7: project 'Mobile-Onboarding' exists neither in the register nor earlier in this proposal",
                        r"Line 8: subject '\.\.\\\.\.\\settings' exists neither in the register nor earlier in this proposal",
                        "Line 9: missing required field 'subject'",
                        "Line 10: field 'subject' must be text, not '5'",
@@ -262,8 +262,8 @@ class RecordsTests(unittest.TestCase):
 
         run = succeeded(self, workspace, 'preview')
 
-        self.assertRegex(run.stdout, r'(?i)\|\s*#\s*\|\s*Operation\s*\|\s*Type\s*\|\s*Title\s*\|\s*Subject\s*\|\s*Evidence\s*\|\s*Interpreted\s*\|\s*Details\s*\|', 'header')
-        self.assertRegex(run.stdout, r'(?i)\|\s*1\s*\|\s*create\s*\|\s*subject\s*\|\s*Branch network\s*\|\s*\|\s*fact\s*\|\s*no\s*\|.*kind: product', 'line 1')
+        self.assertRegex(run.stdout, r'(?i)\|\s*#\s*\|\s*Operation\s*\|\s*Type\s*\|\s*Title\s*\|\s*Project\s*\|\s*Evidence\s*\|\s*Interpreted\s*\|\s*Details\s*\|', 'header')
+        self.assertRegex(run.stdout, r'(?i)\|\s*1\s*\|\s*create\s*\|\s*project\s*\|\s*Branch network\s*\|\s*\|\s*fact\s*\|\s*no\s*\|.*kind: product', 'line 1')
         self.assertRegex(run.stdout, r'(?i)\|\s*2\s*\|\s*create\s*\|\s*commitment\s*\|\s*Send the list of pilot branches\s*\|\s*line 1\s*\|\s*reported\s*\|\s*yes\s*\|.*owner: the tech lead', 'line 2')
         self.assertRegex(run.stdout, r'(?i)\|\s*3\s*\|\s*create\s*\|\s*decision\s*\|\s*Postpone the pilot\s*\|\s*mobile-onboarding\s*\|\s*hypothesis\s*\|\s*no\s*\|.*status: pending', 'line 3')
         self.assertRegex(run.stdout, r'(?i)\|\s*4\s*\|\s*create\s*\|\s*risk\s*\|\s*The pilot branches are not staffed\s*\|\s*mobile-onboarding\s*\|\s*fact\s*\|\s*no\s*\|.*severity: watch', 'line 4')

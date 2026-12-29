@@ -175,7 +175,7 @@ class IntakeTests(unittest.TestCase):
         self.assertRegex(rules, r'(?i)A template of the organisation goes in `templates/intake-<language>\.md` in this workspace', 'where the template of the organisation goes')
         self.assertRegex(rules, "(?i)replaces the kit's for this workspace only", 'what it replaces')
         self.assertRegex(rules, '(?i)`view intake <project>`', 'how the card is written')
-        self.assertRegex(rules, '(?i)For every new subject, a request or not, ask whether the way people work changes', 'the work changes question')
+        self.assertRegex(rules, '(?i)For every new project, a request or not, ask whether the way people work changes', 'the work changes question')
 
     def test_the_workspace_rules_and_the_routines_take_in_any_request_ask_the_organisations_own_intake_questions_and_never_the_data_needed(self):
         for name in ('workspace-template/AGENTS.md', 'routines/po-kit-collect.md', 'routines/po-kit-project-record.md'):

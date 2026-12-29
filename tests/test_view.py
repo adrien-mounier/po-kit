@@ -12,7 +12,7 @@ def workspace_with_subjects(test, *subjects):
     """A workspace whose register holds these projects of Example Bank, recorded on 2 March 2026. Each
     one is given as the fields subject_operation replaces or adds."""
     workspace = new_workspace(test)
-    set_proposal(workspace, {'operations': [subject_operation(**fields) for fields in projects]})
+    set_proposal(workspace, {'operations': [subject_operation(**fields) for fields in subjects]})
     succeeded(test, workspace, 'apply', '-Today', '2026-03-02')
     return workspace
 
@@ -62,7 +62,7 @@ class ViewTests(unittest.TestCase):
         self.assertEqual('Branch appointment booking [branch-appointment-booking] | Product | None |  | \n'
                          'Mobile onboarding [mobile-onboarding] | Product | None |  | ', rows(view, 'Now'), 'subjects under Now')
         self.assertEqual('', rows(view, 'Next'), 'subjects under Next')
-        self.assertRegex(view, r'(?i)## Next\r?\n\r?\nNo subject\.\r?\n\r?\n## Later', 'what the view says under Next')
+        self.assertRegex(view, r'(?i)## Next\r?\n\r?\nNo project\.\r?\n\r?\n## Later', 'what the view says under Next')
         self.assertEqual('Card dispute handling [card-dispute-handling] | Product | None |  | ', rows(view, 'Later'), 'subjects under Later')
 
     def test_a_closed_subject_does_not_appear_in_the_portfolio_view_it_leaves_the_view_at_the_apply_that_closes_it(self):
@@ -172,8 +172,8 @@ class ViewTests(unittest.TestCase):
                          "> Aucune collecte n'a encore eu lieu : aucune source n'est couverte.",
                          stamp(self, workspace, 'Vue portefeuille', 'Maintenant'), 'stamp')
         self.assertEqual('## Maintenant ## Ensuite ## Plus tard', headings(view), 'horizons of the view')
-        self.assertRegex(view, r'(?i)## Maintenant\r?\n\r?\nAucun sujet\.\r?\n', 'what the view says under Now')
-        self.assertRegex(view, r'(?i)\| Sujet +\| Nature +\| Feu vert +\| Prochaine date \| Prochaine étape \|', 'header of the table')
+        self.assertRegex(view, r'(?i)## Maintenant\r?\n\r?\nAucun projet\.\r?\n', 'what the view says under Now')
+        self.assertRegex(view, r'(?i)\| Projet +\| Nature +\| Feu vert +\| Prochaine date \| Prochaine étape \|', 'header of the table')
         self.assertEqual('Mobile onboarding [mobile-onboarding] | Service | Accordé par the sponsor le 2026-02-20 | 2026-03-16 | Present the target journey',
                          rows(view, 'Ensuite'), 'subjects under Next')
 

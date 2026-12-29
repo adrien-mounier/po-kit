@@ -63,7 +63,7 @@ class SettleTests(unittest.TestCase):
 
         succeeded(self, workspace, 'apply', '11,2')
 
-        projects = workspace / 'register' / 'subjects'
+        subjects = workspace / 'register' / 'subjects'
         self.assertEqual('product', read_json(subjects / 'mobile-onboarding.json')['kind'], 'kind of the first subject recorded')
         self.assertEqual('service', read_json(subjects / 'mobile-onboarding-2.json')['kind'], 'kind of the second subject recorded')
 

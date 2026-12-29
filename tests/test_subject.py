@@ -24,8 +24,8 @@ class SubjectTests(unittest.TestCase):
 
         run = succeeded(self, workspace, 'preview')
 
-        self.assertRegex(run.stdout, r'(?i)\|\s*1\s*\|\s*create\s*\|\s*subject\s*\|\s*Mobile onboarding\s*\|.*kind: product', 'line 1')
-        self.assertRegex(run.stdout, r'(?i)\|\s*2\s*\|\s*create\s*\|\s*subject\s*\|\s*Branch appointment booking\s*\|.*horizon: next', 'line 2')
+        self.assertRegex(run.stdout, r'(?i)\|\s*1\s*\|\s*create\s*\|\s*project\s*\|\s*Mobile onboarding\s*\|.*kind: product', 'line 1')
+        self.assertRegex(run.stdout, r'(?i)\|\s*2\s*\|\s*create\s*\|\s*project\s*\|\s*Branch appointment booking\s*\|.*horizon: next', 'line 2')
         self.assertEqual(before, snapshot(workspace), 'files of the workspace')
 
     def test_preview_shows_a_single_operation_with_its_accents_intact(self):
@@ -34,7 +34,7 @@ class SubjectTests(unittest.TestCase):
 
         run = succeeded(self, workspace, 'preview')
 
-        self.assertRegex(run.stdout, r'(?i)\|\s*1\s*\|\s*create\s*\|\s*subject\s*\|\s*' + re.escape(FIXTURE_FIELDS['title']) + r'\s*\|', 'line 1')
+        self.assertRegex(run.stdout, r'(?i)\|\s*1\s*\|\s*create\s*\|\s*project\s*\|\s*' + re.escape(FIXTURE_FIELDS['title']) + r'\s*\|', 'line 1')
 
     def test_apply_writes_the_subject_as_one_record_whose_identifier_is_a_slug_of_the_title_and_equals_the_file_name(self):
         workspace = new_workspace(self)

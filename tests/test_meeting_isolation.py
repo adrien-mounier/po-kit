@@ -74,7 +74,7 @@ def brief_scope(workspace, settings, case):
     if run.returncode:
         raise AssertionError(f"exit code of brief for {case['name']}, with output: {run.stdout}")
     said = run.stdout
-    return dict(subjects=sorted(s for line in re.findall("(?m)^Subjects: (.*)$", said) for s in re.findall(r"\[([^\]]+)\]", line)),
+    return dict(subjects=sorted(s for line in re.findall("(?m)^Projects: (.*)$", said) for s in re.findall(r"\[([^\]]+)\]", line)),
                 commitments=re.findall(r"(?m)^- .*\[(C-\d{4}-\d{3})\]", said),
                 decisions=re.findall(r"(?m)^- .*\[(D-\d{4}-\d{3})\]", said),
                 candidates=[c for line in re.findall(r"(?m)^Project association unconfirmed\. Discovery candidates: (.*)$", said) for c in line.split(", ") if c],

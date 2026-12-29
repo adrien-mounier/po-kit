@@ -208,7 +208,7 @@ class MorningTests(unittest.TestCase):
         self.assertRegex(sort, '(?i)<b>Proposal</b></span>\\s*<span class="what"><span class="t">1 line\\(s\\) waiting for your yes</span></span>', 'the pending proposal')
         self.assertRegex(sort, '(?i)<span class="t">Who owns the queue screens\\?</span> <span class="who">mail from the tech lead</span></span>\\s*'
                                '<span class="ref">collected Fri 27</span>', 'an unclassified item')
-        self.assertRegex(sort, '(?i)<b>10 days</b></span>\\s*<span class="what"><span class="t">Mobile onboarding</span> <span class="who">stale subject: '
+        self.assertRegex(sort, '(?i)<b>10 days</b></span>\\s*<span class="what"><span class="t">Mobile onboarding</span> <span class="who">stale project: '
                                'no update since Mon 2</span></span>\\s*<span class="ref">mobile-onboarding</span>', 'the stale subject')
         self.assertRegex(sort, '(?i)data-ask="Show what is still open on mobile-onboarding"', 'the request for the stale subject')
 

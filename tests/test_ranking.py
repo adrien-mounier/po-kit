@@ -132,7 +132,7 @@ class RankingTests(unittest.TestCase):
         self.assertRegex(run.stdout, r'(?i)views\\ranking\.md', 'output')
         view = read_ranking(workspace)
         self.assertRegex(view, r'^# Ranked portfolio\n\n> Generated: 2026-03-02T09:15:00\+01:00\.\n', 'title and stamp')
-        self.assertRegex(view, r'\| Rank \| Subject +\| Value x feasibility \| Value \| Feasibility \| Risk \| Work changes \|', 'header of the ranked table, with no mark named')
+        self.assertRegex(view, r'\| Rank \| Project +\| Value x feasibility \| Value \| Feasibility \| Risk \| Work changes \|', 'header of the ranked table, with no mark named')
         self.assertIn('Risk and whether the work changes stand beside the score, never in it.', view, 'the note')
         self.assertNotIn('mark', view.lower(), 'a mark in the view, with none named')
         self.assertEqual('\n'.join([
@@ -155,7 +155,7 @@ class RankingTests(unittest.TestCase):
         succeeded(self, workspace, 'view', 'ranking', '-Now', MORNING)
 
         view = read_ranking(workspace)
-        self.assertRegex(view, r'\| Rank \| Subject +\| Value x feasibility \| Value \| Feasibility \| Risk \| AI Act high-risk \| Work changes \|', 'header of the ranked table')
+        self.assertRegex(view, r'\| Rank \| Project +\| Value x feasibility \| Value \| Feasibility \| Risk \| AI Act high-risk \| Work changes \|', 'header of the ranked table')
         self.assertIn('Risk, AI Act high-risk and whether the work changes stand beside the score, never in it.', view, 'the note')
         ranked = rows(view, 'Ranked').split('\n')
         self.assertEqual(f'1 | Instant credit scoring [instant-credit-scoring] | 25 | 5 | 5 | - | {MARKED} | -', ranked[0], 'the project marked yes ranked first, marked')

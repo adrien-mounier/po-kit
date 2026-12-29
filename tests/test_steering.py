@@ -210,7 +210,7 @@ class SteeringTests(unittest.TestCase):
 
         text = slide(steered(self, workspace), 'portfolio')
 
-        self.assertIn('Rank Subject Value x feasibility Value Feasibility Risk AI Act high-risk Work changes 1 Mobile onboarding [mobile-onboarding] 16 4 4 2 - Yes '
+        self.assertIn('Rank Project Value x feasibility Value Feasibility Risk AI Act high-risk Work changes 1 Mobile onboarding [mobile-onboarding] 16 4 4 2 - Yes '
                       '2 Credit memo drafting [credit-memo-drafting] Harbour Bank 15 5 3 - Yes -', text, 'the ranked rows')
         self.assertIn('Not scored yet: Complaint triage assistant [complaint-triage-assistant].', text, 'the projects not scored')
         self.assertIn('Risk, AI Act high-risk and whether the work changes stand beside the score, never in it.', text, 'the note')
@@ -223,14 +223,14 @@ class SteeringTests(unittest.TestCase):
 
         text = slide(steered(self, workspace), 'portfolio')
 
-        self.assertIn('Rank Subject Value x feasibility Value Feasibility Risk Work changes 1 Mobile onboarding [mobile-onboarding] 16 4 4 2 Yes '
+        self.assertIn('Rank Project Value x feasibility Value Feasibility Risk Work changes 1 Mobile onboarding [mobile-onboarding] 16 4 4 2 Yes '
                       '2 Credit memo drafting [credit-memo-drafting] Harbour Bank 15 5 3 - -', text, 'the ranked rows, with no mark column')
         self.assertIn('Risk and whether the work changes stand beside the score, never in it.', text, 'the note')
         self.assertNotIn('mark', text.lower(), 'a mark on the slide, with none named')
 
         edit_json(workspace / 'settings.json', lambda settings: settings['languages'].update(sponsor='fr'))
         text = slide(steered(self, workspace), 'portfolio')
-        self.assertIn('Rang Sujet Valeur x faisabilité Valeur Faisabilité Risque Le travail change 1 ', text, 'the French header, with no mark column')
+        self.assertIn('Rang Projet Valeur x faisabilité Valeur Faisabilité Risque Le travail change 1 ', text, 'the French header, with no mark column')
         self.assertIn('Le risque et le changement du travail sont à côté de la note, jamais dedans.', text, 'the French note')
 
     def check_portfolio_hides_no_subject(self, count):
@@ -744,7 +744,7 @@ class CoveredSubjectsTests(unittest.TestCase):
 
         said = self.refused(workspace, COMMITTEE, 'mobile-onboarding', 'complaint-triage-assistant', 'branch-robots', 'D-2026-001')
 
-        for line in ('complaint-triage-assistant is closed.', 'branch-robots is no subject of the register.', 'D-2026-001 is no subject of the register.'):
+        for line in ('complaint-triage-assistant is closed.', 'branch-robots is no project of the register.', 'D-2026-001 is no project of the register.'):
             self.assertIn(f'- {line}', said, 'the subject refused')
 
     def test_the_choice_is_kept_for_the_next_committee_of_the_same_title_alone_until_all_is_given(self):

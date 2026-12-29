@@ -555,7 +555,7 @@ class CheckTests(unittest.TestCase):
                        "(?i)Line 1: taken decision without its author: a taken decision gives 'decided_by'",
                        '(?i)Line 2: taken decision without its author',
                        "(?i)Line 3: cleared project without a name and a date: a cleared project gives 'cleared_by' and 'cleared_on'",
-                       '(?i)Line 4: cleared subject without a name and a date')
+                       '(?i)Line 4: cleared project without a name and a date')
 
         set_proposal(workspace, {'operations': [update_operation('D-2026-001', status='taken', decided_by='the sponsor')]})
         succeeded(self, workspace, 'apply', '-Today', '2026-03-03')

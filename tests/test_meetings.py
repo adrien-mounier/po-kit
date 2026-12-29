@@ -287,7 +287,7 @@ class MeetingsTests(unittest.TestCase):
             '2026-03-02 14:00-14:45 Credit memo pilot check-in, accepted. Clients: Harbour Bank.',
             'With: the credit risk lead of Harbour Bank, the data lead',
             'What matters: They will ask for the pilot scope.',
-            'Subjects: Credit memo drafting [credit-memo-drafting]',
+            'Projects: Credit memo drafting [credit-memo-drafting]',
             'Open commitments:',
             '- Send the pilot timeline [C-2026-001]: the PO owes the credit risk lead, due 2026-03-04',
             'Decisions awaited:',

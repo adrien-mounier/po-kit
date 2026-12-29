@@ -137,8 +137,8 @@ class UpdatesTests(unittest.TestCase):
                        "Line 3: the operation gives no fields",
                        "Line 4: the update changes nothing",
                        "Line 5: the update changes nothing",
-                       "Line 6: subject 'branch-network' does not exist in the register",
-                       "Line 7: subject 'C-2026-001' does not exist in the register")
+                       "Line 6: project 'branch-network' does not exist in the register",
+                       "Line 7: project 'C-2026-001' does not exist in the register")
 
     def test_a_later_correction_adds_to_the_history_and_a_field_given_with_the_value_the_record_already_holds_adds_no_entry(self):
         workspace = workspace_with_records(self)
@@ -349,7 +349,7 @@ class UpdatesTests(unittest.TestCase):
         self.assertRegex(second, r'(?i)^\|\s*2\s*\|\s*create\s*\|\s*decision\s*\|\s*Suspend the presentation of the pilot\s*\|\s*mobile-onboarding\s*\|\s*fact\s*\|\s*no\s*\|\s*supersedes: C-2026-001 \(commitment: Present the onboarding pilot to the retail steering committee\); ', 'line 2')
         self.assertEqual(1, len(re.findall('supersedes', second)), 'times line 2 says what it supersedes')
         third = preview_line(self, run.stdout, 3)
-        self.assertRegex(third, r'(?i)^\|\s*3\s*\|\s*update\s*\|\s*subject\s*\|\s*Mobile onboarding\s*\|\s*\|\s*fact\s*\|\s*no\s*\|\s*record: mobile-onboarding; ', 'line 3')
+        self.assertRegex(third, r'(?i)^\|\s*3\s*\|\s*update\s*\|\s*project\s*\|\s*Mobile onboarding\s*\|\s*\|\s*fact\s*\|\s*no\s*\|\s*record: mobile-onboarding; ', 'line 3')
         self.assertRegex(third, r'(?i); status: active -> closed[;|\s]', 'current and proposed status')
         self.assertRegex(third, r'(?i); watch_list: \(none\) -> \(people: the tech lead, the sponsor\)[;|\s]', 'current and proposed watch list')
         self.assertEqual(before, snapshot(workspace), 'files of the workspace')

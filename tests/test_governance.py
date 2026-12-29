@@ -68,7 +68,7 @@ class GovernanceTests(unittest.TestCase):
         self.assertRegex(run.stdout, r'(?i)views\\governance\.md', 'output')
         view = read_view_lf(workspace, 'governance.md')
         self.assertRegex(view, r'^# Governance checklist\n\n> Generated: 2026-03-02T09:15:00\+01:00\.\n', 'title and stamp')
-        self.assertRegex(view, r'\| Subject +\| Clearance +\| architecture review \| security review \|', 'one column per gate of the settings')
+        self.assertRegex(view, r'\| Project +\| Clearance +\| architecture review \| security review \|', 'one column per gate of the settings')
         self.assertEqual('\n'.join([
             'Branch kiosks pilot [branch-kiosks-pilot] | Cleared by the sponsor on 2026-02-20 | Done | -',
             'Complaint triage assistant [complaint-triage-assistant] | Pending | **Missing** | -',
@@ -136,7 +136,7 @@ class GovernanceTests(unittest.TestCase):
         view = read_view_lf(workspace, 'objectives.md')
         self.assertRegex(view, r'^# Objectives evidence\n\n> Generated: 2026-03-02T09:15:00\+01:00\.\n', 'title and stamp')
         self.assertEqual('\n'.join([
-            '### Subjects', '- Mobile onboarding [mobile-onboarding]',
+            '### Projects', '- Mobile onboarding [mobile-onboarding]',
             '### Decisions taken', '- Drop the paper form [D-2026-001], 2026-03-02',
             '### Benefits achieved', '- Halve the time to open an account [B-2026-001]: 18 minutes on 2026-02-27 (baseline 40 minutes, target 20 minutes)',
             '### Benefits open', '- Fewer abandoned applications [B-2026-002]: not measured yet (baseline 30 %)',
@@ -181,7 +181,7 @@ class GovernanceTests(unittest.TestCase):
         succeeded(self, workspace, 'view', 'governance', '-Now', MORNING)
 
         view = read_view_lf(workspace, 'governance.md')
-        header = [line for line in view.split('\n') if line.startswith('| Subject')][0]
+        header = [line for line in view.split('\n') if line.startswith('| Project')][0]
         row = [line for line in view.split('\n') if line.startswith('| Mobile')][0]
         # A cell boundary is a pipe that no backslash escapes.
         self.assertEqual(header.replace('\\|', '').count('|'), row.replace('\\|', '').count('|'), f'as many columns in the header as in a row: {header} / {row}')

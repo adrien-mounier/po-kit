@@ -1375,7 +1375,7 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
              titles=('Merchant portal', 'Card delivery tracking', 'Savings simulator', 'Statement archive')):
         """A tour held by the fake agent: these projects, commitments (due in so many working days, by whom, to whom) and
         decision recorded, a day plan of a task, this block, a break and a buffer agreed, then this answer and the help card."""
-        operations = [subject_operation(title=title) for title in titles[:subjects]]
+        operations = [subject_operation(title=title) for title in titles[:projects]]
         operations += [record_operation('commitment', title=f'Due in {days} working days', subject='line 1', owner=owner, owed_to=owed_to,
                                         due_date=workday(days).isoformat()) for days, owner, owed_to in commitments]
         operations += [record_operation('decision', subject='line 1', status='taken', decided_by='the sponsor')] if decision else []

@@ -74,7 +74,7 @@ class BenefitsTests(unittest.TestCase):
     def test_a_benefit_whose_subject_does_not_exist_whose_status_is_not_listed_with_a_value_that_is_no_number_or_with_a_value_and_no_date_it_was_measured_is_refused(self):
         workspace = workspace_with_subject(self)
         for fields, reason in (
-                (dict(subject='card-dispute-portal'), "Line 1: subject 'card-dispute-portal' exists neither in the register nor earlier in this proposal"),
+                (dict(subject='card-dispute-portal'), "Line 1: project 'card-dispute-portal' exists neither in the register nor earlier in this proposal"),
                 (dict(status='delivered'), "Line 1: field 'status' is 'delivered'; allowed: open, achieved, dropped, superseded"),
                 (dict(baseline='about forty'), r"Line 1: field 'baseline' must be a number \(as 40 or 4\.5\), not 'about forty'"),
                 (dict(current_value=35), "Line 1: measured value without its date: a benefit that gives 'current_value' gives 'measured_on'")):
@@ -119,9 +119,9 @@ class BenefitsTests(unittest.TestCase):
         run = succeeded(self, workspace, 'export', '2026-03-10', '-Today', '2026-03-17')
 
         self.assertEqual('\n'.join([
-            '- Halve the time to open an account [B-2026-001] | benefit | fact | subject: mobile-onboarding | status: open | metric: Time a customer takes to open an account | baseline: 40 minutes | target: 20 minutes | latest value: 31 minutes, measured 2026-03-16 | measured by: the head of retail operations | values recorded since 2026-03-10: 35 minutes measured 2026-03-09 (inbox/pilot review.md); 31 minutes measured 2026-03-16 (inbox/pilot figures.md)',
-            '- Fewer onboarding files sent back [B-2026-002] | benefit | fact | subject: mobile-onboarding | status: open | metric: Onboarding files sent back for an error | baseline: missing | target: 5 files per week | latest value: none measured yet | measured by: missing | values recorded since 2026-03-10: none',
-            '- Paper forms retired [B-2026-003] | benefit | fact | subject: mobile-onboarding | status: achieved | metric: Paper forms printed per month | baseline: 40 | target: 20 | latest value: none measured yet | measured by: the head of retail operations | values recorded since 2026-03-10: none',
+            '- Halve the time to open an account [B-2026-001] | benefit | fact | project: mobile-onboarding | status: open | metric: Time a customer takes to open an account | baseline: 40 minutes | target: 20 minutes | latest value: 31 minutes, measured 2026-03-16 | measured by: the head of retail operations | values recorded since 2026-03-10: 35 minutes measured 2026-03-09 (inbox/pilot review.md); 31 minutes measured 2026-03-16 (inbox/pilot figures.md)',
+            '- Fewer onboarding files sent back [B-2026-002] | benefit | fact | project: mobile-onboarding | status: open | metric: Onboarding files sent back for an error | baseline: missing | target: 5 files per week | latest value: none measured yet | measured by: missing | values recorded since 2026-03-10: none',
+            '- Paper forms retired [B-2026-003] | benefit | fact | project: mobile-onboarding | status: achieved | metric: Paper forms printed per month | baseline: 40 | target: 20 | latest value: none measured yet | measured by: the head of retail operations | values recorded since 2026-03-10: none',
         ]), section(run.stdout, 'Benefits'), 'the benefits of the period: every open or achieved one, the one achieved before it too')
 
     def test_export_lists_every_open_or_achieved_benefit_not_a_dropped_one_those_measured_in_the_period_first_by_the_day_they_were_measured_the_latest_first_not_by_the_day_the_value_was_recorded(self):
