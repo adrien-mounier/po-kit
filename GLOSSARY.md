@@ -213,7 +213,7 @@ A new PO's first daily review, held right after the installation on their own no
 _Avoid_: onboarding, tutorial, demo
 
 **Help card**:
-The one-screen list of what the PO can say to the agent, shown at the end of the tour and whenever the PO asks for help.
+The one-screen list of what the PO can say to the agent, with the exact name of the skill that answers, shown at the end of the tour and whenever the PO asks for help.
 _Avoid_: manual, documentation, menu
 
 **Capture**:

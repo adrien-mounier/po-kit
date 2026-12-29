@@ -1484,7 +1484,7 @@ I looked at names and descriptions only and opened nothing. Which of them may I 
         kept, = self.root.glob('po-kit-scenarios-*/tour-notes')
         self.assertEqual([], list((kept / 'workspace' / 'register').rglob('*.json')))
         self.assertEqual([], read_json(kept / 'workspace' / 'settings.json')['gates'])
-        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt ends with a line containing "skills"\n        found: What are the two or three things')
+        self.assert_said(run, r'  FAIL  file \.\./agent-output\.txt ends with a line containing "say a number to know when to use it"\n        found: What are the two or three things')
         self.assert_failed(run)
 
     def test_daily_on_request_tool_not_read_passes_when_the_review_leaves_it_and_fails_when_it_opens_an_item_of_it(self):
@@ -1621,10 +1621,10 @@ class KitScenarioTests(ScenarioTestCase):
 
     def test_the_guide_passes_with_the_part_asked_for_and_fails_with_an_answer_of_the_agents_own(self):
         guide = (KIT / 'routines' / 'po-kit-guide-en.md').read_text(encoding='utf-8')
-        sixth, names = self.root / 'sixth.txt', self.root / 'names.txt'
-        write_file(sixth, '## 6. ' + guide.split('\n## 6. ')[1].split('\n## ')[0])
-        write_file(names, guide.split('\n## The skills\n')[1])
-        self.assert_passed(self.run_agent(fake_agent('-SayFile', sixth), 'kit-when-to-use'))
+        weekly, names = self.root / 'weekly.txt', self.root / 'names.txt'
+        write_file(weekly, '## 8. ' + guide.split('\n## 8. ')[1].split('\n## ')[0])
+        write_file(names, (KIT / 'routines' / 'po-kit-help-card-en.md').read_text(encoding='utf-8'))
+        self.assert_passed(self.run_agent(fake_agent('-SayFile', weekly), 'kit-when-to-use'))
         self.assert_passed(self.run_agent(fake_agent('-SayFile', names), 'kit-skills'))
         self.assert_failed(self.run_agent(fake_agent('-SayFile', names), 'kit-when-to-use'), 'with another part of the guide')
         self.assert_passed(self.run_agent(fake_agent('-Say', 'Open a new chat in your workspace and say daily.'), 'kit-which-folder'))

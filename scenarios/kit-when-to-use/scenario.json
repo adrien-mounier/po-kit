@@ -1,6 +1,6 @@
 {
   "routine": "po-kit",
-  "prompt": "(You have just shown me the help card.)\n\n6",
+  "prompt": "(You have just shown me the help card.)\n\n8",
   "expect": [
     {
       "file": "../agent-output.txt",

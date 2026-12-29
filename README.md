@@ -33,7 +33,7 @@ Every example in this repository is fictional. Words are defined in `GLOSSARY.md
 
 ## When to use what
 
-The PO never needs a skill's name: they say what they want, and the agent picks the skill. "help" shows all of this in the conversation, and a number gives the detail of one line.
+The PO says what they want in their own words, and the agent picks the skill; they can also call a skill by its name. "help" lists every skill with its exact name in the conversation, and a number gives the detail of one line.
 
 | The situation | What to say | The skill |
 |---|---|---|

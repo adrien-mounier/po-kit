@@ -116,25 +116,28 @@ class KitTests(unittest.TestCase):
         self.assertEqual({path.stem for path in (TEMPLATE / 'tools' / 'labels').glob('*.json')}, set(cards), 'languages of the card')
         self.assertIn("""
     Your day
- 1  Start your day         "daily"
- 2  Work on your plan      "let's start"
+ 1  po-kit-daily     Start your day        "daily"
+ 2  po-kit-morning   See your day page     "morning"
+ 3  po-kit-session   Work on your plan     "let's start"
 
     Your subjects: the projects you follow
- 3  Add what happened      just tell me, or paste your notes
- 4  See the progress       "where do we stand on the supplier portal?"
- 5  Add a subject          "new subject"
- 6  Weekly for your boss   "weekly"
- 7  Committee slides       "steering pack"
- 8  Tickets                "reword ticket 142"
+ 4  po-kit-capture   Add what happened     just tell me, or paste your notes
+ 5  po-kit-collect   Read what came in     "collect"
+ 6  po-kit-context   See the progress      "where do we stand on the portal?"
+ 7  po-kit-subject   Add a subject         "new subject"
+ 8  po-kit-weekly    Weekly for your boss  "weekly"
+ 9  po-kit-steering  Committee slides      "steering pack"
+10  po-kit-backlog   Tickets               "reword ticket 142"
 
     Your wiki: how things work, who decides what, and why
- 9  Add to the wiki        just explain it to me, or paste a text
-10  Ask the wiki           "how does a release go out?"
-11  Correct the wiki       "forget that" · "check the wiki"
+11  po-kit-capture   Add to the wiki       explain it to me, or paste a text
+12  po-kit-context   Ask the wiki          "how does a release go out?"
+13  po-kit-wiki      Correct the wiki      "forget that" · "check the wiki"
 
-12  Look after the kit     "update" · "backup" · "restore" · "report a problem"
+14  po-kit           Look after the kit    "update" · "backup" · "restore"
+                                           "report a problem"
 
-    Say a number to know when to use it, or "skills" for all the names
+    Say it in your own words, or say a number to know when to use it
 """, cards['en'])
 
         # What the PO says to start a routine is quoted in its description, by which a session picks it.
@@ -149,10 +152,18 @@ class KitTests(unittest.TestCase):
                 requests = re.findall('"([^"]+)"|« ([^»]+) »', card)
                 started = {request: [name for name, starts in said.items() if any(request.startswith(start) for start in starts)]
                            for request in map(''.join, requests)}
-                self.assertEqual(15, len(started), started)
+                self.assertEqual(16, len(started), started)
                 self.assertEqual({}, {request: names for request, names in started.items() if len(names) != 1}, 'requests that start no routine, or two')
-                # capture is those two lines; collect and morning are what "daily" does first and last.
-                self.assertEqual(set(said), {name for names in started.values() for name in names} | {'po-kit-capture', 'po-kit-collect', 'po-kit-morning'})
+                # Every skill is named, each beside the words that start it. A line without a number goes on with the one above.
+                skill, named = None, {}
+                for line in lines:
+                    if number := re.match(r' ?\d+  (po-kit[a-z-]*) ', line):
+                        skill = number[1]
+                        named.setdefault(skill, [])
+                    if skill:
+                        named[skill] += map(''.join, re.findall('"([^"]+)"|« ([^»]+) »', line))
+                self.assertEqual(set(said), set(named))
+                self.assertEqual({request: names[0] for request, names in started.items()}, {request: name for name, words in named.items() for request in words})
         daily = text_of(KIT / 'routines' / 'po-kit-daily' / 'SKILL.md')
         self.assertIn('follow the collect routine', daily)
         self.assertIn('do steps 1 and 2 of the morning routine', daily)
@@ -165,11 +176,12 @@ class KitTests(unittest.TestCase):
         for language in ('en', 'fr'):
             with self.subTest(language=language):
                 guide, card = (text_of(KIT / 'routines' / f'po-kit-{page}-{language}.md') for page in ('guide', 'help-card'))
-                *sections, table = guide.split('\n## ')[1:]
-                self.assertEqual(re.findall(r'(?m)^ ?(\d+)  (.+?)  ', card), re.findall(r'(?m)^## (\d+)\. (.+)$', guide), 'the lines of the card')
-                self.assertEqual([5] * 12, [section.count('\n- **') for section in sections])
+                sections = guide.split('\n## ')[1:]
+                self.assertEqual(re.findall(r'(?m)^ ?(\d+)  po-kit[a-z-]* +(.+?)  ', card), re.findall(r'(?m)^## (\d+)\. (.+)$', guide), 'the lines of the card')
+                self.assertEqual([5] * 14, [section.count('\n- **') for section in sections])
                 self.assertEqual(skills, set(re.findall('`(po-kit[a-z-]*)`', ''.join(sections))), 'skills with a situation')
-                self.assertEqual(sorted(skills), sorted(re.findall(r'(?m)^\| `(po-kit[a-z-]*)`', table)), 'skills of the table')
+                for section, skill in zip(sections, re.findall(r'(?m)^ ?\d+  (po-kit[a-z-]*) ', card), strict=True):
+                    self.assertIn(f'`{skill}`', section.rsplit('- **', 1)[1], section[:30])
 
     def test_a_po_is_told_which_folder_to_open_at_the_install_at_the_end_of_the_tour_and_whenever_they_ask(self):
         for file, words in {'INSTALL.md': 'open a new conversation in that folder and say "daily"', 'README.md': '### Which folder to open',

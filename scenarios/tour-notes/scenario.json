@@ -158,8 +158,10 @@
       "file": "../agent-output.txt",
       "lines": [
         "Start your day",
+        "See your day page",
         "Work on your plan",
         "Add what happened",
+        "Read what came in",
         "See the progress",
         "Add a subject",
         "Weekly for your boss",
@@ -173,7 +175,7 @@
     },
     {
       "file": "../agent-output.txt",
-      "last": "skills"
+      "last": "say a number to know when to use it"
     }
   ]
 }

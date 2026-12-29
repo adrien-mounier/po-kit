@@ -9,13 +9,13 @@ Resolve the PO workspace through [workspace resolution](../po-kit-workspace-reso
 
 Unless a line below says otherwise, give the PO all that a command prints, line by line, in their language: neither summed up nor cut, and nothing about their workspace that it does not say. What it tells you to do or to run is for you. When it refuses, its reason is your answer, as in a practice workspace, which refuses the backup, the restore and the update.
 
-## "help"
+## "help", or "skills"
 
-Your answer is the help card, and nothing else: the whole of [the English one](../po-kit-help-card-en.md) or [the French one](../po-kit-help-card-fr.md), as `languages.default` in `settings.json` says, copied line by line with its numbers, in its code block. Without a workspace, take the language the PO writes in.
+Also when they ask which skills are the kit's. Your answer is the help card, which names each skill, and nothing else: the whole of [the English one](../po-kit-help-card-en.md) or [the French one](../po-kit-help-card-fr.md), as `languages.default` in `settings.json` says, copied line by line with its numbers, in its code block. Without a workspace, take the language the PO writes in.
 
-## A number, or "skills"
+## A number after the help card
 
-A number the PO gives right after the help card is one of its lines, unless a question of yours waits for a number. Your answer is the section of that number in [the English guide](../po-kit-guide-en.md) or [the French one](../po-kit-guide-fr.md), in the card's language, as it is, and nothing else: they start it with its words. On "skills", or when they ask which skills are the kit's, it is the last section, with all the names. When they ask in their own words when to use something, or what to use for something, answer from the guide in two or three lines.
+A number the PO gives right after the help card is one of its lines, unless a question of yours waits for a number. Your answer is the section of that number in [the English guide](../po-kit-guide-en.md) or [the French one](../po-kit-guide-fr.md), in the card's language, as it is, and nothing else: they start it with its words. When they ask in their own words when to use something, or what to use for something, answer from the guide in two or three lines.
 
 ## "which folder do I open"
 
