@@ -111,6 +111,11 @@ class KitTests(unittest.TestCase):
                 self.assertRegex(opening.group(1), rf'(?im)^name: {re.escape(routine.name)}\s*$')
                 self.assertRegex(opening.group(1), r'(?im)^description: \S')
 
+    def words_said(self):
+        """What the PO says to start each skill: the words its description quotes."""
+        return {folder.name: re.findall('"([^"]+)"', re.search('(?m)^description: (.+)$', text_of(folder / 'SKILL.md'))[1])
+                for folder in (KIT / 'routines').iterdir() if folder.is_dir()}
+
     def test_every_request_of_the_help_card_starts_one_routine_and_every_routine_a_po_starts_is_on_it_in_each_language(self):
         cards = {path.stem.removeprefix('po-kit-help-card-'): text_of(path) for path in (KIT / 'routines').glob('po-kit-help-card-*.md')}
         self.assertEqual({path.stem for path in (TEMPLATE / 'tools' / 'labels').glob('*.json')}, set(cards), 'languages of the card')
@@ -141,8 +146,7 @@ class KitTests(unittest.TestCase):
 """, cards['en'])
 
         # What the PO says to start a routine is quoted in its description, by which a session picks it.
-        said = {folder.name: re.findall('"([^"]+)"', re.search('(?m)^description: (.+)$', text_of(folder / 'SKILL.md'))[1])
-                for folder in (KIT / 'routines').iterdir() if folder.is_dir()}
+        said = self.words_said()
         for language, card in cards.items():
             with self.subTest(language=language):
                 lines = [line for line in card.splitlines() if line.strip() and not line.startswith('```')]
@@ -181,7 +185,14 @@ class KitTests(unittest.TestCase):
                 self.assertEqual([5] * 14, [section.count('\n- **') for section in sections])
                 self.assertEqual(skills, set(re.findall('`(po-kit[a-z-]*)`', ''.join(sections))), 'skills with a situation')
                 for section, skill in zip(sections, re.findall(r'(?m)^ ?\d+  (po-kit[a-z-]*) ', card), strict=True):
-                    self.assertIn(f'`{skill}`', section.rsplit('- **', 1)[1], section[:30])
+                    start, own = section.split('\n- **')[4:]
+                    self.assertIn(f'`{skill}`', own, section[:30])
+                    for request in map(''.join, re.findall('"([^"]+)"|« ([^»]+) »', start)):
+                        self.assertEqual(1, sum(f'`{name}`' in own for name, starts in self.words_said().items() if any(request.startswith(each) for each in starts)), request)
+        self.assertEqual(*(re.findall(r'(?m)^ ?\d+  (po-kit[a-z-]*) ', text_of(KIT / 'routines' / f'po-kit-help-card-{language}.md')) for language in ('en', 'fr')), 'skills of the two cards')
+        routine = text_of(KIT / 'routines' / 'po-kit' / 'SKILL.md')
+        self.assertIn('## "help", or "skills"\n', routine.replace('\r\n', '\n'))
+        self.assertIn('ask in one line which they mean, and record nothing before they said it', routine)
 
     def test_a_po_is_told_which_folder_to_open_at_the_install_at_the_end_of_the_tour_and_whenever_they_ask(self):
         for file, words in {'INSTALL.md': 'open a new conversation in that folder and say "daily"', 'README.md': '### Which folder to open',

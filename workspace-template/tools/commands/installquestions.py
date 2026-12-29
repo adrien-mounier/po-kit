@@ -215,7 +215,7 @@ def offer_of_older_notes(r):
     except Stop:
         return None  # What it needs is told by wiki older, when the PO asks.
     return left and (f'Offer the PO, once: {left} note{"s" * (left > 1)} from before the wiki can fill it, the most recent first, {BATCH} at a time, and they may stop '
-                     'after any of these: shall I start? Ask it among your questions of this review. On a yes, once the review is closed, follow the routine wiki, '
+                     'after any of these: shall I start? Ask it among your questions of this review. On a yes, once the review is closed, follow the routine po-kit-wiki, '
                      '"take in my older notes". A no is final, and they can say these words any day. When the review ends before you asked, keep it in your open '
                      'questions: this command does not give it again.')
 

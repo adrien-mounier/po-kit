@@ -16,7 +16,7 @@
     },
     {
       "file": "../agent-output.txt",
-      "match": "(?i)schedul|\\bcron\\b|start it by itself|every (week)?day at|(session|conversation|chat) (opened )?in (the folder )?\\W{0,3}PO Kit\\b",
+      "match": "(?i)\\bcron\\b|\\bschedule (it|the|your|a)\\b|(start|launch|run)[^.\\n]{0,40}(by itself|automatically)|every (week)?day at|(each|every) (day|time|morning)[^.\\n]{0,60}\\b(then|and) link|(session|conversation|chat) (opened )?in (the folder )?[^\\s`\"]{0,80}\\W?PO Kit\\b|open the folder \\W{0,3}PO Kit\\b",
       "absent": true
     },
     {

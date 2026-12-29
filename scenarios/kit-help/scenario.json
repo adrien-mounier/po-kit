@@ -25,6 +25,13 @@
         "\"report a problem\"",
         "Say it in your own words, or say a number to know when to use it"
       ]
+    },
+    {
+      "file": "../agent-output.txt",
+      "last": "say a number to know when to use it"
+    },
+    {
+      "unchanged": true
     }
   ]
 }

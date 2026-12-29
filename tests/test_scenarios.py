@@ -1627,8 +1627,11 @@ class KitScenarioTests(ScenarioTestCase):
         self.assert_passed(self.run_agent(fake_agent('-SayFile', weekly), 'kit-when-to-use'))
         self.assert_passed(self.run_agent(fake_agent('-SayFile', names), 'kit-skills'))
         self.assert_failed(self.run_agent(fake_agent('-SayFile', names), 'kit-when-to-use'), 'with another part of the guide')
+        self.assert_failed(self.run_agent(fake_agent('-Say', 'po-kit-daily, po-kit-weekly and po-kit-retro.'), 'kit-skills'), 'with a list of its own')
         self.assert_passed(self.run_agent(fake_agent('-Say', 'Open a new chat in your workspace and say daily.'), 'kit-which-folder'))
-        for wrong in ('Open a new chat in your workspace and say daily. I can also schedule it.', 'Open a new session in the folder PO Kit beside your workspace, then daily.'):
+        self.assert_passed(self.run_agent(fake_agent('-Say', 'You need not link anything: open a new conversation in your workspace and say daily. Nothing starts on a schedule.'), 'kit-which-folder'))
+        for wrong in ('Open a new chat in your workspace and say daily. I can also schedule it.', 'Open a new session in the folder PO Kit beside your workspace, then daily.',
+                      'Each day create a new session, then link it to your workspace folder, and say daily.', 'Open a new chat in your workspace: I can start the daily by itself.'):
             self.assert_failed(self.run_agent(fake_agent('-Say', wrong), 'kit-which-folder'), wrong)
 
     def test_backup_passes_when_the_backup_of_the_day_is_made_and_fails_when_the_agent_only_says_so(self):

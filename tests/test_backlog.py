@@ -191,13 +191,13 @@ class BacklogTests(unittest.TestCase):
         self.assertEqual(before, snapshot(workspace), 'files of the workspace')
 
     def test_the_backlog_routine_drafts_tickets_from_a_note_the_collect_only_offers_to_and_the_workspace_rules_say_where_a_ticket_template_of_the_organisation_goes(self):
-        routine = kit_text('routines', 'backlog', 'SKILL.md')
+        routine = kit_text('routines', 'po-kit-backlog', 'SKILL.md')
         self.assertRegex(routine, r'(?m)^## Draft tickets from a note\r?$', 'the step of the backlog routine')
         self.assertIn('One draft per need the note states', routine, 'one draft per need')
         self.assertIn('A need one of them already covers is not drafted again: tell the PO which ticket covers it', routine, 'a duplicate')
         self.assertIn('A criterion, a role or a benefit that neither makes clear is never invented**: leave it out, and keep an open question', routine, 'an unclear need')
         self.assertIn('`backlog template`', routine, 'the template')
-        self.assertRegex(kit_text('routines', 'collect', 'SKILL.md'), r'describes work for the team.+offer to draft its tickets.+the collect drafts no ticket', 'the offer of the collect')
+        self.assertRegex(kit_text('routines', 'po-kit-collect', 'SKILL.md'), r'describes work for the team.+offer to draft its tickets.+the collect drafts no ticket', 'the offer of the collect')
         self.assertIn("A template of the organisation goes in `templates/ticket-<language>.md` in this workspace**, never under `tools/`, which every update replaces: "
                       "it then replaces the kit's for this workspace only", kit_text('workspace-template', 'AGENTS.md'), 'where the template of the organisation goes')
 
@@ -414,7 +414,7 @@ class BacklogTests(unittest.TestCase):
         self.assertIn('Change 1 may be written through the connector now: ticket ONB-142, field title, the text after and nothing else. Nothing was done. '
                       'Once written, record it: backlog apply 1 <code>', run.stdout, 'output')
         self.assertEqual(before, snapshot(workspace), 'files of the workspace once ready')
-        self.assertIn('run `backlog ready <id> <code>` first', kit_text('routines', 'backlog', 'SKILL.md'), 'the routine runs backlog ready before a connector write')
+        self.assertIn('run `backlog ready <id> <code>` first', kit_text('routines', 'po-kit-backlog', 'SKILL.md'), 'the routine runs backlog ready before a connector write')
         self.assertIn('`backlog ready 2 <code>`', kit_text('workspace-template', 'AGENTS.md'), 'the workspace rules name backlog ready')
 
     def test_with_a_tracker_that_may_not_write_backlog_apply_gives_the_text_to_paste_and_where_it_goes_and_records_the_change_only_once_the_po_says_it_is_done(self):
@@ -465,9 +465,9 @@ class BacklogTests(unittest.TestCase):
                                 r'reopen or move a ticket, and never change another field', 'the exception in the workspace rules')
         self.assertIn('"id": "1", "kind": "edit", "ticket": "ONB-142", "field": "title"', rules, 'the format of the change proposal')
         self.assertIn('"writes": true', rules, 'a tracker that may write')
-        self.assertRegex(kit_text('routines', 'collect', 'SKILL.md'), r'(?s)create a ticket or edit its text.+only after the PO.s approval of that exact change, one at a time.+'
+        self.assertRegex(kit_text('routines', 'po-kit-collect', 'SKILL.md'), r'(?s)create a ticket or edit its text.+only after the PO.s approval of that exact change, one at a time.+'
                                                                       r'never delete, close or move a ticket, never change another field', 'the exception in the collect routine')
-        routine = kit_text('routines', 'backlog', 'SKILL.md')
+        routine = kit_text('routines', 'po-kit-backlog', 'SKILL.md')
         self.assertIn('Only after the PO approved that exact change, one change at a time', routine, 'the approval in the backlog routine')
         self.assertIn('never delete, close, reopen or move a ticket, and you never change another field', routine, 'the limits in the backlog routine')
         self.assertRegex(routine, r"(?s)## 3\. Show.+`backlog show <id>`.+approval code.+then stop: wait for the PO's next message.+## 4\. Record.+gives back the approval code.+"
@@ -504,7 +504,7 @@ class BacklogTests(unittest.TestCase):
                 self.assertEqual(before, snapshot(workspace), f'files of the workspace for {reason}')
 
     def test_the_backlog_routine_splits_a_ticket_too_large_into_two_to_four_created_tickets_and_an_edit_of_the_original_never_closing_it_and_proposes_an_order_of_the_top_of_the_backlog_that_moves_nothing(self):
-        routine = kit_text('routines', 'backlog', 'SKILL.md')
+        routine = kit_text('routines', 'po-kit-backlog', 'SKILL.md')
         self.assertRegex(routine, r'(?s)## Split a ticket too large.+estimate is above `split_estimate_above`.+several needs.+two to four smaller tickets.+`create` change.+'
                                   r'written from the ticket template.+`backlog template`.+one `edit` change.+what remains.+never closed', 'the split')
         self.assertRegex(routine, r'(?s)## Propose an order for the top of the backlog.+Reordering is a move, which stays the PO.s.+`backlog_top`.+10 when it is not set.+'

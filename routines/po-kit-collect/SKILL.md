@@ -1,6 +1,6 @@
 ---
 name: po-kit-collect
-description: Turn the notes of the PO's inbox, any text the PO pastes, and the mail, tracker tickets, chat messages and documents within the watch lists into a proposal of commitments, decisions, risks, subject updates and measured values of benefits, shown to the PO before anything is recorded. Use when the PO says "collect", has dropped notes in the inbox, or pastes notes to record.
+description: Turn the notes of the PO's inbox, any text the PO pastes, and the mail, tracker tickets, chat messages and documents within the watch lists into a proposal of commitments, decisions, risks, subject updates and measured values of benefits, shown to the PO before anything is recorded. Use when the PO says "collect" or has dropped notes in the inbox.
 ---
 
 Before this routine, read [workspace resolution](../po-kit-workspace-resolution.md), resolve the declared PO workspace and read its local context. All paths below are relative to that workspace.

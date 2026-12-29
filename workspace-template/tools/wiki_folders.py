@@ -350,7 +350,7 @@ def how_to_put_back():
 # --- What does not hold together ------------------------------------------------------------------
 
 A_REPOSITORY = ('is a git repository of its own, whose files the history would not hold: ask the PO to move it out of this workspace. '
-                'Its text can then be taken in as an older wiki is, by the routine wiki.')
+                'Its text can then be taken in as an older wiki is, by the routine po-kit-wiki.')
 
 
 def links_of(text):
@@ -468,7 +468,7 @@ def survey(since='HEAD'):
     faults += repeated_dates({name: text for name, text in texts.items() if name != LOG}, files)
     faults += faults_of_decisions(texts, files, names)
     if (WORKSPACE / REQUEST).exists():
-        faults.append(f'{REQUEST} is still there: the PO asked to forget something. Finish it, by the routine wiki, or delete that file if they said no.')
+        faults.append(f'{REQUEST} is still there: the PO asked to forget something. Finish it, by the routine po-kit-wiki, or delete that file if they said no.')
     return len(pages), len(sources), faults, halfway
 
 

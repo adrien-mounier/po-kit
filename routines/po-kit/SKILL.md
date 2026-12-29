@@ -15,7 +15,7 @@ Also when they ask which skills are the kit's. Your answer is the help card, whi
 
 ## A number after the help card
 
-A number the PO gives right after the help card is one of its lines, unless a question of yours waits for a number. Your answer is the section of that number in [the English guide](../po-kit-guide-en.md) or [the French one](../po-kit-guide-fr.md), in the card's language, as it is, and nothing else: they start it with its words. When they ask in their own words when to use something, or what to use for something, answer from the guide in two or three lines.
+A number the PO gives right after the help card is one of its lines. When lines to record or a question of yours wait for a number too, ask in one line which they mean, and record nothing before they said it. Your answer is the section of that number in [the English guide](../po-kit-guide-en.md) or [the French one](../po-kit-guide-fr.md), in the card's language, as it is, and nothing else: they start it with its words. When they ask in their own words when to use something, or what to use for something, answer from the guide in two or three lines.
 
 ## "which folder do I open"
 

@@ -1,6 +1,6 @@
 ---
 name: po-kit-session
-description: Open a work session of the day plan - ask the PO which one, name the one planned for this hour, then once they said yes sum up its subject and begin the work, and note at its end what was done. Use when the PO says "let's start", "start my 10 o'clock" or "let's work on what I planned", or in French "on commence", "on y va" or "je commence ma session de 10 h", and when such a session ends. The day itself, its review or its page, opens with daily or morning.
+description: Open a work session of the day plan - ask the PO which one, name the one planned for this hour, then once they said yes sum up its subject and begin the work, and note at its end what was done. Use when the PO says "let's start", "start my 10 o'clock" or "let's work on what I planned", or in French "on commence", "on y va" or "je commence ma session de 10 h", and when such a session ends. The day itself, its review or its page, opens with po-kit-daily or po-kit-morning.
 ---
 
 # Hold a work session

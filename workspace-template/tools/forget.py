@@ -60,7 +60,7 @@ def request():
     try:
         given = read_json(WORKSPACE / REQUEST)
     except FileNotFoundError:
-        stop(f'{REQUEST} is not there: write in it what the PO takes back, as the routine wiki says. Nothing was removed.')
+        stop(f'{REQUEST} is not there: write in it what the PO takes back, as the routine po-kit-wiki says. Nothing was removed.')
     except (OSError, ValueError):
         stop(f'{REQUEST} cannot be read: it must hold JSON, saved as UTF-8. Nothing was removed.')
     words, entries = field(given, 'words'), field(given, 'remove')

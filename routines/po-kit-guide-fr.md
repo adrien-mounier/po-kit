@@ -36,7 +36,7 @@ Dites ce que vous voulez avec vos mots, et je choisis le skill. Vous pouvez auss
 
 ## 5. Lire les nouveautés
 
-- **Quand** : vous avez déposé des notes dans le dossier `inbox`, ou voulez ce qui est nouveau dans vos outils connectés sans faire tout le daily. Le daily le fait pour vous.
+- **Quand** : vous avez déposé des notes dans le dossier `inbox`, ou vous voulez ce qui est nouveau dans vos outils connectés sans faire tout le daily. Le daily le fait pour vous.
 - **Ce que vous obtenez** : les faits clairs enregistrés ; ceux qui sont douteux vous sont montrés d'abord.
 - **Ce qu'il me faut** : votre réponse sur ceux qui sont douteux.
 - **Pour commencer** : « collect »
@@ -95,7 +95,7 @@ Dites ce que vous voulez avec vos mots, et je choisis le skill. Vous pouvez auss
 - **Quand** : vous avez oublié comment une chose se passe, qui en décide ou pourquoi elle a été décidée.
 - **Ce que vous obtenez** : la réponse, tirée de ce que vous m'avez expliqué ou donné, avec sa page et sa date, ou un simple « je ne sais pas ».
 - **Ce qu'il me faut** : votre question.
-- **Pour commencer** : « comment se passe une livraison ? »
+- **Pour commencer** : « comment se passe la mise en prod ? »
 - **Skill** : `po-kit-context`
 
 ## 13. Corriger le wiki
