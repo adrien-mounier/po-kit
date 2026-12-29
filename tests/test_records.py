@@ -192,7 +192,7 @@ class RecordsTests(unittest.TestCase):
                        "Line 4: project 'line 1' exists neither in the register nor earlier in this proposal",
                        "Line 6: project 'line 6' exists neither in the register nor earlier in this proposal",
                        "Line 7: project 'Mobile-Onboarding' exists neither in the register nor earlier in this proposal",
-                       r"Line 8: subject '\.\.\\\.\.\\settings' exists neither in the register nor earlier in this proposal",
+                       r"Line 8: project '\.\.\\\.\.\\settings' exists neither in the register nor earlier in this proposal",
                        "Line 9: missing required field 'subject'",
                        "Line 10: field 'subject' must be text, not '5'",
                        "Line 11: unknown field 'subject'")

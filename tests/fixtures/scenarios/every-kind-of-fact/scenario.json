@@ -1,5 +1,5 @@
 {
-  "routine": "subject",
+  "routine": "add-project",
   "prompt": "Nothing to record today.",
   "expect": [
     { "record": "mobile-onboarding" },

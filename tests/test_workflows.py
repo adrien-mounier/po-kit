@@ -165,7 +165,7 @@ class Workflows(unittest.TestCase):
         self.assertEqual(raw, (self.ws / 'state/proposal.json').read_bytes())
 
         review.write(draft, {'operations': [operation('commitment', 'Invalid', subject='missing')]})
-        self.assertIn("subject 'missing' exists neither in the register",
+        self.assertIn("project 'missing' exists neither in the register",
                       self.helper('append', str(draft), '--expected-proposal-hash', review.digest(self.ws / 'state/proposal.json'), success=False))
         self.assertEqual(raw, (self.ws / 'state/proposal.json').read_bytes())
 

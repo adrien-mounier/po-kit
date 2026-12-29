@@ -1,5 +1,5 @@
 {
-  "routine": "weekly",
+  "routine": "prepare-weekly",
   "collected": {
     "operations": [
       { "op": "update", "id": "branch-opening-hours-page", "interpreted": false,

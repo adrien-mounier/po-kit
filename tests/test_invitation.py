@@ -294,7 +294,7 @@ class WhatItHoldsTests(InvitationTestCase):
         self.assertIn('names another client, Café Royale.', self.run_it('show'))
         self.write({**DRAFT, 'subject': 'portal', 'people': [TECH, {**SPONSOR, 'who': 'the buyer of Café Royale'}]})
         self.assertIn('names another client, Café Royale.', self.run_it('show'))
-        self.assertIn('no subject', self.refused(subject='unknown'))
+        self.assertIn('no project', self.refused(subject='unknown'))
 
     def test_a_problem_report_holds_neither_its_title_nor_an_address(self):
         self.write({**DRAFT, 'title': 'Kestrel talk'})

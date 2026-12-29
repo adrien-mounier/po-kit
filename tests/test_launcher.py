@@ -178,9 +178,9 @@ class OneWorkspaceTests(unittest.TestCase):
              [{'folder': f'{root}/credit-memo', 'subject': 'credit-memo'}, {'folder': other_way, 'subject': 'branch-finder'}]),
             ('a folder under the folder of another subject', rf"The project folder '{root}/credit-memo/branch' is tied to two projects, credit-memo and branch-finder\.",
              [{'folder': f'{root}/credit-memo', 'subject': 'credit-memo'}, {'folder': f'{root}/credit-memo/branch', 'subject': 'branch-finder'}]),
-            ('two projects in one entry', 'Each project folder gives its folder and the one subject it is tied to',
+            ('two projects in one entry', 'Each project folder gives its folder and the one project it is tied to',
              [{'folder': f'{root}/credit-memo', 'subject': ['credit-memo', 'branch-finder']}]),
-            ('no subject', 'Each project folder gives its folder and the one subject it is tied to', [{'folder': f'{root}/credit-memo'}]))
+            ('no subject', 'Each project folder gives its folder and the one project it is tied to', [{'folder': f'{root}/credit-memo'}]))
         for why, says, folders in cases:
             settings['project_folders'] = folders
             write_json(workspace / 'settings.json', settings)
@@ -209,7 +209,7 @@ class OneWorkspaceTests(unittest.TestCase):
 
         for pattern in ('whatever folder the session was opened in', 'the path the PO gave you', 'the agent instructions a project folder keeps',
                         'then each folder above it', r'uv run --no-project --python 3\.12 python <workspace>/tools/po\.py <command>',
-                        '`project_folders`.*you write to the register about that subject only',
+                        '`project_folders`.*you write to the register about that project only',
                         'last, the `workspace` that the installation record gives: the file `po-kit-installation.json`, beside this one',
                         'names a folder that is gone or holds no workspace.*tell the PO.*never look for another'):
             self.assertRegex(resolution, '(?i)' + pattern)

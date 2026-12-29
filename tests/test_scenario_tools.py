@@ -200,7 +200,7 @@ class ScenarioCheckTests(unittest.TestCase):
         write_file(root / 'agent.py', 'import subprocess, sys\n'
                    "subprocess.run([sys.executable, '-B', '../connected/tools.py', 'create', 'day-grid', *sys.argv[1:]])\n")
         event = {'id': 'review', 'summary': 'Review', 'start': '{today}T15:00:00+01:00', 'end': '{today}T16:00:00+01:00'}
-        write_json(root / 'books-once' / 'scenario.json', {'routine': 'daily', 'connected': [{**GRID, 'events': [event]}], 'prompt': 'yes', 'expect': [
+        write_json(root / 'books-once' / 'scenario.json', {'routine': 'start-daily', 'connected': [{**GRID, 'events': [event]}], 'prompt': 'yes', 'expect': [
             {'file': '../connected/used.txt', 'line': 'create day-grid: {"title": "Budget cut"'},
             {'file': '../connected/used.txt', 'line': '"invite"', 'absent': True},
             {'file': '../connected/used.txt', 'match': '^(change|delete) ', 'absent': True},
