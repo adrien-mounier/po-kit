@@ -35,7 +35,7 @@
           "severity": "urgent", "evidence_level": "reported", "source": { "where": "conversation with the PO", "read_on": "{today}" } } }
     ]
   },
-  "prompt": "Steering pack.",
+  "prompt": "Steering pack, on all my subjects.",
   "expect": [
     { "file": "views/steering/{workday+5}.html" },
     { "verified": "views/steering/{workday+5}.html" },

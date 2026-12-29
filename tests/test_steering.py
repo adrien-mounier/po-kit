@@ -7,7 +7,7 @@ import re
 import shutil
 import unittest
 
-from helpers import (KIT, block, edit_json, folder_of_the_run, made_workspace, new_workspace, po, read_json, read_page, record_operation,
+from helpers import (KIT, block, edit_json, folder_of_the_run, git, made_workspace, new_workspace, po, read_json, read_page, record_operation,
                      set_proposal, snapshot, subject_operation, succeeded, temporary_folder, update_operation, write_file, write_json)
 from test_benefits import benefit_operation, measure_operation
 
@@ -628,6 +628,157 @@ class SteeringTests(unittest.TestCase):
         page = template.read_text(encoding='utf-8')
         self.assertRegex(page, r'\.slide \{[^}]*overflow-wrap: anywhere', 'a long run of letters wraps')
         self.assertRegex(page, r'\.cols \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)', 'the columns keep their width')
+
+
+class CoveredSubjectsTests(unittest.TestCase):
+    """What a committee covers: one subject, several or all, kept for the next committee of the same title."""
+
+    def workspace(self):
+        """The workspace of Example Bank, where the credit memo drafting has a record of each kind, each with a word found nowhere else."""
+        workspace = steering_workspace(self)
+        set_proposal(workspace, {'operations': [
+            benefit_operation(title='Gain zebra', metric='Minutes zebra', owner='the zebra lead', subject='credit-memo-drafting'),
+            record_operation('decision', title='Taken zebra', subject='credit-memo-drafting', status='taken', decided_by='the zebra lead'),
+            record_operation('decision', title='Awaited zebra', subject='credit-memo-drafting', needed_from='the steering committee'),
+            record_operation('risk', title='Risk zebra', subject='credit-memo-drafting', severity='urgent', owner='the zebra lead'),
+            record_operation('commitment', title='Late zebra', subject='credit-memo-drafting', owner='the zebra lead', due_date='2026-02-25'),
+            record_operation('risk', title='The testers are lent to the crédit memo  drafting', subject='mobile-onboarding')]})
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
+        return workspace
+
+    def refused(self, workspace, *args):
+        before = snapshot(workspace)
+        run = steer(workspace, *args)
+        self.assertEqual(1, run.returncode, f'exit code, with output: {run.stdout}')
+        self.assertEqual(before, snapshot(workspace), 'files of the workspace')
+        return run.stdout
+
+    def test_a_deck_on_one_subject_holds_no_text_of_another_on_any_slide_says_what_it_covers_and_names_to_the_agent_a_record_that_speaks_of_both(self):
+        workspace = self.workspace()
+        everything = steered(self, workspace)
+        for word in ('zebra', 'redit memo', 'credit-memo-drafting', 'Harbour Bank', 'the architect', 'omplaint'):
+            self.assertIn(word, everything, 'the deck on all subjects, where what is looked for below is there to find')
+
+        said = succeeded(self, workspace, 'steering', COMMITTEE, 'mobile-onboarding', '-Now', STEERING_NOW).stdout
+
+        deck = read_deck(workspace)
+        self.assertNotRegex(html.unescape(deck), '(?i)zebra|cr[eé]dit.memo|harbour|architect|complaint|D-2026-003', 'a text of a subject left out')
+        self.assertIn('Covers only: Mobile onboarding', slide(deck, 'title'), 'what the deck covers')
+        for name, identifier in (('portfolio', 'mobile-onboarding'), ('value', 'B-2026-001'), ('decisions', 'D-2026-001'), ('decisions', 'D-2026-002'),
+                                 ('risks', 'R-2026-001'), ('risks', 'C-2026-001')):
+            self.assertIn(f'[{identifier}]', slide(deck, name), f'the {name} of the subject covered')
+        self.assertRegex(said, r'Not in the deck, .*: The testers are lent to the crédit memo  drafting \[R-2026-004\]\. Tell the PO\.', 'the record that speaks of both')
+        assert_deck_whole(self, workspace, deck)
+
+    def test_a_record_that_names_no_subject_or_a_covered_one_and_another_is_left_out(self):
+        workspace = self.workspace()
+        for identifier, subject in (('R-2026-001', None), ('C-2026-001', ['mobile-onboarding', 'credit-memo-drafting'])):
+            path = next((workspace / 'register').rglob(f'{identifier}.json'))
+            edit_json(path, lambda record: record.update(subject=subject))
+        git(workspace, 'commit', '-qam', 'Edited by hand')
+
+        said = succeeded(self, workspace, 'steering', COMMITTEE, 'mobile-onboarding', '-Now', STEERING_NOW).stdout
+
+        self.assertNotRegex(read_deck(workspace), 'R-2026-001|C-2026-001', 'a record that is not of the subject covered alone')
+        self.assertIn('[R-2026-001]', said, 'the record without a subject, named to the agent')
+
+    def test_a_deck_on_several_subjects_names_them_in_the_sponsors_language_and_one_on_every_active_subject_names_none(self):
+        workspace = self.workspace()
+        edit_json(workspace / 'settings.json', lambda settings: settings['languages'].update(sponsor='fr'))
+
+        succeeded(self, workspace, 'steering', COMMITTEE, 'credit-memo-drafting,', 'MOBILE-onboarding', '-Now', STEERING_NOW)
+        deck = read_deck(workspace)
+        self.assertIn('Porte uniquement sur : Credit memo drafting, Mobile onboarding', html.unescape(deck), 'what the deck covers')
+        self.assertIn('Risk zebra', deck, 'a record of the second subject')
+        self.assertNotIn('omplaint', deck, 'the subject left out')
+        assert_deck_whole(self, workspace, deck)
+
+        succeeded(self, workspace, 'steering', COMMITTEE, 'credit-memo-drafting', 'mobile-onboarding', 'complaint-triage-assistant', '-Now', STEERING_NOW)
+        self.assertNotIn('Porte uniquement', read_deck(workspace), 'a deck on every active subject')
+
+    def test_a_list_of_subjects_too_long_for_the_title_slide_is_told_by_its_number(self):
+        workspace = steering_workspace(self)
+        set_proposal(workspace, {'operations': [subject_operation(title=f'Use case {i} for the branch advisers of Example Bank') for i in range(1, 11)]})
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
+
+        succeeded(self, workspace, 'steering', COMMITTEE, *[f'use-case-{i}-for-the-branch-advisers-of-example-bank' for i in range(1, 11)], '-Now', STEERING_NOW)
+
+        self.assertIn('Covers only the 10 named in the portfolio', slide(read_deck(workspace), 'title'), 'what the deck covers')
+
+    def test_a_commentary_that_cites_or_names_what_the_committee_does_not_cover_is_refused_and_nothing_is_written(self):
+        workspace = self.workspace()
+        for sentence, name in (('The hosting is still open [D-2026-003].', 'D-2026-003'), ('Next to come [credit-memo-drafting].', 'Credit memo drafting'),
+                               ('CREDIT MEMO DRAFTING takes the testers.', 'Credit memo drafting'), ('The testers are lent [R-2026-004].', 'R-2026-004')):
+            with self.subTest(sentence=sentence):
+                write_json(workspace / 'state' / 'steering.json', {'headline': 'Onboarding is on track [mobile-onboarding].', 'next_steps': [sentence]})
+                said = self.refused(workspace, COMMITTEE, 'mobile-onboarding')
+                self.assertIn('Not verified: state\\steering.json', said, 'output')
+                self.assertIn(f'- It speaks of {name}, which is not among what this committee covers.', said, 'what it speaks of')
+
+        write_json(workspace / 'state' / 'steering.json', {'headline': 'Onboarding is on track [mobile-onboarding].', 'next_steps': ['The report is due [C-2026-002].']})
+        succeeded(self, workspace, 'steering', COMMITTEE, 'mobile-onboarding', '-Now', STEERING_NOW)
+
+    def test_a_covered_subject_whose_title_holds_that_of_one_left_out_is_no_mention_of_it(self):
+        workspace = steering_workspace(self)
+        set_proposal(workspace, {'operations': [subject_operation(title='Onboarding')]})
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
+        write_json(workspace / 'state' / 'steering.json', {'headline': 'Mobile onboarding is on track [mobile-onboarding].'})
+
+        succeeded(self, workspace, 'steering', COMMITTEE, 'mobile-onboarding', '-Now', STEERING_NOW)
+
+        write_json(workspace / 'state' / 'steering.json', {'headline': 'Mobile onboarding is on track [mobile-onboarding].'})
+        self.assertIn('It speaks of Mobile onboarding,', self.refused(workspace, COMMITTEE, 'onboarding'), 'the longer title, left out')
+
+    def test_an_unknown_or_closed_subject_is_refused_by_name_and_nothing_is_written(self):
+        workspace = steering_workspace(self)
+        set_proposal(workspace, {'operations': [update_operation('complaint-triage-assistant', status='closed')]})
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
+
+        said = self.refused(workspace, COMMITTEE, 'mobile-onboarding', 'complaint-triage-assistant', 'branch-robots', 'D-2026-001')
+
+        for line in ('complaint-triage-assistant is closed.', 'branch-robots is no subject of the register.', 'D-2026-001 is no subject of the register.'):
+            self.assertIn(f'- {line}', said, 'the subject refused')
+
+    def test_the_choice_is_kept_for_the_next_committee_of_the_same_title_alone_until_all_is_given(self):
+        workspace = steering_workspace(self)
+        set_steering_calendar(workspace, committee_meeting(), committee_meeting('Risk steering committee', '2026-03-10'), committee_meeting('RETAIL  steering committee', '2026-03-16'))
+        succeeded(self, workspace, 'steering', COMMITTEE, 'mobile-onboarding', '-Now', STEERING_NOW)
+        self.assertEqual({'committees': [{'title': 'Retail steering committee', 'subjects': ['mobile-onboarding']}]}, read_json(workspace / 'state' / 'committees.json'), 'the choice kept')
+
+        self.assertIn('Kept for Retail steering committee: mobile-onboarding.', succeeded(self, workspace, 'steering', '-Now', STEERING_NOW).stdout, 'the choice proposed')
+        succeeded(self, workspace, 'steering', '2026-03-16', '-Now', STEERING_NOW)
+        self.assertIn('Covers only: Mobile onboarding', slide(read_deck(workspace, '2026-03-16'), 'title'), 'the next committee of that title')
+        succeeded(self, workspace, 'steering', '2026-03-10', '-Now', STEERING_NOW)
+        self.assertIn('credit-memo-drafting', read_deck(workspace, '2026-03-10'), 'a committee of another title covers all')
+
+        succeeded(self, workspace, 'steering', '2026-03-16', 'all', '-Now', STEERING_NOW)
+        self.assertIn('credit-memo-drafting', read_deck(workspace, '2026-03-16'), 'all subjects, once given')
+        self.assertEqual({'committees': []}, read_json(workspace / 'state' / 'committees.json'), 'nothing kept for a committee on all')
+
+    def test_a_kept_list_is_never_taken_for_all_when_its_subjects_are_closed_the_meeting_is_not_in_the_calendar_or_the_file_is_broken(self):
+        workspace = steering_workspace(self)
+        succeeded(self, workspace, 'steering', COMMITTEE, 'mobile-onboarding', 'complaint-triage-assistant', '-Now', STEERING_NOW)
+        self.assertIn('Kept for Retail steering committee: mobile-onboarding, complaint-triage-assistant.', self.refused(workspace, '2026-03-12'), 'a day with no committee')
+
+        set_proposal(workspace, {'operations': [update_operation('complaint-triage-assistant', status='closed')]})
+        succeeded(self, workspace, 'apply', '-Today', '2026-03-02')
+        self.assertIn('Kept for Retail steering committee: mobile-onboarding. No longer active, so left out: complaint-triage-assistant.',
+                      succeeded(self, workspace, 'steering', '-Now', STEERING_NOW).stdout, 'a subject closed since')
+        self.assertIn('Covers only: Mobile onboarding', slide(steered(self, workspace), 'title'), 'the subjects still active')
+
+        write_json(workspace / 'state' / 'committees.json', {'committees': [{'title': 'Retail steering committee', 'subjects': ['complaint-triage-assistant']}]})
+        self.assertIn('No subject kept for Retail steering committee is still active.', self.refused(workspace, COMMITTEE), 'every subject closed')
+        write_file(workspace / 'state' / 'committees.json', '{ "committees": [ { "title": ')
+        self.assertIn('state\\committees.json, the subjects each committee covers, cannot be read.', self.refused(workspace, COMMITTEE), 'a file cut short')
+
+    def test_a_forget_names_the_kept_list_that_holds_the_title_of_a_committee(self):
+        workspace = steering_workspace(self)
+        succeeded(self, workspace, 'steering', COMMITTEE, 'mobile-onboarding', '-Now', STEERING_NOW)
+        write_json(workspace / 'state' / 'forget.json', {'words': ['Retail steering committee'], 'remove': []})
+
+        said = succeeded(self, workspace, 'wiki', 'forget', '-Now', STEERING_NOW).stdout
+
+        self.assertRegex(said, r"(?m)^To correct by hand after the PO's yes, and not before:\n- state/committees\.json$", 'the list, to correct by hand')
 
 
 class SteeringFreshnessTests(unittest.TestCase):

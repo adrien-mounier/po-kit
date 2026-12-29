@@ -154,6 +154,8 @@
     "date": "dddd d MMMM yyyy",
     "meeting": "Steering committee",
     "kicker": "Steering pack",
+    "covers": "Covers only: {0}",
+    "covers_many": "Covers only the {0} named in the portfolio",
     "stamp": "Drawn from the register",
     "page": "{0} / {1}",
     "none": "None.",

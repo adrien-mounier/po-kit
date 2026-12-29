@@ -3,8 +3,19 @@ self-contained HTML deck of six slides, one A4 landscape page each, that the PO 
 to PDF from the browser.
 
     steering              names each steering committee whose pack to offer, as the morning page
-                          does, and the day its decisions are taken since. It writes nothing.
-    steering 2026-03-09   writes the deck of the committee of that date, replacing the last one
+                          does, and the day its decisions are taken since, then the subjects kept
+                          for each committee. It writes nothing.
+    steering 2026-03-09   writes the deck of the committee of that date, replacing the last one, on
+                          the subjects kept for that committee, or on all when none are
+    steering 2026-03-09 mobile-onboarding checkout-redesign
+                          the same on these active subjects alone, and keeps them for the next
+                          committee of that title; steering 2026-03-09 all covers all, and keeps none
+
+What a committee covers is kept in state\\committees.json, which only this command writes, by the
+title the calendar gives the meeting: { "committees": [ { "title": "...", "subjects": [ "..." ] } ] }.
+A deck on chosen subjects holds nothing of another: a record is on it when every subject it names is
+chosen, and no text it shows names a subject left out nor a record of one. A record that names no
+subject is left out too. The commentary is held to the same, and refused otherwise.
 
 The slides, in this order: the title, with the meeting and its date as the calendar snapshot names
 them, and the stamp; the portfolio ranked as view ranking ranks it, with risk, the mark when named and
@@ -35,7 +46,9 @@ import os
 import re
 
 from register import (NEWLINE, SPACE, WORKSPACE, assert_register_committed, compare, field, holds, is_iso_date, listed_files, matches,
-                      parse_day, piped, ps_format, read_all_text, read_json, sort_object, stop, text_of, trim, truthy, unique, write_text)
+                      parse_day, piped, plain_letters, ps_format, read_all_text, read_json, sort_object, stop, text_of, trim, truthy, unique,
+                      write_json, write_text)
+import booked
 import notes
 import records
 from records import format_value
@@ -96,6 +109,109 @@ def get_since(day):
     return before[-1] if before else (parse_day(day) - timedelta(days=28)).isoformat()
 
 
+# --- What a committee covers ----------------------------------------------------------------------
+
+COMMITTEES = WORKSPACE / 'state' / 'committees.json'
+
+
+def key(identifier):
+    return text_of(identifier).casefold()
+
+
+def kept_choices():
+    """The subjects kept for each committee. A file that does not hold them is refused: taken for an empty one, it would show all."""
+    if not COMMITTEES.exists():
+        return []
+    try:
+        entries = field(read_json(COMMITTEES), 'committees')
+    except (OSError, ValueError):
+        entries = None
+    if not isinstance(entries, list) or not all(isinstance(field(entry, 'title'), str) and isinstance(field(entry, 'subjects'), list)
+                                                and field(entry, 'subjects') for entry in entries):
+        stop('state\\committees.json, the subjects each committee covers, cannot be read. Nothing was written. Delete it, then name the subjects again: '
+             'steering 2026-03-09 <identifier> <identifier>')
+    return entries
+
+
+def covered_subjects(chosen, title):
+    """The identifiers of the active subjects the deck covers, those given or else those kept for the committee of that title; None
+    for all. title is None when the calendar names no committee that day."""
+    active = {key(field(subject, 'id')): field(subject, 'id') for subject in views.active_subjects()}
+    choices = kept_choices()
+    if [key(word) for word in chosen] == ['all'] and 'all' not in active:
+        return None
+    if chosen:
+        wrong = [word for word in chosen if key(word) not in active]
+        if wrong:
+            subjects = {key(field(subject, 'id')) for subject in records.read_records_of('subject')}
+            stop('A deck covers active subjects, each by its identifier. Nothing was written.',
+                 *[f"- {word} is {'closed' if key(word) in subjects else 'no subject of the register'}." for word in wrong],
+                 f"The active ones: {', '.join(active.values()) or 'none'}.")
+        return unique([active[key(word)] for word in chosen])
+    if choices and title is None:
+        stop('The calendar snapshot names no steering committee on that day, so which list to use is not known. Nothing was written. '
+             'Name the subjects it covers, or all.', *[kept_line(entry, active) for entry in choices])
+    kept = next((field(entry, 'subjects') for entry in choices if booked.alike(field(entry, 'title'), title)), None)
+    if kept is None:
+        return None
+    still = [active[key(identifier)] for identifier in kept if key(identifier) in active]
+    if not still:
+        stop(f'No subject kept for {title} is still active. Nothing was written. Name those it covers now, or all: steering 2026-03-09 <identifier> <identifier>')
+    return still
+
+
+def kept_line(entry, active):
+    subjects = [text_of(identifier) for identifier in field(entry, 'subjects')]
+    closed = [identifier for identifier in subjects if key(identifier) not in active]
+    return (f"Kept for {field(entry, 'title')}: {', '.join(i for i in subjects if i not in closed) or 'none still active'}."
+            + (f" No longer active, so left out: {', '.join(closed)}." if closed else ''))
+
+
+def keep_choice(title, covered):
+    """Keeps what a committee covers for the next one of that title; None, for all, keeps nothing."""
+    before = kept_choices()
+    after = [entry for entry in before if not booked.alike(field(entry, 'title'), title)] + ([{'title': title, 'subjects': covered}] if covered else [])
+    if after != before:
+        write_json(COMMITTEES, {'committees': after})
+
+
+# The texts of a record that a slide shows.
+SHOWN = ('title', 'metric', 'unit', 'owner', 'decided_by', 'needed_from')
+
+
+def left_out_of(every, covered):
+    """What a deck on some subjects leaves out: the identifiers of every record not on it; the records among them that its subjects do
+    not explain, as they name none or a text of theirs names one left out; and the function that gives what a text names of the
+    subjects left out, by their titles, their identifiers and those of their records.
+    ponytail: a subject is known by its whole title, not by a short form or a clue."""
+    covered = {key(identifier) for identifier in covered}
+    words = lambda text: tuple(re.findall(r'[^\W_]+', plain_letters(text_of(text))))
+    own, others, outside = set(), {}, set()
+    for record in every:
+        identifier = key(field(record, 'id'))
+        if matches(field(record, 'type'), 'subject', True):
+            names = {words(field(record, 'title')), words(identifier)} - {()}
+            if identifier in covered:
+                own |= names
+            else:
+                outside.add(identifier)
+                others.update(dict.fromkeys(names, text_of(field(record, 'title'))))
+        elif not (named := [key(subject) for subject in piped(field(record, 'subject')) if truthy(subject)]) or not covered.issuperset(named):
+            outside.add(identifier)
+    # The longest name first, those covered among them: "Mobile onboarding" does not name a subject called "Onboarding".
+    sought = '|'.join(r'[\W_]+'.join(name) for name in sorted(own | set(others), key=lambda name: len(' '.join(name)), reverse=True)) or '(?!)'
+    sought = re.compile(rf'(?<![^\W_])(?:{sought})(?![^\W_])')
+
+    def names_left_out(text, beyond=outside):
+        found = [words(match[0]) for match in sought.finditer(plain_letters(text))]
+        return unique([others[name] for name in found if name in others and name not in own]
+                      + [name for name in re.findall('(?<![A-Za-z0-9-])[A-Za-z]+-[0-9]{4}-[0-9]+(?![A-Za-z0-9-])', text) if key(name) in beyond])
+    unsure = [record for record in every if not matches(field(record, 'type'), 'subject', True) and (
+        not truthy(field(record, 'subject')) or key(field(record, 'id')) not in outside
+        and names_left_out('\n'.join(text_of(field(record, name)) for name in SHOWN)))]
+    return outside | {key(field(record, 'id')) for record in unsure}, unsure, names_left_out
+
+
 def reaches_out(page):
     """Whether a template could run a script or reach anything outside the deck, the network or a
     file share, whoever wrote it. What may load is allowed, not what may not: an image or a font
@@ -143,12 +259,24 @@ def run(r):
         for committee in committees:
             print(f"Steering committee to prepare: {committee['title']} on {committee['date']}, decisions taken since {get_since(committee['date'])}. "
                   f"Write its deck with: steering {committee['date']}")
+        active = {key(field(subject, 'id')) for subject in views.active_subjects()}
+        for entry in kept_choices():
+            print(kept_line(entry, active))
         return
     if not is_iso_date(day):
         stop(f"steering takes the date of the committee, as an ISO date (yyyy-mm-dd), not '{day}'. Nothing was written: steering 2026-03-09")
     since = get_since(day)
 
-    # The agent's commentary, verified as verify checks a view.
+    # The meeting as the calendar snapshot names it, or in the deck's own words, and the subjects it covers.
+    snapshot = notes.calendar_snapshot(r)
+    committee = next((text_of(field(m, 'title')) for m in notes.day_meetings(snapshot, day) if notes.is_steering_title(r, text_of(field(m, 'title')))), None)
+    meeting = committee or say('meeting')
+    chosen = [word for given in r.arguments[1:] for word in re.split('[,' + WHITE + ']+', text_of(given)) if word]
+    covered = covered_subjects(chosen, committee)
+    every = records.every_record()
+    left_out, unsure, names_left_out = left_out_of(every, covered) if covered else (set(), [], None)
+
+    # The agent's commentary, verified as verify checks a view, and held to the subjects covered.
     notes_path = WORKSPACE / 'state' / 'steering.json'
     said = None
     if notes_path.exists():
@@ -157,14 +285,11 @@ def run(r):
         except (OSError, ValueError):
             stop('state\\steering.json cannot be read: it must hold JSON, saved as UTF-8. Nothing was written.')
         problems = views.check_cited(views.cited('\n'.join(notes.texts(said)))) + notes.check_kept_out(said)
+        if covered:
+            problems += [f'It speaks of {name}, which is not among what this committee covers.' for name in names_left_out('\n'.join(notes.texts(said)), left_out)]
         if problems:
             stop('Not verified: state\\steering.json. Nothing was written; correct it, then run steering again.', *[f'- {problem}' for problem in problems])
 
-    # The meeting as the calendar snapshot names it, or in the deck's own words.
-    snapshot = notes.calendar_snapshot(r)
-    meeting = next((text_of(field(m, 'title')) for m in notes.day_meetings(snapshot, day) if notes.is_steering_title(r, text_of(field(m, 'title')))), None)
-    if not meeting:
-        meeting = say('meeting')
     when = views.format_date(parse_day(day), text_of(say('date')), culture)
 
     format_day = lambda text: views.format_date(parse_day(text), text_of(field(field(labels, 'morning'), 'far_date')), culture)
@@ -252,7 +377,7 @@ def run(r):
             slides += new_slide(f'{identifier}-{page + 1}' if page else identifier, title, (format_key(identifier) if not page else []) + body(parts, page == 0))
         return slides
 
-    every = records.every_record()
+    every = [record for record in every if key(field(record, 'id')) not in left_out]
     of = lambda type_name: [record for record in every if matches(field(record, 'type'), type_name, True)]
     active = [field(subject, 'id') for subject in of('subject') if matches(field(subject, 'status'), 'active', True)]
     titles = {}
@@ -266,13 +391,17 @@ def run(r):
 
     # --- The title --------------------------------------------------------------------------------
     cover = [f"<p class=\"kicker\">{html(say('kicker'))}</p>", f'<h1 id="h-title">{html(meeting)}</h1>', f'<p class="when">{html(when)}</p>']
+    if covered and len(covered) < len(views.active_subjects()):
+        only = say('covers', ', '.join(title_of(identifier) for identifier in covered))
+        # A list too long for the title slide is the portfolio's, which goes on over as many slides as it takes.
+        cover.append(f"<p class=\"when\">{html(only if get_lines(html(only), 80) <= 4 else say('covers_many', len(covered)))}</p>")
     if trim(text_of(field(said, 'headline'))):
         cover.append(f"<p class=\"headline\">{format_note(field(said, 'headline'))}</p>")
     cover += ['<div class="stamp">', f"<h3>{html(say('stamp'))}</h3>"] + [f'<p>{html(line[2:])}</p>' for line in views.stamp(r, labels)] + ['</div>']
     slides = new_slide('title', '', cover, ' cover')
 
     # --- The portfolio, ranked --------------------------------------------------------------------
-    ranked = views.ranked_subjects()
+    ranked = {part: [subject for subject in subjects if key(field(subject, 'id')) not in left_out] for part, subjects in views.ranked_subjects().items()}
     given = lambda value: html(value) if value is not None else html(say('not_given'))
     # The mark has its column, under the name the settings give it, only when they name one.
     mark_name = views.mark_name(r)
@@ -461,3 +590,14 @@ def run(r):
     os.makedirs(WORKSPACE / 'views' / 'steering', exist_ok=True)
     write_text(WORKSPACE / 'views' / 'steering' / f'{day}.html', page)
     print(f"Steering pack written in '{text_of(sponsor)}': views\\steering\\{day}.html, for {meeting} on {day}, with the decisions taken since {since}.")
+    if covered:
+        print(f"It covers {', '.join(covered)} alone.")
+    unsure = [record for record in unsure if holds(['open', 'pending', 'taken', 'achieved'], field(record, 'status'), True)]
+    if unsure:
+        print('Not in the deck, as each names no subject, or also speaks of one the committee does not cover: '
+              + ', '.join(f"{format_value(field(record, 'title'))} [{text_of(field(record, 'id'))}]" for record in unsure) + '. Tell the PO.')
+    if chosen and committee:
+        keep_choice(committee, covered)
+        print(f'Kept for the next {committee}.' if covered else f'Nothing is kept for the next {committee}: it covers all.')
+    elif chosen:
+        print('What it covers is not kept: the calendar snapshot names no steering committee on that day.')

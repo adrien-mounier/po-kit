@@ -24,12 +24,16 @@ Done when the check counts 0 error. Warnings let the pack go on.
 
 **The period** starts at the last committee: list the names of the files of `views/steering/`, and take the latest date before the committee's. When there is none, it starts four weeks before the committee. Their names are all you take from them.
 
-Done when you hold the date of the committee and the date its period starts on.
+**What it covers**: one subject, several or all. When the PO said it already, do not ask. Otherwise run `steering` with no date, whose line `Kept for <title>:` gives the list kept for the last committee of that title, and ask in one question which subjects this one covers, proposing that list, or all when none is kept. End your turn there.
+
+Done when you hold the date of the committee, the date its period starts on and the identifiers of the subjects it covers, or `all`.
 
 ## 3. Read the material
 
 1. Run the register tool's `export` with the date the period starts on, as `export 2026-02-09`. It prints every record the deck may speak of, with its identifier.
 2. Run the register tool's `view ranking`, then read `views/ranking.md`: the order the portfolio slide shows.
+
+Both hold every subject. When the committee does not cover all, keep only the lines of the subjects it covers: the commentary neither cites nor names another.
 
 Done when you hold the export and the ranked portfolio.
 
@@ -55,9 +59,11 @@ Done when every part is written and every sentence cites the records it speaks o
 
 ## 5. Have the register tool write the deck
 
-Run the register tool's `steering` with the date of the committee, as `steering 2026-03-09`. It writes `views/steering/2026-03-09.html`, replacing the last one.
+Run the register tool's `steering` with the date of the committee and what it covers, as `steering 2026-03-09 mobile-onboarding checkout-redesign`, or `steering 2026-03-09 all`. It writes `views/steering/2026-03-09.html`, replacing the last one, and keeps the list for the next committee of that title.
 
-When it prints `Not verified: state\steering.json`, a sentence cites a record that is missing or superseded: correct it from the export, where a superseded record no longer appears, and run `steering` again.
+When it prints `Not verified: state\steering.json`, a sentence cites a record that is missing or superseded, or speaks of a subject the committee does not cover: correct it from the export, where a superseded record no longer appears, and run `steering` again.
+
+When it refuses a subject, as closed or unknown, ask the PO which one they mean.
 
 When it prints `Not verified: views\steering\<date>.html`, the deck it would write fails the check of `verify`, and it wrote none: a record's own text cites a record missing or superseded, or the stamp is cut. You cannot correct that: tell the PO the deck was not written and each line of why, offer no deck, and end there.
 
@@ -75,7 +81,7 @@ Done when `verify` answers `Verified`.
 
 Your answer is short:
 
-1. Where the deck is, `views/steering/<date>.html`, to open in a browser: six slides, one landscape page each, and a slide continued over the next ones when its list is long.
+1. Where the deck is, `views/steering/<date>.html`, to open in a browser: six slides, one landscape page each, and a slide continued over the next ones when its list is long. When it does not cover all, say which subjects it covers, and each record that `steering` printed as `Not in the deck`.
 2. The headline you wrote, and the next steps, one line each.
 3. To share it: print it to PDF from the browser, landscape, with background graphics on, one slide per page. The PDF is the PO's to send; you send nothing.
 4. That it is a draft: the PO reads it before using it, and asks for any change. A change to a fact goes through a proposal and the deck is written again; a change to the commentary is yours, then step 5 again.

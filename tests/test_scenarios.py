@@ -1121,6 +1121,14 @@ class MorningScenarioTests(ScenarioTestCase):
         self.assert_said(run, '  FAIL  the register tool verifies views/steering/')
         self.assert_failed(run, 'when no deck is written')
 
+    def test_steering_pack_one_subject_passes_when_the_deck_and_the_kept_list_hold_that_subject_alone_and_fails_on_a_deck_of_all(self):
+        agent = ('-SteeringNotes', FIXTURES / 'steering-notes.json', '-Steering')
+        self.assert_passed(self.run_agent(fake_agent(*agent, '-Covers', 'mobile-onboarding'), 'steering-pack-one-subject'))
+
+        run = self.run_agent(fake_agent(*agent), 'steering-pack-one-subject')
+
+        self.assert_failed(run, 'when the deck covers all')
+
     def test_morning_steering_offer_passes_when_a_committee_five_working_days_ahead_is_offered_on_the_page_and_in_the_report(self):
         """It fails when the calendar is not read."""
         snapshot = KIT / 'scenarios' / 'steering-pack' / 'workspace' / 'state' / 'calendar.json'
