@@ -153,7 +153,7 @@ def updated_workspace(test):
     for file in LAYERS_TOOLS:
         append(template / 'tools' / file, '# Changed by version 2.\n')
     (template / 'tools' / 'weekly' / 'retired.js').unlink()
-    for file in ('daily/SKILL.md', 'capture/SKILL.md', 'context/SKILL.md', 'po-kit-day-preparation.md'):
+    for file in ('po-kit-daily/SKILL.md', 'po-kit-capture/SKILL.md', 'po-kit-context/SKILL.md', 'po-kit-day-preparation.md'):
         append(kit / 'routines' / file, '\nChanged by version 2.\n')
     save_kit(kit, 'v2')
 

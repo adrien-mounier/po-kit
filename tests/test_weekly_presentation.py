@@ -420,7 +420,7 @@ class PersistenceContract(unittest.TestCase):
         result = install(KIT, "-Workspace", self.ws, "-SkillsFolder", skills, env=dict(os.environ, **IDENTITY))
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual({p: p.read_bytes() for p in protected}, before)
-        self.assertIn("weekly prepare", (skills / "weekly/SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("weekly prepare", (skills / "po-kit-weekly/SKILL.md").read_text(encoding="utf-8"))
         self.kit.verify("2026-11-24")
 
     def test_stages_use_normal_proposal_validation_and_morning_links(self):
