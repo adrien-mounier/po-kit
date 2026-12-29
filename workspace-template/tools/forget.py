@@ -280,7 +280,7 @@ def forget(r, given=None):
     waiting.forget(found.tells)
     take_out(r, goes)
     whole = sum(spans is None for spans in goes.values())
-    say(f'Removed for good: {whole} file(s) whole, and passages of {len(goes) - whole}. A search finds it no more in raw/, inbox/ and wiki/.')
+    say(f'Removed for good: {whole} file(s) whole, and passages of {len(goes) - whole}. A search finds it no more in the wiki, its sources and your notes.')
     report()
     say('Tell the PO, in plain words, and give neither what it was nor the wordings you searched for: it is gone from the wiki and from its sources; the history of this workspace and '
         'the backups made before now still hold it, and restoring one of them brings it back.')

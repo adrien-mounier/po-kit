@@ -25,7 +25,7 @@ When the daily sends you here, or the PO asks you to check the backlog (a refine
 
    **An alert is about the ticket, never about a person.** No alert names who works on a ticket, reported it or let it wait, in any word.
 4. Run `backlog alerts` again. When it refuses the file, correct it as it says and run it again.
-5. **Acceptance criteria, when the PO asks.** For a ticket not ready for lack of acceptance criteria, you may propose criteria as a change to the tracker, as "2. Propose a change the PO asks for" says: an `edit` of its field `acceptance criteria`, the text before as the ticket holds it (`""` when it has none), the criteria after drawn from the ticket and the register. You never set or propose an estimate: it is the team's.
+5. **Acceptance criteria, when the PO asks.** For a ticket not ready for lack of acceptance criteria, you may propose criteria as a change to the tracker, as "2. Propose a change the PO asks for" in [write tickets](../po-kit-write-tickets/SKILL.md) says: an `edit` of its field `acceptance criteria`, the text before as the ticket holds it (`""` when it has none), the criteria after drawn from the ticket and the register. You never set or propose an estimate: it is the team's.
 6. **Tell the PO**, one line per alert: the ticket, what is wrong, and the decision it goes against, by its identifier; then, for a refinement session near, its tickets not ready with what each lacks. Say that what to merge, close or keep is theirs to decide.
 
 When the daily sent you, stop after step 4: the day page shows the alerts.

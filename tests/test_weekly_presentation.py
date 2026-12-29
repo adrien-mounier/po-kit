@@ -259,6 +259,13 @@ class ModelContract(unittest.TestCase):
         self.assertFalse(milestone["confirmed"])
         self.assertNotIn("2027-02-12", [m["date"] for m in model["milestones"]])
 
+    def test_a_committee_of_the_calendar_may_fall_on_the_day_of_a_record(self):
+        day = self.model()["milestones"][0]["date"]
+        self.prep["calendar_milestones"] = [{"date": day, "title": "Comité de pilotage", "record": None, "calendar": True, "subject": None}]
+        model = self.model()
+        self.assertIn("Comité de pilotage", [m["title"] for m in model["milestones"] if m["date"] == day])
+        self.assertIn("Comité de pilotage", Renderer(model).public())
+
     def test_previous_outcome_follows_replacement_without_inventing_completion(self):
         original = next(r for r in self.prep["records"] if r["id"] == "C-2026-006")
         original.update(status="superseded", superseded_by="C-2026-099")

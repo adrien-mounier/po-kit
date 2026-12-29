@@ -17,7 +17,6 @@ Every example in this repository is fictional. Words are defined in `GLOSSARY.md
 - **The kit** is this repository: the routines, the register tool, the workspace template and their tests. An update replaces it whole.
 - **The workspace** is a folder on the PO's machine, under version control. It holds the PO's data and is never touched by an update, but by the migration once, when an earlier kit made it (below), and to add the folders of the wiki, empty, when it lacks them:
   - `register/`: the projects, commitments, decisions, risks and benefits, one file each;
-  - `inbox/`: where the agent keeps a note the PO handed over until it is recorded, then filed in `raw/`; the PO never has to open it;
   - `raw/`: the raw sources of the wiki, kept as they were received;
   - `wiki/`: what the agent knows of the PO's work that lasts, in linked pages it writes and keeps current, with their list, `index.md`, and its log, `log.md`. The launcher's `wiki save` saves both folders, refuses a raw source that was changed, and says which links, pages and sources do not hold together;
   - `views/`: what the agent writes for the PO to read: the portfolio, the day page, the weekly synthesis, presentation and private notes, the steering packs, the check report;

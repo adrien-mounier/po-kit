@@ -363,7 +363,7 @@ def build(preparation, payload):
     all_benefits = [measured(r, today) for r in eligible.values() if r["type"] == "benefit" and r.get("status") in {"open", "achieved"}]
     all_benefits.sort(key=lambda b: (b["subject"], b["id"]))
     calendar_milestones = [m for m in preparation.get("calendar_milestones", []) if today <= m["date"] < horizon]
-    milestones = sorted(dated + calendar_milestones, key=lambda m: (m["date"], m.get("record", ""), m["title"]))
+    milestones = sorted(dated + calendar_milestones, key=lambda m: (m["date"], m.get("record") or "", m["title"]))
     # One dated fact, once: a matching calendar event and register milestone do not double it.
     unique = {(m["date"], normal(m["title"]).casefold()): m for m in milestones}
     return {"preparation": preparation, "settings": settings, "period": period, "date": today, "stages": configured,

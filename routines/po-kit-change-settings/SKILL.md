@@ -16,7 +16,8 @@ Or any other tool, or which tools you can read: follow [connected tools](../po-k
 
 ## The working hours, or where the backups go
 
-As "The questions of the installation" and "The settings" say: write what the PO gives in `settings.json`, show them the line that changed, then run `installquestions answered hours` with the hours, or `installquestions answered backup`, and give them the words it prints.
+- **The hours**: run `installquestions answered working_hours` with their periods, as `installquestions answered working_hours 09:00-12:30 13:30-18:00`. It writes the settings itself: do not touch `settings.json`. For the margins alone, `installquestions answered working_hours margin 30`, or `margin 0`.
+- **The place of the backups**: write it in `settings.json` as "The backup" in `AGENTS.md` says, show the PO the line that changed, then run `installquestions answered backup`.
 
 ## Another setting
 

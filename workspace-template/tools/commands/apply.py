@@ -283,7 +283,9 @@ def run(r):
             record['date_recorded'] = r.today
             record['date_updated'] = r.today
             write_json(os.path.join(folder, f"{record['id']}.json"), record)
-            said = f"{text_of(field(operation, 'op'))} {text_of(field(operation, 'type'))} {record['id']}"
+            # The register stores a project as a subject.
+            type_name = field(operation, 'type')
+            said = f"{text_of(field(operation, 'op'))} {'project' if matches(type_name, 'subject') else text_of(type_name)} {record['id']}"
             if truthy(field(record, 'supersedes')):
                 # The record superseded is kept: it is marked and linked to the new one, and its history
                 # shows it, with the source of the new record as the source of the change.

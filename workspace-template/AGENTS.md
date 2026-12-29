@@ -164,13 +164,13 @@ Each `why` cites, as a view does, the record that places the ticket: the project
 
 ### Ticket drafts
 
-A ticket draft is a `create` change written from a ticket template, from a note that describes work for the team: a title, a user story with a definition of ready, and acceptance criteria as a checklist. The backlog routine says how it is drafted; it waits for the PO's yes and approval as any change, and nothing of it reaches the tracker or the register before.
+A ticket draft is a `create` change written from a ticket template, from a note that describes work for the team: a title, a user story with a definition of ready, and acceptance criteria as a checklist. The routine `po-kit-write-tickets` says how it is drafted; it waits for the PO's yes and approval as any change, and nothing of it reaches the tracker or the register before.
 
 `backlog template` gives the template, each text of a ticket under the name it has in `after`. The kit's is `tools/templates/ticket-<language>.md`. **A template of the organisation goes in `templates/ticket-<language>.md` in this workspace**, never under `tools/`, which every update replaces: it then replaces the kit's for this workspace only. It holds one section per text of a ticket, headed as the labels of its language name them (`## Title`, `## Description`, `## Acceptance criteria` in English), and no other; the register tool refuses one that lacks a section or holds another.
 
 ## Backlog alerts
 
-The tickets of the watched projects that need the PO's eye are your backlog alerts, `state/backlog-alerts.json`, written as UTF-8 without a byte order mark and rewritten whole each time, every list present even when it holds nothing. The backlog routine says how you find them; the day page counts them.
+The tickets of the watched projects that need the PO's eye are your backlog alerts, `state/backlog-alerts.json`, written as UTF-8 without a byte order mark and rewritten whole each time, every list present even when it holds nothing. The routine `po-kit-review-backlog` says how you find them; the day page counts them.
 
     { "contradictions": [ { "ticket": "ONB-150", "title": "Build the paper form fallback", "decision": "D-2026-002", "why": "the paper form was dropped" } ],
       "duplicates": [ { "ticket": "ONB-163", "title": "Show the steps left", "same_as": "ONB-151", "why": "both tell the customer how many steps are left" } ],

@@ -198,6 +198,15 @@ class KitTests(unittest.TestCase):
         self.assertIn('## "help", or "skills"\n', routine.replace('\r\n', '\n'))
         self.assertIn('ask in one line which they mean, and record nothing before they said it', routine)
 
+    def test_a_routine_records_the_answer_to_a_question_of_the_installation_under_its_name(self):
+        for path in [*(KIT / 'routines').rglob('*.md'), KIT / 'workspace-template' / 'AGENTS.md']:
+            for name in re.findall(r'installquestions (?:answered|declined|skipped) ([a-z_]+)', path.read_text(encoding='utf-8')):
+                self.assertIn(name, ('working_hours', 'backup', 'tools'), path.name)
+
+    def test_the_subject_line_of_a_mail_is_no_project(self):
+        for name, words in {'po-kit-collect-sources.md': 'its subject line or its text holds a keyword', 'po-kit-prepare-weekly/SKILL.md': 'Its subject line: weekly synthesis'}.items():
+            self.assertIn(words, (KIT / 'routines' / name).read_text(encoding='utf-8'), name)
+
     def test_a_po_is_told_which_folder_to_open_at_the_install_at_the_end_of_the_tour_and_whenever_they_ask(self):
         for file, words in {'INSTALL.md': 'open a new conversation in that folder and say "daily"', 'README.md': '### Which folder to open',
                             'routines/po-kit-tour.md': 'From tomorrow, open a new conversation in the folder <workspace> and say "daily".',

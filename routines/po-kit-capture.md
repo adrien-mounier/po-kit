@@ -20,7 +20,7 @@ Completion: give the wiki's one line, then the register's exact applied IDs, pro
 
 As meaningful conversation/source evidence arrives, use [automatic source setup](po-kit-source-readiness.md) to retain newly identified people, keywords, tickets/queues and named conversations as suggestions. Mentions alone do not confirm a watch-list expansion; present the exact addition and access effect in the next daily review.
 
-Retrieve the affected subject/records with [what is recorded](po-kit-ask-about-project/SKILL.md), then follow [shared workflow](po-kit-workflow.md). Keep the original wording, provenance and actual authority available in the raw source.
+Retrieve the affected project and its records with [what is recorded](po-kit-ask-about-project/SKILL.md), then follow [shared workflow](po-kit-workflow.md). Keep the original wording, provenance and actual authority available in the raw source.
 
 Classify internally against existing projects, commitments, decisions, risks and benefits. Deduplicate by actual event/action and native/version provenance. Create independent atomic records when status, owner, decision or completion can evolve separately; otherwise update the relevant record with concise notes. Preserve previous conflicting evidence. Update project next steps when an adopted change makes them obsolete; use supersession for a replaced decision/action. A decision several people discussed names in `page` the wiki page that tells its story, as `wiki/guest-checkout-dropped.md`; one already recorded gets it by an update. Brainstorming, a possible rebuild, provisional role or unexplained presentation request establishes no commitment or formal approval by itself.
 

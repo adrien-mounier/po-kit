@@ -82,7 +82,7 @@ The tool records current agreed commitments in `state/weekly-history/<today>.jso
 
 ## 7. Leave the original mail draft when allowed
 
-Only when `connections.json.mail.mode` is `connector` and `drafts` is `true`, create one draft for the PO's review. Use `settings.json.sponsor.email`; if empty, create none and report the missing recipient. Project: weekly synthesis and today's date, in the sponsor's language. Body: exactly the stored seven-block synthesis, removing only bracket pairs made entirely of record identifiers and the preceding space; keep ticket-reference brackets. Do not attach the private notes, turn the HTML into the mail body, or send the draft. If drafting is unavailable, the stored files remain the outputs. The verified synthesis remains unchanged if the PO edits the draft later.
+Only when `connections.json.mail.mode` is `connector` and `drafts` is `true`, create one draft for the PO's review. Use `settings.json.sponsor.email`; if empty, create none and report the missing recipient. Its subject line: weekly synthesis and today's date, in the sponsor's language. Body: exactly the stored seven-block synthesis, removing only bracket pairs made entirely of record identifiers and the preceding space; keep ticket-reference brackets. Do not attach the private notes, turn the HTML into the mail body, or send the draft. If drafting is unavailable, the stored files remain the outputs. The verified synthesis remains unchanged if the PO edits the draft later.
 
 Return links to the synthesis, public presentation and private notes; report the draft outcome, warnings and source coverage. A completed local demonstration is not evidence of a real weekly meeting or an independent scheduler.
 

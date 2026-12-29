@@ -1,6 +1,6 @@
 ---
 name: po-kit-ask-about-project
-description: Answer any question on a project of the PO, or on all of them, from what was recorded - progress, decisions and why, promises, risks, who decides, history, technical details. Use when the PO asks "where do we stand on" a project, "tell me about" one, what was decided or who owes what, which projects lack an approval, or what shows progress on their objectives, in French "où en est-on sur" or "parle-moi de", wants an analysis or a text drawn from what is known of a project, or says "brief me for" a meeting, as the day page's button copies it. It does not start a daily review.
+description: Answer any question on a project of the PO, or on all of them, from what was recorded - progress, decisions and why, promises, risks, who decides on it, history, technical details. Use when the PO asks "where do we stand on" a project, "tell me about" one, what was decided or who owes what, which projects lack an approval, or what shows progress on their objectives, in French "où en est-on sur" or "parle-moi de", wants an analysis or a text drawn from what is known of a project, or says "brief me for" a meeting, as the day page's button copies it. It does not start a daily review.
 ---
 
 # Ask about a project
