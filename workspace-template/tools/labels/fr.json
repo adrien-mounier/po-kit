@@ -154,6 +154,8 @@
     "date": "dddd d MMMM yyyy",
     "meeting": "Comité de pilotage",
     "kicker": "Dossier du comité",
+    "covers": "Porte uniquement sur : {0}",
+    "covers_many": "Porte uniquement sur les {0} nommés dans le portefeuille",
     "stamp": "Tiré du registre",
     "page": "{0} / {1}",
     "none": "Aucun.",
